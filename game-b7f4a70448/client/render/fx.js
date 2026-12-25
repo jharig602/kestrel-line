@@ -1,0 +1,157 @@
+/**
+ * Everything brief: tracers, sparks, blood, smoke, brass, snow. All of it is drawn from what
+ * the server reported, except your own muzzle flash, which cannot wait for the round trip.
+ */
+
+import { THREE, U, FLASHES, FLOOR_H } from './surface.js';
+import { blobTexture, splatTexture } from './paint.js';
+import { MAT } from '../../shared/sim/materials.js';
+import { EVENT } from '../../shared/net/protocol.js';
+
+const MAX_P = 1400, MAX_T = 90, MAX_D = 260;
+const GUN_Y = 1.32;
+const r = (a = 1, b = 0) => b + Math.random() * (a - b);
+
+const DUST = {
+  [MAT.SNOWBANK]: [[0.9, 0.95, 1], 1], [MAT.PLYWOOD]: [[0.72, 0.55, 0.34], 0.3], [MAT.LOW]: [[0.6, 0.46, 0.28], 0.3], [MAT.BRICK]: [[0.62, 0.38, 0.3], 0.3],
+  [MAT.GLASS]: [[0.75, 0.92, 1], 0.7], [MAT.TREE]: [[0.45, 0.36, 0.26], 0.2],
+};
+
+export function makeFx(scene) {
+  // --- particles --------------------------------------------------------------------
+  const pos = new Float32Array(MAX_P * 3), col = new Float32Array(MAX_P * 4), siz = new Float32Array(MAX_P);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('tint', new THREE.BufferAttribute(col, 4)); geo.setAttribute('size', new THREE.BufferAttribute(siz, 1));
+  const uScale = { value: 800 };
+  const cloud = new THREE.Points(geo, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uScale },
+    vertexShader: 'attribute vec4 tint; attribute float size; uniform float uScale; varying vec4 vT; void main(){ vT=tint; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=size*uScale/-p.z; }',
+    fragmentShader: 'varying vec4 vT; void main(){ float d=length(gl_PointCoord-.5)*2.; float hard=step(1.5,vT.a); float a=hard>.5? step(d,.9) : (1.-smoothstep(.1,1.,d))*vT.a; if(a<.01) discard; gl_FragColor=vec4(vT.rgb,a); }',
+  }));
+  cloud.frustumCulled = false; cloud.renderOrder = 5; scene.add(cloud);
+  const parts = [];
+  /** alpha of 2 means a hard little chip; anything under 1 is smoke. */
+  const spark = (x, y, z, vx, vy, vz, life, size, c, alpha, { g = 9, drag = 0.4, grow = 0, floor = 0 } = {}) => {
+    if (parts.length >= MAX_P) parts.shift();
+    parts.push({ x, y, z, vx, vy, vz, life, max: life, size, c, alpha, g, drag, grow, floor });
+  };
+
+  // --- tracers ----------------------------------------------------------------------
+  const line = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), MAX_T);
+  line.frustumCulled = false; line.renderOrder = 6; line.count = 0; scene.add(line);
+  const tracers = [];
+
+  // --- marks ------------------------------------------------------------------------
+  const flat = new THREE.PlaneGeometry(1, 1); flat.rotateX(-Math.PI / 2);
+  const marks = (map, colour) => {
+    const m = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({ map, color: colour, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), MAX_D);
+    m.count = 0; m.frustumCulled = false; m.renderOrder = 0; m.userData.next = 0; scene.add(m); return m;
+  };
+  const splat = splatTexture(), blob = blobTexture();
+  const blood = marks(splat, 0x5a0d0b), scorch = marks(blob, 0x0c0d10);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
+  const stamp = (m, x, y, z, s) => {
+    M.compose(V.set(x, y + 0.015 + Math.random() * 0.01, z), Q.setFromAxisAngle(UP, r(6.28)), S.set(s, 1, s * r(1.1, 0.7)));
+    m.setMatrixAt(m.userData.next, M); m.userData.next = (m.userData.next + 1) % MAX_D; m.count = Math.min(MAX_D, Math.max(m.count, m.userData.next || MAX_D)); m.instanceMatrix.needsUpdate = true;
+  };
+
+  // --- flashes ----------------------------------------------------------------------
+  const flashes = Array.from({ length: FLASHES }, () => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: blob, color: 0xffc873, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+    s.renderOrder = 7; scene.add(s); return { s, t: 0 };
+  });
+  let nextFlash = 0;
+
+  // --- snow -------------------------------------------------------------------------
+  const N = 1500, box = new THREE.Vector3(56, 13, 44), sp = new Float32Array(N * 3), sd = new Float32Array(N);
+  for (let i = 0; i < N; i++) { sp[i * 3] = r(box.x); sp[i * 3 + 1] = r(box.y); sp[i * 3 + 2] = r(box.z); sd[i] = Math.random(); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('seed', new THREE.BufferAttribute(sd, 1));
+  const uC = { value: new THREE.Vector3() }, uLamp = { value: null };
+  const snow = new THREE.Points(sg, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uC, uLamp, uSize: U.uSize, uScale },
+    vertexShader: `attribute float seed; uniform float uTime,uScale; uniform vec3 uC; uniform vec2 uSize; uniform sampler2D uLamp; varying float vA;
+      void main(){ vec3 b=vec3(${box.x}.,${box.y}.,${box.z}.); vec3 p=position; p.y-=uTime*(1.1+seed); p.x+=uTime*(1.3+seed*.6)+sin(uTime*.9+seed*40.)*.5; p.z+=sin(uTime*.7+seed*21.)*.5;
+      p=mod(p-uC,b)-b*.5+uC; p.y=mod(p.y,b.y); vec4 l=texture2D(uLamp,p.xz/uSize); vA=(1.-step(.5,l.a))*(.35+seed*.5); vec4 q=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=(.045+seed*.05)*uScale/-q.z; }`,
+    fragmentShader: 'varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=(1.-smoothstep(.3,1.,d))*vA; if(a<.02) discard; gl_FragColor=vec4(.92,.96,1.,a); }',
+  }));
+  snow.frustumCulled = false; snow.renderOrder = 8; scene.add(snow);
+
+  const fx = {
+    shake: 0, hurt: 0, hurtDirs: [], hitMark: 0, killMark: 0,
+
+    setMap(level) { snow.visible = level.mood.snow > 0; uLamp.value = level.floors[0].lamp.value; blood.count = scorch.count = 0; blood.userData.next = scorch.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = 0; fx.hurtDirs = []; },
+
+    flash(p, power = 1, dir = null) {
+      const f = flashes[nextFlash]; nextFlash = (nextFlash + 1) % FLASHES;
+      f.t = 0.055; f.power = power; f.s.position.copy(p); f.s.scale.setScalar(r(0.95, 0.6) * power); f.s.material.rotation = r(6.28);
+      if (dir !== null) for (let i = 0; i < 3; i++) spark(p.x, p.y, p.z, Math.cos(dir) * r(2.2, 0.5), r(0.7, 0.1), Math.sin(dir) * r(2.2, 0.5), r(0.7, 0.35), 0.2, [0.6, 0.6, 0.62], 0.16, { g: -0.4, drag: 3, grow: 0.7 });
+    },
+    brass(p, dir, shell) { const a = dir + Math.PI / 2 + r(0.4, -0.4), s = r(2.6, 1.5); spark(p.x, p.y, p.z, Math.cos(a) * s, r(2.6, 1.6), Math.sin(a) * s, 1.6, shell ? 0.075 : 0.05, shell ? [0.75, 0.2, 0.14] : [0.9, 0.7, 0.3], 2, { g: 11, floor: fx.base }); },
+    base: 0,
+
+    event(e, now, me) {
+      const y0 = e.z * FLOOR_H, y = y0 + GUN_Y;
+      if (e.kind === EVENT.SHOT) {
+        if (tracers.length >= MAX_T) tracers.shift();
+        const d = Math.hypot(e.x2 - e.x, e.y2 - e.y);
+        if (d > 0.4) tracers.push({ x: e.x, z: e.y, x2: e.x2, z2: e.y2, y, t: 0, life: e.tracer ? 0.16 : 0.085, bright: e.tracer ? 1.5 : e.mine ? 0.75 : 1, d });
+        if (e.first && !e.mine) { const a = Math.atan2(e.y2 - e.y, e.x2 - e.x); fx.flash(V.set(e.x, y, e.y), 1, a); }
+      } else if (e.kind === EVENT.IMPACT) {
+        const [c, soft] = DUST[e.mat] || [[0.62, 0.64, 0.68], 0.25];
+        const hard = !DUST[e.mat];
+        for (let i = 0; i < 7; i++) { const a = e.dir + r(1.1, -1.1), s = r(4.5, 1); spark(e.x, y, e.y, Math.cos(a) * s, r(2.8, -0.5), Math.sin(a) * s, r(0.5, 0.2), r(0.06, 0.03), hard && i < 4 ? [1, 0.8, 0.4] : c, 2, { floor: y0 }); }
+        for (let i = 0; i < 2; i++) spark(e.x, y, e.y, Math.cos(e.dir) * r(1, 0.2), r(0.5), Math.sin(e.dir) * r(1, 0.2), r(0.9, 0.4), 0.25, c, 0.22 + soft * 0.2, { g: 0.2, drag: 3, grow: 0.8 });
+        stamp(scorch, e.x + Math.cos(e.dir) * 0.2, y0, e.y + Math.sin(e.dir) * 0.2, r(0.34, 0.16));
+      } else if (e.kind === EVENT.HIT) {
+        if (e.mine) fx.hitMark = 1;
+        if (e.mine && e.killed) fx.killMark = 1;
+        if (e.onMe) { fx.shake = Math.min(1, fx.shake + 0.25 + e.damage * 0.012); fx.hurt = Math.min(1, fx.hurt + 0.3 + e.damage * 0.012); fx.hurtDirs.push({ a: e.dir, at: now }); }
+        if (e.blocked) { for (let i = 0; i < 6; i++) { const a = e.dir + r(1, -1), s = r(4, 1); spark(e.x, y, e.y, Math.cos(a) * s, r(2.5), Math.sin(a) * s, r(0.35, 0.15), 0.04, [1, 0.86, 0.5], 2, { floor: y0 }); } return; }
+        const n = Math.min(16, 5 + e.damage * 0.3), away = (e.onMe ? e.dir + Math.PI : e.dir);
+        for (let i = 0; i < n; i++) { const a = away + r(0.8, -0.8), s = r(3.8, 0.6); spark(e.x, y, e.y, Math.cos(a) * s, r(2.2, -0.2), Math.sin(a) * s, r(0.55, 0.25), r(0.075, 0.03), [0.5, 0.04, 0.03], 2, { floor: y0 }); }
+        for (let i = 0; i < 2 + e.damage / 18; i++) { const d = r(1.3); stamp(blood, e.x + Math.cos(away) * d + r(0.3, -0.3), y0, e.y + Math.sin(away) * d + r(0.3, -0.3), r(0.6, 0.18)); }
+      } else if (e.kind === EVENT.DEATH) {
+        for (let i = 0; i < 4; i++) stamp(blood, e.x + r(0.5, -0.5), y0, e.y + r(0.5, -0.5), r(1.3, 0.6));
+      }
+      void me;
+    },
+
+    /** A drip from somebody who is bleeding, so a wounded person leaves a trail. */
+    drip(x, y, z, big) { stamp(blood, x + r(0.2, -0.2), z * FLOOR_H, y + r(0.2, -0.2), big ? r(0.42, 0.2) : r(0.2, 0.1)); },
+    breath(p, dir) { spark(p.x, p.y, p.z, Math.cos(dir) * 0.5, 0.15, Math.sin(dir) * 0.5, 1.1, 0.1, [0.85, 0.9, 1], 0.14, { g: -0.15, drag: 1.5, grow: 0.35 }); },
+    puff(x, y, z) { for (let i = 0; i < 2; i++) spark(x + r(0.15, -0.15), z * FLOOR_H + 0.06, y + r(0.15, -0.15), r(0.4, -0.4), r(0.5, 0.2), r(0.4, -0.4), 0.45, 0.13, [0.9, 0.94, 1], 0.28, { g: 1, drag: 2, grow: 0.3 }); },
+
+    update(dt, focus, viewH) {
+      uScale.value = viewH * 1.62; uC.value.copy(focus);
+      fx.shake = Math.max(0, fx.shake - dt * 2.6); fx.hurt = Math.max(0, fx.hurt - dt * 0.8);
+      fx.hitMark = Math.max(0, fx.hitMark - dt * 5); fx.killMark = Math.max(0, fx.killMark - dt * 1.8);
+
+      let n = 0;
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        if ((p.life -= dt) <= 0) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
+        const k = Math.exp(-p.drag * dt); p.vx *= k; p.vz *= k; p.vy = p.vy * k - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.size += p.grow * dt;
+        if (p.alpha > 1.5 && p.y < p.floor + 0.03) { p.y = p.floor + 0.03; p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; }
+      }
+      for (const p of parts) { pos[n * 3] = p.x; pos[n * 3 + 1] = p.y; pos[n * 3 + 2] = p.z; col[n * 4] = p.c[0]; col[n * 4 + 1] = p.c[1]; col[n * 4 + 2] = p.c[2]; col[n * 4 + 3] = p.alpha > 1.5 ? 2 : p.alpha * p.life / p.max; siz[n] = p.size; n++; }
+      geo.setDrawRange(0, n); for (const k of ['position', 'tint', 'size']) geo.attributes[k].needsUpdate = true;
+
+      let c = 0;
+      for (let i = tracers.length - 1; i >= 0; i--) if ((tracers[i].t += dt) > tracers[i].life) tracers.splice(i, 1);
+      for (const t of tracers) {
+        const f = t.t / t.life, a0 = f * 0.8, x0 = t.x + (t.x2 - t.x) * a0, z0 = t.z + (t.z2 - t.z) * a0;
+        M.compose(V.set((x0 + t.x2) / 2, t.y, (z0 + t.z2) / 2), Q.setFromAxisAngle(UP, -Math.atan2(t.z2 - t.z, t.x2 - t.x)), S.set(t.d * (1 - a0), 0.035, 0.035));
+        line.setMatrixAt(c, M); const b = (1 - f) * t.bright; line.setColorAt(c, C.setRGB(b, b * 0.78, b * 0.42)); c++;
+      }
+      line.count = c; line.instanceMatrix.needsUpdate = true; if (line.instanceColor) line.instanceColor.needsUpdate = true;
+
+      flashes.forEach((f, i) => {
+        f.t = Math.max(0, f.t - dt);
+        const k = f.t > 0 ? 1 : 0; f.s.material.opacity = k;
+        U.uFlash.value[i].set(f.s.position.x, f.s.position.z, U.uFlash.value[i].z * 0.55 + k * 0.95 * (f.power || 0), 0);
+        if (!k && U.uFlash.value[i].z < 0.01) U.uFlash.value[i].z = 0;
+      });
+    },
+  };
+  return fx;
+}

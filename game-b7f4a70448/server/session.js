@@ -1,0 +1,237 @@
+/**
+ * One connected person: who they are, and everything they can ask for outside a raid.
+ *
+ * Every request is { op, ... } and gets exactly one answer. Whatever changed is pushed as a
+ * whole fresh profile rather than a delta: a profile is a few kilobytes, and a menu that
+ * can never disagree with the server is worth more than the bytes.
+ */
+
+import { S2C } from '../shared/net/protocol.js';
+import { itemDef, hasItem } from '../shared/items/registry.js';
+import { makeInventory, moveItem, locate, takeItem, stow, addToGrid, everyItem, EQUIP_SLOTS } from '../shared/items/inventory.js';
+import { mapIds, mapDef } from '../shared/world/maps/index.js';
+import { levelOf } from '../shared/data/traders.js';
+import { newProfile, loadProfile, saveProfile, perksOf } from './profiles.js';
+import * as eco from './economy.js';
+import * as quests from './quests.js';
+import { openRaid, raidWith } from './matchmaker.js';
+import { joinRaid, rejoin, leaveRaid, raidAsk, sameCalibre, loadAmmo } from './raid.js';
+
+const online = new Map();
+const profileOf = (id) => loadProfile(id);
+/** Minutes between free runs as a local. */
+const SCAV_WAIT = 8;
+
+export function hello(conn, m) {
+  let p = loadProfile(m.token);
+  const name = String(m.name || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18);
+  if (!p) p = newProfile(name || `Contractor ${Math.floor(Math.random() * 900 + 100)}`);
+  // One body per person. A second window takes over from the first.
+  const other = online.get(p.id);
+  if (other && other !== conn) { const r = other.raid; other.profile = null; other.raid = null; if (r) leaveRaid(r, other, { linger: true }); other.close('opened somewhere else'); }
+  conn.profile = p;
+  online.set(p.id, conn);
+  eco.tickMarket(Date.now(), Math.random, profileOf);
+  eco.collect(p);
+  push(conn);
+  const live = raidWith(p.id);
+  if (live && rejoin(live, p.id, conn)) conn.raid = live;
+}
+
+export function goodbye(conn) {
+  if (conn.raid) leaveRaid(conn.raid, conn, { linger: true });
+  if (conn.profile && online.get(conn.profile.id) === conn) { online.delete(conn.profile.id); saveProfile(conn.profile); }
+}
+
+/** What the client sees of a profile. The id doubles as the login, so it goes only to its owner. */
+function push(conn) {
+  const p = conn.profile;
+  conn.send({
+    t: S2C.PROFILE,
+    p: {
+      token: p.id, name: p.name, money: p.money, xp: p.xp, inv: p.inv, stash: p.stash, traders: p.traders, quests: p.quests,
+      stations: p.stations, skills: p.skills, insured: p.insured, stats: p.stats, last: p.last || null, mail: p.mail || [],
+      returns: p.returns.map((r) => ({ at: r.at, n: r.items.length, from: r.from })), scavAt: p.scavAt, insureCost: eco.insuranceQuote(p),
+    },
+    now: Date.now(),
+  });
+}
+
+const OPS = {
+  move: (p, m) => moveItem({ inv: p.inv, stash: p.stash }, m.uid, m.to, m.n),
+  /** Shift-click: from the stash onto you, or from you into the stash. */
+  quick: (p, m) => {
+    const ctx = { inv: p.inv, stash: p.stash };
+    const at = locate(ctx, m.uid);
+    if (!at) return 'That is no longer there';
+    if (at.c !== 'stash') return moveItem(ctx, m.uid, { c: 'stash' });
+    const { grid, entry } = at;
+    grid.items.splice(grid.items.indexOf(entry), 1);
+    if (stow({ inv: p.inv }, at.item)) return null;
+    grid.items.push(entry);
+    return 'No room on you';
+  },
+  load: (p, m) => {
+    const at = locate({ inv: p.inv, stash: p.stash }, m.uid);
+    if (!at || !at.item.ammoId || !hasItem(m.ammo) || itemDef(m.ammo).type !== 'ammo' || !sameCalibre(at.item.id, m.ammo)) return 'Wrong calibre';
+    loadAmmo(p.inv, at.item, m.ammo, [p.stash]);
+    return null;
+  },
+  sort: (p) => {
+    const items = p.stash.items.map((e) => e.item).sort((a, b) => {
+      const A = itemDef(a.id), B = itemDef(b.id);
+      return B.w * B.h - A.w * A.h || A.type.localeCompare(B.type) || a.id.localeCompare(b.id);
+    });
+    const old = p.stash.items;
+    p.stash.items = [];
+    if (items.every((it) => addToGrid(p.stash, { ...it }))) return null;
+    p.stash.items = old;
+    return 'Too full to sort';
+  },
+  discard: (p, m) => (takeItem({ inv: p.inv, stash: p.stash }, m.uid) ? null : 'Empty the backpack first'),
+  buy: (p, m) => eco.buy(p, m.from, m.id, m.n),
+  sell: (p, m) => eco.sell(p, m.to, m.uid),
+  repair: (p, m) => eco.repair(p, m.uid, !!m.kit),
+  insure: (p) => eco.insure(p),
+  collect: (p) => (eco.collect(p) ? null : 'Nothing has arrived yet'),
+  upgrade: (p, m) => eco.upgrade(p, m.id),
+  accept: (p, m) => quests.accept(p, m.id),
+  give: (p, m) => quests.handOver(p, m.id, m.i),
+  finish: (p, m) => quests.turnIn(p, m.id),
+  fleaBuy: (p, m) => { const e = eco.fleaBuy(p, m.id, profileOf); eco.saveMarket(); return e; },
+  fleaList: (p, m) => { const e = eco.fleaList(p, m.uid, m.price); eco.saveMarket(); return e; },
+  mailRead: (p) => { p.mail = []; return null; },
+  rename: (p, m) => { const n = String(m.name || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18); if (!n) return 'Pick a name'; p.name = n; return null; },
+};
+
+/** Requests that only read. No save, no push. */
+const VIEWS = {
+  flea: (p) => { eco.tickMarket(Date.now(), Math.random, profileOf); return { offers: eco.fleaView(p) }; },
+  repairQuote: (p, m) => { const at = locate({ inv: p.inv, stash: p.stash }, m.uid); return { trader: at && eco.repairQuote(p, at.item, false), kit: at && eco.repairQuote(p, at.item, true) }; },
+};
+
+export function ask(conn, m) {
+  const p = conn.profile;
+  const answer = (err, data) => conn.send({ t: S2C.ANSWER, i: m.i, err: err || undefined, data });
+  if (!p || typeof m.op !== 'string') return answer('Not signed in');
+
+  if (m.op === 'deploy') return answer(deploy(conn, m));
+  if (m.op === 'leave') { abandon(conn); return answer(null); }
+  if (conn.raid) return answer(raidAsk(conn.raid, conn, m));
+  if (Object.hasOwn(VIEWS, m.op)) return answer(null, VIEWS[m.op](p, m));
+  if (!Object.hasOwn(OPS, m.op)) return answer('Unknown request');
+
+  let err;
+  try { err = OPS[m.op](p, m); } catch (e) { console.error(`[ask] ${m.op}`, e); err = 'That did not work'; }
+  if (!err) { saveProfile(p); push(conn); }
+  answer(err);
+}
+
+function deploy(conn, m) {
+  const p = conn.profile;
+  if (conn.raid) return 'Already deployed';
+  if (!mapIds().includes(m.map)) return 'No such place';
+  const def = mapDef(m.map);
+  if (levelOf(p.xp) < def.level) return `${def.name} opens at level ${def.level}`;
+  const scav = m.role === 'scav';
+  if (scav && Date.now() < p.scavAt) return 'Nobody will lend you a coat yet';
+  if (!scav && !p.inv.equip.primary && !p.inv.equip.secondary) return 'Take a weapon. Any weapon';
+
+  const raid = openRaid(m.map, { shared: !!m.shared, onEnd: ended, onProgress: progressed });
+  conn.raid = raid;
+  // The raid gets its own copy. The one in the profile is what you get back if the server dies.
+  const inv = scav ? null : structuredClone(p.inv);
+  if (scav) p.scavAt = Date.now() + SCAV_WAIT * 60000;
+  const player = joinRaid(raid, conn, p.name, { inv, role: scav ? 'scav' : 'pmc', profileId: p.id, perks: perksOf(p) });
+  player.held = [];
+  player.raidRef = raid;
+  p.stats.raids++;
+  saveProfile(p);
+  return null;
+}
+
+/** Back to the menu. Doing it while alive is leaving your body behind. */
+function abandon(conn) {
+  const raid = conn.raid;
+  if (!raid) return;
+  const me = raid.players.get(conn.id);
+  if (me && !me.over && me.actor.alive) { me.gaveUp = true; me.actor.health.alive = false; me.actor.health.causeOfDeath = 'thorax'; me.actor.alive = false; return; }
+  leaveRaid(raid, conn);
+  conn.raid = null;
+  push(conn);
+}
+
+function progressed(player, what, info) {
+  const p = loadProfile(player.profileId);
+  if (p && player.role === 'pmc' && quests.progress(p, what, info, player.held || (player.held = []))) {
+    player.conn.send({ t: S2C.NOTE, text: 'Task updated', soft: true });
+  }
+}
+
+const TRAINING = { endurance: (s) => s.seconds, marksman: (s) => s.damage, medic: (s) => s.healed, scavenge: (s) => s.opened };
+
+/** A raid is over for one person. Work out what they keep and tell them the whole story. */
+function ended(player, r) {
+  const p = loadProfile(player.profileId);
+  if (!p) return;
+  const out = r.how === 'extracted';
+  const scav = player.role === 'scav';
+  const before = levelOf(p.xp);
+
+  if (out) {
+    p.stats.out++; p.stats.streak++;
+    if (scav) {
+      // Borrowed clothes come home with you. Whatever fits the stash is yours.
+      let lost = 0;
+      for (const it of [...everyItem({ inv: player.inv })]) if (!addToGrid(p.stash, it)) lost++;
+      r.detail.lost = lost;
+    } else {
+      p.inv = player.inv;
+      p.money = Math.max(0, p.money - (r.detail.fee || 0));
+      // Still wearing it, so nothing to claim. Cover lasts one trip.
+      quests.settleHeld(p, player.held || []);
+      quests.progress(p, 'extract', { map: r.map, via: r.detail.via }, []);
+    }
+  } else {
+    p.stats[r.how === 'missing' ? 'missing' : 'died']++;
+    p.stats.streak = 0;
+    if (!scav) {
+      const secure = player.inv.secure;
+      const left = [];
+      for (const s of EQUIP_SLOTS) if (player.inv.equip[s]) left.push(player.inv.equip[s]);
+      p.inv = makeInventory();
+      p.inv.secure = secure;
+      const ids = p.insured.slice();
+      const body = r.corpseId;
+      // Give the living a while to pick over the body before deciding what nobody wanted.
+      setTimeout(() => settleClaim(p.id, ids, left, player.raidRef, body), 90000);
+      r.detail.insured = left.filter((it) => ids.includes(it.uid)).length;
+    }
+  }
+  p.insured = [];
+  p.xp += r.stats.xp;
+  p.stats.kills += r.stats.kills.length;
+  p.stats.best = Math.max(p.stats.best, r.stats.looted);
+  for (const [k, f] of Object.entries(TRAINING)) p.skills[k] = (p.skills[k] || 0) + f({ ...r.stats, seconds: r.seconds });
+
+  p.last = { ...r, role: player.role, at: Date.now(), levelUp: levelOf(p.xp) > before ? levelOf(p.xp) : 0 };
+  saveProfile(p);
+  player.conn.send({ t: S2C.RESULT, r: p.last });
+}
+
+function settleClaim(id, insuredIds, items, raid, corpseId) {
+  const p = loadProfile(id);
+  if (!p) return;
+  const body = raid && raid.ground.get(corpseId);
+  const still = body ? items.filter((it) => body.grid.items.some((e) => e.item.uid === it.uid)) : items;
+  const keep = p.insured;
+  p.insured = insuredIds;
+  eco.claim(p, still);
+  p.insured = keep;
+  saveProfile(p);
+  const conn = online.get(id);
+  if (conn && !conn.raid) push(conn);
+}
+
+export function saveAll() { for (const c of online.values()) if (c.profile) saveProfile(c.profile); eco.saveMarket(); }
+

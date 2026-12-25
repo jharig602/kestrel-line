@@ -1,0 +1,225 @@
+/**
+ * The Bivouac: everything between raids.
+ *
+ * One rule keeps this simple. The screen is a pure function of the last profile the server
+ * sent, redrawn whenever a new one lands. Nothing here changes a number; it asks.
+ */
+
+import { h, mk, clock } from './dom.js';
+import { icon, RARITY_COLOUR } from './icons.js';
+import { gridEl, kitEl, setHost, itemTile, isDragging, showTip, hideTip, partName } from './inv.js';
+import { itemDef, valueOf } from '../../shared/items/registry.js';
+import { carriedWeight, carriedValue, everyItem } from '../../shared/items/inventory.js';
+import { mapIds, mapDef } from '../../shared/world/maps/index.js';
+import { TRADERS, LOYALTY, loyaltyOf, levelOf, levelXp, STATIONS, SKILLS, skillLevel, FLEA_LEVEL } from '../../shared/data/traders.js';
+import { QUESTS, goalText } from '../../shared/data/quests.js';
+import { ui, audio, setVolume } from '../audio.js';
+
+const TABS = [['deploy', 'Deploy'], ['stash', 'Stash'], ['traders', 'Handlers'], ['flea', 'Flea Market'], ['tasks', 'Tasks'], ['bivouac', 'Bivouac']];
+const zoneName = (m, z) => mapDef(m).zones.find((q) => q.id === z)?.name || z;
+export const goalLine = (g) => goalText(g, (i) => itemDef(i).name, (m) => mapDef(m).name, zoneName);
+
+export function makeMenu(root, { ask, note, onDeploy, solo }) {
+  const top = h('div.bar'), page = h('div.page'), dom = h('div.menuscreen', {}, top, page);
+  root.append(dom);
+  let p = null, clockSkew = 0;
+  const st = { tab: 'deploy', map: 'checkpoint', trader: 'vessel', task: null, flea: null, filter: '', selling: null };
+
+  /** Ask, and say what went wrong. A successful ask redraws by itself: the server pushes. */
+  const want = async (op, args, sound = 'move') => {
+    const r = await ask(op, args);
+    if (r.err) { ui('bad'); note(r.err, 'bad'); draw(); } else if (sound) ui(sound);
+    return r;
+  };
+  const go = (tab) => { st.tab = tab; ui('click'); if (tab === 'flea') loadFlea(); draw(); };
+  async function loadFlea() { const r = await ask('flea'); if (!r.err) { st.flea = r.data.offers; if (st.tab === 'flea') draw(); } }
+
+  const base = {
+    ctx: () => ({ inv: p.inv, stash: p.stash }),
+    move: (uid, to, n) => want('move', { uid, to, n }), quick: (uid) => want('quick', { uid }), load: (uid, ammo) => want('load', { uid, ammo }),
+    menu(item, at) {
+      const d = itemDef(item.id), rows = [];
+      if (at?.c !== 'mod') rows.push([at?.c === 'stash' ? 'Take with you' : 'Put in stash', () => want('quick', { uid: item.uid })]);
+      if (d.type === 'weapon') for (const a of ammoFor(item, p)) rows.push([`Load ${itemDef(a).name}`, () => want('load', { uid: item.uid, ammo: a })]);
+      if (item.maxDurability && item.durability < item.maxDurability - 0.5) rows.push(['Repair...', () => repairBox(item)]);
+      if (d.type === 'doc') rows.push(['Read', () => modal(h('div.paper', {}, h('h3', {}, d.name), h('p', {}, d.desc)))]);
+      rows.push(['Sell...', () => { st.tab = 'traders'; draw(); note('Drag it onto a handler, or shift-click', ''); }]);
+      if (item.fir && at?.c === 'stash') rows.push(['List on the flea...', () => { st.tab = 'flea'; st.selling = item.uid; loadFlea(); draw(); }]);
+      rows.push(['Throw away', () => modal(h('div', {}, h('h3', {}, `Throw away ${d.name}?`), h('p', {}, 'It will be gone for good.'), h('button.go', { onclick: () => { closeModal(); want('discard', { uid: item.uid }); } }, 'Throw it away')))]);
+      return rows;
+    },
+  };
+
+  /**
+   * Dress from the stash: the best of each thing you own, rounds for the gun, and something to
+   * stop a bleed. Ordinary moves, one at a time, so the server applies its usual rules.
+   */
+  async function kitUp() {
+    const mine = () => p.stash.items.map((e) => e.item);
+    const best = (type, ok = () => true) => mine().filter((i) => itemDef(i.id).type === type && ok(i)).sort((a, b) => valueOf(b) - valueOf(a))[0];
+    const wear = async (slot, it) => { if (it && !p.inv.equip[slot]) await ask('move', { uid: it.uid, to: { c: 'equip', slot } }); };
+    const rounds = (w) => mine().filter((i) => i.id === w.ammoId).length;
+    await wear('backpack', best('backpack')); await wear('body', best('body')); await wear('helmet', best('helmet'));
+    await wear('primary', best('weapon', (w) => rounds(w)) || best('weapon'));
+    const gun = p.inv.equip.primary, carried = (id) => [...everyItem({ inv: p.inv })].some((i) => i.id === id);
+    if (gun && !carried(gun.ammoId)) for (const a of mine().filter((i) => i.id === gun.ammoId).slice(0, 2)) await ask('quick', { uid: a.uid });
+    for (const id of ['med-tin', 'med-bandage', 'med-tourniquet', 'med-splint']) { const m = mine().find((i) => i.id === id); if (m && !carried(id)) await ask('quick', { uid: m.uid }); }
+    ui('good');
+  }
+
+  let box = null;
+  function closeModal() { box?.remove(); box = null; }
+  function modal(content) { closeModal(); box = h('div.modal', { onclick: (e) => { if (e.target === box) closeModal(); } }, h('div.card', {}, content, h('button.x', { onclick: closeModal }, 'Close'))); dom.append(box); }
+
+  async function repairBox(item) {
+    const r = await ask('repairQuote', { uid: item.uid });
+    if (r.err || !r.data?.trader) return;
+    const q = r.data, kits = p.stash.items.concat(p.inv.pockets.items, p.inv.bag?.items || []).filter((e) => e.item.id === 'l-repairkit').length;
+    modal(h('div', {}, h('h3', {}, `Repair ${itemDef(item.id).name}`), h('p', {}, `Now ${Math.round(item.durability)} of ${Math.round(item.maxDurability)}. Every repair takes a little of the maximum away for good.`),
+      h('button.go', { onclick: () => { closeModal(); want('repair', { uid: item.uid }, 'cash'); } }, `Marchetti: ${mk(q.trader.cost)}, back to ${Math.round(q.trader.max)}`),
+      h('button.go', { disabled: !kits, onclick: () => { closeModal(); want('repair', { uid: item.uid, kit: true }); } }, `Armourer Roll (${kits} owned), back to ${Math.round(q.kit.max)}`)));
+  }
+
+  // --- pages --------------------------------------------------------------------------
+  const pages = {
+    deploy() {
+      setHost(base, draw);
+      const lvl = levelOf(p.xp), def = mapDef(st.map), wait = Math.max(0, p.scavAt - Date.now() - clockSkew), gun = p.inv.equip.primary || p.inv.equip.secondary;
+      const ammoN = gun ? [...everyItem({ inv: p.inv })].filter((i) => i.id === gun.ammoId).reduce((n, i) => n + i.n, 0) + gun.mag : 0;
+      const warn = [!gun && 'You have no weapon.', gun && ammoN < 20 && `Only ${ammoN} rounds for that gun.`, !p.inv.equip.body && 'No body armour.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).type === 'med') && 'Nothing to stop a bleed with.', p.insureCost > 0 && 'Some of this is not insured.'].filter(Boolean);
+      const tasks = QUESTS.filter((q) => p.quests[q.id]?.s === 'active' && q.goals.some((g) => !g.map || g.map === st.map));
+      return h('div.deploy', {},
+        h('div.maps', {}, mapIds().map((id) => {
+          const m = mapDef(id), shut = lvl < m.level;
+          return h(`button.map.${id}${st.map === id ? '.on' : ''}${shut ? '.shut' : ''}`, { onclick: () => { st.map = id; ui('click'); draw(); } }, h('b', {}, m.name), h('span', {}, shut ? `Opens at level ${m.level}` : `${'◆'.repeat(m.danger)}${'◇'.repeat(3 - m.danger)}  ${m.minutes} minutes`));
+        }), h('p.blurb', {}, def.blurb), tasks.length > 0 && h('div.lab', {}, 'Tasks you can do here'), tasks.slice(0, 5).map((q) => h('div.mini', {}, h('b', {}, q.name), q.goals.map((g, i) => (!g.map || g.map === st.map) && p.quests[q.id].g[i] < (g.n || 1) && h('span', {}, `${goalLine(g)} (${p.quests[q.id].g[i]}/${g.n || 1})`))))),
+        h('div.loadout', {}, h('div.lab', {}, 'Going in with', h('span', {}, `${carriedWeight(p.inv).toFixed(1)} kg · ${mk(carriedValue(p.inv, true))} at risk`)), kitEl(p.inv)),
+        h('div.go-col', {},
+          warn.length > 0 && h('div.warns', {}, warn.map((w) => h('div', {}, w))),
+          !gun && h('button.ins', { onclick: kitUp }, 'Kit up from the stash'),
+          h('button.ins', { disabled: !p.insureCost, onclick: () => want('insure', {}, 'cash') }, p.insureCost ? `Insure your kit: ${mk(p.insureCost)}` : 'Kit insured'),
+          h('button.start', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Cross the Line'), h('span', {}, 'You and whoever is out there')),
+          !solo && h('button.start.lan', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it')),
+          h('button.start.scav', { disabled: lvl < def.level || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Go as a local'), h('span', {}, wait > 0 ? `Ready in ${clock(wait / 1000)}` : 'Borrowed kit. Risk nothing, keep what you carry out')),
+          h('div.keys', {}, [['WASD', 'move'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, stairs'], ['Tab', 'your bag'], ['H', 'treat wounds'], ['R', 'reload'], ['M', 'map']].map(([k, t]) => h('div', {}, h('kbd', {}, k), t)))));
+    },
+
+    stash() {
+      setHost(base, draw);
+      return h('div.two', {}, h('div.col', {}, h('div.lab', {}, 'On you', h('span', {}, `${carriedWeight(p.inv).toFixed(1)} kg · ${mk(carriedValue(p.inv))}`)), kitEl(p.inv), h('p.hint', {}, 'Drag to move. R turns it. Shift-click sends it across. Ctrl-drag takes half. Right-click for more.')),
+        h('div.col.scroll', {}, h('div.lab', {}, 'Stash', h('span', {}, mk(p.stash.items.reduce((n, e) => n + valueOf(e.item), 0))), h('button.small', { onclick: kitUp }, 'Kit up'), h('button.small', { onclick: () => want('sort') }, 'Tidy'), p.returns.length > 0 && h('button.small.hot', { onclick: () => want('collect') }, `Deliveries (${p.returns.length})`)), returns(), gridEl(p.stash, 'stash')));
+    },
+
+    traders() {
+      const t = TRADERS.find((q) => q.id === st.trader), s = p.traders[t.id], l = loyaltyOf(s), next = LOYALTY[l + 1];
+      const priceOf = (it) => Math.round(valueOf(it) * (t.likes.includes(itemDef(it.id).type) || t.likes.includes(itemDef(it.id).tag) ? 0.54 + l * 0.03 : 0.3));
+      const sell = (uid) => want('sell', { to: t.id, uid }, 'cash');
+      setHost({ ...base, quick: sell, sell, price: (it) => `${t.name} pays ${mk(priceOf(it))}`, menu: (it, at) => [[`Sell for ${mk(priceOf(it))}`, () => sell(it.uid)], ...base.menu(it, at).filter(([q]) => !q.startsWith('Sell'))] }, draw);
+      const row = (id, need) => {
+        const d = itemDef(id), n = d.stack > 1 ? Math.min(30, d.stack) : 1, cost = Math.ceil(d.price * n * (1.12 - l * 0.03)), shut = need > l;
+        const e = h(`button.offer${shut ? '.shut' : ''}`, { disabled: shut || p.money < cost, onclick: () => want('buy', { from: t.id, id, n }, 'cash') }, h('i', { style: `background-image:url(${icon(id)});--rare:${RARITY_COLOUR[d.rarity]}` }), h('span', {}, d.name, n > 1 && h('small', {}, ` x${n}`)), h('em', {}, shut ? `Loyalty ${need}` : mk(cost)));
+        e.onpointerenter = () => showTip({ id, n, fir: false, ...(d.type === 'weapon' ? { mag: 0, durability: 100, maxDurability: 100, ammoId: undefined } : {}), ...(d.type === 'body' || d.type === 'helmet' ? { durability: 99, maxDurability: 99 } : {}) }, e); e.onpointerleave = hideTip;
+        return e;
+      };
+      return h('div.trade', {},
+        h('div.faces', {}, TRADERS.map((q) => h(`button.face${q.id === t.id ? '.on' : ''}`, { style: `--c:${q.colour}`, onclick: () => { st.trader = q.id; ui('click'); draw(); } }, h('b', {}, q.name), h('span', {}, q.was), h('em', {}, `Loyalty ${loyaltyOf(p.traders[q.id])}`), QUESTS.some((k) => k.from === q.id && ready(k)) && h('i.dot')))),
+        h('div.col.scroll', {}, h('p.quote', {}, t.line), h('div.lab', {}, 'For sale', next && h('span', {}, `Loyalty ${l + 1}: ${mk(Math.max(0, next.spent - s.spent))} more trade${s.rep < next.rep ? `, ${next.rep - s.rep} more reputation` : ''}`)), h('div.offers', {}, t.stock.flatMap(([need, ...ids]) => ids.map((id) => row(id, need))))),
+        h('div.col.scroll', { 'data-sell': '1' }, h('div.lab', {}, 'Your stash', h('span', {}, 'shift-click to sell')), gridEl(p.stash, 'stash')));
+    },
+
+    flea() {
+      setHost({ ...base, menu: (it, at) => (at?.c === 'stash' && it.fir ? [['List this...', () => { st.selling = it.uid; draw(); }]] : []), quick: (uid) => { const it = p.stash.items.find((e) => e.item.uid === uid)?.item; if (it?.fir) { st.selling = uid; draw(); } else note('Only things found in a raid can be listed', 'bad'); } }, draw);
+      const lvl = levelOf(p.xp);
+      if (lvl < FLEA_LEVEL) return h('div.locked', {}, h('h2', {}, 'Flea Market'), h('p', {}, `Nobody will trade with a stranger. Come back at level ${FLEA_LEVEL}; you are level ${lvl}.`));
+      if (!st.flea) return h('div.locked', {}, h('p', {}, 'Reading the board...'));
+      const f = st.filter.toLowerCase(), list = st.flea.filter((o) => !f || itemDef(o.item.id).name.toLowerCase().includes(f) || itemDef(o.item.id).type.includes(f));
+      const search = h('input', { value: st.filter, placeholder: 'Search', oninput: (e) => { st.filter = e.target.value; const s = e.target.selectionStart; draw(); const i = dom.querySelector('.col input'); i.focus(); i.setSelectionRange(s, s); } });
+      const sel = st.selling && p.stash.items.find((e) => e.item.uid === st.selling)?.item;
+      const price = h('input', { type: 'number', min: 1, value: sel ? valueOf(sel) : '' });
+      return h('div.two', {}, h('div.col.scroll', {}, h('div.lab', {}, 'On the board', search), h('div.offers', {}, list.map((o) => {
+        const d = itemDef(o.item.id), e = h('button.offer', { disabled: !o.mine && p.money < o.price, onclick: async () => { await want('fleaBuy', { id: o.id }, o.mine ? 'move' : 'cash'); loadFlea(); } }, h('i', { style: `background-image:url(${icon(o.item.id)});--rare:${RARITY_COLOUR[d.rarity]}` }), h('span', {}, d.name, o.item.n > 1 && h('small', {}, ` x${o.item.n}`), h('small.who', {}, o.mine ? 'yours - take it down' : o.who)), h('em', {}, mk(o.price)));
+        e.onpointerenter = () => showTip(o.item, e); e.onpointerleave = hideTip; return e;
+      }))),
+      h('div.col.scroll', {}, sel ? h('div.listing', {}, itemTile(sel), h('div', {}, h('b', {}, itemDef(sel.id).name), h('div', {}, 'Ask ', price, ' mk, 6% fee up front'), h('button.go', { onclick: async () => { const r = await want('fleaList', { uid: sel.uid, price: Number(price.value) }, 'cash'); if (!r.err) { st.selling = null; loadFlea(); } } }, 'Put it on the board'), h('button.small', { onclick: () => { st.selling = null; draw(); } }, 'Never mind'))) : h('p.hint', {}, 'Shift-click something marked ✓ found in raid to sell it here. Fair prices sell within minutes; greedy ones come back in an hour.'), gridEl(p.stash, 'stash')));
+    },
+
+    tasks() {
+      setHost(base, draw);
+      const lvl = levelOf(p.xp), state = (q) => (p.quests[q.id]?.s === 'done' ? 'done' : p.quests[q.id] ? (ready(q) ? 'ready' : 'active') : lvl >= q.level && q.after.every((a) => p.quests[a]?.s === 'done') ? 'new' : 'shut');
+      const list = QUESTS.map((q) => [q, state(q)]).filter(([, s]) => s !== 'shut').sort((a, b) => ['ready', 'active', 'new', 'done'].indexOf(a[1]) - ['ready', 'active', 'new', 'done'].indexOf(b[1]));
+      const cur = list.find(([q]) => q.id === st.task) || list[0];
+      const soon = QUESTS.filter((q) => state(q) === 'shut' && q.after.every((a) => p.quests[a]?.s === 'done')).slice(0, 3);
+      const [q, s] = cur || [], t = q && TRADERS.find((k) => k.id === q.from), prog = q && p.quests[q.id];
+      return h('div.two.tasks', {}, h('div.col.scroll.list', {}, list.map(([k, ks]) => h(`button.tk.${ks}${k === q ? '.on' : ''}`, { onclick: () => { st.task = k.id; ui('click'); draw(); } }, h('b', {}, k.name), h('span', {}, TRADERS.find((x) => x.id === k.from).name), h('em', {}, { ready: 'Finished', active: 'In progress', new: 'New', done: '✓' }[ks]))), soon.map((k) => h('div.tk.shut', {}, h('b', {}, '???'), h('span', {}, `${TRADERS.find((x) => x.id === k.from).name}, at level ${k.level}`)))),
+        q && h('div.col.scroll.letter', { style: `--c:${t.colour}` }, h('h2', {}, q.name), h('div.sub', {}, `${t.name}, ${t.was.toLowerCase()}`), h('p.quote', {}, q.text),
+          h('div.goals', {}, q.goals.map((g, i) => { const n = g.n || 1, have = s === 'done' ? n : prog?.g[i] || 0; return h(`div.goal${have >= n ? '.met' : ''}`, {}, h('span', {}, goalLine(g)), h('em', {}, `${have}/${n}`), g.do === 'give' && s === 'active' && have < n && h('button.small', { onclick: () => want('give', { id: q.id, i }) }, 'Hand over')); })),
+          h('div.lab', {}, 'Pays'), h('div.pays', {}, h('span', {}, mk(q.reward.money)), h('span', {}, `${q.reward.xp} xp`), h('span', {}, `+${q.reward.rep} reputation`), (q.reward.items || []).map(([id, n]) => { const e = h('i', { style: `background-image:url(${icon(id)})`, title: itemDef(id).name }, n > 1 && h('b', {}, n)); return e; })),
+          s === 'new' && h('button.go', { onclick: () => want('accept', { id: q.id }, 'good') }, 'Take the job'), s === 'ready' && h('button.go.hot', { onclick: () => want('finish', { id: q.id }, 'good') }, 'Report back'), s === 'done' && h('p.quote.done', {}, q.done)));
+    },
+
+    bivouac() {
+      setHost(base, draw);
+      const count = (id) => p.stash.items.reduce((n, e) => n + (e.item.id === id ? e.item.n : 0), 0), s = p.stats;
+      return h('div.biv.scroll', {},
+        h('div.stations', {}, STATIONS.map((k) => { const l = p.stations[k.id] || 0, c = k.cost[l]; const ok = c && p.money >= c[0] && Object.entries(c[1]).every(([id, n]) => count(id) >= n);
+          return h('div.station', {}, h('h3', {}, k.name, h('span', {}, `${'■'.repeat(l)}${'□'.repeat(k.cost.length - l)}`)), h('p', {}, k.text[l]), c ? h('div', {}, h('div.next', {}, `Next: ${k.text[l + 1]}`), h('div.needs', {}, h(`span${p.money >= c[0] ? '.met' : ''}`, {}, mk(c[0])), Object.entries(c[1]).map(([id, n]) => h(`span${count(id) >= n ? '.met' : ''}`, {}, h('i', { style: `background-image:url(${icon(id)})` }), `${itemDef(id).name} ${count(id)}/${n}`))), h('button.go', { disabled: !ok, onclick: () => want('upgrade', { id: k.id }, 'good') }, 'Build it')) : h('div.next', {}, 'Finished')); })),
+        h('div.record', {}, h('h3', {}, 'You'), Object.entries(SKILLS).map(([id, k]) => { const l = skillLevel(p.skills[id] || 0, id); return h('div.skill', {}, h('span', {}, k.name), h('i', {}, h('u', { style: `width:${l * 10}%` })), h('em', {}, l)); }),
+          h('h3', {}, 'Record'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
+          h('h3', {}, 'Name'), nameBox(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } })));
+    },
+  };
+  const ready = (q) => p.quests[q.id]?.s === 'active' && q.goals.every((g, i) => p.quests[q.id].g[i] >= (g.n || 1));
+  const nameBox = () => { const i = h('input', { value: p.name, maxLength: 18 }); return h('div.namebox', {}, i, h('button.small', { onclick: () => want('rename', { name: i.value }) }, 'Change')); };
+  const returns = () => p.returns.length > 0 && h('div.returns', {}, p.returns.map((r) => { const left = (r.at - Date.now() - clockSkew) / 1000; return h('div', {}, `${r.from}: ${r.n} item${r.n > 1 ? 's' : ''} `, h('b', {}, left > 0 ? `in ${clock(left)}` : 'waiting for you')); }));
+
+  function draw() {
+    if (!p || isDragging()) return;
+    const lvl = levelOf(p.xp), a = levelXp(lvl), b = levelXp(lvl + 1), done = QUESTS.some(ready);
+    top.replaceChildren(h('div.brand', {}, 'KESTREL LINE'), h('nav', {}, TABS.map(([id, name]) => h(`button${st.tab === id ? '.on' : ''}`, { onclick: () => go(id) }, name, id === 'tasks' && done && h('i.dot')))),
+      h('div.who', {}, h('div', {}, h('b', {}, p.name), h('span', {}, `Level ${lvl}`)), h('div.xp', { title: `${p.xp - a} / ${b - a} xp` }, h('u', { style: `width:${(p.xp - a) / (b - a) * 100}%` }))), h('div.money', {}, mk(p.money)));
+    const keep = [...page.querySelectorAll('.scroll')].map((e) => e.scrollTop);
+    hideTip();
+    page.replaceChildren(pages[st.tab]());
+    [...page.querySelectorAll('.scroll')].forEach((e, i) => { e.scrollTop = keep[i] || 0; });
+  }
+
+  // Countdowns move on their own.
+  setInterval(() => { if (dom.style.display !== 'none' && p && !isDragging() && !box && ((st.tab === 'deploy' && p.scavAt > Date.now()) || (st.tab === 'stash' && p.returns.length))) draw(); }, 1000);
+
+  return {
+    el: dom, st, draw,
+    show(on) { dom.style.display = on ? '' : 'none'; if (on) draw(); else { closeModal(); hideTip(); } },
+    profile(np, now) { p = np; clockSkew = now - Date.now(); for (const m of np.mail) note(m, 'good'); if (np.mail.length) ask('mailRead'); if (dom.style.display !== 'none') draw(); },
+    get p() { return p; },
+    go,
+  };
+}
+
+function ammoFor(gun, p) {
+  const cal = gun.ammoId.split('-')[0], out = new Set();
+  for (const it of everyItem({ inv: p.inv, stash: p.stash })) if (itemDef(it.id).type === 'ammo' && it.id.startsWith(`${cal}-`) && it.id !== gun.ammoId) out.add(it.id);
+  return out;
+}
+export { ammoFor };
+
+/** The page after a raid. It has one job: you must be able to say what happened. */
+export function resultScreen(r, before, onDone) {
+  const out = r.how === 'extracted', d = r.detail, s = r.stats;
+  const title = out ? 'YOU GOT OUT' : r.how === 'missing' ? 'LEFT BEHIND' : 'YOU DIED';
+  let why = '';
+  if (out) why = `${d.name}, after ${clock(r.seconds)}.${d.fee ? ` It cost ${mk(d.fee)}.` : ''}`;
+  else if (d.gaveUp) why = 'You sat down in the snow and stopped.';
+  else if (d.away) why = 'You lost your connection for too long, and the cold did the rest.';
+  else if (r.how === 'missing') why = 'The window closed and you were still inside it.';
+  else {
+    const what = d.weapon ? itemDef(d.weapon).name : null, ammo = d.ammo ? itemDef(d.ammo).name : null;
+    why = d.by ? `${d.by.name}${d.by.kind === 'boss' ? '' : `, ${{ scav: 'a scavenger', contractor: 'a contractor', guard: 'a guard', player: 'another player' }[d.by.kind] || 'somebody'},`} hit you in the ${partName(d.part || 'thorax').toLowerCase()} from ${d.metres} m${what ? ` with a ${what}` : ''}${ammo ? `, firing ${ammo}` : ''}.${d.throughCover ? ' It came through the wall.' : ''}${d.bled ? ' You bled out before you dealt with it.' : ''}` : 'You bled out.';
+  }
+  const lines = [['Kills', s.kills.length], ['Damage dealt', Math.round(s.damage)], ['Picked up', mk(s.looted)], ['Containers searched', s.opened], ['Experience', `+${s.xp}`]];
+  return h(`div.result.${out ? 'out' : 'dead'}`, {}, h('div.card', {}, h('h1', {}, title), h('p.why', {}, why), h('div.lines', {}, lines.map(([a, b]) => h('div', {}, h('span', {}, a), h('b', {}, b)))),
+    s.kills.length > 0 && h('div.kills', {}, s.kills.map((k) => h('div', {}, h('b', {}, k.name), ` ${partName(k.part || 'thorax').toLowerCase()}, ${Math.round(k.metres)} m`))),
+    r.levelUp > 0 && h('p.lvl', {}, `Level ${r.levelUp}`),
+    !out && r.role !== 'scav' && h('p.sub', {}, `Everything you wore is on the ground out there. Your secure container came home${d.insured ? `, and ${d.insured} insured item${d.insured > 1 ? 's' : ''} may follow` : ''}.`),
+    out && r.role === 'scav' && h('p.sub', {}, `What you carried is in your stash${d.lost ? `. ${d.lost} thing${d.lost > 1 ? 's' : ''} did not fit` : ''}.`),
+    h('button.go', { onclick: onDone }, 'Back to the Bivouac')));
+}
