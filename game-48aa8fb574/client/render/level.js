@@ -10,6 +10,8 @@ import { THREE, U, FLOOR_H, WALL_H, Builder, surface, matte, matrixAt, readyMate
 import { LAYER } from './materials.js';
 import { paintFloor, fenceTexture, detailTexture, cloudTexture } from './paint.js';
 import { landmark, MARK_LIGHT } from './marks.js';
+import { buildings, roof } from './roofs.js';
+import { dress, crate, drums, table } from './rooms.js';
 import { Wild, undergrowth, drifts, banked, roll } from './wild.js';
 import { MAT, isSolid, isOpaque } from '../../shared/sim/materials.js';
 import { DECK } from '../../shared/sim/deck.js';
@@ -94,6 +96,22 @@ export function buildLevel(map, exits = map.extracts) {
     level.floors.push({ group, edge, dim, lamp, lanterns });
     level.lanterns.push(...lanterns);
   });
+
+  // Roofs. One shutter each: 1 is on, 0 is lifted off because you are under it.
+  const plan = map.light === 'dark' ? { list: [], which: null } : buildings(map); level.vents = [];
+  const roofs = plan.list.map((q) => {
+    const { skin, bits, vents, steel } = roof(map, q, plan.which), lid = { value: 1 }, lamp = level.floors[0].lamp, group = new THREE.Group();
+    level.vents.push(...vents.map((v) => [...v, lid]));
+    for (const [b, o] of [[skin, { roof: steel ? 2 : 1 }], [bits, { grime: true, roof: 3 }]]) { const m = new THREE.Mesh(b.build(), surface(matte(), { lamp, lid, ...o })); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); disposables.push(m.geometry, m.material); }
+    root.add(group); return { id: q.id, lid, group };
+  });
+  /** Lift the roof you are under, and put the others back. */
+  level.shelter = (x, y, dt) => {
+    const under = plan.which ? plan.which[Math.floor(y) * map.w + Math.floor(x)] : 0;
+    for (const r of roofs) { const to = r.id === under ? 0 : 1; r.lid.value += Math.max(-dt * 4, Math.min(dt * 4, to - r.lid.value)); r.group.visible = r.lid.value > 0.01; }
+    for (const f of level.floors) f.edge.visible = under > 0;
+    return map.light === 'dark' || under > 0;
+  };
 
   // Whatever is past the edge of the map is more of the same.
   const beyond = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: level.mood.back }));
@@ -429,6 +447,8 @@ function furnish(map, z, { props, glass, fence, wild }) {
       }
     } else if (m === MAT.LOW) clutter(props, map, x, y, z, r, r2, at);
   }
+  const busy = new Set(taken); for (const c of map.containers) if (c.z === z) busy.add(Math.floor(c.y) * f.w + Math.floor(c.x));
+  dress(map, z, props, { busy });
 }
 
 /** A steel flight up through the ceiling, with a worn yellow edge on every tread. */
@@ -494,26 +514,17 @@ function container(b, c, a) {
 function clutter(b, map, x, y, z, r, r2, at) {
   const cx = x + 0.5, cy = y + 0.5, s = surfaceAt(map, cx, cy, z);
   if (s === 'wood') {
-    // Tables and beds: neighbours join into one long top.
-    b.box(cx, 0.62, cy, 1.0, 0.07, 1.0, r > 0.5 ? '#7a5a3a' : '#6c4f34');
-    for (const [dx, dy] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) b.box(cx + dx, 0, cy + dy, 0.08, 0.62, 0.08, '#463222');
-    if (r > 0.35) b.box(cx + (r2 - 0.5) * 0.4, 0.69, cy + (r - 0.5) * 0.4, 0.26, 0.05 + r2 * 0.16, 0.2, ['#c9c0a4', '#6c7f8f', '#8b4438', '#3d5148'][Math.floor(r2 * 4)], r * 3);
-    if (r2 > 0.6) b.box(cx - 0.2, 0.69, cy + 0.25, 0.09, 0.2, 0.09, '#3f6b57');
+    table(b, x, y, r, r2, isSolid(at(x + 1, y)) || isSolid(at(x - 1, y)));
   } else if (s === 'tile') {
     b.box(cx, 0, cy, 1, 0.8, 1, '#aeb6ba'); b.box(cx, 0.8, cy, 1.02, 0.05, 1.02, '#d0d6d8');
     if (r > 0.6) b.box(cx, 0.85, cy, 0.4, 0.16, 0.3, '#7d868c', r * 3);
   } else if (r < 0.34) {
-    for (const [dx, dy, k] of [[-0.24, -0.2, 0], [0.25, -0.16, 1], [0.02, 0.26, 2]]) {
-      const col = ['#8a4a34', '#40607a', '#6b6f45'][Math.floor(hash(x + k, y) * 3)];
-      b.add(DRUM, matrixAt(cx + dx, 0.42, cy + dy, 0.46, 0.84, 0.46), col, 0.4); b.add(DRUM, matrixAt(cx + dx, 0.85, cy + dy, 0.4, 0.02, 0.4), '#2d3238');
-    }
+    drums(b, cx, cy);
   } else if (r > 0.62 && r2 < 0.75) {
     odds(b, cx, cy, Math.floor(hash(x + 5, y + 2) * 4), r2);
   } else {
     const wide = isSolid(at(x + 1, y)) || isSolid(at(x - 1, y));
-    b.box(cx, 0, cy, 0.96, 0.62 + r * 0.25, 0.92, r2 > 0.5 ? '#7d6240' : '#6b5538', wide ? 0 : (r - 0.5) * 0.3);
-    b.box(cx, 0.62 + r * 0.25, cy, 0.99, 0.05, 0.95, '#8d714c', wide ? 0 : (r - 0.5) * 0.3);
-    if (r > 0.7) b.box(cx + 0.1, 0.9, cy - 0.05, 0.52, 0.4, 0.5, '#84683f', r2 * 2);
+    crate(b, cx, cy, r, r2, wide ? 0 : (r - 0.5) * 0.3);
   }
 }
 

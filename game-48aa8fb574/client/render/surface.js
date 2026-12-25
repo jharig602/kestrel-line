@@ -30,6 +30,8 @@ export const U = {
   uMe: { value: new THREE.Vector4(0, 0, 0, 1) },
   uFlash: { value: Array.from({ length: FLASHES }, () => new THREE.Vector4(0, 0, 0, 0)) },
   uTime: { value: 0 },
+  /** 1 when you are under a roof yourself: the street is then as shut to you as a room is from the street. */
+  uIn: { value: 0 },
   uDetail: { value: null },
   uCloud: { value: null },
   /** Colour and height of every surface, close up. */
@@ -45,8 +47,14 @@ const list = (a) => a.map((v) => Number(v).toFixed(2)).join(',');
 const HEAD = /* glsl */`
 uniform sampler2D uVis; uniform sampler2D uLamp; uniform sampler2D uDetail; uniform sampler2D uCloud;
 uniform vec2 uSize; uniform vec4 uMe; uniform vec4 uFlash[${FLASHES}]; uniform float uDim; uniform float uTime;
-uniform vec2 uFocus; uniform vec4 uHaze; uniform sampler2DArray uMat; uniform float uLayer;
+uniform vec2 uFocus; uniform vec4 uHaze; uniform float uIn; uniform float uLid; uniform sampler2DArray uMat; uniform float uLayer;
 varying vec3 vW;
+#ifdef RIM
+varying vec3 vP; varying float vKind;                      // where on the body, and cloth 0, hard 1, skin 2, glass 3
+#endif
+#ifdef ROOF
+varying vec2 kColour;                                     // metres from the eaves, and which way it runs
+#endif
 #ifdef GROUND
 uniform sampler2D uBase; uniform sampler2D uSnow; uniform sampler2D uMarks;
 #endif
@@ -68,6 +76,14 @@ vec4 stuff(vec2 uv, float k, vec2 dx, vec2 dy, out vec2 slope) {
 `;
 /** What it is made of. Runs before the light does. */
 const MATTER = /* glsl */`
+#ifdef ROOF
+{ // Open wherever this pixel, followed on down, comes to somewhere you can see.
+  vec3 down = normalize(vW - cameraPosition); down /= -down.y; float in_ = 0., noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  for (int i = 0; i < 10; i++) { vec2 p = vW.xz + down.xz * (vW.y - 1.9 + 1.9 * (float(i) + noise) / 10.); in_ = max(in_, sight(p).g * texture2D(uLamp, p / uSize).a); }
+  float keep = uLid * (1. - smoothstep(.12, .5, in_));
+  keep = clamp(keep * 1.25 - .125 + (noise - .5) * .25 * step(.01, keep) * step(keep, .99), 0., 1.); if (keep < .02) discard; diffuseColor.a = keep;
+}
+#endif
 kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
 #ifdef GROUND
 {
@@ -87,6 +103,16 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     a.rgb = mix(a.rgb, b.rgb, lying); kSlope = mix(s0, s1, lying); kRough = mix(kRough, ROUGH[0], lying);
   }
   diffuseColor.rgb *= a.rgb;
+}
+#elif defined(ROOF) && !defined(GRIME)
+{
+  vec2 uv = vW.xz / 4., s0, s1; float big = texture2D(uCloud, vW.xz * .031).r, mid = texture2D(uCloud, vW.zx * .12).r;
+  vec4 a = ROOF == 2 ? stuff((kColour.y > .5 ? vW.zx : vW.xz) / 2., 8., dFdx(vW.xz) / 2., dFdy(vW.xz) / 2., s0) : stuff(uv * 1.3, 5., dFdx(uv) * 1.3, dFdy(uv) * 1.3, s0);
+  vec4 b = stuff(uv * .9 + .3, 0., dFdx(uv) * .9, dFdy(uv) * .9, s1);
+  // Thin where it slid off the eaves and where the wind gets at it.
+  float lying = smoothstep(.36, .52, mid * .62 + big * .35 + (texture2D(uDetail, vW.xz * .5).r - .5) * .4 + min(kColour.x, 1.2) * .14 - (a.a - .5) * .1);
+  a.rgb *= .8; diffuseColor.rgb *= mix(a.rgb, b.rgb * (.86 + .2 * big), lying); vec2 sl = mix(s0, s1, lying);
+  kRough = mix(.6, .92, lying); kN = normalize(kFace - vec3(sl.x, 0., sl.y));
 }
 #elif defined(WALL)
 {
@@ -117,8 +143,18 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   float h = texture(uMat, vec3(uv, 6.)).a, g = texture2D(uCloud, uv * .55).r, d = texture2D(uDetail, uv * 1.3).r;
   diffuseColor.rgb *= (.66 + .34 * g + .30 * d) * (.94 + .1 * h); kRough = .52 + .4 * g;
 }
+#elif defined(RIM)
+{ // Weave and creases, fixed to the wearer and not to the world.
+  float cloth = 1. - smoothstep(.2, .8, vKind), hard = smoothstep(.5, 1., vKind) * (1. - smoothstep(1.2, 1.8, vKind));
+  vec2 a = vec2(vP.x + vP.z * .6, vP.y) , q = vec2(vP.z - vP.x * .5, vP.y);
+  float fold = texture2D(uCloud, vec2(a.x * 1.1, a.y * 2.3)).r + texture2D(uCloud, vec2(q.x * 1.7 + .3, q.y * 1.1)).r, dirt = texture2D(uDetail, q * 2.1).r;
+  kN = normalize(kFace + cloth * .55 * (texture2D(uCloud, vec2(a.x * 2.1 + .02, a.y * 3.9)).r - texture2D(uCloud, vec2(a.x * 2.1 - .02, a.y * 3.9)).r) * vec3(3., 1.5, -2.));
+  diffuseColor.rgb *= 1. + cloth * ((fold - 1.) * .42 + (dirt - .5) * .3) - hard * (dirt - .3) * .25;
+  diffuseColor.rgb *= 1. - .3 * cloth * smoothstep(.55, .05, vP.y) * dirt * 1.6;       // mud to the knee
+  kRough = mix(mix(.88, .42, hard), .6, step(1.5, vKind)); if (vKind > 2.5) kRough = .1;
+}
 #endif
-#if !defined(WALL)
+#if !defined(WALL) && !defined(RIM) && !(defined(ROOF) && !defined(GRIME))
 kN = normalize(kFace - vec3(kSlope.x, 0., kSlope.y) * max(kFace.y, 0.));
 #endif
 `;
@@ -128,6 +164,9 @@ const LIGHT = /* glsl */`
   vec2 at_ = vW.xz + kFace.xz * .32, muv = at_ / uSize;
   vec4 lamp = texture2D(uLamp, muv);
   vec2 seen = sight(vW.xz);
+  #ifdef ROOF
+  lamp = vec4(0.); seen = vec2(0., 1.);
+  #endif
   #ifdef FOGGED
   lamp.rgb *= seen.g;                                       // a light behind a wall is not news you have
   #endif
@@ -179,14 +218,20 @@ const FOG = /* glsl */`
 #ifdef FOGGED
 {
   vec2 seen = sight(vW.xz);
+  #ifdef ROOF
+  seen = vec2(max(seen.r, .34 * (1. - uIn)), 1. - .93 * uIn);
+  #endif
   float v = seen.r * uDim;
   vec3 c = gl_FragColor.rgb;
   float g = dot(c, vec3(.30, .59, .11));
   // Behind you is dim. Behind a WALL is not there: a room you cannot see into is a dark shape,
   // and so is the street from inside it. Only a trace is left, enough to walk by.
   float in_ = texture2D(uLamp, vW.xz / uSize).a;
-  vec3 dimmed = mix(vec3(g), c, .45) * vec3(.44, .51, .63) + vec3(.0010, .0015, .0028);
-  vec3 hidden = vec3(.0006, .0009, .0017) + g * mix(.075, .010, in_) * vec3(.7, .95, 1.4);
+  #ifdef ROOF
+  in_ = 0.;
+  #endif
+  vec3 dimmed = mix(vec3(g), c, .45) * vec3(.56, .63, .76) + vec3(.0012, .0018, .0032);
+  vec3 hidden = vec3(.0006, .0009, .0017) + g * mix(mix(.27, .035, uIn), .017, in_) * vec3(.74, .95, 1.32);
   c = mix(mix(hidden, dimmed, seen.g), c, v);
   // Ground fog: lies low, thickens with distance, and glows where a lamp is in it.
   // People are never fogged. This is weather, and the server has already decided who you see.
@@ -211,15 +256,23 @@ export const matte = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: 
  *   glint   snow
  *   sway    moves in the wind, more the higher up it is
  *   rim     a lit edge, for bodies
+ *   roof    1 felt, 2 steel, 3 things standing on one. Open wherever you can see in; `lid` lifts it off
  */
-export function surface(mat, { lamp, fogged = true, ground = null, layer = -1, veil = false, glint = false, sway = false, grime = false, rim = false, dim = { value: 1 } }) {
-  mat.defines = { ...(mat.defines || {}), ...(fogged ? { FOGGED: 1 } : {}), ...(ground ? { GROUND: 1 } : {}), ...(layer >= 0 ? { WALL: 1 } : {}), ...(veil ? { VEIL: 1 } : {}), ...(glint ? { GLINT: 1 } : {}), ...(sway ? { SWAY: 1 } : {}), ...(grime ? { GRIME: 1 } : {}), ...(rim ? { RIM: 1 } : {}) };
+export function surface(mat, { lamp, fogged = true, ground = null, layer = -1, veil = false, glint = false, sway = false, grime = false, rim = false, roof = 0, lid = { value: 1 }, dim = { value: 1 } }) {
+  mat.defines = { ...(mat.defines || {}), ...(fogged ? { FOGGED: 1 } : {}), ...(ground ? { GROUND: 1 } : {}), ...(layer >= 0 ? { WALL: 1 } : {}), ...(veil ? { VEIL: 1 } : {}), ...(glint ? { GLINT: 1 } : {}), ...(sway ? { SWAY: 1 } : {}), ...(grime ? { GRIME: 1 } : {}), ...(rim ? { RIM: 1 } : {}), ...(roof ? { ROOF: roof } : {}) };
   const marks = mat.map;
+  if (veil || roof) mat.alphaToCoverage = true;              // see-through without a pattern in it
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, { uLamp: lamp, uDim: dim, uLayer: { value: layer } }, ground ? { uBase: ground.base, uSnow: ground.snow, uMarks: { value: marks } } : {});
+    Object.assign(s.uniforms, U, { uLamp: lamp, uDim: dim, uLayer: { value: layer }, uLid: lid }, ground ? { uBase: ground.base, uSnow: ground.snow, uMarks: { value: marks } } : {});
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW;\n#ifdef SWAY\nuniform float uTime;\n#endif')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;\n#ifdef RIM\nvarying vec3 vP; varying float vKind;\n#endif\n#ifdef ROOF\nvarying vec2 kColour;\n#endif\n#ifdef SWAY\nuniform float uTime;\n#endif')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef ROOF
+        kColour = uv;
+        #endif
+        #ifdef RIM
+        vP = position; vKind = uv.x;
+        #endif
         #if defined(SWAY) && defined(USE_INSTANCING)
         { vec2 o = instanceMatrix[3].xz; float up = max(position.y, 0.0), gust = .55 + .45 * sin(uTime * .37 + o.x * .06);
           float s = (sin(uTime * 1.25 + o.x * .35 + o.y * .2) * .6 + .5) * up * up * .0065 * gust + sin(uTime * 3.4 + position.x * 5.0 + position.z * 4.0 + o.x) * .012 * min(up, 1.5) * gust;
@@ -232,13 +285,11 @@ export function surface(mat, { lamp, fogged = true, ground = null, layer = -1, v
           #endif
           vW = (modelMatrix * w4).xyz; }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
         #ifdef VEIL
         { float near = distance(vW.xz, uMe.xy + vec2(0.0, 1.3));
-          float keep = mix(.12, 1.0, smoothstep(1.2, 3.6, near));
-          vec2 cell = floor(mod(gl_FragCoord.xy, 4.0));
-          float th = fract(dot(cell, vec2(.25, .5)) + cell.x * cell.y * .0625 * 3.0);
-          if (vW.y > .9 && th > keep) discard; }
+          float keep = mix(1.0, mix(.16, 1.0, smoothstep(1.0, 3.4, near)), smoothstep(.5, 1.0, vW.y)), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+          diffuseColor.a *= clamp(keep + (n - .5) * .25 * step(keep, .98), 0., 1.); if (diffuseColor.a < .02) discard; }
         #endif`)
       .replace('void main() {', `${HEAD}\nvoid main() {`)
       .replace('#include <map_fragment>', ground ? MATTER : `#include <map_fragment>\n${MATTER}`)
@@ -246,7 +297,7 @@ export function surface(mat, { lamp, fogged = true, ground = null, layer = -1, v
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mat3(viewMatrix) * kN);')
       .replace('#include <opaque_fragment>', `${LIGHT}\n#include <opaque_fragment>\n${FOG}`);
   };
-  mat.customProgramCacheKey = () => `k${fogged}${!!ground}${layer >= 0}${veil}${glint}${sway}${grime}${rim}`;
+  mat.customProgramCacheKey = () => `k${fogged}${!!ground}${layer >= 0}${veil}${glint}${sway}${grime}${rim}${roof}`;
   return mat;
 }
 
@@ -285,10 +336,28 @@ export class Builder {
 
   /** A box by its centre-bottom, turned about y. */
   box(x, y, z, sx, sy, sz, colour, ry = 0, shade = 0.35) {
+    // Anything big enough gets its edges rubbed off, which is what catches the light. Things a tile wide join their neighbours.
+    if (Math.min(sx, sy, sz) >= 0.26 && Math.abs(sx - 1.01) > 0.015 && Math.abs(sz - 1.01) > 0.015) return this.block(x, y, z, sx, sy, sz, colour, ry, shade);
     const m = new THREE.Matrix4().makeRotationY(ry);
     m.setPosition(x, y + sy / 2, z);
     m.multiply(new THREE.Matrix4().makeScale(sx, sy, sz));
     return this.add(UNIT_BOX, m, colour, shade);
+  }
+
+  /** The same box with rounded edges, from the same twenty-four points: only the joins between faces are new. */
+  block(x, y, z, sx, sy, sz, colour, ry = 0, shade = 0.35) {
+    const base = this.p.length / 3, r = Math.min(0.05, Math.min(sx, sy, sz) * 0.12), h = [sx / 2, sy / 2, sz / 2], c = Math.cos(ry), s = Math.sin(ry), P = [], id = (k, a) => k * 3 + a;
+    tmpC.set(colour);
+    for (let k = 0; k < 8; k++) for (let a = 0; a < 3; a++) {
+      const sg = [k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1], q = sg.map((v, i) => v * (h[i] - (i === a ? 0 : r))), n = [0, 0, 0], v = 1 - shade * (0.5 - q[1] / sy); n[a] = sg[a]; P.push(q);
+      this.p.push(x + q[0] * c + q[2] * s, y + sy / 2 + q[1], z - q[0] * s + q[2] * c); this.n.push(n[0] * c + n[2] * s, n[1], -n[0] * s + n[2] * c);
+      this.c.push(tmpC.r * v, tmpC.g * v, tmpC.b * v); this.uv.push(k & (a ? 1 : 4) ? 1 : 0, k & (a === 1 ? 4 : 2) ? 1 : 0);
+    }
+    const tri = (a, b, d) => { const [A, B, D] = [P[a], P[b], P[d]], u = B.map((v, i) => v - A[i]), w = D.map((v, i) => v - A[i]), o = A.map((v, i) => v + B[i] + D[i]); const out = (u[1] * w[2] - u[2] * w[1]) * o[0] + (u[2] * w[0] - u[0] * w[2]) * o[1] + (u[0] * w[1] - u[1] * w[0]) * o[2]; this.i.push(base + a, base + (out > 0 ? b : d), base + (out > 0 ? d : b)); };
+    const quad = (a, b, d, e) => { tri(a, b, d); tri(b, d, e); };
+    for (let a = 0; a < 3; a++) { const u = 1 << (a + 1) % 3, w = 1 << (a + 2) % 3, A = 1 << a; for (const k of [0, A]) quad(id(k, a), id(k + u, a), id(k + w, a), id(k + u + w, a)); for (const k of [0, u, w, u + w]) quad(id(k, (a + 1) % 3), id(k, (a + 2) % 3), id(k + A, (a + 1) % 3), id(k + A, (a + 2) % 3)); }
+    for (let k = 0; k < 8; k++) tri(id(k, 0), id(k, 1), id(k, 2));
+    return this;
   }
 
   /** A box stretched between two points: limbs, barrels, rails. */

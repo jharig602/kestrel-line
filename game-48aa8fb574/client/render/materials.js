@@ -74,7 +74,7 @@ export function materialArray() {
   });
   layer(LAYER.road, (x, y, i) => {
     const crack = (1 - smooth(0.0, 0.035, slab.edge[i] + (fine[i] - 0.5) * 0.12)) * smooth(0.42, 0.6, big[i]), stone = 1 - smooth(0.15, 0.55, peb.near[i]);
-    const v = 52 + 22 * grit[i] + 16 * soft[i] + (stone * peb.who[i] > 0.62 ? 20 : 0) - 34 * crack;
+    const v = 66 + 24 * grit[i] + 20 * soft[i] + (stone * peb.who[i] > 0.62 ? 20 : 0) - 34 * crack;
     return [...grey(v, 0.99, 1, 1.05), 0.45 + 0.24 * stone + 0.2 * grit[i] - 0.4 * crack];
   });
   layer(LAYER.wood, (x, y, i) => {

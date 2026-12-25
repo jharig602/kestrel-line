@@ -8,7 +8,7 @@
 
 import { S2C } from '../shared/net/protocol.js';
 import { itemDef, hasItem } from '../shared/items/registry.js';
-import { makeInventory, moveItem, locate, takeItem, stow, addToGrid, everyItem, EQUIP_SLOTS } from '../shared/items/inventory.js';
+import { makeInventory, moveItem, topUp, locate, takeItem, stow, addToGrid, everyItem, EQUIP_SLOTS } from '../shared/items/inventory.js';
 import { mapIds, mapDef } from '../shared/world/maps/index.js';
 import { levelOf } from '../shared/data/traders.js';
 import { newProfile, loadProfile, saveProfile, perksOf } from './profiles.js';
@@ -71,6 +71,7 @@ const OPS = {
     grid.items.push(entry);
     return 'No room on you';
   },
+  topUp: (p, m) => topUp({ inv: p.inv, stash: p.stash }, m.uid),
   load: (p, m) => {
     const at = locate({ inv: p.inv, stash: p.stash }, m.uid);
     if (!at || !at.item.ammoId || !hasItem(m.ammo) || itemDef(m.ammo).type !== 'ammo' || !sameCalibre(at.item.id, m.ammo)) return 'Wrong calibre';

@@ -26,3 +26,10 @@ export function cost(n = 60) {
   for (let i = 0; i < n; i++) { const a = performance.now(); view.draw(me, others, { x: 0, y: 0 }, 0.016, a); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); t.push(performance.now() - a); }
   t.sort((a, b) => a - b); return { middle: +t[n >> 1].toFixed(2), slowest: +t[n - 2].toFixed(2), calls: view.gl.info.render.calls, w: view.gl.domElement.width, h: view.gl.domElement.height };
 }
+/** A row of strangers under an even light, close up. */
+export const crowd = (n = 6, from = 0, x = 35.5, y = 27, kind = null) => Array.from({ length: n }, (_, k) => {
+  const id = 100 + from + k, local = kind ? kind === 'scav' : k % 2 === 0;
+  view.setLook([id, local ? 'scav' : 'contractor', ['carbine-line', 'smg-rattle', 'rifle-kestrel', 'shotgun-farm', 'smg-cutter', 'pistol-mk3', 'rifle-drift', 'carbine-marker'][(k + from) % 8], local ? null : [null, 'helm-signals', 'helm-breaker'][k % 3], local ? [null, 'rig-canvas'][k % 2] : ['rig-scout', 'rig-linesman', 'rig-revetment'][k % 3], [null, 'bag-day', 'bag-sling', 'bag-line'][k % 4], null, 2, [], id * 7]);
+  return person(id, x + (k % 6 - 2.5) * 1.3, y + Math.floor(k / 6) * 1.6, 1.2 + (k % 3) * 0.35);
+});
+export { me, view };

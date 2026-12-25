@@ -16,39 +16,61 @@ import { makeRng } from '../../shared/core/rng.js';
 const PATCH = 24;                                   // metres of plants that are drawn, or not, together
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const rgb = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-const SNOW = rgb('#cfdae6'), SNOW_SHADE = rgb('#9fb2c8'), NEEDLE = [rgb('#1d3329'), rgb('#3f6350')], BARK = rgb('#4a3a2e'), BIRCH = rgb('#b9b6ae'), RED = rgb('#b0452f'), STRAW = rgb('#a08a58'), STONE = '#737a84';
+const SNOW = rgb('#cfdae6'), SNOW_SHADE = rgb('#9fb2c8'), BARK = rgb('#4a3a2e'), BIRCH = rgb('#b9b6ae'), RED = rgb('#b0452f'), STRAW = rgb('#a08a58'), STONE = '#737a84';
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const UP = new THREE.Vector3(0, 1, 0);
 
 function vert(b, x, y, z, nx, ny, nz, c) {
   const l = Math.hypot(nx, ny, nz) || 1;
-  b.p.push(x, y, z); b.n.push(nx / l, ny / l, nz / l); b.c.push(c[0], c[1], c[2]); b.uv.push(0, 0);
+  b.p.push(x, y, z); b.n.push(nx / l, ny / l, nz / l); b.c.push(c[0], c[1], c[2]); b.uv.push(0.012, 0.5);                                   // on the stem of the sprig, where the picture is solid
   return b.p.length / 3 - 1;
 }
 
 /**
- * One bough: a drooping spine with a finger of needles either side at every step, and snow
- * lying along the top of it. The gaps between the fingers are what make it look like a tree.
+ * A branch of spruce, painted needle by needle, and beside it the snow that lies on one. A tree is a
+ * few dozen of these bent downwards, which is most of a real tree's detail for very little work.
  */
-function bough(b, rng, { a, y, len, drop, wide, dark, snow, from = 0.05, steps = 5 }) {
-  const dx = Math.cos(a), dz = Math.sin(a), sx = -dz, sz = dx;
-  const at = (s) => [dx * (from + len * s), y - drop * len * s ** 1.35 + len * 0.16 * s ** 4, dz * (from + len * s)];
-  const needles = (s) => { const c = mix(NEEDLE[0], NEEDLE[1], s); return [c[0] * dark, c[1] * dark, c[2] * dark]; };
-  const layer = (lift, reach, cols, keep) => {
-    const spine = [];
+let sprig = null;
+function sprigTexture() {
+  if (sprig) return sprig;
+  const S = 256, c = document.createElement('canvas'); c.width = S * 2; c.height = S; const g = c.getContext('2d'), rng = makeRng(91);
+  const twigs = [];
+  // The stem runs left to right; twigs sweep forward off it, long in the middle and short at the tip.
+  for (let x = 10; x < S - 16; x += 19) for (const s of [-1, 1]) { const t = x / S, len = (S * 0.5) * Math.sin(Math.PI * Math.min(0.97, 0.24 + t * 0.7)) ** 0.8 * rng.range(0.6, 1); twigs.push([x + (s > 0 ? 8 : 0), S / 2, x + len * 0.62, S / 2 + s * len * 0.84]); }
+  twigs.push([0, S / 2, S - 4, S / 2]);
+  g.lineCap = 'round';
+  for (const pass of [0, 1, 2]) for (const [x0, y0, x1, y1] of twigs) {
+    const l = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / l, uy = (y1 - y0) / l;
+    if (!pass) { g.strokeStyle = '#4a3a2c'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+    for (let d = 0; d < l; d += 2.6) for (const s of [-1, 1]) {
+      const q = rng.range(0.5, 0.95) * s, n = rng.range(6, 11) * (1 - d / l * 0.45), v = rng.next(), dx = ux * Math.cos(q) - uy * Math.sin(q), dy = ux * Math.sin(q) + uy * Math.cos(q);
+      g.strokeStyle = `rgb(${[[92, 112, 108], [120, 142, 130], [154, 174, 156]][pass].map((k) => Math.round(k * (0.78 + v * 0.4))).join()})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0 + ux * d, y0 + uy * d); g.lineTo(x0 + ux * d + dx * n, y0 + uy * d + dy * n); g.stroke();
+    }
+  }
+  // Snow: soft lumps strung along the twigs, whitest in the middle.
+  for (const [r0, v] of [[7, 200], [5.2, 228], [3.2, 250]]) for (const [x0, y0, x1, y1] of twigs) {
+    const l = Math.hypot(x1 - x0, y1 - y0); const r2 = makeRng(Math.round(x0 * 7 + y1 * 13));
+    for (let d = 4; d < l * 0.93; d += 5) { if (r2.next() < 0.34) continue; const r = r0 * r2.range(0.6, 1.1) * (1 - d / l * 0.4); g.fillStyle = `rgb(${v * 0.95 | 0},${v * 0.98 | 0},${v})`; g.beginPath(); g.arc(S + x0 + (x1 - x0) * d / l, y0 + (y1 - y0) * d / l, r, 0, 7); g.fill(); }
+  }
+  // Colour runs out under the edges, or every needle would have a black outline at a distance.
+  const img = g.getImageData(0, 0, S * 2, S), p = img.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] < 200) { const snow = (i / 4) % (S * 2) >= S; const k = p[i + 3] / 200; p[i] = p[i] * k + (snow ? 214 : 112) * (1 - k); p[i + 1] = p[i + 1] * k + (snow ? 224 : 142) * (1 - k); p[i + 2] = p[i + 2] * k + (snow ? 236 : 120) * (1 - k); }
+  const t = new THREE.DataTexture(new Uint8Array(p.buffer), S * 2, S, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  return (sprig = t);
+}
+
+/** One bough: a card bent along its length and folded down either side of the stem, with its snow above it. */
+function bough(b, rng, { a, y, len, drop, wide, dark, snow, from = 0.03, steps = 3 }) {
+  const dx = Math.cos(a), dz = Math.sin(a), sx = -dz, sz = dx, roll = rng.range(-0.18, 0.18);
+  const card = (lift, c, u0, size) => {
+    const base = b.p.length / 3;
     for (let k = 0; k <= steps; k++) {
-      const s = k / steps, p = at(s);
-      spine.push(vert(b, p[0], p[1] + lift * (1 - s * 0.6), p[2], dx * 0.45, 1, dz * 0.45, cols(s * 0.7)));
+      const s = k / steps, x = from + len * s * size, h = y - drop * len * s ** 1.4 + len * 0.14 * s ** 4 + lift;
+      for (const q of [-1, 0, 1]) { const w = q * wide * size; b.p.push(dx * x + sx * w, h - Math.abs(q) * wide * 0.34 + q * roll * wide, dz * x + sz * w); const nx = dx * 0.5 + sx * q * 0.55, nz = dz * 0.5 + sz * q * 0.55, l = Math.hypot(nx, 0.85, nz); b.n.push(nx / l, 0.85 / l, nz / l); const v = 0.42 + 0.58 * s; b.c.push(c[0] * v, c[1] * v, c[2] * v); b.uv.push((u0 + 0.004 + s * 0.992) / 2, 0.5 + q * 0.498); }
     }
-    for (let k = 0; k < steps; k++) for (const side of [1, -1]) {
-      if (rng.next() > keep) continue;
-      const s = (k + 0.9) / steps, p = at(Math.min(1, s + 0.12)), w = wide * reach * Math.sin(Math.PI * Math.min(0.94, 0.2 + s * 0.74)) * rng.range(0.75, 1.15);
-      const tip = vert(b, p[0] + sx * side * w, p[1] - w * 0.3 + lift * 0.35, p[2] + sz * side * w, dx * 0.4 + sx * side * 0.6, 0.85, dz * 0.4 + sz * side * 0.6, cols(0.45 + s * 0.55));
-      if (side > 0) b.i.push(spine[k], tip, spine[k + 1]); else b.i.push(spine[k], spine[k + 1], tip);
-    }
+    for (let k = 0; k < steps; k++) for (const q of [0, 1]) { const i = base + k * 3 + q; b.i.push(i, i + 1, i + 4, i, i + 4, i + 3); }
   };
-  layer(0, 1, needles, 1);
-  if (snow > 0) layer(0.055, 0.74, (s) => mix(SNOW_SHADE, SNOW, 0.35 + s * 0.65), snow);
+  card(0, [0.42 * dark, 0.53 * dark, 0.49 * dark], 0, 1);
+  if (rng.next() < snow) card(0.035, [0.86, 0.9, 0.95], 1, 0.96);
 }
 
 /** A tapered three-sided stick from one point to another. Snow lies on top if it is asked to. */
@@ -69,15 +91,15 @@ function fir(seed, { H, R, rows, snow }) {
   const b = new Builder(), rng = makeRng(seed);
   stick(b, [0, 0, 0], [0, H * 0.9, 0], 0.15, 0.03, BARK);
   // A dark heart, so you do not see daylight through the middle of it.
-  b.add(HEART, matrixAt(0, 0.4 + H * 0.4, 0, R * 0.42, H * 0.8, R * 0.42), '#14251d', 0.5);
+  b.add(HEART, matrixAt(0, 0.4 + H * 0.4, 0, R * 0.36, H * 0.8, R * 0.36), '#26382f', 0.5); solid(b);
   for (let k = 0; k < rows; k++) {
-    const t = k / (rows - 1), y = 0.42 + (H - 0.55) * t ** 0.92, reach = R * (1 - t) ** 0.8 + 0.12, n = Math.round(9 - t * 5), turn = rng.next() * 6.3;
+    const t = k / (rows - 1), y = 0.42 + (H - 0.55) * t ** 0.92, reach = R * (1 - t) ** 0.8 + 0.12, n = Math.round(10 - t * 5), turn = rng.next() * 6.3;
     for (let i = 0; i < n; i++) bough(b, rng, {
-      a: turn + (i + rng.range(-0.22, 0.22)) * 6.283 / n, y: y + rng.range(-0.06, 0.06), len: reach * rng.range(0.82, 1.12), drop: 0.62 - t * 0.5,
-      wide: 0.16 + reach * 0.24, dark: 0.55 + t * 0.5, snow, steps: t > 0.7 ? 3 : 5,
+      a: turn + (i + rng.range(-0.22, 0.22)) * 6.283 / n, y: y + rng.range(-0.06, 0.06), len: reach * rng.range(0.82, 1.12), drop: 0.6 - t * 0.5,
+      wide: 0.13 + reach * 0.34, dark: 0.6 + t * 0.5, snow, steps: t > 0.7 ? 2 : 3,
     });
   }
-  bough(b, rng, { a: 1, y: H - 0.12, len: 0.12, drop: -2.4, wide: 0.07, dark: 1, snow: 1, steps: 2 });
+  bough(b, rng, { a: 1, y: H - 0.12, len: 0.12, drop: -2.4, wide: 0.09, dark: 1, snow: 1, steps: 2 });
   return b.build();
 }
 
@@ -102,7 +124,7 @@ function juniper(seed, R) {
   const b = new Builder(), rng = makeRng(seed);
   for (let k = 0; k < 3; k++) {
     const n = [9, 7, 4][k], turn = rng.next() * 6;
-    for (let i = 0; i < n; i++) bough(b, rng, { a: turn + (i + rng.range(-0.3, 0.3)) * 6.283 / n, y: 0.14 + k * 0.13, len: R * [1, 0.72, 0.42][k] * rng.range(0.75, 1.15), drop: 0.16 - k * 0.16, wide: 0.2, dark: 0.7 + k * 0.2, snow: 0.8, steps: 4 });
+    for (let i = 0; i < n; i++) bough(b, rng, { a: turn + (i + rng.range(-0.3, 0.3)) * 6.283 / n, y: 0.14 + k * 0.13, len: R * [1, 0.72, 0.42][k] * rng.range(0.75, 1.15), drop: 0.16 - k * 0.16, wide: 0.24, dark: 0.8 + k * 0.2, snow: 0.55, steps: 2 });
   }
   return b.build();
 }
@@ -136,6 +158,8 @@ function stone(seed) {
   return b.build();
 }
 
+/** Everything so far is wood or stone: point it at the solid part of the sprig. */
+const solid = (b) => { for (let k = 0; k < b.uv.length; k += 2) if (b.uv[k] > 1 || !b.done) { b.uv[k] = 0.012; b.uv[k + 1] = 0.5; } b.done = true; };
 const HEART = new THREE.ConeGeometry(1, 1, 7, 1, true), LUMP = new THREE.IcosahedronGeometry(1, 1);
 let nursery = null;
 const plants = () => (nursery ||= {
@@ -168,7 +192,8 @@ export class Wild {
     const mats = {}, tint = new THREE.Color();
     for (const { geo, kind, at } of this.beds.values()) {
       const big = kind === 'fir' || kind === 'birch';
-      mats[kind] ||= surface(matte({ side: big || kind === 'stone' ? THREE.FrontSide : THREE.DoubleSide }), { ...opts, veil: big, sway: kind !== 'stone', glint: true });
+      const leafy = kind === 'fir' || kind === 'juniper';
+      mats[kind] ||= surface(matte({ side: big || kind === 'stone' ? THREE.FrontSide : THREE.DoubleSide, ...(leafy ? { map: sprigTexture(), alphaTest: 0.32, alphaToCoverage: true } : {}) }), { ...opts, veil: big, sway: kind !== 'stone', glint: true });
       if (kind === 'fir') mats[kind].side = THREE.DoubleSide;
       const m = new THREE.InstancedMesh(geo, mats[kind], at.length);
       at.forEach(([where, v, warm], i) => { m.setMatrixAt(i, where); m.setColorAt(i, tint.setRGB(v * (0.97 + warm * 0.07), v, v * (1.04 - warm * 0.08))); });

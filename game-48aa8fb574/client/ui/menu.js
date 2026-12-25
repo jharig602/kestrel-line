@@ -9,7 +9,7 @@ import { h, mk, clock } from './dom.js';
 import { icon, RARITY_COLOUR } from './icons.js';
 import { gridEl, kitEl, setHost, itemTile, isDragging, showTip, hideTip, partName } from './inv.js';
 import { itemDef, valueOf } from '../../shared/items/registry.js';
-import { carriedWeight, carriedValue, everyItem } from '../../shared/items/inventory.js';
+import { carriedWeight, carriedValue, everyItem, topUpRoom } from '../../shared/items/inventory.js';
 import { mapIds, mapDef } from '../../shared/world/maps/index.js';
 import { TRADERS, trader, knows, vouched, LOYALTY, loyaltyOf, levelOf, levelXp, STATIONS, SKILLS, skillLevel, FLEA_LEVEL } from '../../shared/data/traders.js';
 import { QUESTS, goalText } from '../../shared/data/quests.js';
@@ -39,7 +39,10 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
     ctx: () => ({ inv: p.inv, stash: p.stash }),
     move: (uid, to, n) => want('move', { uid, to, n }), quick: (uid) => want('quick', { uid }), load: (uid, ammo) => want('load', { uid, ammo }),
     menu(item, at) {
-      const d = itemDef(item.id), rows = [];
+      const d = itemDef(item.id), rows = [], ctx = base.ctx();
+      // Asked of the stack you carry, or of the one in the stash: either way it is the one you carry that fills.
+      const mine = at?.c === 'stash' ? [...everyItem({ inv: p.inv })].find((i) => i.id === item.id && topUpRoom(ctx, i)) : item, more = mine ? topUpRoom(ctx, mine) : 0;
+      if (more) rows.push([`${mine === item ? 'Top up from the stash' : 'Top up what you carry'} (+${more})`, () => want('topUp', { uid: mine.uid })]);
       if (at?.c !== 'mod') rows.push([at?.c === 'stash' ? 'Take with you' : 'Put in stash', () => want('quick', { uid: item.uid })]);
       if (d.type === 'weapon') for (const a of ammoFor(item, p)) rows.push([`Load ${itemDef(a).name}`, () => want('load', { uid: item.uid, ammo: a })]);
       if (item.maxDurability && item.durability < item.maxDurability - 0.5) rows.push(['Repair...', () => repairBox(item)]);

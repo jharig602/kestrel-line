@@ -4,11 +4,11 @@
  */
 
 import { THREE, U, FLASHES, FLOOR_H } from './surface.js';
-import { blobTexture, splatTexture } from './paint.js';
+import { blobTexture, splatTexture, printTexture } from './paint.js';
 import { MAT } from '../../shared/sim/materials.js';
 import { EVENT } from '../../shared/net/protocol.js';
 
-const MAX_P = 1400, MAX_T = 90, MAX_D = 260;
+const MAX_P = 1400, MAX_T = 90, MAX_D = 420;
 const GUN_Y = 1.32;
 const r = (a = 1, b = 0) => b + Math.random() * (a - b);
 
@@ -48,6 +48,8 @@ export function makeFx(scene) {
     m.count = 0; m.frustumCulled = false; m.renderOrder = 0; m.userData.next = 0; scene.add(m); return m;
   };
   const splat = splatTexture(), blob = blobTexture();
+  // Footprints darken whatever light is on the snow, so they are right by day, by lamp and in the fog.
+  const prints = marks(printTexture(), 0xffffff); Object.assign(prints.material, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor });
   const blood = marks(splat, 0x5a0d0b), scorch = marks(blob, 0x0c0d10);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const stamp = (m, x, y, z, s) => {
@@ -60,7 +62,7 @@ export function makeFx(scene) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: blob, color: 0xffc873, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
     s.renderOrder = 7; scene.add(s); return { s, t: 0 };
   });
-  let nextFlash = 0;
+  let nextFlash = 0, vents = [], smoke = 0; const hashOf = (x, y) => { const s = Math.sin(x * 12.9 + y * 78.2) * 43758.5; return s - Math.floor(s); };
 
   // --- snow -------------------------------------------------------------------------
   const N = 2600, box = new THREE.Vector3(56, 13, 44), sp = new Float32Array(N * 3), sd = new Float32Array(N);
@@ -85,7 +87,7 @@ export function makeFx(scene) {
   const fx = {
     shake: 0, hurt: 0, hurtDirs: [], hitMark: 0, killMark: 0,
 
-    setMap(level) { snow.visible = level.mood.snow > 0; for (const s of mist) s.visible = snow.visible; uLamp.value = level.floors[0].lamp.value; blood.count = scorch.count = 0; blood.userData.next = scorch.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = 0; fx.hurtDirs = []; },
+    setMap(level) { snow.visible = level.mood.snow > 0; for (const s of mist) s.visible = snow.visible; uLamp.value = level.floors[0].lamp.value; blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; vents = level.vents || []; parts.length = tracers.length = 0; fx.hurt = 0; fx.hurtDirs = []; },
 
     flash(p, power = 1, dir = null) {
       const f = flashes[nextFlash]; nextFlash = (nextFlash + 1) % FLASHES;
@@ -126,12 +128,20 @@ export function makeFx(scene) {
     /** A drip from somebody who is bleeding, so a wounded person leaves a trail. */
     drip(x, y, z, big) { stamp(blood, x + r(0.2, -0.2), z * FLOOR_H, y + r(0.2, -0.2), big ? r(0.42, 0.2) : r(0.2, 0.1)); },
     breath(p, dir) { spark(p.x, p.y, p.z, Math.cos(dir) * 0.5, 0.15, Math.sin(dir) * 0.5, 1.1, 0.1, [0.85, 0.9, 1], 0.14, { g: -0.15, drag: 1.5, grow: 0.35 }); },
+    /** One boot, pressed in. */
+    print(x, y, z, a, side, big = 1) {
+      M.compose(V.set(x - Math.sin(a) * side, z * FLOOR_H + 0.022, y + Math.cos(a) * side), Q.setFromAxisAngle(UP, -a), S.set(0.36 * big, 1, 0.18 * big));
+      const u = prints.userData; prints.setMatrixAt(u.next, M); u.next = (u.next + 1) % MAX_D; prints.count = Math.min(MAX_D, Math.max(prints.count, u.next || MAX_D)); prints.instanceMatrix.needsUpdate = true;
+    },
     puff(x, y, z) { for (let i = 0; i < 2; i++) spark(x + r(0.15, -0.15), z * FLOOR_H + 0.06, y + r(0.15, -0.15), r(0.4, -0.4), r(0.5, 0.2), r(0.4, -0.4), 0.45, 0.13, [0.9, 0.94, 1], 0.28, { g: 1, drag: 2, grow: 0.3 }); },
 
     update(dt, focus, viewH) {
       uScale.value = viewH * 1.62; uC.value.copy(focus);
       fx.shake = Math.max(0, fx.shake - dt * 2.6); fx.hurt = Math.max(0, fx.hurt - dt * 0.8);
       fx.hitMark = Math.max(0, fx.hitMark - dt * 5); fx.killMark = Math.max(0, fx.killMark - dt * 1.8);
+
+      // Somebody has a stove going. It drifts off down the wind, over the roofs.
+      if (vents.length && (smoke -= dt) < 0) { smoke = 0.09; const [x, y, z, lid] = vents[Math.floor(Math.random() * vents.length)]; if (lid.value > 0.5 && hashOf(x, z) > 0.45 && Math.hypot(x - focus.x, z - focus.z) < 34) spark(x, y, z, 0.35, r(0.75, 0.5), r(0.1, -0.1), r(4.5, 3), 0.2, [0.62, 0.64, 0.68], 0.16, { g: -0.12, drag: 0.35, grow: 0.42 }); }
 
       // Low, slow, and wrapped around wherever you are. Thin enough never to hide anybody.
       for (const s of mist) {

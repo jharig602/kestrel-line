@@ -18,7 +18,7 @@ import { VISION, VIEW } from '../../shared/tuning.js';
 import { castRay } from '../../shared/sim/grid.js';
 import { bodyVisible } from '../../shared/sim/vision.js';
 import { isOpaque } from '../../shared/sim/materials.js';
-import { wallsOf } from '../../shared/world/floors.js';
+import { wallsOf, surfaceAt } from '../../shared/world/floors.js';
 import { itemDef, RARITY } from '../../shared/items/registry.js';
 import { clamp, damp } from '../../shared/core/mathx.js';
 
@@ -157,12 +157,21 @@ export function makeView(canvas) {
     U.uTime.value = now / 1000; U.uMe.value.z = 0;
     if (view.standing !== 0) { view.standing = 0; view.level.standOn(0); }
     if (view.me) view.me.root.visible = false;
+    U.uIn.value = 0; view.level.shelter(-1, -1, dt);
     view.target.set(map.w * (0.5 + Math.sin(t) * 0.26), 0, map.h * (0.5 + Math.cos(t * 1.3) * 0.2));
     aimCamera(view.target.x, view.target.z, LOOK.dist * 1.1);
     gl.setRenderTarget(mask); gl.setClearColor(0xffffff, 1); gl.clear(); gl.setRenderTarget(null);
     view.fx.base = 0; view.fx.update(dt, view.target, gl.domElement.height);
     finish.begin(); gl.setClearColor(0, 1); gl.render(scene, cam); finish.finish(now, cam);
   };
+
+  /** Whoever you can see leaves tracks where there is snow. */
+  function tread(p, a, map) {
+    const s = Math.hypot(a.vx || 0, a.vy || 0); if (s < 0.4 || a.perception === 1 || a.stance === 0) { p.trod = p.walk; return; }
+    if (Math.abs(p.walk - (p.trod ?? p.walk)) < Math.PI) { p.trod ??= p.walk; return; }
+    p.trod = p.walk; p.foot = -(p.foot || 1);
+    if (surfaceAt(map, a.x, a.y, a.z) === 'snow') view.fx.print(a.x, a.y, a.z, Math.atan2(a.vy, a.vx), p.foot * 0.12);
+  }
 
   /** Put the camera over a point, and the shadows with it. */
   function aimCamera(x, z, D) {
@@ -204,6 +213,7 @@ export function makeView(canvas) {
 
     // --- fog ---
     U.uMe.value.x = me.x; U.uMe.value.y = me.y;
+    U.uIn.value = damp(U.uIn.value, view.level.shelter(me.x, me.y, dt) ? 1 : 0, 8, dt);
     const grid = wallsOf(map, me.z);
     fan(cone.geometry, grid, me, me.aim - VISION.CONE_HALF_ANGLE, me.aim + VISION.CONE_HALF_ANGLE, VISION.CONE_RANGE, LOOK.coneRays, map);
     fan(all.geometry, grid, me, 0, Math.PI * 2, map.w + map.h, LOOK.allRays, map);
@@ -225,8 +235,9 @@ export function makeView(canvas) {
       let p = view.people.get(o.id);
       if (!p) { p = makePerson(scene, view.looks.get(o.id)); view.people.set(o.id, p); }
       if (o.perception === 2) p.dress(view.looks.get(o.id) || p.look);
-      p.update(o, dt);
+      p.update(o, dt); tread(p, o, map);
     }
+    if (!me.dead) tread(view.me, me, map);
     for (const [id, p] of view.people) if (!seen.has(id)) { p.remove(); view.people.delete(id); }
     // What you left in the next room is still there. You just cannot see it from here.
     const inSight = (x, y, z) => z <= me.z && (Math.hypot(x - me.x, y - me.y) < 1.2 || bodyVisible(grid, me.x, me.y, x, y));
@@ -296,7 +307,7 @@ function looseMesh(g, level) {
   if (d.type === 'weapon') b.box(0, 0.01, 0, w * 0.35, 0.08, h * 0.5, '#6a4a30', a);
   const root = new THREE.Group();
   const lamp = level.floors[g.z].lamp;
-  const m = new THREE.Mesh(b.build(), surface(matte(), { lamp, fogged: false, grime: true, rim: true }));
+  const m = new THREE.Mesh(b.build(), surface(matte(), { lamp, fogged: false, grime: true }));
   m.castShadow = true; root.add(m);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: RARITY_GLOW[d.rarity] || RARITY_GLOW[0], transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
   glow.scale.setScalar(0.7 + d.rarity * 0.18); glow.position.y = 0.12; root.add(glow);

@@ -234,6 +234,33 @@ export function moveItem(ctx, uid, to, n = null) {
   return null;
 }
 
+/** How many more a stack you carry could take, given what is in the stash. */
+export function topUpRoom(ctx, item) {
+  const max = itemDef(item.id).stack || 1, at = locate(ctx, item.uid);
+  if (max < 2 || !ctx.stash || !at || !['pockets', 'bag', 'secure'].includes(at.c)) return 0;
+  return Math.min(max - item.n, ctx.stash.items.reduce((n, e) => n + (e.item.id === item.id ? e.item.n : 0), 0));
+}
+
+/**
+ * Fill a stack you carry from the stash. Rounds of the same history go first, then any. A stack
+ * that ends up mixed is no longer found in raid: a tick must never be something you can spread.
+ */
+export function topUp(ctx, uid) {
+  const at = locate(ctx, uid);
+  if (!at) return 'That is no longer there';
+  let want = topUpRoom(ctx, at.item);
+  if (!want) return at.item.n >= (itemDef(at.item.id).stack || 1) ? 'That stack is full' : 'No more of those in the stash';
+  const same = (e) => !!e.item.fir === !!at.item.fir, from = ctx.stash.items.filter((e) => e.item.id === at.item.id).sort((a, b) => same(b) - same(a) || a.item.n - b.item.n);
+  for (const e of from) {
+    if (!want) break;
+    const take = Math.min(want, e.item.n);
+    if (!same(e)) delete at.item.fir;
+    at.item.n += take; e.item.n -= take; want -= take;
+    if (!e.item.n) ctx.stash.items.splice(ctx.stash.items.indexOf(e), 1);
+  }
+  return null;
+}
+
 /** Take an item out of reach entirely. Returns it, or null. */
 export function takeItem(ctx, uid) {
   const at = locate(ctx, uid);

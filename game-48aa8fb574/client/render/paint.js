@@ -65,6 +65,14 @@ export function blobTexture() {
   g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   return texture(c, { repeat: false });
 }
+/** The sole of a boot, toe to the right, on white: it is multiplied into the snow. */
+export function printTexture() {
+  const [c, g] = canvas(128, 64);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 64); g.filter = 'blur(2.5px)';
+  g.fillStyle = 'rgb(118,132,158)'; g.beginPath(); g.ellipse(78, 32, 30, 15, 0, 0, 7); g.ellipse(34, 32, 16, 12, 0, 0, 7); g.fill();
+  g.filter = 'blur(1px)'; g.fillStyle = 'rgba(70,84,112,.5)'; for (let k = 0; k < 6; k++) g.fillRect(56 + k * 8, 22, 3.5, 20); g.fillRect(26, 24, 4, 16); g.fillRect(36, 24, 4, 16);
+  return texture(c, { repeat: false });
+}
 export function splatTexture() {
   const [c, g] = canvas(128);
   g.fillStyle = '#fff';
