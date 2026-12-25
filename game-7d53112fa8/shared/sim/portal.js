@@ -10,10 +10,17 @@
  * balcony edge. Project that 3D line onto the map and you get the ordinary 2D segment
  * between the two actors. So the hole it passes through must lie ON that segment.
  *
- * Which means the cross-floor query is: walk the 2D segment, find the deck holes along it,
- * and for each one ask two ordinary same-floor questions - can the upper actor see that
- * point, and can the lower actor see that point. Both of those already exist, are already
- * tested, and know nothing about floors.
+ * AND NOT JUST ANYWHERE ON IT. Eyes, chests and ceilings are at fixed heights, so the line meets
+ * the deck at a fixed fraction of the way along: about half (VISION.DECK_CROSSING). A hole at one
+ * end of the line is no use to anybody. Accepting it anyway let people downstairs see, and shoot
+ * at, somebody across the far side of the floor above, because there was a stairwell between them.
+ *
+ * Which means the cross-floor query is: walk that middle stretch of the 2D segment, find a hole in
+ * it, and ask two ordinary same-floor questions - can the upper actor see that point, and can the
+ * lower actor see that point. It gives the same answer both ways: if they can see you, you can
+ * see them.
+ *
+ * A gap in the storey above is not a hole if there is a roof under it: see `roofed` in floors.js.
  *
  * The same shape does all three jobs:
  *
@@ -30,7 +37,14 @@
 import { traverse } from './grid.js';
 import { isOpaque } from './materials.js';
 import { DECK } from './deck.js';
-import { SOUND } from '../tuning.js';
+import { SOUND, VISION } from '../tuning.js';
+
+/** Open to the storey below: no floor here, and nothing over the room underneath either. */
+export function isHole(upper, tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= upper.w || ty >= upper.h) return false;
+  const i = ty * upper.w + tx;
+  return upper.deck[i] === DECK.NONE && !upper.roofed?.[i];
+}
 
 /**
  * Find the portals on `upper` that lie along the 2D segment from (ax, ay) to (bx, by).
@@ -47,7 +61,7 @@ export function portalsAlong(upper, ax, ay, bx, by) {
   const inv = 1 / d;
   traverse(upper.walls, ax, ay, dx * inv, dy * inv, d, (tx, ty) => {
     if (tx < 0 || ty < 0 || tx >= upper.w || ty >= upper.h) return true;
-    if (upper.deck[ty * upper.w + tx] === DECK.NONE) {
+    if (isHole(upper, tx, ty)) {
       found.push({ x: tx + 0.5, y: ty + 0.5, tx, ty });
     }
     return found.length < 24;      // a sane cap; no real sight line crosses more holes
@@ -84,11 +98,15 @@ export function portalBetween(floors, upperZ, ax, ay, bx, by) {
   const lower = floors[upperZ - 1];
   if (!upper || !lower) return null;
 
-  for (const p of portalsAlong(upper, ax, ay, bx, by)) {
+  // Only the stretch where a line from one to the other really is at the height of the deck.
+  const [near, far] = VISION.DECK_CROSSING;
+  const steps = Math.max(2, Math.ceil(Math.hypot(bx - ax, by - ay) * (far - near) / 0.2));
+  for (let k = 0; k <= steps; k++) {
+    const t = 1 - (near + (far - near) * k / steps);          // measured from the lower end
+    const x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
+    if (!isHole(upper, Math.floor(x), Math.floor(y))) continue;
     // Two ordinary same-floor questions, joined at the hole.
-    if (!seesOnFloor(upper, ax, ay, p.x, p.y)) continue;
-    if (!seesOnFloor(lower, p.x, p.y, bx, by)) continue;
-    return p;
+    if (seesOnFloor(upper, ax, ay, x, y) && seesOnFloor(lower, x, y, bx, by)) return { x, y };
   }
   return null;
 }

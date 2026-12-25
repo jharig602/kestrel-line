@@ -68,6 +68,28 @@ export function flankOf(raid, bot, at, from) {
   return best;
 }
 
+/**
+ * Somewhere to lie in wait: out of sight of the trouble, looking at a stretch of the way anybody
+ * leaving it would come. { x, y, z, watch }. It is a real place on a real route, so somebody who
+ * thinks about where they would wait can work out where it is.
+ */
+export function campFrom(raid, bot, at) {
+  const nav = navFor(raid.map), a = bot.actor, way = findPath(nav, at, a);
+  if (!way) return null;
+  let best = null, score = Infinity;
+  for (let k = 0; k < 16; k++) {
+    const p = randomPoint(nav, raid.rng, { near: a, range: 9 });
+    if (!p || gap(p, at) < 9 || taken(raid, bot, p, 3) || sees(raid, at, p)) continue;
+    // The first place along the way that this spot looks onto, from a sensible distance.
+    const watch = way.find((q) => q.z === p.z && gap(q, p) > 4 && gap(q, p) < 14 && sees(raid, p, q));
+    if (!watch) continue;
+    // A corner beats the middle of a room, and near beats far.
+    const s = gap(p, a) * 0.5 - (nav.tight[p.z * nav.w * nav.h + Math.floor(p.y) * nav.w + Math.floor(p.x)] ? 4 : 0);
+    if (s < score) { score = s; best = { ...p, watch: { x: watch.x, y: watch.y, z: watch.z } }; }
+  }
+  return best;
+}
+
 /** The long way to a flank: a route that would rather not be looked at on the way. */
 export function quietRoute(raid, bot, goal, threat) {
   return findPath(navFor(raid.map), bot.actor, goal, { limit: 2500, wary: (p) => (gap(p, threat) < 22 && sees(raid, p, threat) ? 2.5 : 0) });

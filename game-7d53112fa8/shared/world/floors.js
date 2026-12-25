@@ -12,7 +12,7 @@
  * cannot leave a safe floating in the road.
  */
 
-import { LEGEND, MAT } from '../sim/materials.js';
+import { LEGEND, MAT, isOpaque } from '../sim/materials.js';
 import { DECK, DECK_LEGEND, DECK_CHARS } from '../sim/deck.js';
 
 /** What each searchable thing is. `time` is seconds to search; loot is in server/loot.js. */
@@ -74,6 +74,29 @@ export function floorsFromAscii(floorRows) {
 }
 
 export const SURFACES = ['snow', 'road', 'wood', 'tile', 'metal', 'rock'];
+/** What is underfoot out of doors. Anywhere else has a roof or another storey on it. */
+const OUTSIDE = new Set(['snow', 'road', 'rock']);
+
+/**
+ * Where a storey has no floor, is that open air, a stairwell, or the roof of the lower building
+ * next door? The map only says "nothing here". It is a roof if it is over a room and joined to the
+ * sky; a stairwell or a gallery is over a room but shut in by the walls of its own storey.
+ */
+function roofedOver(f, below) {
+  const W = f.w, H = f.h, sky = new Uint8Array(W * H), out = new Uint8Array(W * H), todo = [];
+  const indoors = (i) => !OUTSIDE.has(SURFACES[below.surface[i]]);
+  for (let i = 0; i < W * H; i++) if (f.deck[i] === DECK.NONE && !indoors(i)) { sky[i] = 1; todo.push(i); }
+  while (todo.length) {
+    const i = todo.pop(), x = i % W, y = (i - x) / W;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = x + dx, b = y + dy, j = b * W + a;
+      if (a >= 0 && b >= 0 && a < W && b < H && !sky[j] && f.deck[j] === DECK.NONE) { sky[j] = 1; todo.push(j); }
+    }
+  }
+  // The top of a wall is not something you see down through either.
+  for (let i = 0; i < W * H; i++) out[i] = f.deck[i] === DECK.NONE && (sky[i] && indoors(i) || isOpaque(below.walls.cells[i])) ? 1 : 0;
+  return out;
+}
 
 /**
  * Compile a definition into the object the simulation runs on. The server and the client
@@ -98,6 +121,7 @@ export function compileMap(def) {
     const f = floors[m.z || 0];
     for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) f.walls.cells[y * f.w + x] = m.mat;
   }
+  for (let z = 1; z < floors.length; z++) floors[z].roofed = roofedOver(floors[z], floors[z - 1]);
   return {
     id: def.id, name: def.name, blurb: def.blurb, floors, zones,
     /** Ground floor, for the places that only ever want the outline. */

@@ -141,6 +141,13 @@ export const VISION = {
    */
   FLOOR_RANGE_FACTOR: 0.55,
 
+  /**
+   * How far along the way from the LOWER person to the upper one their line of sight passes the
+   * height of the floor between them: from eyes to a head at the near end, to a chest at the far
+   * one, for eyes at 1.6 m and storeys 2.8 m apart. The hole they see through has to be there.
+   */
+  DECK_CROSSING: [0.42, 0.62],
+
   /** Prone bodies are harder to pick out: their effective range is scaled by this. */
   PRONE_RANGE_FACTOR: 0.55,
   CROUCH_RANGE_FACTOR: 0.82,
@@ -511,11 +518,20 @@ export const RAID = {
   MERCY: [1, 4, 4.6, 3.4],
   /** One firefight, however many rounds: shots closer together than this are the same news. */
   SAME_FIGHT_SECONDS: 14,
-  /** How many people at most are on their way to one fight, by map danger. The rest sit tight. */
+  /**
+   * Who goes to look at a firefight. Contractors do, as a squad: they are paid to. Locals each make up
+   * their own mind: go and see, get out of sight, or find a corner that watches the way out and wait.
+   * Past HEARSAY metres it is somebody else's trouble as often as not.
+   */
+  CONTRACTORS_GO: 0.9,
+  LOCALS: { look: 0.3, hide: 0.35, camp: 0.35 },
+  HEARSAY: 45,
+  /** At most this many locals, and this many contractor squads, for one fight in LAST_ONES seconds, by map danger. */
   CURIOUS: [1, 1, 2, 2],
+  SQUADS: [1, 1, 1, 1],
   /** Seconds a dead bot stays in the world as a person. Their body, and what is on it, stays for good. */
   FORGET_DEAD: 30,
-  /** Seconds a place keeps its bad name: one more than CURIOUS go and look in that time, then nobody. */
+  /** Seconds a place keeps its bad name. Once CURIOUS and SQUADS have gone to look, nobody else does. */
   LAST_ONES: 80,
   /** Seconds somebody thinks about it before going to look. */
   THINK_TWICE: [2, 7],

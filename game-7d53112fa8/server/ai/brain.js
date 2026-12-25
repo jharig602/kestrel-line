@@ -11,6 +11,7 @@
  *   idle walk loot       nothing going on: standing about, on their rounds, after a container
  *   listen               heard something small. Stopped, facing it, waiting for it again
  *   investigate          going to see what a noise was, quietly for the last stretch
+ *   camp                 in a corner, watching the way somebody would come from the trouble
  *   fight                can see somebody
  *   cover peek           getting out of sight; stepping back out to look
  *   pin                  lost sight of somebody and holding the place they went
@@ -30,7 +31,7 @@ import { PART, PARTS } from '../../shared/items/armour.js';
 import { BLEED } from '../../shared/sim/health.js';
 import { angleDelta, wrapAngle, clamp } from '../../shared/core/mathx.js';
 import { navFor, findPath, clearWalk, randomPoint } from './nav.js';
-import { sees, coverFrom, flankOf, quietRoute, hidingPlaces, beatsFor } from './tactics.js';
+import { sees, coverFrom, campFrom, flankOf, quietRoute, hidingPlaces, beatsFor } from './tactics.js';
 
 /**
  * Temperament. `react` is seconds to register somebody in plain sight at mid range, `aim`
@@ -63,7 +64,7 @@ export function makeBot(actor, { kind, squad, home = null, leader = null, rng })
     burst: 0, rest: 0, pull: false, strafe: 0, strafeUntil: 0, crouch: false,
     stuck: 0, lastX: actor.x, lastY: actor.y, heals: SKILL[kind].heals, fixing: 0, shoutAt: -999, hurtAt: -999,
     shotsAt: -999, errand: null, deafUntil: 0,
-    beat: null, stop: 0, unease: 0, uneaseAt: 0, listenedAt: -999, nook: null, duckAt: 0, spots: null, volley: 0, anchor: 0, trouble: null,
+    beat: null, stop: 0, unease: 0, uneaseAt: 0, listenedAt: -999, nook: null, duckAt: 0, spots: null, volley: 0, anchor: 0, trouble: null, watch: null, lieLow: 0,
   };
 }
 
@@ -117,6 +118,7 @@ function pin(raid, bot, seconds) {
 
 /** Out of sight, and ready to lean back out if there is somewhere to lean from. */
 function takeCover(raid, bot, threat, range) {
+  bot.lieLow = 0;
   const c = coverFrom(raid, bot, threat, range);
   if (!c || !go(raid, bot, c, 'cover')) return false;
   bot.nook = c.peek && { hide: { x: c.x, y: c.y, z: c.z }, peek: c.peek, from: { ...threat }, until: now(raid) + 25 };
@@ -130,7 +132,7 @@ function setTarget(raid, bot, other) {
   if (fresh) {
     bot.onTarget = 0; bot.rest = 0; shout(raid, bot, SHOUT.SPOT); alertSquad(raid, bot);
     // Somebody already holding a place shoots from it instead of walking out of it.
-    bot.anchor = bot.state === 'pin' || bot.state === 'listen' || bot.state === 'peek' ? now(raid) + raid.rng.range(4, 8) : 0;
+    bot.anchor = bot.state === 'pin' || bot.state === 'listen' || bot.state === 'peek' || bot.state === 'camp' ? now(raid) + raid.rng.range(4, 8) : 0;
     bot.duckAt = now(raid) + raid.rng.range(1.6, 3.4); bot.errand = null; bot.spots = null;
   }
   if (bot.state !== 'cover' && bot.state !== 'fix') bot.state = 'fight';
@@ -164,17 +166,21 @@ export function hurtLevel(h) {
 
 /** Is there room for one more at this fight? A gunshot is news, not a dinner bell. */
 function roomFor(raid, bot, at) {
-  let n = 0;
+  // A squad counts once, and squads and locals are counted apart: a local who got there first is no
+  // reason for contractors to stay at home.
+  const hired = bot.kind === 'contractor', most = (hired ? RAID.SQUADS : RAID.CURIOUS)[raid.map.danger];
+  const party = bot.squad || `one${bot.actor.id}`, there = new Set();
   for (const b of raid.bots) {
-    if (b === bot || !b.actor.alive) continue;
-    const to = b.errand || (AFTER.has(b.state) && b.path ? b.goal : b.target ? b.seen : null);
-    if (to && gap(to, at) < 16 && ++n >= RAID.CURIOUS[raid.map.danger]) return false;
+    if (b === bot || !b.actor.alive || (b.kind === 'contractor') !== hired) continue;
+    const to = b.errand || (AFTER.has(b.state) && b.path ? b.goal : b.target && !hired ? b.seen : null);
+    if (to && gap(to, at) < 16) there.add(b.squad || `one${b.actor.id}`);
   }
   // Nor one after another. If the last ones who went are not back, nobody else volunteers.
   const t = now(raid);
   raid.outings = raid.outings.filter((o) => t - o.at < RAID.LAST_ONES);
-  if (raid.outings.filter((o) => gap(o, at) < 20).length > RAID.CURIOUS[raid.map.danger]) return false;
-  raid.outings.push({ x: at.x, y: at.y, at: t });
+  for (const o of raid.outings) if (o.hired === hired && gap(o, at) < 20) there.add(o.party);
+  if (!there.has(party) && there.size >= most) return false;
+  raid.outings.push({ x: at.x, y: at.y, at: t, party, hired });
   return true;
 }
 
@@ -191,25 +197,58 @@ export function hear(raid, bot, s, source) {
   if (bot.state === 'cover' || bot.state === 'peek' || bot.state === 'pin' || bot.state === 'flank' || bot.state === 'hunt') return;
   if (!loud) { murmur(raid, bot, s); return; }
   bot.look = Math.atan2(s.y - bot.actor.y, s.x - bot.actor.x);
+  // Whoever is lying in wait goes on lying in wait. That is the point of it.
+  if (bot.state === 'camp') { if (bot.watch) bot.look = Math.atan2(bot.watch.y - bot.actor.y, bot.watch.x - bot.actor.x); return; }
   if (bot.errand || AFTER.has(bot.state) && now(raid) < bot.repath) return;
   // Decide once per firefight. Deciding once per ROUND meant a long burst fetched everybody.
   const same = now(raid) - bot.shotsAt < RAID.SAME_FIGHT_SECONDS;
   bot.shotsAt = now(raid);
   bot.trouble = { x: s.x, y: s.y };
   if (same) return;
-  const curious = bot.skill.nerve * (gap(s, bot.actor) < 30 ? 0.6 : 0.3);
+  // The one in front decides for both. The other keeps up, looking the way it came from.
+  if (bot.leader?.actor.alive && gap(bot.leader.actor, bot.actor) < 20) return;
+  const at = { x: s.x, y: s.y, z: s.z ?? bot.actor.z }, far = gap(s, bot.actor) > RAID.HEARSAY;
+  const free = bot.state === 'walk' || bot.state === 'idle' || bot.state === 'listen' || bot.state === 'loot' || bot.state === 'hide';
   // Bosses and guards hold their ground until somebody is properly close.
-  const leash = bot.home && gap(s, bot.home) > LEASH;
-  if (!leash && raid.rng.chance(curious) && roomFor(raid, bot, s)) {
-    // Stop, listen, then come in from somewhere to one side of it.
-    bot.errand = { x: s.x, y: s.y, z: s.z ?? bot.actor.z, at: now(raid) + raid.rng.range(...RAID.THINK_TWICE) };
-    wait(raid, bot, bot.errand.at - now(raid));
-  } else if (bot.state === 'walk' || bot.state === 'idle' || bot.state === 'listen') {
-    // Everybody else keeps their head down till it is over, behind something if they have the sense.
-    const at = { x: s.x, y: s.y, z: s.z ?? bot.actor.z };
-    if (at.z === bot.actor.z && raid.rng.chance(bot.skill.craft) && sees(raid, bot.actor, at)) { bot.seen = { ...at, at: -999, vx: 0, vy: 0 }; if (takeCover(raid, bot, at, 7)) return; }
-    wait(raid, bot, raid.rng.range(6, 14));
+  if (bot.home) {
+    if (gap(s, bot.home) <= LEASH && raid.rng.chance(bot.skill.nerve * 0.6) && roomFor(raid, bot, s)) lookInto(raid, bot, at);
+    else if (free) lieLow(raid, bot, at, raid.rng.range(6, 14), 7);
+    return;
   }
+  if (bot.kind === 'contractor') {
+    if (raid.rng.chance(RAID.CONTRACTORS_GO * (far ? 0.5 : 1)) && roomFor(raid, bot, s)) lookInto(raid, bot, at);
+    // Not their turn: let whoever went find out, and be somewhere useful if it comes this way.
+    else if (free && !(raid.rng.chance(0.5) && lieInWait(raid, bot, at))) lieLow(raid, bot, at, raid.rng.range(6, 14), 7);
+    return;
+  }
+  if (!free || far && raid.rng.chance(0.5)) return;
+  const mood = raid.rng.next(), { look, camp } = RAID.LOCALS;
+  if (mood < look && roomFor(raid, bot, s)) lookInto(raid, bot, at);
+  else if (mood > 1 - camp && lieInWait(raid, bot, at)) return;
+  else lieLow(raid, bot, at, raid.rng.range(12, 28), 10);
+}
+
+/** Stop, listen, then come in from somewhere to one side of it. */
+function lookInto(raid, bot, at) {
+  bot.errand = { ...at, at: now(raid) + raid.rng.range(...RAID.THINK_TWICE) };
+  wait(raid, bot, bot.errand.at - now(raid));
+}
+
+/** Get out of sight of it and stay there, down low, until it has been quiet for a bit. */
+function lieLow(raid, bot, at, seconds, range) {
+  if (at.z === bot.actor.z && sees(raid, bot.actor, at)) {
+    bot.seen = { ...at, at: -999, vx: 0, vy: 0 };
+    if (takeCover(raid, bot, at, range)) { bot.nook = null; bot.lieLow = seconds; return; }
+  }
+  bot.nook = null; wait(raid, bot, seconds, 'hide');
+}
+
+/** Find a corner that watches the way out of there, and let them come. */
+function lieInWait(raid, bot, at) {
+  const p = campFrom(raid, bot, at);
+  if (!p || !go(raid, bot, p, 'camp')) return false;
+  bot.watch = p.watch; bot.lieLow = raid.rng.range(25, 50);
+  return true;
 }
 
 /**
@@ -221,6 +260,8 @@ function murmur(raid, bot, s) {
   bot.unease = Math.max(0, bot.unease - (t - bot.uneaseAt) * 0.12) + 0.12 + s.strength * 0.5;
   bot.uneaseAt = t;
   if (bot.errand || AFTER.has(bot.state)) return;
+  // Already keeping still. A step nearby only turns their head, and keeps them there longer.
+  if (bot.state === 'hide' || bot.state === 'camp') { if (!bot.path) { bot.look = Math.atan2(s.y - a.y, s.x - a.x); bot.until = Math.max(bot.until, t + 6); } return; }
   const listening = bot.state === 'listen';
   if (!listening && t - bot.listenedAt < 9 && bot.unease < 1.4) return;
   bot.look = Math.atan2(s.y - a.y, s.x - a.x);
@@ -279,7 +320,7 @@ function sense(raid, bot) {
     const ease = clamp(1.7 - d / sight, 0.12, 1.6)
       * (o.stance === STANCE.PRONE ? 0.35 : o.stance === STANCE.CROUCH ? 0.65 : 1)
       * (speed > 3 ? 1.5 : speed < 0.3 ? 0.7 : 1) * (v === SEEN.AWARE ? 0.6 : 1)
-      * (t - bot.hurtAt < 6 || !['idle', 'walk', 'loot', 'listen'].includes(bot.state) ? 1.8 : bot.state === 'listen' ? 1.25 : 1);
+      * (t - bot.hurtAt < 6 || !['idle', 'walk', 'loot', 'listen', 'camp', 'hide'].includes(bot.state) ? 1.8 : bot.state === 'listen' || bot.state === 'camp' ? 1.25 : 1);
     const n = (bot.notice.get(o.id) || 0) + (THINK_EVERY * SIM.DT / bot.skill.react) * ease * arriving(raid, o) / mercy(raid, o);
     bot.notice.set(o.id, n);
     if (n < 1) { if (n > 0.4 && !bot.target) bot.look = Math.atan2(o.y - a.y, o.x - a.x); continue; }
@@ -359,7 +400,11 @@ function decide(raid, bot) {
   switch (bot.state) {
     case 'cover':
       // Wait here for the magazine, or for a moment, then lean out where there is a place to lean.
-      wait(raid, bot, raid.rng.range(1, 2.4), 'hide');
+      wait(raid, bot, bot.lieLow || raid.rng.range(1, 2.4), 'hide'); bot.lieLow = 0;
+      return;
+    case 'camp':
+      if (bot.watch) { wait(raid, bot, bot.lieLow, 'camp'); bot.lieLow = 0; bot.look = Math.atan2(bot.watch.y - a.y, bot.watch.x - a.x); bot.watch = null; return; }
+      if (t >= bot.until) wait(raid, bot, raid.rng.range(1, 3));
       return;
     case 'hide': {
       if (t < bot.until || w && w.reloading > 0) return;
@@ -420,7 +465,13 @@ function decide(raid, bot) {
   // Not through the middle of what they have just been listening to.
   const loud = bot.trouble && t - bot.shotsAt < RAID.LAST_ONES ? bot.trouble : null;
   for (let k = 0; loud && k < bot.beat.length && gap(at, loud) < 20; k++) at = bot.beat[bot.stop++ % bot.beat.length];
-  if (loud && gap(at, loud) < 20 && gap(a, loud) > 12) { bot.until = t + raid.rng.range(5, 10); return; }
+  if (loud && gap(at, loud) < 20 && gap(a, loud) > 12) {
+    // Nowhere on the round is quiet, so they keep busy where they are: further off, and out of sight of it.
+    const p = randomPoint(nav, raid.rng, { near: a, range: 7 });
+    if (p && gap(p, loud) > gap(a, loud) && (p.z !== a.z || !sees(raid, p, { ...loud, z: a.z }))) go(raid, bot, p, 'walk');
+    bot.until = t + raid.rng.range(5, 10);
+    return;
+  }
   go(raid, bot, randomPoint(nav, raid.rng, { near: at, range: 2.5 }) || at, 'walk');
   // After a few times round they try somewhere else.
   if (bot.stop > 9) { bot.beat = raid.rng.pick(beatsFor(raid.map)); bot.stop = 0; }
@@ -509,7 +560,10 @@ export function driveBot(raid, bot) {
   } else if (bot.state === 'listen' || bot.state === 'pin') {
     want = bot.look + Math.sin(t * 0.9 + bot.phase) * 0.16;
     if (bot.crouch) cmd.buttons |= BTN.CROUCH;
-  } else if (bot.state === 'hide') cmd.buttons |= BTN.CROUCH;
+  } else if (bot.state === 'hide' || bot.state === 'camp') {
+    want = bot.look + Math.sin(t * 0.5 + bot.phase) * (bot.state === 'camp' ? 0.1 : 0.4);
+    cmd.buttons |= BTN.CROUCH;
+  }
 
   // --- the fight ---------------------------------------------------------------------
   const o = bot.target && raid.world.actors.get(bot.target);

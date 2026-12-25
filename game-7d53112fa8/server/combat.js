@@ -20,6 +20,7 @@ import { PARTS } from '../shared/items/armour.js';
 import { EVENT } from '../shared/net/protocol.js';
 import { withWorldAt, rewindTicksFor } from './rewind.js';
 import { visibilityOf, SEEN } from '../shared/sim/vision.js';
+import { crossFloorSight } from '../shared/sim/portal.js';
 import { angleDelta } from '../shared/core/mathx.js';
 
 /**
@@ -47,7 +48,7 @@ export function onFire(raid, actor, cmd) {
 
   const player = playerFor(raid, actor);
   const rewind = player ? rewindTicksFor(player.conn) : 0;
-  const targetZ = aimedFloor(raid, actor);
+  const other = aimedFloor(raid, actor);
 
   for (let i = 0; i < def.pellets; i++) {
     // Each pellet gets its own roll, which is what makes a shotgun a shotgun rather than a
@@ -59,7 +60,7 @@ export function onFire(raid, actor, cmd) {
       ownerId: actor.id,
       velocityFactor: def.velocityFactor,
       tick: world.tick,
-      targetZ,
+      ...other,
     });
 
     p.weaponId = w.id;
@@ -202,9 +203,9 @@ export function onDeath(raid) {
  * there is no input to bind vertical aim to. Manual pitch has nowhere to live.
  *
  * THE ANSWER: the server reads what the shooter was looking at. If the thing nearest their
- * crosshair is somebody on the floor below - and it is somebody they can genuinely
- * perceive, by the same query that decides the fog - the round is routed down through the
- * first hole it crosses. Otherwise it stays on their floor.
+ * crosshair is somebody on another floor - and it is somebody they can genuinely perceive,
+ * by the same query that decides the fog - the round is routed up or down through the hole
+ * they were seen through. Otherwise it stays on their floor.
  *
  * "You can shoot what you can see" is not a shortcut here, it is the only coherent rule
  * available, and it has the pleasant property of making the server the single authority on
@@ -227,7 +228,9 @@ function aimedFloor(raid, actor) {
 
   // Has to be roughly under the crosshair, not merely somewhere in the cone - otherwise
   // every shot fired anywhere near a stairwell would dive through it.
-  return best && bestAngle < 0.25 ? best.z : null;
+  const hole = best && bestAngle < 0.25 && crossFloorSight(raid.world.map.floors, actor, best);
+  const [mx, my] = muzzleOf(actor);
+  return hole ? { targetZ: best.z, crossAt: Math.hypot(hole.x - mx, hole.y - my) } : null;
 }
 
 function playerFor(raid, actor) {

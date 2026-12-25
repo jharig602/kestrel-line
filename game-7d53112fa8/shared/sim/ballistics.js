@@ -23,7 +23,7 @@ import { traverse } from './grid.js';
 import { material, isSolid } from './materials.js';
 import { ammo } from '../items/ammo.js';
 import { wallsOf } from '../world/floors.js';
-import { portalsAlong } from './portal.js';
+import { isHole } from './portal.js';
 
 let nextProjectileId = 1;
 
@@ -31,7 +31,7 @@ let nextProjectileId = 1;
 export function resetProjectileIds() { nextProjectileId = 1; }
 
 export function makeProjectile({
-  x, y, z = 0, angle, ammoId, ownerId, velocityFactor = 1, tick = 0, targetZ = null,
+  x, y, z = 0, angle, ammoId, ownerId, velocityFactor = 1, tick = 0, targetZ = null, crossAt = 0,
 }) {
   const round = ammo(ammoId);
   const speed = round.velocity * velocityFactor;
@@ -45,16 +45,16 @@ export function makeProjectile({
     /**
      * The storey it is trying to reach, or null for "stay where it was fired".
      *
-     * A top-down camera gives the player no way to aim DOWNWARD, so there is no input to
+     * A top-down camera gives the player no way to aim up or down, so there is no input to
      * bind vertical aim to. Instead the server reads what the shooter was looking at when
-     * they pulled the trigger: if that was somebody on the floor below, the round is
-     * routed down through the first hole it crosses. "You can shoot what you can see."
+     * they pulled the trigger: if that was somebody on another floor, the round is
+     * routed through the hole they were seen through, `crossAt` metres out. "You can shoot what you can see."
      *
      * Without this a round fired horizontally would have to either always drop through
      * holes (so you could never shoot across a gallery) or never drop through them (so you
      * could never shoot down one). Neither is a game.
      */
-    targetZ,
+    targetZ, crossAt,
     dx: Math.cos(angle),
     dy: Math.sin(angle),
     speed,
@@ -196,23 +196,21 @@ export function stepProjectile(world, p, dt = SIM.DT) {
   const wallDist = geo.stop ? geo.stop.dist : Infinity;
   const actorHit = firstActorHit(world, p.x, p.y, p.dx, p.dy, Math.min(step, wallDist), p.ownerId, p.z);
 
-  // A round headed for the storey below drops through the first hole it crosses - but only
-  // if it gets there before it hits a wall or a body on this floor, which is what stops it
+  // A round headed for another storey changes floors at the hole its target was seen through - but
+  // only if it gets there before it hits a wall or a body on this floor, which is what stops it
   // teleporting through the person standing in front of the hole.
-  if (p.targetZ !== null && p.targetZ < p.z) {
-    const holes = portalsAlong(world.map.floors[p.z], p.x, p.y, p.x + p.dx * step, p.y + p.dy * step);
-    if (holes.length) {
-      const h = holes[0];
-      const dHole = Math.hypot(h.x - p.x, h.y - p.y);
-      if (dHole <= wallDist && (!actorHit || dHole <= actorHit.dist)) {
-        p.x = h.x; p.y = h.y;
-        p.z -= 1;
-        p.travelled += dHole;
-        applyTravel(p, dHole, null);
-        // Coming down through a hole is not a precise shot any more.
-        p.throughCover = true;
-        return null;
-      }
+  if (p.targetZ !== null && p.targetZ !== p.z) {
+    const upper = world.map.floors[Math.max(p.z, p.targetZ)], reach = Math.min(step, wallDist, actorHit ? actorHit.dist : Infinity);
+    for (let d = Math.max(0, p.crossAt - p.travelled); d <= reach; d += 0.1) {
+      const x = p.x + p.dx * d, y = p.y + p.dy * d;
+      if (!isHole(upper, Math.floor(x), Math.floor(y))) continue;
+      p.x = x; p.y = y;
+      p.z += Math.sign(p.targetZ - p.z);
+      p.travelled += d;
+      applyTravel(p, d, null);
+      // Coming through a hole is not a precise shot any more.
+      p.throughCover = true;
+      return null;
     }
   }
 
