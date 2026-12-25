@@ -1,4 +1,5 @@
 import { h } from './ui/dom.js';
+import { weapon } from '../shared/items/weapons.js';
 import { BTN } from '../shared/sim/commands.js';
 
 // Keep touchscreen laptops on their normal desktop layout. Either input layout can
@@ -24,16 +25,53 @@ export function installTouch(root, input, tap, game, paper, pause) {
   const prone = toggle('prone', 'Prone', BTN.PRONE);
   const focus = toggle('focus', 'Focus', BTN.ADS);
   const use = btn('use', 'Search', () => press(game.action ? 'escape' : 'interact'));
+  const reload = btn('reload', 'Reload', () => { pad.queued |= BTN.RELOAD; });
+  const swap = btn('swap', 'Swap', () => press(game.hand === 'primary' ? 'secondary' : 'primary'));
+  const mode = btn('mode', 'Mode', () => press('mode'));
+  function disable(button, disabled) {
+    if (button.disabled !== disabled) button.disabled = disabled;
+  }
+  function equipment(gun, reserve) {
+    const def = gun && weapon(gun.id);
+    const other = game.hand === 'primary' ? 'secondary' : 'primary';
+    const canLoad = !!def && reserve !== 0 && !gun.reloading && gun.mag < def.magSize;
+    const low = canLoad && gun.mag <= def.magSize * .25;
+    // Don't rewrite DOM attributes on every frame.
+    disable(reload, !canLoad);
+    reload.classList.toggle('needs-ammo', low);
+    const canSwap = !!game.inv?.equip[other];
+    const canSwitchMode = !!def && def.modes.length > 1;
+    disable(swap, !canSwap);
+    disable(mode, !canSwitchMode);
+  }
   const controls = h('div.touch-controls', {},
     h('div.tc-left', {}, move, h('div.tc-row', {}, crouch, prone, btn('heal', 'Heal', () => press('heal')))),
-    h('div.tc-right', {}, aim, fire, h('div.tc-row', {}, focus,
-      btn('reload', 'Reload', () => { pad.queued |= BTN.RELOAD; }),
-      btn('swap', 'Swap', () => press(game.hand === 'primary' ? 'secondary' : 'primary')))),
+    h('div.tc-right', {}, aim, fire, h('div.tc-row', {}, focus, reload, swap)),
     h('div.tc-nav', {}, btn('bag', 'Bag', () => press('bag')), btn('map', 'Map', () => press('map')),
-      btn('mode', 'Mode', () => press('mode')), btn('pause', 'Menu', () => press('escape'))), use);
+      mode, btn('pause', 'Menu', () => press('escape'))), use);
   const back = btn('back', 'Close', () => press('escape'));
   const rotate = h('div.tc-rotate', {}, h('strong', {}, 'Turn your phone sideways'), 'Landscape gives both thumbs room. The raid continues.');
   root.append(controls, back, rotate);
+  // The Aim thumb has its own trigger. The separate Fire button remains
+  // independent so lifting either finger cannot cancel the other one.
+  const preference = 'kestrel.aimRing';
+  let ringFire = globalThis.localStorage?.getItem(preference) !== 'off';
+  const applySetting = () => document.documentElement.classList.toggle('aim-ring', ringFire);
+  applySetting();
+  function ringSetting() {
+    const toggle = btn('ring-toggle', '', () => {
+      ringFire = !ringFire;
+      applySetting();
+      globalThis.localStorage?.setItem(preference, ringFire ? 'on' : 'off');
+      refresh();
+    });
+    function refresh() {
+      toggle.textContent = 'Fire at aim edge · ' + (ringFire ? 'On' : 'Off');
+      toggle.setAttribute('aria-pressed', String(ringFire));
+    }
+    refresh();
+    return toggle;
+  }
   const portrait = matchMedia('(orientation: portrait)');
   const owners = new Map();
   // A thumb needs time to travel from Aim to Fire while the other keeps moving.
@@ -52,14 +90,21 @@ export function installTouch(root, input, tap, game, paper, pause) {
       pad.held &= ~(BTN.WALK | BTN.SPRINT);
       move.textContent = 'Move';
     }
+    if (el === aim) {
+      el.style.removeProperty('--anchor-x'); el.style.removeProperty('--anchor-y');
+      el.classList.remove('firing');
+      el.textContent = 'Aim';
+    }
     if (el === fire) {
       pad.held &= ~BTN.FIRE;
       if (cancelled) pad.queued &= ~BTN.FIRE;
     }
   }
-  function release() {
+  function release(keepStance = false) {
     for (const el of owners.keys()) end(el, true);
-    pad.held = pad.queued = 0;
+    // Opening a container must not stand the player up behind cover.
+    pad.held &= keepStance ? BTN.CROUCH | BTN.PRONE : 0;
+    pad.queued = 0;
     updateButtons();
   }
   pad.release = release;
@@ -82,7 +127,19 @@ export function installTouch(root, input, tap, game, paper, pause) {
       else if (speed && amount < .52) pad.held |= BTN.WALK;
       const label = !speed ? 'Move' : pad.held & BTN.WALK ? 'Quiet' : pad.held & BTN.SPRINT ? 'Run' : 'Walk';
       if (move.textContent !== label) move.textContent = label;
-    } else if (length > 7) pad.aim = Math.atan2(y, x);
+    } else {
+      // Leave the previous direction alone on contact and during small thumb jitter.
+      if (length > Math.max(8, p.r * .16)) pad.aim = Math.atan2(y, x);
+      if (el === aim && ringFire) {
+        // Separate press and release thresholds prevent chatter near the ring.
+        const firing = amount >= (p.firing ? .72 : .94);
+        if (p.firing !== firing) {
+          p.firing = firing;
+          el.classList.toggle('firing', firing);
+          el.textContent = firing ? 'Fire' : 'Aim';
+        }
+      }
+    }
   }
   for (const el of [move, aim, fire]) {
     el.onpointerdown = e => {
@@ -90,9 +147,15 @@ export function installTouch(root, input, tap, game, paper, pause) {
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
       const b = el.getBoundingClientRect();
-      // Fire from the saved bearing on contact, then drag to steer with that same thumb.
-      owners.set(el, { id: e.pointerId, x: el === fire ? e.clientX : b.left + b.width / 2,
-        y: el === fire ? e.clientY : b.top + b.height / 2, r: b.width / 2 });
+      // Movement uses a fixed centre. Both aiming surfaces start exactly
+      // where the thumb lands, even when re-gripping at the edge of Aim.
+      const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+      owners.set(el, { id: e.pointerId, x: el === move ? cx : e.clientX,
+        y: el === move ? cy : e.clientY, r: b.width / 2, firing: false });
+      if (el === aim) {
+        el.style.setProperty('--anchor-x', (e.clientX - cx) + 'px');
+        el.style.setProperty('--anchor-y', (e.clientY - cy) + 'px');
+      }
       el.classList.add('held');
       if (el === fire) { pad.held |= BTN.FIRE; pad.queued |= BTN.FIRE; }
       steer(el, e);
@@ -107,6 +170,7 @@ export function installTouch(root, input, tap, game, paper, pause) {
   // Turning sprint into a strafe would bypass the game's forward-only sprint rule.
   pad.sample = () => {
     let buttons = pad.held | pad.queued;
+    if (owners.get(aim)?.firing) buttons |= BTN.FIRE;
     if (buttons & BTN.SPRINT && (owners.has(aim) || buttons & (BTN.ADS | BTN.FIRE | BTN.CROUCH | BTN.PRONE))) {
       sprintBlocked = true;
       buttons &= ~BTN.SPRINT; pad.held &= ~BTN.SPRINT;
@@ -123,13 +187,13 @@ export function installTouch(root, input, tap, game, paper, pause) {
     controls.hidden = !playing || covered || !!pause.firstChild || portrait.matches;
     rotate.hidden = !playing || !portrait.matches;
     document.body.classList.toggle('touch-covered', controls.hidden);
-    if (controls.hidden) input.release();
+    if (controls.hidden) input.release({ keepStance: playing });
     if (!playing) pad.aim = null;
   }
   portrait.addEventListener('change', sync);
-  window.addEventListener('pagehide', release);
+  window.addEventListener('pagehide', () => release());
   sync();
-  return { sync, near(target) {
+  return { sync, equipment, ringSetting, near(target) {
     const label = game.action ? 'Stop' : target?.stair ? (target.stair > 0 ? 'Upstairs' : 'Downstairs') : target?.verb;
     use.hidden = !label;
     if (label && label !== use.textContent) use.textContent = label;

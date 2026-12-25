@@ -9,7 +9,8 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 ## Phone controls
 
 - Move with the left stick. Push lightly to sneak or all the way to sprint. Use the right stick to aim.
-- Hold Fire and drag to steer while shooting. Tap Focus to steady your aim. Tap Crouch or Prone again to stand.
+- Lift and retouch Aim anywhere on the pad to keep your last direction. Drag from that spot to turn. Push to the orange ring to shoot while moving. Ease inward to stop firing and keep aiming. For another semi-auto shot, ease in and push out again.
+- Turn off **Fire at aim edge** in the raid menu to use Aim only for turning. The separate Fire button works either way. Hold Fire and drag to steer while shooting. Tap Focus to steady your aim. Tap Crouch or Prone again to stand.
 - Approach a container and tap Search. Tap Stop to cancel. Tap loot to take it, drag it to place it, or tap your own gear for actions.
 - Tap Map for exits and tasks. Close returns you to the raid. The raid clock keeps running in menus.
 - On a hybrid device, append `?touch=1` to force the phone layout or `?touch=0` to use the desktop layout.

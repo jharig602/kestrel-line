@@ -15,8 +15,11 @@
 .touch .keys,.touch .tip,.touch .quick,.touch .prompt kbd,.touch .status .key,
 .touch .gunpic,.touch .exits,.touch .kg,.touch .touch-covered .hud { display:none }
 .touch .go-col:after {
-  content:'Left stick to move, edge to run. Right stick to aim. Hold Fire and drag to shoot while turning.';
+  content:'Move with the left stick. Drag Aim to turn. Hold Fire and drag to shoot.';
   flex-basis:100%;color:#bdc6ca;font-size:12px
+}
+.touch.aim-ring .go-col:after {
+  content:'Left stick to move. Drag Aim to turn. Push to the orange ring to shoot, then ease back to stop.'
 }
 .touch .menuscreen { padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left) }
 .touch .deploy { padding-bottom:var(--foot) }
@@ -153,6 +156,25 @@
   transform:translate(var(--dx,0px),var(--dy,0px));background:#becad768;border:1px solid #fff9;box-shadow:0 1px 8px #0006
 }
 .tc-move.held:before,.tc-aim.held:before { background:#ffb04e96 }
+/* Move the visible ring to the touch origin. Pointer capture keeps the
+   gesture active beyond the rim and the original hit area stays put. */
+.touch .touch-controls .tc-aim.held {
+  transform:translate(var(--anchor-x,0px),var(--anchor-y,0px));
+  pointer-events:none;
+  background:#09152277;
+  z-index:1
+}
+.touch.aim-ring .tc-aim:after {
+  content:'';position:absolute;inset:2%;border-radius:50%;pointer-events:none;
+  border:2px dashed #ffb75abf
+}
+.touch .touch-controls .tc-aim.held.firing {
+  background:#70271099;color:#fff5cf;border-color:#ffb14c
+}
+.touch.aim-ring .tc-aim.firing:after { border:3px solid #ffc063 }
+.touch .pause .tc-ring-toggle { min-height:40px }
+.touch .pause .tc-ring-toggle[aria-pressed=true] { color:var(--amber);border-color:var(--amber) }
+.touch .pause { overflow:auto;align-content:safe center;padding:var(--head) var(--right) var(--foot) var(--left) }
 .touch .touch-controls .tc-fire,.touch .touch-controls .tc-use {
   position:absolute;bottom:calc(var(--pad) * .5 + 28px);width:calc(var(--action) * 1.18);
   height:calc(var(--action) * 1.18);border-radius:50%;background:#301d0ed6;
@@ -165,4 +187,8 @@
   .touch .touch-controls button { font-size:10px }
   .touch .hud .feed { display:none }
   .touch .hud .prompt,.touch .hud .act { max-width:26vw }
+}
+.touch .touch-controls .tc-reload.needs-ammo {
+  color:#ffda99; border-color:#ffac4d; background:#482709e0;
+  box-shadow:inset 0 -3px #ffac4d
 }

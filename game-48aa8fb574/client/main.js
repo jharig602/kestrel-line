@@ -29,6 +29,7 @@ import { makeInput, buildCommand } from './input.js';
 import { makePredictor, adoptSelf, holdWeapon, predictTick, applySnapshot, sampleRemote, renderTickFor, pruneRemotes } from './predict.js';
 import { makeView } from './render/view.js';
 import { makeHud, mapSheet, figure } from './ui/hud.js';
+import { raidMenu } from './ui/raidMenu.js';
 import { makeMenu, resultScreen, goalLine, ammoFor } from './ui/menu.js';
 import { setHost, kitEl, gridEl, isDragging, closeMenu, hideTip } from './ui/inv.js';
 import { h } from './ui/dom.js';
@@ -197,12 +198,13 @@ function tap(what, down) {
 }
 
 function showPause() {
-  input.release();
+  input.release({ keepStance: true });
   document.body.classList.remove('raid');
   const back = () => { pause.replaceChildren(); document.body.classList.add('raid'); touch?.sync(); };
-  pause.replaceChildren(h('div.pause', {}, h('h2', {}, 'The raid does not wait'), h('button.go', { onclick: back }, 'Carry on'),
-    h('button', { onclick: () => { back(); net.ask('leave'); } }, game.role === 'scav' ? 'Give up' : 'Give up and lose what you are carrying'),
-    h('div.lab', {}, 'Volume', h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: sound.audio.volume, oninput: (e) => sound.setVolume(Number(e.target.value)) }))));
+  pause.replaceChildren(raidMenu({
+    local: game.role === 'scav', aimSetting: touch?.ringSetting(), resume: back, leave: () => { back(); net.ask('leave'); },
+    volume: sound.audio.volume, setVolume: sound.setVolume,
+  }));
 }
 
 // --- the bag, and whatever you are looking into ------------------------------------------------
@@ -388,6 +390,7 @@ function renderOnce(now) {
   nearest = game.action || game.dead ? null : findNearest();
   if (game.box && nearest?.id === game.box.id) nearest = null;
   touch?.near(nearest);
+  touch?.equipment(w, me.reserve);
   const exits = exitsNow();
   const state = {
     view, pred, me, map: game.map, cursor, now, buttons: game.buttons, near: nearest, action: game.action, kg: game.kg, fx: view.fx,
