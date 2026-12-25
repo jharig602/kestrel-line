@@ -90,6 +90,39 @@ export function campFrom(raid, bot, at) {
   return best;
 }
 
+/**
+ * The nearest thing worth searching: { id, x, y, z, time }, or null. Boxes are where everybody knows
+ * they are. A body or something on the ground has to be in sight. What a player has open is theirs,
+ * and what a player was carrying is left for whoever insured it.
+ */
+export function lootFor(raid, bot, reach = Infinity) {
+  const a = bot.actor, busy = new Set();
+  for (const o of raid.bots) if (o !== bot && o.state === 'loot' && o.looting) busy.add(o.looting);
+  for (const p of raid.players.values()) if (p.open !== null) busy.add(p.open);
+  let best = null, score = Infinity;
+  // A room with armed men in it is somebody else's room.
+  const posts = raid.bots.filter((b) => b.home && b.actor.alive && b !== bot).map((b) => b.home);
+  const guarded = (q) => posts.some((h) => h.z === q.z && gap(h, q) < 13);
+  const offer = (q, d, time) => { if (d < score && d <= reach && !busy.has(q.id) && !bot.passed.has(q.id) && !guarded(q)) { score = d; best = { id: q.id, x: q.x, y: q.y, z: q.z, time }; } };
+  for (const c of raid.containers.values()) if (!c.touched && !c.locked) offer(c, gap(c, a) + Math.abs(c.z - a.z) * 14 + raid.rng.range(0, 14), c.time);
+  for (const g of raid.ground.values()) {
+    if (g.z !== a.z || g.touched || gap(g, a) > 16 || (g.corpse && raid.names.get(g.corpse)?.kind === 'player') || !sees(raid, a, g)) continue;
+    offer(g, gap(g, a) * (g.corpse ? 0.6 : 1), g.corpse ? 3 : 0.6);
+  }
+  return best;
+}
+
+/** A way out that would take a bot: no fee, no key, and open by now. Near, but not always the nearest. */
+export function wayOut(raid, bot, elapsed) {
+  let best = null, score = Infinity;
+  for (const e of raid.map.extracts) {
+    if (e.require && !(e.require.after && elapsed >= e.require.after)) continue;
+    const s = gap(e, bot.actor) + raid.rng.range(0, 25);
+    if (s < score) { score = s; best = e; }
+  }
+  return best;
+}
+
 /** The long way to a flank: a route that would rather not be looked at on the way. */
 export function quietRoute(raid, bot, goal, threat) {
   return findPath(navFor(raid.map), bot.actor, goal, { limit: 2500, wary: (p) => (gap(p, threat) < 22 && sees(raid, p, threat) ? 2.5 : 0) });

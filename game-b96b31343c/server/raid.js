@@ -73,6 +73,8 @@ export function createRaid(mapId, seed = randomSeed(), opts = {}) {
     bots: [], outings: [], quiet: [],
     /** Who the dead were, for whoever is still bleeding from something they did. */
     names: new Map(), squads: new Map(), outlaws: new Set(), nextWave: 0, nextSquad: 1,
+    /** How many locals this map is used to, and how many contractors have got away. */
+    locals: 0, left: 0,
     containers: new Map(map.containers.map((c) => [c.id, { ...c, locked: c.kind === 'safe' ? map.key : null, grid: null, touched: false }])),
     /** Loose items and corpses: id -> { id, x, y, z, item } or { ..., corpse } */
     ground: new Map(),
@@ -81,6 +83,7 @@ export function createRaid(mapId, seed = randomSeed(), opts = {}) {
     onProgress: opts.onProgress || (() => {}),
   };
   raid.botLoots = (bot) => botLoots(raid, bot);
+  raid.rustle = (bot) => rustle(raid, bot);
   raid.onHit = (target, p, record, dir) => hitTaken(raid, target, p, record, dir);
   if (opts.populate) populate(raid);
   return raid;
@@ -147,50 +150,102 @@ function populate(raid) {
   rng.shuffle(ways);
   raid.quiet = ways.sort((a, b) => guarded(a) - guarded(b)).slice(0, 2);
 
-  for (let i = Math.round(5 + 2.5 * people); i > 0; i--) {
+  raid.locals = 5 + 2.5 * people;
+  for (let i = Math.round(raid.locals * RAID.LOCALS_START); i > 0; i--) {
     const zone = rng.chance(0.75) ? rng.pick(map.zones) : null;
     const at = quietSpot(raid, 0, { zone });
     if (at) spawnBot(raid, 'scav', at, 0);
   }
-  for (let i = map.danger >= 2 ? 3 : 1; i > 0; i--) spawnSquad(raid);
 
   if (boss) {
     const squad = raid.nextSquad++;
     spawnBot(raid, 'boss', boss, squad, { home: boss, bossId: boss.id });
     for (const g of map.posts.filter((p) => p.role === 'guard')) spawnBot(raid, 'guard', g, squad, { home: g });
   }
+  for (let i = RAID.SQUADS_IN[map.danger]; i > 0; i--) spawnSquad(raid);
 
   for (let i = Math.round(14 * size) + 6; i > 0; i--) {
     const p = randomPoint(navFor(map), rng, { zone: rng.pick(map.zones) });
     if (p) dropItem(raid, looseItem(rng, map.danger), p.x + rng.range(-0.25, 0.25), p.y + rng.range(-0.25, 0.25), p.z);
   }
   raid.nextWave = SIM.HZ * 40;
-  raid.crowd = Math.round(10 + 2 * people + 1.5 * map.danger);
 }
 
-function spawnSquad(raid, late = false) {
-  const at = quietSpot(raid, late ? RAID.WAVE_CLEAR : 26), settle = late ? raid.world.tick * SIM.DT + RAID.SETTLE_IN : 0;
+function spawnSquad(raid) {
+  // Room to breathe. Two squads and a boss's guards in one yard would settle it before you had moved.
+  const crowded = (p) => raid.bots.some((b) => b.kind !== 'scav' && Math.hypot(b.actor.x - p.x, b.actor.y - p.y) < RAID.SQUAD_APART);
+  let at = null;
+  for (let k = 0; k < 12 && (!at || crowded(at)); k++) at = quietSpot(raid, 0) || at;
   if (!at) return;
-  const squad = raid.nextSquad++;
-  const lead = spawnBot(raid, 'contractor', at, squad); lead.deafUntil = settle;
+  const squad = raid.nextSquad++, lead = spawnBot(raid, 'contractor', at, squad);
+  lead.leaveAt = raid.rng.range(...RAID.LEAVE_AT);
   if (raid.rng.chance(0.7)) {
     const p = randomPoint(navFor(raid.map), raid.rng, { near: at, range: 3 }) || at;
-    spawnBot(raid, 'contractor', p, squad, { leader: lead }).deafUntil = settle;
+    spawnBot(raid, 'contractor', p, squad, { leader: lead }).leaveAt = lead.leaveAt;
   }
 }
 
-/** Contractors compete for the loot. Whatever they take is on them when you drop them. */
-function botLoots(raid, bot) {
-  const c = raid.containers.get(bot.looting);
-  if (!c || c.locked || c.touched) return;
-  openGrid(raid, c);
-  c.touched = true;
-  const best = [...c.grid.items].sort((a, b) => valueOf(b.item) - valueOf(a.item)).slice(0, 2);
-  for (const e of best) {
-    const it = takeItem({ loot: c.grid }, e.item.uid);
-    if (it && !stow({ inv: bot.actor.inv }, it, ['pockets', 'bag'])) addToGrid(c.grid, it);
-  }
+/** How many locals ought to be about by now. */
+function localsDue(raid) {
+  const gone = Math.min(1, 1 - raid.world.ticksLeft / raid.map.durationTicks) / RAID.LOCALS_FULL;
+  // Whoever you put down mostly stays down: clearing a place has to be worth something.
+  const cleared = [...raid.players.values()].reduce((n, p) => n + p.stats.kills.filter((k) => k.kind === 'scav').length, 0);
+  const least = raid.locals * RAID.LOCALS_START;
+  return Math.round(Math.max(least, least + (raid.locals * RAID.LOCALS_END - least) * Math.min(1, gone) - cleared * 0.7));
+}
+
+/** The sound of somebody going through something. */
+function rustle(raid, bot) {
+  const c = raid.containers.get(bot.looting) || raid.ground.get(bot.looting);
+  if (c) bot.look = Math.atan2(c.y - bot.actor.y, c.x - bot.actor.x);
   noise(raid, bot.actor, NOISE.HANDLING, SOUND.HANDLING_LOUDNESS);
+}
+
+/** Bots compete for the loot. Whatever they take is on them when you drop them. */
+function botLoots(raid, bot) {
+  const id = bot.looting, c = raid.containers.get(id) || raid.ground.get(id), a = bot.actor;
+  bot.passed.add(id);
+  if (!c || c.locked || c.touched || a.z !== c.z || Math.hypot(a.x - c.x, a.y - c.y) > 3.2) return;
+  const keep = (it) => { const ok = stow({ inv: a.inv }, it, ['pockets', 'bag']); if (!ok) bot.full = true; return ok; };
+  if (c.item) { if (keep(c.item)) raid.ground.delete(id); } else {
+    if (!c.corpse) openGrid(raid, c);
+    c.touched = true;
+    dressFrom(a, c.grid);
+    // Contractors know what things are worth. Locals take what they like the look of.
+    const all = [...c.grid.items], pick = bot.kind === 'contractor' ? all.sort((p, q) => valueOf(q.item) - valueOf(p.item)) : raid.rng.shuffle(all) || all;
+    for (const e of pick.slice(0, 2)) {
+      const it = takeItem({ loot: c.grid }, e.item.uid);
+      if (it && !keep(it)) putBack(c.grid, it);
+    }
+  }
+  wearKit(a); a.looks = null;
+}
+
+const putBack = (grid, it) => { while (!addToGrid(grid, it)) grid.h++; };
+
+/** Better armour or a much better gun than their own: they put it on and leave the old one. */
+function dressFrom(a, grid) {
+  const worth = { body: (it) => itemDef(it.id).class * (it.durability / it.maxDurability), primary: (it) => (it.durability < 40 ? 0 : itemDef(it.id).price / 1.4) };
+  worth.helmet = worth.body;
+  for (const [slot, type] of [['body', 'body'], ['helmet', 'helmet'], ['primary', 'weapon']]) {
+    const mine = a.inv.equip[slot], had = mine ? (slot === 'primary' ? itemDef(mine.id).price : worth[slot](mine)) : 0;
+    const e = grid.items.filter((q) => itemDef(q.item.id).type === type).sort((p, q) => worth[slot](q.item) - worth[slot](p.item))[0];
+    if (!e || worth[slot](e.item) <= had) continue;
+    grid.items.splice(grid.items.indexOf(e), 1);
+    a.inv.equip[slot] = e.item;
+    if (mine) putBack(grid, mine);
+    if (slot === 'primary') a.hand = 'primary';
+  }
+}
+
+/** Out through an exit, like anybody else, with everything they were carrying. */
+function depart(raid, bot) {
+  const a = bot.actor;
+  raid.names.set(a.id, { name: a.name, kind: a.kind, bossId: null });
+  removeActor(raid.world, a.id); raid.drivers.delete(a.id); raid.squads.delete(a.id);
+  raid.bots = raid.bots.filter((b) => b !== bot);
+  for (const b of raid.bots) if (b.leader === bot) b.leader = null;
+  raid.left++;
 }
 
 function noise(raid, a, kind, loud, tag = 0) {
@@ -912,14 +967,13 @@ export function tickRaid(raid) {
     }
   }
 
-  // They thin each other out, so people keep arriving. The Line is never quite empty.
+  for (const b of raid.bots) if (b.gone && b.actor.alive) depart(raid, b);
+
+  // Locals keep drifting in, more of them as it gets later. Contractors only ever get fewer.
   if (raid.nextWave && world.tick >= raid.nextWave && world.phase === 'running') {
     raid.nextWave = world.tick + SIM.HZ * raid.rng.int(25, 45);
-    // Whoever you put down stays down: clearing a place has to be worth something.
-    const cleared = [...raid.players.values()].reduce((n, p) => n + p.stats.kills.length, 0);
-    const short = Math.max(6, raid.crowd - Math.round(cleared * 0.7)) - raid.bots.length;
-    for (let i = Math.min(4, short); i > 0; i--) { const at = quietSpot(raid, RAID.WAVE_CLEAR); if (at) spawnBot(raid, 'scav', at, 0).deafUntil = world.tick * SIM.DT + RAID.SETTLE_IN; }
-    if (short > 2 && raid.rng.chance(0.45)) spawnSquad(raid, true);
+    const short = localsDue(raid) - raid.bots.filter((b) => b.kind === 'scav').length;
+    for (let i = Math.min(RAID.LOCALS_WAVE, short); i > 0; i--) { const at = quietSpot(raid, RAID.WAVE_CLEAR); if (at) spawnBot(raid, 'scav', at, 0).deafUntil = world.tick * SIM.DT + RAID.SETTLE_IN; }
   }
 
   if (world.phase === 'over') for (const p of raid.players.values()) if (!p.over && p.actor.alive) finish(raid, p, 'missing');

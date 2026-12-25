@@ -511,11 +511,42 @@ export const RAID = {
    */
   FULL_SIZE: 1.3,
   BEYOND: 0,
+  /**
+   * Locals drift in all raid long: this share of a map's usual number at the start, rising to this
+   * share once LOCALS_FULL of the raid has gone. So staying late means more of them.
+   */
+  LOCALS_START: 0.5,
+  LOCALS_END: 1.7,
+  LOCALS_FULL: 0.8,
+  /** At most this many locals turn up at once. */
+  LOCALS_WAVE: 3,
+  /**
+   * Contractors all arrive when you do, this many squads by map danger, and nobody replaces them. They
+   * thin out as they die or leave. Each has a time in mind to go, as a share of the raid.
+   */
+  SQUADS_IN: [0, 2, 3, 3],
+  LEAVE_AT: [0.35, 0.95],
+  /** A full bag or a bad wound sends them home sooner, but not before this share of the time they had in mind. */
+  LEAVE_EARLY: 0.65,
+  /** Squads start at least this far from each other and from anybody guarding something. */
+  SQUAD_APART: 24,
+  /**
+   * People who are here for the loot do not fight each other to the death over it. After this many
+   * seconds, or once they are hurt, both sides back off and leave each other alone for a while.
+   * Never true of a fight with a player.
+   */
+  BREAK_OFF: [2.5, 6],
+  LEFT_ALONE: [40, 90],
+  /** How wild bots are against each other. It is meant to be a long, loud, wasteful affair. */
+  BOT_WILD: 4.4,
+  /** How often somebody with nothing on goes for loot instead of walking on, and how far a local will go for it. */
+  LOOTS: { contractor: 0.3, scav: 0.12 },
+  LOCAL_REACH: 22,
   /** For this long after arriving you are hard to notice, unless you fire. */
   ARRIVAL_SECONDS: 12,
   ARRIVAL_NOTICE: 0.15,
   /** How much slower and wilder everybody is about YOU, by the danger of the map (1 to 3). */
-  MERCY: [1, 4, 4.6, 3.4],
+  MERCY: [1, 4.4, 5.4, 4.2],
   /** One firefight, however many rounds: shots closer together than this are the same news. */
   SAME_FIGHT_SECONDS: 14,
   /**
