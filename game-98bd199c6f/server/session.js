@@ -15,6 +15,7 @@ import { newProfile, loadProfile, saveProfile, hasSave, perksOf } from './profil
 import * as eco from './economy.js';
 import * as quests from './quests.js';
 import * as record from './record.js';
+import { SIM } from '../shared/tuning.js';
 import { openRaid, raidWith } from './matchmaker.js';
 import { joinRaid, rejoin, leaveRaid, raidAsk, sameCalibre, loadAmmo } from './raid.js';
 
@@ -37,6 +38,7 @@ export function hello(conn, m) {
   if (other && other !== conn) { const r = other.raid; other.profile = null; other.raid = null; if (r) leaveRaid(r, other, { linger: true }); other.close('opened somewhere else'); }
   conn.profile = p;
   online.set(p.id, conn);
+  record.arrived(p);
   eco.tickMarket(Date.now(), Math.random, profileOf);
   eco.collect(p);
   push(conn);
@@ -124,6 +126,11 @@ export function ask(conn, m) {
   const answer = (err, data) => conn.send({ t: S2C.ANSWER, i: m.i, err: err || undefined, data });
   if (!p || typeof m.op !== 'string') return answer('Not signed in');
 
+  if (m.op === 'here') {
+    const me = conn.raid?.players.get(conn.id);
+    record.here(p, me && !me.over ? (conn.raid.world.tick - me.startTick) / SIM.HZ : 0);
+    return answer(null);
+  }
   if (m.op === 'deploy') return answer(deploy(conn, m));
   if (m.op === 'leave') { abandon(conn); return answer(null); }
   if (conn.raid) return answer(raidAsk(conn.raid, conn, m));

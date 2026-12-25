@@ -420,6 +420,11 @@ function body(me, dt) {
 let drawnAt = 0;
 function frame(now) { requestAnimationFrame(frame); renderOnce(now); if (drawnAt) view.keepUp(now - drawnAt, now); drawnAt = now; }
 
+// Time played: only while the page is in front of somebody who has touched it in the last three minutes.
+let used = performance.now();
+for (const e of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) window.addEventListener(e, () => { used = performance.now(); }, { passive: true, capture: true });
+setInterval(() => { if (!document.hidden && game.status === 'connected' && performance.now() - used < 180000) net.ask('here'); }, 15000);
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { input.release(); pumpCommands(); } else { last = lastFrame = performance.now(); accum = 0; }
 });

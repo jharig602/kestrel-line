@@ -17,6 +17,7 @@ const place = (id) => (mapIds().includes(id) ? mapDef(id).name : id);
 const thing = (id) => (id && hasItem(id) ? itemDef(id).name : null);
 const RESULT = { extracted: 'Got out', killed: 'Killed', missing: 'Left behind', unfinished: 'Cut off' };
 const ended = (r) => (r.gaveUp ? 'Gave up' : r.away ? 'Lost connection' : RESULT[r.how] || r.how);
+const long = (s) => (s < 60 ? `${Math.round(s || 0)} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`);
 const day = (at) => new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 /** `st` keeps which map is picked and which raid is open, so a redraw leaves the page as it was. */
@@ -29,12 +30,15 @@ export function statsPage(data, st, { redraw, save, copy }) {
   const head = h('div.stathead', {},
     h('div.picks', {}, [null, ...maps].map((m) => h(`button.small${st.only === m ? '.on' : ''}`, { onclick: () => { st.only = m; redraw(); } }, m ? place(m) : 'All maps'))),
     h('div.picks', {}, h('button.small', { disabled: !every.length, onclick: save }, 'Save as a file'), h('button.small', { disabled: !every.length, onclick: copy }, 'Copy')));
-  if (!some.length) return h('div.stats.scroll', {}, head, h('p.sub', {}, 'Every raid you go on from now on is written down here: how long you lasted, how far you walked, what you hit, what hit you, and what you found.'));
+  const t = data.totals, tile = (name, big, small) => h('div.tile', {}, h('span', {}, name), h('b', {}, big), h('em', {}, small));
+  const ever = h('div.tiles', {}, tile('Time played', long(data.time.played), 'with the game open'), tile('Time in raid', long(data.time.inRaid), data.time.played ? `${pc(data.time.inRaid, data.time.played)} of it` : ''),
+    tile('Raids', whole(t.raids), `${t.out} out, ${t.died} killed, ${t.missing} left behind`), tile('Kills', whole(t.kills), `best haul ${mk(t.best)}`));
+  if (!some.length) return h('div.stats.scroll', {}, head, h('div.lab', {}, 'Since the beginning'), ever, h('p.sub', {}, 'Every raid you go on from now on is written down here: how long you lasted, how far you walked, what you hit, what hit you, and what you found.'));
 
-  const total = (key) => list.reduce((n, r) => n + (r[key] || 0), 0), tile = (name, big, small) => h('div.tile', {}, h('span', {}, name), h('b', {}, big), h('em', {}, small));
+  const total = (key) => list.reduce((n, r) => n + (r[key] || 0), 0);
   const kills = list.reduce((n, r) => n + r.kills.length, 0);
   const tiles = h('div.tiles', {},
-    tile('Got out', pc(s.out, s.raids), `${s.out} of ${s.raids} raids`), tile('Time', clock(s.seconds), `${(total('seconds') / 3600).toFixed(1)} hours in all`),
+    tile('Got out', pc(s.out, s.raids), `${s.out} of ${s.raids} raids`), tile('Time in raid', clock(s.seconds), `${long(total('seconds'))} in all`),
     tile('Steps', whole(s.steps), `${(total('metres') / 1000).toFixed(1)} km in all`), tile('Accuracy', s.accuracy ? pc(s.accuracy, 1) : '-', `${whole(total('hits'))} of ${whole(total('shots'))} shots`),
     tile('Damage dealt', whole(s.dealt), `${whole(total('dealt'))} in all`), tile('Damage taken', whole(s.taken), `${whole(total('taken'))} in all`),
     tile('Kills', s.kills.toFixed(1), `${kills} in all`), tile('Loot', mk(s.found), `best ${mk(Math.max(0, ...list.map((r) => r.found || 0)))}`));
@@ -51,7 +55,7 @@ export function statsPage(data, st, { redraw, save, copy }) {
       h('button', { ariaExpanded: String(open), onclick: () => { st.open = open ? null : r.at; redraw(); } }, h('b', {}, ended(r)), h('span', {}, `${place(r.map)}${r.role === 'scav' ? ', as a local' : ''}`), h('span', {}, done ? clock(r.seconds) : ''), h('span', {}, done ? `${r.kills.length} kill${r.kills.length === 1 ? '' : 's'}` : ''), h('span', {}, done ? mk(r.found) : ''), h('em', {}, day(r.at))),
       open && detail(r));
   };
-  return h('div.stats.scroll', {}, head, h('div.lab', {}, 'An average raid'), tiles, deaths, h('div.panel', {}, h('h3', {}, 'Raids'), h('div.raids', {}, [...some].reverse().slice(0, 60).map(row))));
+  return h('div.stats.scroll', {}, head, h('div.lab', {}, 'Since the beginning'), ever, h('div.lab', {}, `An average raid${st.only ? `, ${place(st.only)}` : ''}`), tiles, deaths, h('div.panel', {}, h('h3', {}, 'Raids'), h('div.raids', {}, [...some].reverse().slice(0, st.show).map(row)), some.length > st.show && h('button.small', { onclick: () => { st.show += 100; redraw(); } }, `Show more (${some.length - st.show} older)`)));
 }
 
 function detail(r) {

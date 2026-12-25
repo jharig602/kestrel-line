@@ -27,7 +27,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
   const top = h('div.bar'), page = h('div.page'), dom = h('div.menuscreen', {}, top, page);
   root.append(dom);
   let p = null, clockSkew = 0;
-  const st = { tab: 'deploy', map: 'checkpoint', trader: 'vessel', task: null, flea: null, filter: '', selling: null, stats: null, look: { only: null, open: null } };
+  const st = { tab: 'deploy', map: 'checkpoint', trader: 'vessel', task: null, flea: null, filter: '', selling: null, stats: null, look: { only: null, open: null, show: 50 } };
 
   /** Ask, and say what went wrong. A successful ask redraws by itself: the server pushes. */
   const want = async (op, args, sound = 'move') => {

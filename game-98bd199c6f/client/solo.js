@@ -16,7 +16,12 @@ function start(onStatus) {
   worker.onmessage = ({ data }) => {
     if (typeof data === 'string') current?.onmessage?.({ data });
     else if (data.file) {
-      try { localStorage.setItem(SAVE + data.file, data.text); failed = ''; } catch { if (!failed) onStatus(failed = 'cannot save'); }
+      const put = () => { localStorage.setItem(SAVE + data.file, data.text); failed = ''; };
+      // Out of room: the spare copies of the raid log go before anybody's kit does.
+      try { put(); } catch {
+        for (const k of Object.keys(localStorage)) if (k.startsWith(`${SAVE}raids/`) && k.endsWith('.last')) localStorage.removeItem(k);
+        try { put(); } catch { if (!failed && !/^raids\/.*\.last$/.test(data.file)) onStatus(failed = 'cannot save'); }
+      }
     } else if ('closed' in data) { const s = current; current = null; s?.onclose?.({ reason: data.closed }); }
   };
   worker.onerror = () => onStatus('failed to start');

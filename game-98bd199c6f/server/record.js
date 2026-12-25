@@ -12,9 +12,34 @@ import { mapDef } from '../shared/world/maps/index.js';
 import { levelOf } from '../shared/data/traders.js';
 import { readJson, writeJson } from './profiles.js';
 
-const KEEP = 200;
 const fileOf = (p) => `raids/${p.id}.json`;
-export const raidsOf = (p) => { const l = readJson(fileOf(p)); return Array.isArray(l) ? l.filter((r) => r && r.map && Array.isArray(r.kills)) : []; };
+/** Every raid there has ever been, oldest first. Two copies, like a save, so one bad file is not all of them. */
+export function raidsOf(p) {
+  const l = [readJson(fileOf(p)), readJson(`${fileOf(p)}.last`)].find(Array.isArray) || [];
+  return l.filter((r) => r && r.map && Array.isArray(r.kills));
+}
+function keep(p, list) { writeJson(fileOf(p), list); writeJson(`${fileOf(p)}.last`, list); }
+
+// --- time -----------------------------------------------------------------------------------
+
+/** The page says it is being used about every fifteen seconds. Longer gaps than this were not playing. */
+const LONGEST = 20;
+const heard = new Map(), clockFile = (p) => `clock/${p.id}.json`;
+/** played: seconds with the game open. cut: seconds in raids that never finished. now: in the one going on. */
+const clockOf = (p) => ({ played: 0, cut: 0, now: 0, ...(readJson(clockFile(p)) || {}) });
+/** Endurance is trained by the second, so it already knows about raids from before there was a log. */
+const inRaid = (p, c) => (p.skills.endurance || 0) + c.cut + c.now;
+
+export function arrived(p, at = Date.now()) { heard.set(p.id, at); }
+/** Still here. `seconds` is how long they have been in the raid they are in, if they are in one. */
+export function here(p, seconds = 0, at = Date.now()) {
+  const c = clockOf(p), gone = (at - (heard.get(p.id) ?? at)) / 1000;
+  heard.set(p.id, at);
+  c.played = Math.max(c.played, inRaid(p, { ...c, now: 0 })) + Math.min(LONGEST, Math.max(0, gone));
+  c.now = seconds;
+  writeJson(clockFile(p), c);
+}
+function times(p) { const c = clockOf(p), r = inRaid(p, c); return { played: Math.round(Math.max(c.played, r)), inRaid: Math.round(r) }; }
 
 /** Four letters that change whenever the difficulty numbers do, so old raids are not averaged with new. */
 export const RULES = (() => {
@@ -37,14 +62,17 @@ const gear = (inv) => {
 /** On the way in. Written straight away, so a raid somebody closed the page on still shows up. */
 export function began(p, player, m) {
   player.recordAt = Date.now();
-  writeJson(fileOf(p), [...raidsOf(p), {
+  // The last one was cut off, and the time in it still counts.
+  const c = clockOf(p); if (c.now) writeJson(clockFile(p), { ...c, cut: c.cut + c.now, now: 0 });
+  keep(p, [...raidsOf(p), {
     at: player.recordAt, map: m.map, role: player.role, how: 'unfinished', rules: RULES, build: BUILD, mercy: RAID.MERCY[mapDef(m.map).danger],
     touch: !!m.touch, level: levelOf(p.xp), took: gear(player.inv), kills: [],
-  }].slice(-KEEP));
+  }]);
 }
 
 /** On the way out, whichever way that was. */
 export function ended(p, player, r) {
+  const c = clockOf(p); if (c.now) writeJson(clockFile(p), { ...c, now: 0 });
   const list = raidsOf(p), row = list.find((x) => x.at === player.recordAt);
   if (!row) return;
   const s = r.stats, d = r.detail, f = player.fight, one = (x) => Math.round(x * 10) / 10;
@@ -58,8 +86,8 @@ export function ended(p, player, r) {
     foes: f.foes, hunted: f.most, healed: Math.round(s.healed), meds: s.meds || 0,
     opened: s.opened, zones: s.zones.length, found: s.looted, loot: s.loot.slice(0, 15).map((l) => [l.id, l.n]), xp: s.xp, others: Math.max(0, f.others - 1), health: one(f.health),
   });
-  writeJson(fileOf(p), list);
+  keep(p, list);
 }
 
 /** What the export button hands over. No name and no login: only how it has been going. */
-export const report = (p) => ({ game: 'kestrel-line', made: new Date().toISOString(), rules: RULES, build: BUILD, level: levelOf(p.xp), totals: p.stats, skills: p.skills, raids: raidsOf(p) });
+export const report = (p) => ({ game: 'kestrel-line', made: new Date().toISOString(), rules: RULES, build: BUILD, level: levelOf(p.xp), time: times(p), totals: p.stats, skills: p.skills, raids: raidsOf(p) });
