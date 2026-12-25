@@ -45,6 +45,7 @@ export function makeBot(actor, { kind, squad, home = null, leader = null, rng })
     aim: actor.aim, look: actor.aim, wander: rng.next() * 6.28,
     burst: 0, rest: 0, pull: false, strafe: 0, strafeUntil: 0, crouch: false,
     stuck: 0, lastX: actor.x, lastY: actor.y, heals: SKILL[kind].heals, fixing: 0, shoutAt: -999, hurtAt: -999,
+    shotsAt: -999, errand: null, deafUntil: 0,
   };
 }
 
@@ -125,22 +126,42 @@ export function hurtLevel(h) {
   return 1 - Math.min(t.hp / t.max, d.hp / d.max, 0.3 + 0.7 * s.hp / s.max);
 }
 
+/** Is there room for one more at this fight? A gunshot is news, not a dinner bell. */
+function roomFor(raid, bot, at) {
+  let n = 0;
+  for (const b of raid.bots) {
+    if (b === bot || !b.actor.alive) continue;
+    const to = b.errand || (b.state === 'investigate' || b.state === 'hunt' ? b.goal : b.target ? b.seen : null);
+    if (to && gap(to, at) < 16 && ++n >= RAID.CURIOUS[raid.map.danger]) return false;
+  }
+  return true;
+}
+
 /** Called for every sound this bot can actually hear. */
 export function hear(raid, bot, s, source) {
-  if (bot.target || !bot.actor.alive || bot.state === 'fix') return;
+  if (now(raid) < bot.deafUntil || bot.target || !bot.actor.alive || bot.state === 'fix') return;
   if (source && !hostile(raid, bot.actor, source)) return;
   if (s.kind === NOISE.VOICE) return;
   const loud = s.kind === NOISE.GUNSHOT;
   bot.look = Math.atan2(s.y - bot.actor.y, s.x - bot.actor.x);
-  if (bot.state === 'investigate' && now(raid) < bot.repath) return;
+  if (bot.errand || bot.state === 'investigate' && now(raid) < bot.repath) return;
+  if (loud) {
+    // Decide once per firefight. Deciding once per ROUND meant a long burst fetched everybody.
+    const same = now(raid) - bot.shotsAt < RAID.SAME_FIGHT_SECONDS;
+    bot.shotsAt = now(raid);
+    if (same) return;
+  }
   const d = gap(s, bot.actor);
-  const curious = loud ? bot.skill.nerve * (d < 45 ? 0.7 : 0.25) : bot.skill.nerve * clamp(s.strength * 2.2, 0, 1);
+  const curious = loud ? bot.skill.nerve * (d < 30 ? 0.6 : 0.3) : bot.skill.nerve * clamp(s.strength * 2.2, 0, 1);
   // Bosses and guards hold their ground until somebody is properly close.
   const leash = bot.home && gap({ ...s }, bot.home) > 22;
-  if (!leash && raid.rng.chance(curious)) {
-    if (!loud) shout(raid, bot, SHOUT.HEARD);
-    go(raid, bot, { x: s.x, y: s.y, z: s.z ?? bot.actor.z }, 'investigate');
-  } else if (bot.state === 'walk' && loud) { bot.state = 'idle'; bot.until = now(raid) + raid.rng.range(2, 5); }
+  if (!leash && raid.rng.chance(curious) && roomFor(raid, bot, s)) {
+    const at = { x: s.x, y: s.y, z: s.z ?? bot.actor.z };
+    if (!loud) { shout(raid, bot, SHOUT.HEARD); go(raid, bot, at, 'investigate'); return; }
+    // Stop, listen, then come in from somewhere to one side of it.
+    bot.errand = { ...at, at: now(raid) + raid.rng.range(...RAID.THINK_TWICE) };
+    bot.path = null; bot.state = 'idle'; bot.until = bot.errand.at;
+  } else if (loud && (bot.state === 'walk' || bot.state === 'idle')) { bot.path = null; bot.state = 'idle'; bot.until = now(raid) + raid.rng.range(6, 14); }
 }
 
 /** Being shot tells you which way to look, and that standing still was a mistake. */
@@ -224,6 +245,10 @@ function decide(raid, bot) {
     return;
   }
 
+  if (bot.errand && t >= bot.errand.at) {
+    const at = bot.errand; bot.errand = null;
+    if (bot.state === 'idle' && go(raid, bot, flank(raid, bot, at), 'investigate')) return;
+  }
   if (bot.path) return;
   if (bot.state === 'cover') { bot.state = 'idle'; bot.until = t + raid.rng.range(1.2, 3); return; }
   if (bot.state === 'investigate' || bot.state === 'hunt') {

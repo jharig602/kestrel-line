@@ -1,0 +1,175 @@
+/**
+ * Every sound in the game, made here. There are no audio files: synth.js works out anything
+ * with weight to it at the start, and the small stuff is filtered noise on the spot.
+ *
+ * World sounds are placed by what the SERVER said you heard - already displaced, already
+ * muffled by walls - so nothing here knows more than you should.
+ */
+
+import { NOISE } from '../shared/sim/sound.js';
+import { angleDelta } from '../shared/core/mathx.js';
+import { makeRng } from '../shared/core/rng.js';
+import * as synth from './synth.js';
+
+let ac = null, out = null, wet = null, noiseBuf = null, windGain = null;
+export const audio = { volume: Number(localStorage.getItem('kestrel.vol') ?? 0.7) };
+
+/** Browsers only allow sound after a click, so this is called from the first one. */
+export function wake() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ac = new AC();
+  const squash = ac.createDynamicsCompressor(); squash.threshold.value = -12; squash.ratio.value = 6; squash.attack.value = 0.002; squash.release.value = 0.16; squash.connect(ac.destination);
+  out = ac.createGain(); out.gain.value = audio.volume; out.connect(squash);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // Outdoors is one long quiet echo.
+  const ir = ac.createBuffer(2, ac.sampleRate * 1.7, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3.4; }
+  const conv = ac.createConvolver(); conv.buffer = ir; wet = ac.createGain(); wet.gain.value = 0.5; wet.connect(conv); conv.connect(out);
+  const w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 340; f.Q.value = 0.8;
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.09; lg.gain.value = 170; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+  windGain = ac.createGain(); windGain.gain.value = 0; w.connect(f); f.connect(windGain); windGain.connect(out); w.start();
+  stock();
+}
+
+// ---------------------------------------------------------------------------
+// The shelf: a few takes of each sound, so no two shots running are the same one
+// ---------------------------------------------------------------------------
+
+const shelf = new Map(), rng = makeRng(4127), TAKES = 4;
+/** What each sound is: which function in synth.js, and what to tell it. */
+const RECIPES = new Map([
+  ...['open', 'room', 'far'].flatMap((space) => [1, 0, 2, 3].map((cal) => [`${space}${cal}`, ['shot', cal, space]])),
+  ...[0, 1, 2, 3].map((cal) => [`quiet${cal}`, ['hushed', cal]]),
+  ['crack', ['crack']], ['hard', ['impact', true]], ['soft', ['impact', false]], ['thud', ['thud']], ['deep', ['thud', 1.9]],
+  ['mag', ['clack', { size: 1.5, body: 0.9 }]], ['bolt', ['clack', { size: 1, ring: 0.026 }]], ['tick', ['clack', { size: 0.7, ring: 0.007, body: 0.1 }]],
+]);
+const put = (key, x) => { const b = ac.createBuffer(1, x.length, ac.sampleRate); b.copyToChannel(x, 0); if (!shelf.has(key)) shelf.set(key, []); shelf.get(key).push(b); };
+
+/** Fill the shelf on another thread, one take of everything before a second take of anything. */
+function stock() {
+  for (const [who, base] of [128, 108, 84].entries()) for (const [say, beats] of Object.entries(SAY)) RECIPES.set(`say${who}${say}`, ['bark', base, beats]);
+  const jobs = []; for (let k = 0; k < TAKES; k++) for (const [key, [fn, ...args]] of RECIPES) jobs.push([key, fn, args]);
+  const w = new Worker(new URL('./synthwork.js', import.meta.url), { type: 'module' });
+  let left = jobs.length;
+  w.onmessage = ({ data }) => { put(data.key, data.x); if (!--left) w.terminate(); };
+  w.postMessage({ rate: ac.sampleRate, jobs });
+}
+
+/** Play one take, never quite at the same speed twice. */
+function play(key, dest, { at = 0, g = 1, wobble = 0.035 } = {}) {
+  if (!shelf.has(key)) { const [fn, ...args] = RECIPES.get(key); put(key, synth[fn](ac.sampleRate, rng, ...args)); }   // wanted before it was ready
+  const takes = shelf.get(key);
+  const s = ac.createBufferSource(), e = ac.createGain(); s.buffer = takes[Math.floor(Math.random() * takes.length)];
+  s.playbackRate.value = 1 + (Math.random() * 2 - 1) * wobble; e.gain.value = g; s.connect(e); e.connect(dest); s.start(ac.currentTime + at);
+}
+
+let cave = false;
+/** Underground, everywhere is a room. */
+export function setPlace(dark) { cave = dark; }
+const INSIDE = new Set(['wood', 'tile', 'metal']);
+export function setVolume(v) { audio.volume = v; localStorage.setItem('kestrel.vol', v); if (out) out.gain.setTargetAtTime(v, ac.currentTime, 0.05); }
+export function ambience(level) { if (windGain) windGain.gain.setTargetAtTime(level, ac.currentTime, 1.2); }
+
+/** A burst of filtered noise. The building block for almost everything. */
+function hiss(t, dur, { type = 'lowpass', f = 1000, f2 = f, q = 0.7, g = 0.5, a = 0.001 }, dest) {
+  const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const b = ac.createBiquadFilter(); b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+  const e = ac.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  s.connect(b); b.connect(e); e.connect(dest); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+}
+function tone(t, dur, f, f2, g, dest, type = 'sine') {
+  const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+  const e = ac.createGain(); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(e); e.connect(dest); o.start(t); o.stop(t + dur + 0.02);
+}
+
+/** A place for a sound to come from: pan, level, and how much air is in the way. */
+function place(pan, gain, muffle, echo = 0.2) {
+  const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.9, Math.min(0.9, pan));
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = muffle;
+  const g = ac.createGain(); g.gain.value = gain;
+  lp.connect(g); g.connect(p); p.connect(out);
+  if (echo > 0) { const w = ac.createGain(); w.gain.value = echo; p.connect(w); w.connect(wet); }
+  return lp;
+}
+
+/**
+ * A shot. `near` runs from 1 at the muzzle to 0 at the edge of hearing: the crack does not carry
+ * and the boom does, so a distant rifle is a different sound and not a quiet copy of a close one.
+ */
+function gunshot(tag, dest, surface, near = 1) {
+  const cal = tag % 8;
+  if (tag >= 8) { play(`quiet${RECIPES.has(`quiet${cal}`) ? cal : 1}`, dest, { g: 0.6 }); return; }
+  const c = RECIPES.has(`open${cal}`) ? cal : 1, close = Math.min(1, Math.max(0, (near - 0.12) / 0.45));
+  if (close > 0) play(`${cave || INSIDE.has(surface) ? 'room' : 'open'}${c}`, dest, { g: Math.sqrt(close) });
+  if (close < 1) play(`far${c}`, dest, { g: Math.sqrt(1 - close) * 0.9 });
+}
+
+const STEP = { snow: [900, 0.13, 'lowpass', 0.5], road: [1700, 0.06, 'lowpass', 0.4], wood: [420, 0.09, 'lowpass', 0.8], tile: [2300, 0.05, 'bandpass', 0.5], metal: [1300, 0.13, 'bandpass', 0.9], rock: [1400, 0.07, 'lowpass', 0.4] };
+export function footstep(surface, k, dest = null) {
+  if (!ac) return;
+  const [f, d, type, g] = STEP[surface] || STEP.road, t = ac.currentTime, to = dest || place((Math.random() - 0.5) * 0.15, 0.5, 8000, 0.03);
+  hiss(t, d, { type, f: f * (0.85 + Math.random() * 0.3), f2: f * 0.4, g: g * k, a: 0.004 }, to);
+  if (surface === 'snow') hiss(t + 0.045, 0.09, { type: 'bandpass', f: 2600, f2: 1500, q: 0.6, g: 0.18 * k }, to);
+  if (surface === 'wood') play('thud', to, { g: 0.3 * k });
+  if (surface === 'metal') play('mag', to, { g: 0.12 * k });
+}
+
+/** What they shout, as [pitch, seconds, how open the mouth is]. Enough to be a person, not words. */
+const SAY = {
+  1: [[1.35, 0.11, 0.5], [1.55, 0.24, 1]], 2: [[1.5, 0.2, 0.9]], 3: [[1.1, 0.12, 0.6], [1.3, 0.13, 0.9], [1.0, 0.2, 0.4]],
+  4: [[1.0, 0.16, 0.4], [0.86, 0.26, 0.6]], 5: [[1.05, 0.13, 0.3], [1.3, 0.2, 0.7]], 6: [[1.35, 0.13, 0.9], [1.2, 0.13, 0.6], [1.0, 0.24, 0.8]],
+};
+function voice(tag, dest) {
+  const what = Math.floor(tag / 10);
+  play(`say${tag % 10}${SAY[what] ? what : 5}`, dest, { g: 0.75, wobble: 0.11 });
+}
+
+/** Something the server says you heard. */
+export function hearWorld(ev, me, surface) {
+  if (!ac) return;
+  const dx = ev.x - me.x, dy = ev.y - me.y, d = Math.hypot(dx, dy);
+  const pan = Math.max(-1, Math.min(1, dx / Math.max(6, d))), s = ev.strength;
+  // Behind you is duller than in front, which is how a real head does it.
+  const behind = Math.abs(angleDelta(me.aim, Math.atan2(dy, dx))) > 1.9 ? 0.72 : 1;
+  const muffle = (500 + 15000 * s * s) * behind;
+  const t = ac.currentTime;
+  switch (ev.kind) {
+    case NOISE.GUNSHOT: gunshot(ev.tag, place(pan, 0.14 + s * 0.8, 900 + 17000 * s * behind, 0), surface, s); break;
+    case NOISE.FOOTSTEP: footstep(surface, 0.35 + s * 0.8, place(pan, 0.2 + s * 0.8, muffle * 0.8, 0.05)); break;
+    case NOISE.IMPACT: play(surface === 'snow' || surface === 'wood' ? 'soft' : 'hard', place(pan, s * 0.55, muffle, 0.08)); break;
+    case NOISE.RELOAD: { const p = place(pan, 0.25 + s * 0.6, muffle, 0.04); play('mag', p, { g: 0.7 }); play('mag', p, { at: 0.62 }); play('bolt', p, { at: 1.15 }); break; }
+    case NOISE.HANDLING: { const p = place(pan, 0.15 + s * 0.4, muffle, 0.03); for (let i = 0; i < 3; i++) hiss(t + i * 0.16 + Math.random() * 0.05, 0.1, { type: 'bandpass', f: 1200 + Math.random() * 900, q: 0.8, g: 0.35, a: 0.02 }, p); break; }
+    case NOISE.VOICE: voice(ev.tag, place(pan, 0.2 + s * 0.5, muffle * 0.8, 0.16)); break;
+    case NOISE.CRACK: play('crack', place(pan, 0.7, 18000, 0.06)); break;
+    default: break;
+  }
+}
+
+/** Your own hands and your own gun, which do not wait for the server. */
+export const own = {
+  shot(tag, surface) { if (!ac) return; gunshot(tag, place(0, 0.85, 20000, 0), surface); if (tag % 8 !== 3) play('bolt', place(0, 0.09, 9000, 0), { at: 0.045 }); },
+  dry() { if (ac) play('tick', place(0, 0.45, 9000, 0)); },
+  reload(time, shells) { if (!ac) return; const p = place(0, 0.5, 9000, 0.02); if (shells) { play('mag', p, { at: time * 0.5, g: 0.8 }); return; } play('mag', p, { at: 0.12, g: 0.6 }); play('mag', p, { at: time * 0.55 }); play('bolt', p, { at: time * 0.86 }); play('bolt', p, { at: time * 0.86 + 0.09, g: 0.8 }); },
+  hurt() { if (!ac) return; const p = place(0, 0.9, 5000, 0.03); play('deep', p); play('soft', p, { g: 0.4 }); },
+  /** You hear it land. Dull, short, and no louder than it has to be to be sure. */
+  hit(killed) { if (!ac) return; const p = place(0, 0.42, 9000, 0); play('thud', p, { at: 0.02 }); if (killed) play('deep', p, { at: 0.13, g: 1.1 }); },
+  heart() { if (!ac) return; const p = place(0, 0.7, 260, 0); play('deep', p, { wobble: 0 }); play('deep', p, { at: 0.17, g: 0.65, wobble: 0 }); },
+};
+
+/** Paper, cloth, and metal boxes. Nothing in a depot plays a tune. */
+export function ui(kind) {
+  if (!ac) return;
+  const t = ac.currentTime, p = place(0, 0.24, 9000, 0);
+  const paper = (at, g = 0.6) => hiss(t + at, 0.11, { type: 'bandpass', f: 2600, f2: 1300, q: 0.6, g, a: 0.02 }, p);
+  if (kind === 'click' || kind === 'tick') play('tick', p, { g: 0.7 });
+  else if (kind === 'move') hiss(t, 0.08, { type: 'bandpass', f: 1200, f2: 600, q: 0.8, g: 0.8, a: 0.012 }, p);
+  else if (kind === 'bad') { play('thud', p, { g: 0.9 }); play('thud', p, { at: 0.1, g: 0.7 }); }
+  else if (kind === 'cash') { paper(0); paper(0.09, 0.45); play('mag', p, { at: 0.2, g: 0.5 }); }
+  else if (kind === 'good') { paper(0, 0.4); play('deep', p, { at: 0.12, g: 1.3 }); play('mag', p, { at: 0.13, g: 0.4 }); }
+  else if (kind === 'lost') { play('deep', p, { g: 1.8 }); tone(t + 0.05, 2.4, 58, 55, 0.7, p); hiss(t, 2, { f: 380, f2: 90, g: 0.5, a: 0.3 }, p); }
+}

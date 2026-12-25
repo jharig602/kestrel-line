@@ -166,14 +166,14 @@ function populate(raid) {
   raid.crowd = Math.round(10 + 2 * size + 1.5 * map.danger);
 }
 
-function spawnSquad(raid) {
-  const at = quietSpot(raid, 26);
+function spawnSquad(raid, late = false) {
+  const at = quietSpot(raid, late ? RAID.WAVE_CLEAR : 26), settle = late ? raid.world.tick * SIM.DT + RAID.SETTLE_IN : 0;
   if (!at) return;
   const squad = raid.nextSquad++;
-  const lead = spawnBot(raid, 'contractor', at, squad);
+  const lead = spawnBot(raid, 'contractor', at, squad); lead.deafUntil = settle;
   if (raid.rng.chance(0.7)) {
     const p = randomPoint(navFor(raid.map), raid.rng, { near: at, range: 3 }) || at;
-    spawnBot(raid, 'contractor', p, squad, { leader: lead });
+    spawnBot(raid, 'contractor', p, squad, { leader: lead }).deafUntil = settle;
   }
 }
 
@@ -882,11 +882,12 @@ export function tickRaid(raid) {
 
   // They thin each other out, so people keep arriving. The Line is never quite empty.
   if (raid.nextWave && world.tick >= raid.nextWave && world.phase === 'running') {
-    const short = raid.crowd - raid.bots.length;
-    // One bad firefight can empty half a map. Word gets round quickly when it does.
-    raid.nextWave = world.tick + SIM.HZ * (short > raid.crowd / 2 ? raid.rng.int(12, 22) : raid.rng.int(30, 60));
-    for (let i = Math.min(4, short); i > 0; i--) { const at = quietSpot(raid, 28); if (at) spawnBot(raid, 'scav', at, 0); }
-    if (short > 2 && raid.rng.chance(0.45)) spawnSquad(raid);
+    raid.nextWave = world.tick + SIM.HZ * raid.rng.int(25, 45);
+    // Whoever you put down stays down: clearing a place has to be worth something.
+    const cleared = [...raid.players.values()].reduce((n, p) => n + p.stats.kills.length, 0);
+    const short = Math.max(6, raid.crowd - Math.round(cleared * 0.7)) - raid.bots.length;
+    for (let i = Math.min(4, short); i > 0; i--) { const at = quietSpot(raid, RAID.WAVE_CLEAR); if (at) spawnBot(raid, 'scav', at, 0).deafUntil = world.tick * SIM.DT + RAID.SETTLE_IN; }
+    if (short > 2 && raid.rng.chance(0.45)) spawnSquad(raid, true);
   }
 
   if (world.phase === 'over') for (const p of raid.players.values()) if (!p.over && p.actor.alive) finish(raid, p, 'missing');

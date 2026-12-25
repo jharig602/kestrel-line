@@ -499,7 +499,16 @@ export const RAID = {
   ARRIVAL_SECONDS: 12,
   ARRIVAL_NOTICE: 0.15,
   /** How much slower and wilder everybody is about YOU, by the danger of the map (1 to 3). */
-  MERCY: [1, 4, 3.8, 2.6],
+  MERCY: [1, 4, 4.6, 3.4],
+  /** One firefight, however many rounds: shots closer together than this are the same news. */
+  SAME_FIGHT_SECONDS: 14,
+  /** How many people at most are on their way to one fight, by map danger. The rest sit tight. */
+  CURIOUS: [1, 1, 2, 2],
+  /** Seconds somebody thinks about it before going to look. */
+  THINK_TWICE: [2, 7],
+  /** New arrivals mind their own business for this long, and start at least this far from you. */
+  SETTLE_IN: 25,
+  WAVE_CLEAR: 34,
   /** Leaving sooner than this pays proportionally less experience. */
   FULL_XP_SECONDS: 240,
   /** Seconds your body stays in the raid, defenceless, after you disconnect. */

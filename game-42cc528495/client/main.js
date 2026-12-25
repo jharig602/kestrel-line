@@ -141,7 +141,7 @@ function enterRaid(m) {
   view.load(game.map, game.extracts);
   setMode('raid');
   game.joined = true;
-  sound.ambience(game.map.light === 'dark' ? 0.05 : 0.16);
+  sound.ambience(game.map.light === 'dark' ? 0.05 : 0.16); sound.setPlace(game.map.light === 'dark');
   const near = game.map.marks.find((k) => k.id === game.map.spawns.find((s) => s.id === m.from)?.mark);
   hud.say(`${game.map.name}, ${near ? `by the ${near.name}` : 'somewhere quiet'}. ${mapDef(m.map).minutes} minutes.`);
 }
@@ -300,7 +300,7 @@ function hands(me, cmd) {
       const def = weapon(w.id), quiet = Object.values(w.mods || {}).some((m) => m?.id === 'mod-can'), p = view.me.muzzle();
       view.fx.flash(p, quiet ? 0.35 : 1, me.aim); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.calibre === '12g');
       view.fx.shake = Math.min(1, view.fx.shake + 0.16 + def.recoilPerShot * 4); view.me.kick = 1;
-      sound.own.shot(CALIBRES.indexOf(def.calibre) + (quiet ? 8 : 0));
+      sound.own.shot(CALIBRES.indexOf(def.calibre) + (quiet ? 8 : 0), surfaceAt(game.map, pred.me.x, pred.me.y, pred.me.z));
     }
     const trigger = !!(cmd.buttons & BTN.FIRE), re = w.reloading > 0, def = weapon(w.id);
     if (trigger && !wasTrigger && w.mag === 0 && !re) sound.own.dry();
