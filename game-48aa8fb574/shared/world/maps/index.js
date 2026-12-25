@@ -15,7 +15,9 @@ import { checkpoint } from './checkpoint.js';
 import { resort } from './resort.js';
 import { tunnels } from './tunnels.js';
 
-const DEFS = [checkpoint, resort, tunnels];
+import { freight, relay, extendEast } from './north.js';
+
+const DEFS = [extendEast(checkpoint), freight, extendEast(resort), relay, extendEast(tunnels)];
 
 const cache = new Map();
 

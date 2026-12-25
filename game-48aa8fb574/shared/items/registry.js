@@ -20,6 +20,8 @@ export const RARITY = ['Common', 'Uncommon', 'Rare', 'Exotic', 'Unique'];
 
 const W = (w, h, price, rarity) => ({ w, h, price, rarity });
 const WEAPON_META = {
+  'smg-pipit': W(3,2,14100,1), 'carbine-rime': W(4,2,22800,1), 'shotgun-bell': W(5,1,23800,1),
+  'rifle-signal': W(5,2,58500,2), 'carbine-switch': W(4,2,49500,2),
   'pistol-mk3': W(2, 1, 6200, 0), 'smg-rattle': W(3, 2, 9800, 0), 'smg-cutter': W(3, 2, 19500, 1),
   'carbine-line': W(4, 2, 17500, 0), 'carbine-marker': W(4, 2, 34000, 1),
   'rifle-kestrel': W(5, 2, 46000, 2), 'rifle-drift': W(4, 2, 58000, 2),
@@ -125,6 +127,18 @@ doc('doc-tape', 'Ridge Station Tape', 'Forty seconds of static, then a man, calm
 doc('doc-photo', 'Hotel Photograph', 'Six people at a long table, two uniforms, one birthday cake. The date on the back is three weeks before the withdrawal.');
 doc('doc-roll', 'Pump Shift Roll', 'Nineteen names signed into the lower tunnel on the ninth day. Nobody signed out.');
 
+put('key-bond', {type:'key', name:'Bonded Store Key',price:32500,rarity:2,kg:.05,desc:'Opens the strongbox at Freight Yard.'});
+put('key-relay', {type:'key', name:'Broadcast Key',price:47500,rarity:3,kg:.05,desc:'Opens the strongbox in the Broadcast Hall at Summit Relay.'});
+loot('l-fuse','Ceramic Fuse',1,1,1950,0,.08,'electronics','A relay part wrapped in the sports pages.');
+loot('l-meter','Analogue Meter',2,1,8100,1,.8,'electronics','Somebody marked the dial with a single red line.');
+loot('l-crystal','Quartz Resonator',1,1,13800,2,.12,'electronics','One half of a matched pair.');
+loot('l-seal','Lead Freight Seal',1,1,2800,0,.13,'tool','The serial number is still legible.');
+loot('l-wrench','Switch Wrench',1,2,4700,1,.8,'tool','Painted orange so the snow would give it back.');
+loot('l-whistle','Silver Whistle',1,1,17600,2,.07,'value','Awarded for twenty winters on the railway.');
+loot('l-mittens','Wool Mittens',1,1,1350,0,.15,'house','Darned with two colours of thread.');
+loot('l-cocoa','Cocoa Ration',1,1,2100,0,.24,'food','Four squares. The instructions say eight.');
+loot('l-flask','Vacuum Flask',1,2,4250,1,.6,'house','A dent on the cap, a name on the bottom.');
+loot('l-spool','Field Cable',2,1,10200,1,1.4,'military','Forty metres on a wooden reel.');
 export const ITEMS = D;
 
 export function itemDef(id) {

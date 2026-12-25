@@ -97,6 +97,17 @@ export function paintFloor(map, z, exits) {
   const wall = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? MAT.ROCK : f.walls.cells[y * f.w + x]);
 
   if (z === 0 && map.light !== 'dark') {
+    // Compressed, gritty snow by the guard post. Baked into the existing ground atlas.
+    if (map.id === 'checkpoint') {
+      g.save(); g.scale(P,P);
+      for (let i=0;i<800;i++) {
+        const x=63.4 + 3 * Math.sin(i * 47.13) ** 2, y=26+i*.019;
+        if (at(Math.floor(x),Math.floor(y)) !== 'snow') continue;
+        g.fillStyle = i % 3 ? 'rgba(65,53,44,.085)' : 'rgba(20,28,45,.14)';
+        g.beginPath();g.ellipse(x,y,.18+.16*Math.cos(i),.48+.2*Math.sin(i),.19,0,Math.PI*2);g.fill();
+      }
+      g.restore();
+    }
     // Old tracks through the snow, and older ones on the road.
     for (let i = 0; i < 34; i++) {
       let x = rnd(f.w), y = rnd(f.h), a = rnd(6.28);
@@ -118,6 +129,22 @@ export function paintFloor(map, z, exits) {
     g.restore();
   }
 
+  if (map.id === 'freight' && z === 0) {
+    // Rails are part of the ground texture. The gaps between cars stay walkable.
+    g.save(); g.scale(P,P);
+    for(const y of [28,35,41]) {
+      g.fillStyle='rgba(25,29,34,.40)';g.fillRect(1,y-1.22,map.w-2,2.44);
+      for(let x=1;x<map.w-1;x+=.72) {
+        g.fillStyle='rgba(62,47,42,.8)';g.fillRect(x,y-1.05,.24,2.1);
+        g.fillStyle='#292d35';for(const dy of [-.79,.58])g.fillRect(x,y+dy,.23,.21);
+      }
+      for(const dy of [-.67,.67]) {
+        g.fillStyle='#2b3036';g.fillRect(1,y+dy-.06,map.w-2,.16);
+        g.fillStyle='#939395';g.fillRect(1,y+dy-.06,map.w-2,.06);
+      }
+    }
+    g.restore();
+  }
   // Cracks and black ice on the roads, wear in the doorways, a carpet where somebody lived.
   const free = (x, y) => wall(Math.floor(x), Math.floor(y)) === MAT.OPEN;
   for (let i = f.w * f.h * 0.022; i > 0; i--) {

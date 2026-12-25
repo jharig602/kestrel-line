@@ -1,0 +1,89 @@
+// Run with node test/touch.mjs. Exercise the real pad and command builder without a GPU.
+import assert from 'node:assert/strict';
+import { BTN } from '../shared/sim/commands.js';
+import { buildCommand, makeInput } from '../client/input.js';
+
+const nodes = [];
+class Element extends EventTarget {
+  nodeType = 1;
+  classList = { add() {}, remove() {}, toggle() {} };
+  style = { setProperty() {}, removeProperty() {} };
+  setAttribute() {}
+  append() {}
+  setPointerCapture() {}
+  getBoundingClientRect() { return { left: 0, top: 0, width: 100, height: 100 }; }
+}
+const portrait = new EventTarget();
+portrait.matches = false;
+Object.assign(globalThis, {
+  window: new EventTarget(), location: { search: '?touch=1' }, innerWidth: 667, innerHeight: 375,
+  matchMedia: () => portrait,
+  document: { body: new Element(), documentElement: new Element(),
+    createElement() { const e = new Element(); nodes.push(e); return e; },
+    createTextNode: value => value },
+});
+const { installTouch } = await import('../client/touch.js');
+const actions = [], tap = (key, down) => { if (down) actions.push(key); };
+const input = makeInput(new Element(), { onTap: tap });
+const game = { mode: 'raid', hand: 'primary' };
+input.active = true;
+const touch = installTouch(document.body, input, tap, game, {}, {});
+const button = name => nodes.find(e => e.className === 'tc-' + name);
+const pointer = (name, type, id, x = 50, y = 50) => button(name)['on' + type]({
+  pointerId: id, clientX: x, clientY: y, button: 0, type, preventDefault() {},
+});
+const command = () => buildCommand(input, { x: 0, y: 0 }, () => [1, 0]);
+pointer('move', 'pointerdown', 1, 70);
+pointer('aim', 'pointerdown', 2, 50, 10);
+let c = command();
+assert.ok(c.mx > 0 && c.my === 0 && c.buttons === BTN.WALK);
+assert.equal(c.aim, -Math.PI / 2);
+pointer('move', 'pointermove', 1, 105);
+assert.equal(command().buttons & BTN.SPRINT, 0);
+pointer('aim', 'pointerup', 2);
+assert.equal(command().aim, -Math.PI / 2);
+pointer('fire', 'pointerdown', 3);
+pointer('fire', 'pointermove', 3, 15);
+pointer('fire', 'pointerup', 2); // A different finger cannot release Fire.
+assert.equal(command().buttons, BTN.FIRE);
+assert.equal(command().aim, Math.PI);
+pointer('fire', 'pointercancel', 3);
+assert.equal(command().buttons, 0);
+pointer('move', 'pointermove', 1, 60);
+pointer('move', 'pointermove', 1, 50, 0);
+assert.equal(command().buttons, BTN.SPRINT);
+pointer('move', 'lostpointercapture', 1);
+assert.equal(command().my, 0);
+pointer('fire', 'pointerdown', 4);
+pointer('fire', 'pointerup', 4);
+assert.equal(command().buttons, BTN.FIRE);
+assert.equal(command().buttons, 0);
+button('prone').onclick();
+button('crouch').onclick();
+button('focus').onclick();
+button('reload').onclick();
+assert.equal(command().buttons, BTN.CROUCH | BTN.ADS | BTN.RELOAD);
+assert.equal(command().buttons, BTN.CROUCH | BTN.ADS);
+touch.near({ verb: 'Search' });
+button('use').onclick();
+game.action = { kind: 'search' }; touch.near(null);
+assert.equal(button('use').textContent, 'Stop');
+button('use').onclick();
+for (const name of ['heal','swap','mode','bag','map']) button(name).onclick();
+assert.deepEqual(actions, ['interact','escape','heal','secondary','mode','bag','map']);
+pointer('fire', 'pointerdown', 5);
+game.bagOpen = true; touch.sync();
+assert.equal(command().buttons, 0);
+assert.equal(button('back').hidden, false);
+game.bagOpen = false; touch.sync();
+pointer('move', 'pointerdown', 6, 10);
+window.dispatchEvent(new Event('blur'));
+assert.equal(command().mx, 0);
+portrait.matches = true; portrait.dispatchEvent(new Event('change'));
+assert.equal(button('rotate').hidden, false);
+assert.equal(nodes.find(e => e.className === 'touch-controls').hidden, true);
+const desktop = makeInput(new Element(), { onTap: tap });
+desktop.down.add('right'); desktop.mouseLeft = true;
+assert.deepEqual(buildCommand(desktop, { x: 0, y: 0 }, () => [0, 1]),
+  { seq: 1, mx: 1, my: 0, aim: Math.PI / 2, buttons: BTN.FIRE });
+console.log('Passed touch command, gesture release, overlay and desktop input checks.');

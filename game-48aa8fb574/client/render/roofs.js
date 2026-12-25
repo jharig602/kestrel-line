@@ -82,6 +82,14 @@ export function roof(map, b, which) {
       const len = 2; for (let q = 0; q < len; q++) if (mine(Math.floor(x + q), Math.floor(y))) { bits.box(x + q, h + 0.14, y, 1, 0.3, 0.42, '#8f99a3', 0, 0.3); bits.box(x + q + 0.48, h + 0.12, y, 0.05, 0.34, 0.46, '#6a737d', 0, 0); bits.box(x + q, h, y, 0.08, 0.16, 0.3, '#444b53'); }
     }
   }
+  // Roof conduits follow the footprint so no hardware hangs over an alley.
+  if (!pitched) for (const [x,y] of used) {
+    const h=high(x,y);
+    for (let n=0;n<4 && mine(Math.floor(x)+n,Math.floor(y));n++) {
+      for (const dy of [-.09,.09]) bits.box(x+n,h+.04,y+dy,1,.065,.069,'#555d65');
+      bits.box(x+n+.23,h+.025,y,.08,.12,.34,'#373a3e');
+    }
+  }
   if (!steel) { const at = spot(1.8); if (at) { const [x, y, h] = at; bits.box(x, h - 0.1, y, 0.62, 0.8, 0.52, '#7a4a3c', 0, 0.2); bits.box(x, h + 0.7, y, 0.74, 0.09, 0.64, '#8b8f94', 0, 0); bits.add(PIPE, matrixAt(x, h + 0.86, y, 0.24, 0.2, 0.24), '#6b3f33'); cap(x - 0.16, y, h + 0.78, 0.3, 0.5); vents.push([x, h + 1, y]); } }
   return { skin, bits, vents, steel };
 }

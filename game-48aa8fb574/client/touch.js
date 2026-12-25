@@ -1,0 +1,137 @@
+import { h } from './ui/dom.js';
+import { BTN } from '../shared/sim/commands.js';
+
+// Keep touchscreen laptops on their normal desktop layout. Either input layout can
+// be selected explicitly, including on a tablet with a paired mouse.
+const override = new URLSearchParams(location.search).get('touch');
+export const touchLayout = override === '1' || (override !== '0' &&
+  (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches)));
+document.documentElement.classList.toggle('touch', touchLayout);
+
+export function installTouch(root, input, tap, game, paper, pause) {
+  if (!touchLayout) return null;
+  const pad = input.pad = { x: 0, y: 0, aim: null, held: 0, queued: 0 };
+  const btn = (id, label, fn) => h('button.tc-' + id, { type: 'button', onclick: fn || null }, label);
+  const press = name => { tap(name, true); tap(name, false); };
+  const move = btn('move', 'Move'), aim = btn('aim', 'Aim'), fire = btn('fire', 'Fire');
+  const toggle = (name, label, flag) => btn(name, label, () => {
+    if (flag === BTN.CROUCH) pad.held &= ~BTN.PRONE;
+    if (flag === BTN.PRONE) pad.held &= ~BTN.CROUCH;
+    pad.held ^= flag;
+    updateButtons();
+  });
+  const crouch = toggle('crouch', 'Crouch', BTN.CROUCH);
+  const prone = toggle('prone', 'Prone', BTN.PRONE);
+  const focus = toggle('focus', 'Focus', BTN.ADS);
+  const use = btn('use', 'Search', () => press(game.action ? 'escape' : 'interact'));
+  const controls = h('div.touch-controls', {},
+    h('div.tc-left', {}, move, h('div.tc-row', {}, crouch, prone, btn('heal', 'Heal', () => press('heal')))),
+    h('div.tc-right', {}, aim, fire, h('div.tc-row', {}, focus,
+      btn('reload', 'Reload', () => { pad.queued |= BTN.RELOAD; }),
+      btn('swap', 'Swap', () => press(game.hand === 'primary' ? 'secondary' : 'primary')))),
+    h('div.tc-nav', {}, btn('bag', 'Bag', () => press('bag')), btn('map', 'Map', () => press('map')),
+      btn('mode', 'Mode', () => press('mode')), btn('pause', 'Menu', () => press('escape'))), use);
+  const back = btn('back', 'Close', () => press('escape'));
+  const rotate = h('div.tc-rotate', {}, h('strong', {}, 'Turn your phone sideways'), 'Landscape gives both thumbs room. The raid continues.');
+  root.append(controls, back, rotate);
+  const portrait = matchMedia('(orientation: portrait)');
+  const owners = new Map();
+  // A thumb needs time to travel from Aim to Fire while the other keeps moving.
+  let sprintBlocked = false;
+  function updateButtons() {
+    for (const [button, bit] of [[crouch, BTN.CROUCH], [prone, BTN.PRONE], [focus, BTN.ADS]]) {
+      button.setAttribute('aria-pressed', String(!!(pad.held & bit)));
+    }
+  }
+  function end(el, cancelled) {
+    owners.delete(el);
+    el.classList.remove('held');
+    el.style.removeProperty('--dx'); el.style.removeProperty('--dy');
+    if (el === move) {
+      pad.x = pad.y = 0; sprintBlocked = false;
+      pad.held &= ~(BTN.WALK | BTN.SPRINT);
+      move.textContent = 'Move';
+    }
+    if (el === fire) {
+      pad.held &= ~BTN.FIRE;
+      if (cancelled) pad.queued &= ~BTN.FIRE;
+    }
+  }
+  function release() {
+    for (const el of owners.keys()) end(el, true);
+    pad.held = pad.queued = 0;
+    updateButtons();
+  }
+  pad.release = release;
+  function steer(el, e) {
+    const p = owners.get(el);
+    if (p?.id !== e.pointerId) return;
+    const x = e.clientX - p.x, y = e.clientY - p.y, length = Math.hypot(x, y);
+    const amount = Math.min(1, length / p.r);
+    const nx = x / (length || 1), ny = y / (length || 1);
+    if (el !== fire) {
+      el.style.setProperty('--dx', nx * amount * p.r * .68 + 'px');
+      el.style.setProperty('--dy', ny * amount * p.r * .68 + 'px');
+    }
+    if (el === move) {
+      const speed = amount < .14 ? 0 : Math.min(1, amount * 1.9);
+      pad.x = nx * speed; pad.y = ny * speed;
+      pad.held &= ~(BTN.WALK | BTN.SPRINT);
+      if (amount < .8) sprintBlocked = false;
+      if (amount >= .91 && !sprintBlocked) pad.held |= BTN.SPRINT;
+      else if (speed && amount < .52) pad.held |= BTN.WALK;
+      const label = !speed ? 'Move' : pad.held & BTN.WALK ? 'Quiet' : pad.held & BTN.SPRINT ? 'Run' : 'Walk';
+      if (move.textContent !== label) move.textContent = label;
+    } else if (length > 7) pad.aim = Math.atan2(y, x);
+  }
+  for (const el of [move, aim, fire]) {
+    el.onpointerdown = e => {
+      if (owners.has(el) || e.button !== 0 || controls.hidden) return;
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      const b = el.getBoundingClientRect();
+      // Fire from the saved bearing on contact, then drag to steer with that same thumb.
+      owners.set(el, { id: e.pointerId, x: el === fire ? e.clientX : b.left + b.width / 2,
+        y: el === fire ? e.clientY : b.top + b.height / 2, r: b.width / 2 });
+      el.classList.add('held');
+      if (el === fire) { pad.held |= BTN.FIRE; pad.queued |= BTN.FIRE; }
+      steer(el, e);
+    };
+    el.onpointermove = e => steer(el, e);
+    el.onpointerup = el.onpointercancel = el.onlostpointercapture = e => {
+      if (owners.get(el)?.id === e.pointerId) end(el, e.type !== 'pointerup');
+    };
+    el.oncontextmenu = e => e.preventDefault();
+  }
+
+  // Turning sprint into a strafe would bypass the game's forward-only sprint rule.
+  pad.sample = () => {
+    let buttons = pad.held | pad.queued;
+    if (buttons & BTN.SPRINT && (owners.has(aim) || buttons & (BTN.ADS | BTN.FIRE | BTN.CROUCH | BTN.PRONE))) {
+      sprintBlocked = true;
+      buttons &= ~BTN.SPRINT; pad.held &= ~BTN.SPRINT;
+      move.textContent = 'Walk';
+    }
+    if (buttons & BTN.SPRINT) pad.aim = Math.atan2(pad.y, pad.x);
+    pad.queued = 0;
+    return buttons;
+  };
+  function sync() {
+    const playing = game.mode === 'raid' && !game.result;
+    const covered = game.bagOpen || !!paper.firstChild;
+    back.hidden = !playing || !covered;
+    controls.hidden = !playing || covered || !!pause.firstChild || portrait.matches;
+    rotate.hidden = !playing || !portrait.matches;
+    document.body.classList.toggle('touch-covered', controls.hidden);
+    if (controls.hidden) input.release();
+    if (!playing) pad.aim = null;
+  }
+  portrait.addEventListener('change', sync);
+  window.addEventListener('pagehide', release);
+  sync();
+  return { sync, near(target) {
+    const label = game.action ? 'Stop' : target?.stair ? (target.stair > 0 ? 'Upstairs' : 'Downstairs') : target?.verb;
+    use.hidden = !label;
+    if (label && label !== use.textContent) use.textContent = label;
+  } };
+}

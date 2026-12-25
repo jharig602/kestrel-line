@@ -24,6 +24,7 @@ import { locate, everyItem } from '../shared/items/inventory.js';
 import { S2C, EVENT } from '../shared/net/protocol.js';
 import { QUESTS } from '../shared/data/quests.js';
 import { connect } from './net.js';
+import { installTouch } from './touch.js';
 import { makeInput, buildCommand } from './input.js';
 import { makePredictor, adoptSelf, holdWeapon, predictTick, applySnapshot, sampleRemote, renderTickFor, pruneRemotes } from './predict.js';
 import { makeView } from './render/view.js';
@@ -57,6 +58,7 @@ ui.append(bag, paper, over, pause, toasts);
 hud.show(false); bag.style.display = 'none';
 
 const input = makeInput(canvas, { onTap: tap, onWheel: (d) => { if (game.mode === 'raid') view.zoomTo = Math.max(0.72, Math.min(1.2, view.zoomTo + d * 0.08)); } });
+const touch = installTouch(ui, input, tap, game, paper, pause);
 window.addEventListener('pointerdown', () => sound.wake());
 
 function setMode(mode) {
@@ -65,7 +67,8 @@ function setMode(mode) {
   document.body.classList.toggle('raid', mode === 'raid');
   hud.show(mode === 'raid'); menu.show(mode === 'menu');
   closeBag(true); paper.replaceChildren(); pause.replaceChildren(); over.replaceChildren();
-  if (mode === 'menu') { view.load(loadMap(menu.st.map)); sound.ambience(0.05); }
+  touch?.sync();
+  if (mode === 'menu') { view.unload(); sound.ambience(0.05); }
 }
 
 // --- the server ---------------------------------------------------------------------------
@@ -115,10 +118,13 @@ const net = connect({
       if (m.kill) hud.kill(m.kill);
       else if (game.mode === 'raid') hud.say(m.text, m.soft ? '' : 'bad'); else toast(m.text);
     },
-    act: (m) => { game.action = m.a ? { ...m.a, until: performance.now() + m.a.left * 1000 } : null; },
+    act: (m) => {
+      game.action = m.a ? { ...m.a, until: performance.now() + m.a.left * 1000 } : null;
+      touch?.near(nearest);
+    },
     [S2C.RESULT]: (m) => {
       game.result = m.r; game.dead = m.r.how !== 'extracted';
-      input.active = false; input.release(); closeBag(true); pause.replaceChildren(); paper.replaceChildren();
+      input.active = false; input.release(); closeBag(true); pause.replaceChildren(); paper.replaceChildren(); touch?.sync();
       setTimeout(() => {
         if (game.result !== m.r) return;
         document.body.classList.remove('raid'); hud.show(false);
@@ -141,6 +147,8 @@ function enterRaid(m) {
   adoptSelf(pred, m.you, 0, 0);
   view.load(game.map, game.extracts);
   setMode('raid');
+  nearest = null; touch?.near(null);
+  if (input.pad) input.pad.aim = pred.me.aim;
   game.joined = true;
   sound.ambience(game.map.light === 'dark' ? 0.05 : 0.16);
   const near = game.map.marks.find((k) => k.id === game.map.spawns.find((s) => s.id === m.from)?.mark);
@@ -185,12 +193,13 @@ function tap(what, down) {
       break;
     default:
   }
+  touch?.sync();
 }
 
 function showPause() {
   input.release();
   document.body.classList.remove('raid');
-  const back = () => { pause.replaceChildren(); document.body.classList.add('raid'); };
+  const back = () => { pause.replaceChildren(); document.body.classList.add('raid'); touch?.sync(); };
   pause.replaceChildren(h('div.pause', {}, h('h2', {}, 'The raid does not wait'), h('button.go', { onclick: back }, 'Carry on'),
     h('button', { onclick: () => { back(); net.ask('leave'); } }, game.role === 'scav' ? 'Give up' : 'Give up and lose what you are carrying'),
     h('div.lab', {}, 'Volume', h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: sound.audio.volume, oninput: (e) => sound.setVolume(Number(e.target.value)) }))));
@@ -219,11 +228,12 @@ const bagHost = {
   },
 };
 
-function openBag() { game.bagOpen = true; bag.style.display = ''; document.body.classList.remove('raid'); paper.replaceChildren(); input.mouseLeft = input.mouseRight = false; setHost(bagHost, drawBag); sound.ui('move'); drawBag(); }
+function openBag() { game.bagOpen = true; bag.style.display = ''; document.body.classList.remove('raid'); paper.replaceChildren(); input.mouseLeft = input.mouseRight = false; setHost(bagHost, drawBag); sound.ui('move'); drawBag(); touch?.sync(); }
 function closeBag(quiet = false) {
   if (!game.bagOpen) return;
   game.bagOpen = false; bag.style.display = 'none'; closeMenu(); hideTip(); setHost(null, null);
   if (game.mode === 'raid') document.body.classList.add('raid');
+  touch?.sync();
   if (game.box) { game.box = null; if (!quiet) net.ask('close'); }
 }
 function drawBag() {
@@ -231,7 +241,7 @@ function drawBag() {
   hideTip(); wounds.update(pred.health);
   bag.replaceChildren(
     h('div.left', {}, h('div.medhint', {}, h('div.lab', {}, 'You'), wounds.el, h('p.hint', {}, 'Drag medicine onto a wound.')), h('div', {}, h('div.lab', {}, 'Carrying', h('span', {}, `${game.kg.toFixed(1)} kg`)), kitEl(game.inv))),
-    h('div', {}, game.box ? gridEl(game.box.grid, 'loot', game.box.name, 'shift-click to take') : h('div.empty', { 'data-ground': '1' }, 'Drop something here to leave it on the ground.')));
+    h('div', {}, game.box ? gridEl(game.box.grid, 'loot', game.box.name, touch ? 'Tap to take' : 'shift-click to take') : h('div.empty', { 'data-ground': '1' }, 'Drop something here to leave it on the ground.')));
 }
 
 // --- what is around you --------------------------------------------------------------------------
@@ -334,7 +344,8 @@ function renderOnce(now) {
   resize();
   const dt = Math.min((now - lastFrame) / 1000, 0.25); lastFrame = now;
   fpsT += dt; fpsN++; if (fpsT > 0.5) { game.fps = fpsN / fpsT; fpsT = fpsN = 0; }
-  if (game.mode !== 'raid' || pred.awaitingFirstFix) { view.scenic(now, dt); return; }
+  if (game.mode !== 'raid') return;
+  if (pred.awaitingFirstFix) { view.scenic(now, dt); return; }
   pumpCommands(now);
 
   const tick = renderTickFor(pred, now);
@@ -349,7 +360,9 @@ function renderOnce(now) {
   me.ads = !!(game.buttons & BTN.ADS) && !!w; me.zoomBy = w ? modEffects(w, itemDef).zoom : 1;
   me.reload = w?.reloading || 0; me.busy = !!game.action; me.dead = game.dead;
   me.gone = game.result?.how === 'extracted' || [...view.corpses.values()].some((c) => c.owner === pred.youId);
-  if (!game.bagOpen && !paper.firstChild && !me.dead) { const [ax, ay] = view.aimPoint(input.cursorX, input.cursorY, me, others); if (Math.hypot(ax - me.x, ay - me.y) > 0.15) me.aim = Math.atan2(ay - me.y, ax - me.x); }
+  const bearing = input.pad?.aim;
+  if (bearing != null) me.aim = bearing;
+  else if (!game.bagOpen && !paper.firstChild && !me.dead) { const [ax, ay] = view.aimPoint(input.cursorX, input.cursorY, me, others); if (Math.hypot(ax - me.x, ay - me.y) > 0.15) me.aim = Math.atan2(ay - me.y, ax - me.x); }
 
   for (const e of pred.freshEvents) {
     view.fx.event(e, now, me);
@@ -360,13 +373,24 @@ function renderOnce(now) {
   pred.freshEvents.length = 0;
   if (!me.dead) body(me, dt);
 
-  view.draw(me, others, { x: input.cursorX, y: input.cursorY }, dt, now);
+  const cursor = { x: input.cursorX, y: input.cursorY };
+  if (bearing != null) {
+    cursor.x = view.w * (.5 + .31 * Math.cos(bearing));
+    cursor.y = view.h * (.5 + .31 * Math.sin(bearing));
+  }
+  view.draw(me, others, cursor, dt, now);
+  if (bearing != null) {
+    // Project after the camera moves so the reticle stays on the shot line.
+    const reach = me.ads ? 10 : 6;
+    [cursor.x, cursor.y] = view.project(me.x + reach * Math.cos(bearing), me.y + reach * Math.sin(bearing), me.z, 1.25);
+  }
 
   nearest = game.action || game.dead ? null : findNearest();
   if (game.box && nearest?.id === game.box.id) nearest = null;
+  touch?.near(nearest);
   const exits = exitsNow();
   const state = {
-    view, pred, me, map: game.map, cursor: { x: input.cursorX, y: input.cursorY }, now, buttons: game.buttons, near: nearest, action: game.action, kg: game.kg, fx: view.fx,
+    view, pred, me, map: game.map, cursor, now, buttons: game.buttons, near: nearest, action: game.action, kg: game.kg, fx: view.fx,
     exits, searched: game.searched, bagOpen: game.bagOpen || !!paper.firstChild, dead: game.dead,
     exitHere: exits.find((e) => e.z === me.z && Math.hypot(e.x - me.x, e.y - me.y) <= e.radius) || null,
     debug: game.showDebug ? `${game.fps.toFixed(0)} fps  ${Math.round(net.rtt)} ms  ${game.status}\nreconciles ${pred.stats.reconciles}  worst ${(pred.stats.worstError * 100).toFixed(1)} cm\ndraw calls ${view.gl.info.render.calls}  triangles ${view.gl.info.render.triangles}` : '',

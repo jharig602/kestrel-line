@@ -14,7 +14,7 @@ const SNOW = '#cfdae6';
 
 /** What light each gives off: colour, reach, power, and how high the glow sits. */
 export const MARK_LIGHT = {
-  lorry: [[1, 0.78, 0.4], 9, 0.9, 0.8], bus: [[1, 0.42, 0.12], 10, 1.2, 1.1], shrine: [[1, 0.2, 0.16], 7, 1, 0.9], watertower: [[0.55, 0.75, 1], 9, 0.9, 2.5],
+  lorry: [[1, 0.78, 0.4], 9, 0.9, 0.8], bus: [[1, 0.42, 0.12], 10, 1.2, 1.1], shrine: [[1, 0.2, 0.16], 7, 1, 0.9], watertower: [[1, 0.55, 0.19], 7, 1.02, 2.5],
   helicopter: [[1, 0.24, 0.2], 9, 0.8, 1.3], statue: [[1, 0.9, 0.72], 9, 0.8, 0.5], coach: [[1, 0.7, 0.3], 9, 0.9, 0.8], pylon: [[1, 0.24, 0.2], 9, 0.9, 2.9],
   stand: [[1, 0.62, 0.26], 8, 1, 2], bell: [[1, 0.8, 0.45], 8, 0.9, 1], fountain: [[0.45, 0.8, 1], 9, 0.9, 1], groomer: [[1, 0.55, 0.12], 8, 0.8, 1.6],
   loco: [[1, 0.82, 0.55], 10, 1.1, 0.9], borer: [[1, 0.6, 0.15], 9, 1.1, 1.2], icefall: [[0.35, 0.72, 1], 9, 1.3, 1], valve: [[0.95, 0.3, 0.85], 8, 1, 1.2], clock: [[1, 0.95, 0.8], 10, 1.1, 1.9],
@@ -48,7 +48,17 @@ export function landmark(b, m) {
       for (const x of [-0.3, -0.12, 0.1, 0.3]) { tube(x, 0.5, 0.28, 0.07, 0.12, '#f4ead0'); ball(x, 0.66, 0.28, 0.06, 0.1, 0.06, '#ffd070'); } break;
     case 'watertower':
       for (const x of [-0.75, 0.75]) for (const z of [-0.75, 0.75]) rod([x, 0, z], [x * 0.75, 1.5, z * 0.75], 0.12, '#6d7783'); rod([-0.75, 0.2, 0.75], [0.6, 1.4, 0.6], 0.06, '#6d7783'); rod([0.75, 0.2, 0.75], [-0.6, 1.4, 0.6], 0.06, '#6d7783');
-      tube(0, 1.45, 0, 1.75, 1.15, '#3f8fb5'); tube(0, 1.75, 0, 1.79, 0.2, '#e8eef2'); b.add(SPIKE, matrixAt(cx, 2.85, cy, 1.9, 0.5, 1.9), SNOW, 0.2); break;
+      tube(0, 1.45, 0, 1.75, 1.15, '#805847');
+      for (const h of [1.44, 1.66, 2.34, 2.57]) tube(0,h,0,1.81,.07,'#363e45');
+      for (let i=0; i<22; i++) {
+        const a = i * Math.PI / 11;
+        tube(.874*Math.cos(a),1.51,.874*Math.sin(a),.026,1.04, i%3 ? '#613a2a' : '#9c7355');
+      }
+      ball(0,2.63,0,1.93,.48,1.93,SNOW);
+      for (const x of [.44,.78]) tube(x,0,.77,.046,2.82,'#b38b45');
+      for (let y=.22;y<2.8;y+=.24) box(.61,y,.77,.36,.03,.05,'#bb995b');
+      box(-.55,2.43,.87,.74,.09,.23,'#292c30'); box(-.55,2.32,.87,.6,.11,.2,'#ffd487');
+      break;
     case 'helicopter':
       cast(0.045, (c) => {
         const A = '#5c6d4a', D = '#46543a', K = '#1d3440';
@@ -75,6 +85,23 @@ export function landmark(b, m) {
       box(0, 0, 0.05, W - 0.2, 1.5, 1.7, '#2f7f86'); box(0, 0.5, 0.92, W - 0.3, 0.34, 0.03, '#f0e6c8', 0, 0); for (let k = 0; k < 6; k++) box(-W / 2 + 0.7 + k * 0.92, 1.5, 0.15, 0.7, 0.03, 0.75, '#152830', 0, 0);
       box(-1.4, 1.52, -0.35, 2.4, 0.1, 0.5, SNOW); for (const x of [-1.8, 1.9]) for (const y of [0.42, 1.2]) b.add(WHEEL, matrixAt(cx + x, y, cy - 0.88, 0.6, 0.6, 0.2), '#17191c'); box(-W / 2 + 0.06, 0.3, 0.05, 0.06, 0.9, 1.3, '#ffe2a0', 0, 0); break;
     case 'pylon':
+      if (m.name === 'Relay Mast') {
+        tube(0,0,0,1.8,.32,'#696f78');
+        for (const x of [-.56,.56]) for (const z of [-.56,.56]) {
+          rod([x,.32,z],[x*.55,3.15,z*.55],.096,'#8a4034');
+          rod([x,.32,z],[-x*.55,3.15,z*.55],.055,'#bcb5a6');
+        }
+        tube(0,2.95,0,.72,.52,'#29343c');
+        // Reflector and feed on the old weather station.
+        const point=(i,r)=>{const a=i*Math.PI/10;return [Math.cos(a)*r,3.25+.39*r*r-.28*r*Math.sin(a),r*Math.sin(a)];};
+        for(let i=0;i<20;i++){
+          rod(point(i,1),point(i+1,1),.08,'#d9dfe4');
+          rod(point(i,0),point(i,1),.145,i%2?'#526275':'#8191a4');
+          if(i%5===0)rod(point(i,1),[0,4.24,.26],.04,'#cc9b69');
+        }
+        ball(0,4.25,.26,.24,.22,.24,'#ff6233');
+        break;
+      }
       box(0, 0, 0, 1.5, 0.3, 1.5, '#7f868e'); tube(0, 0.3, 0, 0.36, 2.6, '#c23b32'); for (const y of [0.8, 1.6, 2.4]) tube(0, y, 0, 0.38, 0.3, '#ece8df'); box(0, 2.85, 0, 1.9, 0.16, 0.24, '#59626d');
       for (const x of [-0.85, 0.85]) b.add(WHEEL, matrixAt(cx + x, 2.8, cy, 0.4, 0.4, 0.14), '#22262b'); rod([0.85, 2.7, 0], [0.75, 1, 0.45], 0.05, '#454c54'); box(0.72, 0.75, 0.45, 0.45, 0.08, 0.8, '#e0a52c'); box(0.52, 0.8, 0.45, 0.07, 0.45, 0.8, '#e0a52c'); break;
     case 'stand':

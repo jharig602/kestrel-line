@@ -1,3 +1,5 @@
+import { touchLayout } from '../touch.js';
+import { briefing } from './briefing.js';
 /**
  * The Bivouac: everything between raids.
  *
@@ -92,25 +94,26 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
       const ammoN = gun ? [...everyItem({ inv: p.inv })].filter((i) => i.id === gun.ammoId).reduce((n, i) => n + i.n, 0) + gun.mag : 0;
       const warn = [!gun && 'You have no weapon.', gun && ammoN < 20 && `Only ${ammoN} rounds for that gun.`, !p.inv.equip.body && 'No body armour.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).type === 'med') && 'Nothing to stop a bleed with.', p.insureCost > 0 && knows(p, 'marchetti') && 'Some of this is not insured.'].filter(Boolean);
       const tasks = QUESTS.filter((q) => p.quests[q.id]?.s === 'active' && q.goals.some((g) => !g.map || g.map === st.map));
-      return h('div.deploy', {},
+      return h('div.deploy', {}, briefing(def),
         h('div.maps', {}, mapIds().map((id) => {
           const m = mapDef(id), shut = lvl < m.level;
-          return h(`button.map.${id}${st.map === id ? '.on' : ''}${shut ? '.shut' : ''}`, { onclick: () => { st.map = id; ui('click'); draw(); } }, h('b', {}, m.name), h('span', {}, shut ? `Opens at level ${m.level}` : `${'◆'.repeat(m.danger)}${'◇'.repeat(3 - m.danger)}  ${m.minutes} minutes`));
-        }), h('p.blurb', {}, def.blurb), tasks.length > 0 && h('div.lab', {}, 'Tasks you can do here'), tasks.slice(0, 5).map((q) => h('div.mini', {}, h('b', {}, q.name), q.goals.map((g, i) => (!g.map || g.map === st.map) && p.quests[q.id].g[i] < (g.n || 1) && h('span', {}, `${goalLine(g)} (${p.quests[q.id].g[i]}/${g.n || 1})`))))),
-        h('div.loadout', {}, h('div.lab', {}, 'Going in with', h('span', {}, `${carriedWeight(p.inv).toFixed(1)} kg · ${mk(carriedValue(p.inv, true))} at risk`)), kitEl(p.inv)),
-        h('div.go-col', {},
+          return h(`button.map.${id}${st.map === id ? '.on' : ''}${shut ? '.shut' : ''}`, { onclick: () => { st.map = id; ui('click'); draw(); page.querySelector('.deploy').scrollTop = 0;
+            if (touchLayout) page.querySelector('.map.on')?.scrollIntoView({ block:'nearest', inline:'center' }); } }, h('b', {}, m.name), h('span', {}, shut ? `Opens at level ${m.level}` : `${'◆'.repeat(m.danger)}${'◇'.repeat(3 - m.danger)}  ${m.minutes} minutes`));
+        }), tasks.length > 0 && h('div.lab', {}, 'Tasks you can do here'), tasks.slice(0, 5).map((q) => h('div.mini', {}, h('b', {}, q.name), q.goals.map((g, i) => (!g.map || g.map === st.map) && p.quests[q.id].g[i] < (g.n || 1) && h('span', {}, `${goalLine(g)} (${p.quests[q.id].g[i]}/${g.n || 1})`))))),
+        h('div.loadout', {}, h('div.lab', {}, 'Loadout', h('span', {}, carriedWeight(p.inv).toFixed(1) + ' kg')), kitEl(p.inv)),
+        h('div.go-col', {}, h('div.risk', {}, mk(carriedValue(p.inv, true)), h('span', {}, 'At risk')),
           warn.length > 0 && h('div.warns', {}, warn.map((w) => h('div', {}, w))),
           !gun && h('button.ins', { onclick: kitUp }, 'Kit up from the stash'),
           knows(p, 'marchetti') && h('button.ins', { disabled: !p.insureCost, onclick: () => want('insure', {}, 'cash') }, p.insureCost ? `Insure your kit: ${mk(p.insureCost)}` : 'Kit insured'),
-          h('button.start', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Cross the Line'), h('span', {}, 'You and whoever is out there')),
+          h('button.start', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Cross the Line')),
           !solo && h('button.start.lan', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it')),
-          h('button.start.scav', { disabled: lvl < def.level || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Go as a local'), h('span', {}, wait > 0 ? `Ready in ${clock(wait / 1000)}` : 'Borrowed kit. Risk nothing, keep what you carry out')),
+          h('button.start.scav', { disabled: lvl < def.level || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Go as a local'), h('span', {}, wait > 0 ? `Ready in ${clock(Math.ceil(wait / 1000))}` : 'Borrowed kit. Risk nothing, keep what you carry out')),
           h('div.keys', {}, [['WASD', 'move'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, stairs'], ['Tab', 'your bag'], ['H', 'treat wounds'], ['R', 'reload'], ['M', 'map']].map(([k, t]) => h('div', {}, h('kbd', {}, k), t)))));
     },
 
     stash() {
       setHost(base, draw);
-      return h('div.two', {}, h('div.col', {}, h('div.lab', {}, 'On you', h('span', {}, `${carriedWeight(p.inv).toFixed(1)} kg · ${mk(carriedValue(p.inv))}`)), kitEl(p.inv), h('p.hint', {}, 'Drag to move. R turns it. Shift-click sends it across. Ctrl-drag takes half. Right-click for more.')),
+      return h('div.two', {}, h('div.col', {}, h('div.lab', {}, 'On you', h('span', {}, `${carriedWeight(p.inv).toFixed(1)} kg · ${mk(carriedValue(p.inv))}`)), kitEl(p.inv), h('p.hint', {}, touchLayout ? 'Tap an item for actions or drag it to a new slot.' : 'Drag to move. R turns it. Shift-click sends it across. Ctrl-drag takes half. Right-click for more.')),
         h('div.col.scroll', {}, h('div.lab', {}, 'Stash', h('span', {}, mk(p.stash.items.reduce((n, e) => n + valueOf(e.item), 0))), h('button.small', { onclick: kitUp }, 'Kit up'), h('button.small', { onclick: () => want('sort') }, 'Tidy'), p.returns.length > 0 && h('button.small.hot', { onclick: () => want('collect') }, `Deliveries (${p.returns.length})`)), returns(), gridEl(p.stash, 'stash')));
     },
 
@@ -129,7 +132,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
         h('div.faces', {}, TRADERS.filter((q) => knows(p, q.id)).map((q) => h(`button.face${q.id === t.id ? '.on' : ''}`, { style: `--c:${q.colour}`, onclick: () => { st.trader = q.id; ui('click'); draw(); } }, h('b', {}, q.name), h('span', {}, q.was), h('em', {}, `Loyalty ${loyaltyOf(p.traders[q.id])}`), QUESTS.some((k) => k.from === q.id && ready(k)) && h('i.dot'))),
           nextMeet() && h('p.hint', {}, `${nextMeet().meet.of.map((id) => trader(id).name).join(' and ')} might introduce you to somebody. ${vouched(p, nextMeet())} of ${nextMeet().meet.jobs} jobs done for them.`)),
         h('div.col.scroll', {}, h('p.quote', {}, t.line), h('div.lab', {}, 'For sale', next && h('span', {}, `Loyalty ${l + 1}: ${mk(Math.max(0, next.spent - s.spent))} more trade${s.rep < next.rep ? `, ${next.rep - s.rep} more reputation` : ''}`)), h('div.offers', {}, t.stock.flatMap(([need, ...ids]) => ids.map((id) => row(id, need))))),
-        h('div.col.scroll', { 'data-sell': '1' }, h('div.lab', {}, 'Your stash', h('span', {}, 'shift-click to sell')), gridEl(p.stash, 'stash')));
+        h('div.col.scroll', { 'data-sell': '1' }, h('div.lab', {}, 'Your stash', h('span', {}, touchLayout ? 'Tap to see price' : 'shift-click to sell')), gridEl(p.stash, 'stash')));
     },
 
     flea() {
@@ -145,7 +148,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
         const d = itemDef(o.item.id), e = h('button.offer', { disabled: !o.mine && p.money < o.price, onclick: async () => { await want('fleaBuy', { id: o.id }, o.mine ? 'move' : 'cash'); loadFlea(); } }, h('i', { style: `background-image:url(${icon(o.item.id)});--rare:${RARITY_COLOUR[d.rarity]}` }), h('span', {}, d.name, o.item.n > 1 && h('small', {}, ` x${o.item.n}`), h('small.who', {}, o.mine ? 'yours - take it down' : o.who)), h('em', {}, mk(o.price)));
         e.onpointerenter = () => showTip(o.item, e); e.onpointerleave = hideTip; return e;
       }))),
-      h('div.col.scroll', {}, sel ? h('div.listing', {}, itemTile(sel), h('div', {}, h('b', {}, itemDef(sel.id).name), h('div', {}, 'Ask ', price, ' mk, 6% fee up front'), h('button.go', { onclick: async () => { const r = await want('fleaList', { uid: sel.uid, price: Number(price.value) }, 'cash'); if (!r.err) { st.selling = null; loadFlea(); } } }, 'Put it on the board'), h('button.small', { onclick: () => { st.selling = null; draw(); } }, 'Never mind'))) : h('p.hint', {}, 'Shift-click something marked ✓ found in raid to sell it here. Fair prices sell within minutes; greedy ones come back in an hour.'), gridEl(p.stash, 'stash')));
+      h('div.col.scroll', {}, sel ? h('div.listing', {}, itemTile(sel), h('div', {}, h('b', {}, itemDef(sel.id).name), h('div', {}, 'Ask ', price, ' mk, 6% fee up front'), h('button.go', { onclick: async () => { const r = await want('fleaList', { uid: sel.uid, price: Number(price.value) }, 'cash'); if (!r.err) { st.selling = null; loadFlea(); } } }, 'Put it on the board'), h('button.small', { onclick: () => { st.selling = null; draw(); } }, 'Never mind'))) : h('p.hint', {}, touchLayout ? 'Tap a ✓ item in your stash to list it.' : 'Shift-click something marked ✓ found in raid to sell it here. Fair prices sell within minutes; greedy ones come back in an hour.'), gridEl(p.stash, 'stash')));
     },
 
     tasks() {
@@ -197,8 +200,17 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
     [...page.querySelectorAll('.scroll')].forEach((e, i) => { e.scrollTop = keep[i] || 0; });
   }
 
-  // Countdowns move on their own.
-  setInterval(() => { if (dom.style.display !== 'none' && p && !isDragging() && !box && ((st.tab === 'deploy' && p.scavAt > Date.now()) || (st.tab === 'stash' && p.returns.length))) draw(); }, 1000);
+  // Refresh only the label while waiting, including the final transition to ready.
+  // Rebuilding the deploy screen every second also reset scroll and keyboard focus.
+  setInterval(() => {
+    if (!p || dom.style.display === 'none' || st.tab !== 'deploy') return;
+    const btn = page.querySelector('button.scav');
+    if (!btn || !btn.disabled) return;
+    const wait = Math.ceil((p.scavAt - Date.now() - clockSkew) / 1000);
+    btn.querySelector('span').textContent = wait > 0 ? 'Ready in ' + clock(wait) : 'Borrowed kit. Risk nothing, keep what you carry out';
+    btn.disabled = wait > 0 || levelOf(p.xp) < mapDef(st.map).level;
+  }, 500);
+  setInterval(() => { if (dom.style.display !== 'none' && p && !isDragging() && !box && st.tab === 'stash' && p.returns.length) draw(); }, 1000);
 
   return {
     el: dom, st, draw,

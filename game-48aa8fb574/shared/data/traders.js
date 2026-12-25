@@ -12,9 +12,9 @@ export const TRADERS = [
     id: 'vessel', name: 'Vessel', was: 'Depot quartermaster', likes: ['ammo', 'weapon', 'military'], colour: '#b98a4a',
     line: 'Sign here. I still need it signed. I do not care that nobody reads them.',
     stock: [
-      [1, '9mm-ball', 'smg-rattle', 'pistol-mk3', 'shotgun-farm', '12g-buck', '545-standard', 'carbine-line', 'rig-canvas', 'helm-liner', 'bag-sling'],
-      [2, 'smg-cutter', 'carbine-marker', 'shotgun-drover', '762-standard', '545-tracer', '9mm-hollow', '12g-slug'],
-      [3, 'rifle-kestrel', 'rifle-drift', '9mm-steel', '545-hp'],
+      [1, 'smg-pipit', '9mm-ball', 'smg-rattle', 'pistol-mk3', 'shotgun-farm', '12g-buck', '545-standard', 'carbine-line', 'rig-canvas', 'helm-liner', 'bag-sling'],
+      [2, 'shotgun-bell', 'carbine-rime', 'smg-cutter', 'carbine-marker', 'shotgun-drover', '762-standard', '545-tracer', '9mm-hollow', '12g-slug'],
+      [3, 'rifle-signal', 'carbine-switch', 'rifle-kestrel', 'rifle-drift', '9mm-steel', '545-hp'],
       [4, '545-ap', '762-ap'],
     ],
   },
