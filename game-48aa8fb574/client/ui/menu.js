@@ -1,3 +1,4 @@
+import { briefing } from './briefing.js';
 /**
  * The Bivouac: everything between raids.
  *
@@ -92,19 +93,19 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
       const ammoN = gun ? [...everyItem({ inv: p.inv })].filter((i) => i.id === gun.ammoId).reduce((n, i) => n + i.n, 0) + gun.mag : 0;
       const warn = [!gun && 'You have no weapon.', gun && ammoN < 20 && `Only ${ammoN} rounds for that gun.`, !p.inv.equip.body && 'No body armour.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).type === 'med') && 'Nothing to stop a bleed with.', p.insureCost > 0 && knows(p, 'marchetti') && 'Some of this is not insured.'].filter(Boolean);
       const tasks = QUESTS.filter((q) => p.quests[q.id]?.s === 'active' && q.goals.some((g) => !g.map || g.map === st.map));
-      return h('div.deploy', {},
+      return h('div.deploy', {}, briefing(def),
         h('div.maps', {}, mapIds().map((id) => {
           const m = mapDef(id), shut = lvl < m.level;
           return h(`button.map.${id}${st.map === id ? '.on' : ''}${shut ? '.shut' : ''}`, { onclick: () => { st.map = id; ui('click'); draw(); } }, h('b', {}, m.name), h('span', {}, shut ? `Opens at level ${m.level}` : `${'◆'.repeat(m.danger)}${'◇'.repeat(3 - m.danger)}  ${m.minutes} minutes`));
-        }), h('p.blurb', {}, def.blurb), tasks.length > 0 && h('div.lab', {}, 'Tasks you can do here'), tasks.slice(0, 5).map((q) => h('div.mini', {}, h('b', {}, q.name), q.goals.map((g, i) => (!g.map || g.map === st.map) && p.quests[q.id].g[i] < (g.n || 1) && h('span', {}, `${goalLine(g)} (${p.quests[q.id].g[i]}/${g.n || 1})`))))),
-        h('div.loadout', {}, h('div.lab', {}, 'Going in with', h('span', {}, `${carriedWeight(p.inv).toFixed(1)} kg · ${mk(carriedValue(p.inv, true))} at risk`)), kitEl(p.inv)),
-        h('div.go-col', {},
+        }), tasks.length > 0 && h('div.lab', {}, 'Tasks you can do here'), tasks.slice(0, 5).map((q) => h('div.mini', {}, h('b', {}, q.name), q.goals.map((g, i) => (!g.map || g.map === st.map) && p.quests[q.id].g[i] < (g.n || 1) && h('span', {}, `${goalLine(g)} (${p.quests[q.id].g[i]}/${g.n || 1})`))))),
+        h('div.loadout', {}, h('div.lab', {}, 'Loadout', h('span', {}, carriedWeight(p.inv).toFixed(1) + ' kg')), kitEl(p.inv)),
+        h('div.go-col', {}, h('div.risk', {}, mk(carriedValue(p.inv, true)), h('span', {}, 'At risk')),
           warn.length > 0 && h('div.warns', {}, warn.map((w) => h('div', {}, w))),
           !gun && h('button.ins', { onclick: kitUp }, 'Kit up from the stash'),
           knows(p, 'marchetti') && h('button.ins', { disabled: !p.insureCost, onclick: () => want('insure', {}, 'cash') }, p.insureCost ? `Insure your kit: ${mk(p.insureCost)}` : 'Kit insured'),
-          h('button.start', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Cross the Line'), h('span', {}, 'You and whoever is out there')),
+          h('button.start', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Cross the Line')),
           !solo && h('button.start.lan', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it')),
-          h('button.start.scav', { disabled: lvl < def.level || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Go as a local'), h('span', {}, wait > 0 ? `Ready in ${clock(wait / 1000)}` : 'Borrowed kit. Risk nothing, keep what you carry out')),
+          h('button.start.scav', { disabled: lvl < def.level || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Go as a local'), h('span', {}, wait > 0 ? `Ready in ${clock(Math.ceil(wait / 1000))}` : 'Borrowed kit. Risk nothing, keep what you carry out')),
           h('div.keys', {}, [['WASD', 'move'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, stairs'], ['Tab', 'your bag'], ['H', 'treat wounds'], ['R', 'reload'], ['M', 'map']].map(([k, t]) => h('div', {}, h('kbd', {}, k), t)))));
     },
 
@@ -197,8 +198,17 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
     [...page.querySelectorAll('.scroll')].forEach((e, i) => { e.scrollTop = keep[i] || 0; });
   }
 
-  // Countdowns move on their own.
-  setInterval(() => { if (dom.style.display !== 'none' && p && !isDragging() && !box && ((st.tab === 'deploy' && p.scavAt > Date.now()) || (st.tab === 'stash' && p.returns.length))) draw(); }, 1000);
+  // Refresh only the label while waiting, including the final transition to ready.
+  // Rebuilding the deploy screen every second also reset scroll and keyboard focus.
+  setInterval(() => {
+    if (!p || dom.style.display === 'none' || st.tab !== 'deploy') return;
+    const btn = page.querySelector('button.scav');
+    if (!btn || !btn.disabled) return;
+    const wait = Math.ceil((p.scavAt - Date.now() - clockSkew) / 1000);
+    btn.querySelector('span').textContent = wait > 0 ? 'Ready in ' + clock(wait) : 'Borrowed kit. Risk nothing, keep what you carry out';
+    btn.disabled = wait > 0 || levelOf(p.xp) < mapDef(st.map).level;
+  }, 500);
+  setInterval(() => { if (dom.style.display !== 'none' && p && !isDragging() && !box && st.tab === 'stash' && p.returns.length) draw(); }, 1000);
 
   return {
     el: dom, st, draw,

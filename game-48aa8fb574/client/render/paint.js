@@ -97,6 +97,17 @@ export function paintFloor(map, z, exits) {
   const wall = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? MAT.ROCK : f.walls.cells[y * f.w + x]);
 
   if (z === 0 && map.light !== 'dark') {
+    // Compressed, gritty snow by the guard post. Baked into the existing ground atlas.
+    if (map.id === 'checkpoint') {
+      g.save(); g.scale(P,P);
+      for (let i=0;i<800;i++) {
+        const x=63.4 + 3 * Math.sin(i * 47.13) ** 2, y=26+i*.019;
+        if (at(Math.floor(x),Math.floor(y)) !== 'snow') continue;
+        g.fillStyle = i % 3 ? 'rgba(65,53,44,.085)' : 'rgba(20,28,45,.14)';
+        g.beginPath();g.ellipse(x,y,.18+.16*Math.cos(i),.48+.2*Math.sin(i),.19,0,Math.PI*2);g.fill();
+      }
+      g.restore();
+    }
     // Old tracks through the snow, and older ones on the road.
     for (let i = 0; i < 34; i++) {
       let x = rnd(f.w), y = rnd(f.h), a = rnd(6.28);

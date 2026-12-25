@@ -28,7 +28,7 @@ const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
 
 /** How each time of day looks. */
 export const MOOD = {
-  dusk: { sky: 0xa0b0c8, ground: 0x5a5a70, fill: 0.45, hemi: 1.12, sun: 0xffbd90, sunI: 3.1, from: [-20, 17, 9], back: 0x1a212c, lamp: 0.95, torch: 0.42, snow: 1, haze: [0.36, 0.40, 0.50, 0.95] },
+  dusk: { sky: 0x91add4, ground: 0x54617b, fill: 0.46, hemi: 1.04, sun: 0xffd4b0, sunI: 1.36, from: [-20, 17, 9], back: 0x1a212c, lamp: 0.95, torch: 0.42, snow: 1, haze: [0.36, 0.40, 0.50, 0.95] },
   night: { sky: 0x7d93b8, ground: 0x4a5164, fill: 0.7, hemi: 0.8, sun: 0xbccbea, sunI: 1.7, from: [18, 18, 8], back: 0x0d131d, lamp: 1.1, torch: 0.55, snow: 1, haze: [0.18, 0.22, 0.31, 1.0] },
   dark: { sky: 0x5f6f86, ground: 0x3a3632, fill: 0.4, hemi: 0.5, sun: 0x8fa4c8, sunI: 0.22, from: [6, 26, 8], back: 0x050608, lamp: 1, torch: 1.05, snow: 0, haze: [0.075, 0.075, 0.08, 0.4] },
 };
@@ -164,6 +164,11 @@ function placeLanterns(map, z, exits) {
       add(best[0] + 0.5 + ox * 0.32, best[1] + 0.5 + oy * 0.32, cold ? [0.86, 0.95, 1] : [1, 0.66, 0.34], outdoors ? 9.5 : 8, rng.range(0.7, 1));
     }
   }
+  if (map.id === 'checkpoint' && z === 0) {
+    for (const [x,y] of [[63.4,35.6],[54.5,40.4],[42.5,17.5],[29.5,12.5]]) {
+      if (open(Math.floor(x), Math.floor(y))) out.push({x,y,z,colour:[1,.51,.17],r:7,power:1.18,up:2.25,service:true});
+    }
+  }
   for (const e of exits) if (e.z === z) add(e.x, e.y, e.require ? [1, 0.62, 0.2] : [0.32, 1, 0.55], 6, 0.8);
   return out;
 }
@@ -247,6 +252,12 @@ function halos(lanterns) {
 
 function lantern(b, l) {
   if (l.mark) return;
+  if (l.service) {
+    b.box(l.x, 0, l.y, .065, 2.35, .065, '#444852');
+    b.box(l.x, 2.33, l.y, .52, .08, .25, '#3b3e3c');
+    b.box(l.x, 2.22, l.y, .44, .11, .21, '#ffca7b');
+    return;
+  }
   if (Math.abs(l.colour[1] - 1) < 0.01 && l.colour[0] < 0.4 || (l.colour[2] === 0.2)) { b.box(l.x + 0.9, 0, l.y - 0.9, 0.12, 0.5, 0.12, l.colour[0] < 0.5 ? '#5dff9c' : '#ffb347', 0.4, 0); return; }
   b.box(l.x, 0, l.y, 0.24, 0.07, 0.24, '#22262b');
   b.box(l.x, 0.07, l.y, 0.16, 0.24, 0.16, l.colour[2] > 0.8 ? '#e8f6ff' : '#ffd9a0', 0, 0);

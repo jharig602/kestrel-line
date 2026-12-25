@@ -205,11 +205,14 @@ function ended(player, r) {
       const ids = p.insured.slice();
       const body = r.corpseId;
       // Give the living a while to pick over the body before deciding what nobody wanted.
-      setTimeout(() => settleClaim(p.id, ids, left, player.raidRef, body), 90000);
+      if (player.raidRef.open) setTimeout(() => settleClaim(p.id, ids, left, player.raidRef, body), 90000);
+      // No other player can loot a solo corpse. Persist the delivery before the worker
+      // can close, retaining the same 90-second grace period in the arrival timestamp.
+      else eco.claim(p, left, Date.now() + 90000);
       r.detail.insured = left.filter((it) => ids.includes(it.uid)).length;
     }
   }
-  p.insured = [];
+  if (!scav) p.insured = [];
   p.xp += r.stats.xp;
   p.stats.kills += r.stats.kills.length;
   p.stats.best = Math.max(p.stats.best, r.stats.looted);

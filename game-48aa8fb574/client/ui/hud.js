@@ -111,7 +111,7 @@ export function makeHud(root) {
         const url = `url(${icon(w.id)})`; if (el.pic.dataset.u !== w.id) { el.pic.dataset.u = w.id; el.pic.style.backgroundImage = url; }
       } else { el.gun.textContent = 'Unarmed'; el.mag.textContent = ''; el.res.textContent = ''; el.mode.textContent = ''; el.pic.style.backgroundImage = ''; el.pic.dataset.u = ''; }
 
-      el.exits.replaceChildren(h('div.lab', {}, 'Ways out'), ...s.exits.map((e) => { const a = Math.atan2(e.y - me.y, e.x - me.x) * 57.3 + 90; return h(`div${e.blocked ? '.shut' : ''}`, {}, h('i', { style: `transform:rotate(${a}deg)` }, '↑'), h('span', {}, e.name), h('em', {}, e.blocked || `${Math.round(Math.hypot(e.x - me.x, e.y - me.y))} m`)); }));
+      el.exits.replaceChildren(h('div.lab', {}, 'Extracts'), ...s.exits.map((e) => { const a = Math.atan2(e.y - me.y, e.x - me.x) * 57.3 + 90; return h(`div${e.blocked ? '.shut' : ''}`, {}, h('i', { style: `transform:rotate(${a}deg)` }, '↑'), h('span', {}, e.name), h('em', {}, e.blocked || `${Math.round(Math.hypot(e.x - me.x, e.y - me.y))} m`)); }));
 
       const pr = s.near ? [`${s.near.verb} `, h('b', {}, s.near.name)] : null;
       el.prompt.style.display = pr && !s.action && !s.bagOpen && !s.dead ? '' : 'none';

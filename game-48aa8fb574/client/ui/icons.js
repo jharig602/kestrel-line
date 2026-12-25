@@ -97,7 +97,40 @@ export function icon(id) {
   const g = c.getContext('2d'); g.scale(k, k);
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
   if (d.type === 'weapon') gun(g, W, H, GUNS[id] || GUNS['carbine-line']); else (LOOT[id] || TYPE[d.type] || ((q, w, h) => box(q, w * 0.2, h * 0.2, w * 0.6, h * 0.6, '#777')))(g, W, H, d);
+  finishIcon(g, W, H, d.type);
   const url = c.toDataURL();
   cache.set(id, url);
   return url;
+}
+// Model wear, seams and bevels at inventory scale without fetching a texture per item.
+function finishIcon(g, w, h, type) {
+  if (!['weapon','backpack','body','helmet'].includes(type)) return;
+  g.save();
+  g.shadowColor='transparent';
+  g.globalCompositeOperation='source-atop';
+  const shade = g.createLinearGradient(0, h*.15, 0, h*.87);
+  for (const [f,c] of [[0,'#fff6cc55'],[.34,'#fffde321'],[.5,'#18191a40'],[.62,'#10121470'],[1,'#04060999']]) shade.addColorStop(f,c);
+  g.fillStyle=shade; g.fillRect(0,0,w,h);
+  if (type==='helmet') {
+    const shine = g.createRadialGradient(w*.34,h*.31,1,w*.42,h*.4,w*.42);
+    shine.addColorStop(0,'#ffe5ab5e');shine.addColorStop(1,'#06080caa');
+    g.fillStyle=shine;g.fillRect(0,0,w,h);
+    box(g,0,h*.59,w,3,'#27231d',0);box(g,w*.55,h*.58,10,4,'#c47732',0);
+  } else if (type==='weapon') {
+    for (let j=0;j<6;j++) box(g,w*(.53+j*.022),h*.435,1.1,h*.08,'#1a1c1fbb',0);
+    box(g,0,h*.39,w,1,'#f5eecc94',0);box(g,w*.31,h*.43,w*.12,2.4,'#212327',1);
+    for(let j=0;j<3;j++) box(g,w*.26,h*(.43+j*.04),w*.03,.8,'#362618a8',0);
+    box(g,w*.47,h*.48,2,2,'#e2d1b2',1);
+  } else {
+    for (const x of [.29,.71]) {
+      box(g,w*x-4,0,8,h,'#272414a0',0);box(g,w*x-2,0,4,h,'#c4af8061',0);
+      box(g,w*x-5,h*.47,10,8,'#302c22',2);box(g,w*x-3,h*.47+1,6,3,'#a49672',1);
+    }
+    for(let j=0;j<12;j++) box(g,w*(.20+j*.05),h*.75,w*.025,1,'#e9ca975a',0);
+  }
+  for(let j=0;j<w*h*.25;j++){
+    g.fillStyle=j%2?'#fff6c929':'#04091533';
+    g.fillRect((j*71.61)%w,(j*j*13.18)%h,1,.7);
+  }
+  g.restore();
 }

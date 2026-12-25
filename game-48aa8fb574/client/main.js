@@ -65,7 +65,7 @@ function setMode(mode) {
   document.body.classList.toggle('raid', mode === 'raid');
   hud.show(mode === 'raid'); menu.show(mode === 'menu');
   closeBag(true); paper.replaceChildren(); pause.replaceChildren(); over.replaceChildren();
-  if (mode === 'menu') { view.load(loadMap(menu.st.map)); sound.ambience(0.05); }
+  if (mode === 'menu') { view.unload(); sound.ambience(0.05); }
 }
 
 // --- the server ---------------------------------------------------------------------------
@@ -334,7 +334,8 @@ function renderOnce(now) {
   resize();
   const dt = Math.min((now - lastFrame) / 1000, 0.25); lastFrame = now;
   fpsT += dt; fpsN++; if (fpsT > 0.5) { game.fps = fpsN / fpsT; fpsT = fpsN = 0; }
-  if (game.mode !== 'raid' || pred.awaitingFirstFix) { view.scenic(now, dt); return; }
+  if (game.mode !== 'raid') return;
+  if (pred.awaitingFirstFix) { view.scenic(now, dt); return; }
   pumpCommands(now);
 
   const tick = renderTickFor(pred, now);

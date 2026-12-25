@@ -110,8 +110,11 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   vec4 a = ROOF == 2 ? stuff((kColour.y > .5 ? vW.zx : vW.xz) / 2., 8., dFdx(vW.xz) / 2., dFdy(vW.xz) / 2., s0) : stuff(uv * 1.3, 5., dFdx(uv) * 1.3, dFdy(uv) * 1.3, s0);
   vec4 b = stuff(uv * .9 + .3, 0., dFdx(uv) * .9, dFdy(uv) * .9, s1);
   // Thin where it slid off the eaves and where the wind gets at it.
-  float lying = smoothstep(.36, .52, mid * .62 + big * .35 + (texture2D(uDetail, vW.xz * .5).r - .5) * .4 + min(kColour.x, 1.2) * .14 - (a.a - .5) * .1);
-  a.rgb *= .8; diffuseColor.rgb *= mix(a.rgb, b.rgb * (.86 + .2 * big), lying); vec2 sl = mix(s0, s1, lying);
+  float lying = smoothstep(.54, .74, mid * .62 + big * .35 + (texture2D(uDetail, vW.xz * .5).r - .5) * .4 + min(kColour.x, 1.2) * .14 - (a.a - .5) * .1);
+  vec2 panel = abs(fract(vW.xz / vec2(1.35, 3.75)) - .5);
+  float joint = smoothstep(.474, .498, max(panel.x, panel.y));
+  a.rgb *= vec3(.45, .54, .66) * (1. - .56 * joint);
+  diffuseColor.rgb *= mix(a.rgb, b.rgb * (.57 + .14 * big), lying); vec2 sl = mix(s0, s1, lying);
   kRough = mix(.6, .92, lying); kN = normalize(kFace - vec3(sl.x, 0., sl.y));
 }
 #elif defined(WALL)
@@ -196,6 +199,8 @@ const LIGHT = /* glsl */`
   #ifdef RIM
   { // A little sky round the edge of everybody, or dark coats sink into dark floors.
     float edge = pow(1. - max(dot(normalize(normal), normalize(vViewPosition)), 0.), 2.6);
+    float localRim = 1. - smoothstep(.42, .83, distance(vW.xz, uMe.xy));
+    outgoingLight += localRim * vec3(.48,.29,.12) * (.08 + edge);
     outgoingLight += edge * (vec3(.10, .13, .18) * (.35 + .65 * open) + fire * .16) * (.4 + diffuseColor.rgb);
   }
   #endif
@@ -288,7 +293,7 @@ export function surface(mat, { lamp, fogged = true, ground = null, layer = -1, v
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
         #ifdef VEIL
         { float near = distance(vW.xz, uMe.xy + vec2(0.0, 1.3));
-          float keep = mix(1.0, mix(.16, 1.0, smoothstep(1.0, 3.4, near)), smoothstep(.5, 1.0, vW.y)), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+          float keep = mix(1.0, mix(.01, 1.0, smoothstep(1.65, 4.25, near)), smoothstep(.5, 1.0, vW.y)), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
           diffuseColor.a *= clamp(keep + (n - .5) * .25 * step(keep, .98), 0., 1.); if (diffuseColor.a < .02) discard; }
         #endif`)
       .replace('void main() {', `${HEAD}\nvoid main() {`)
