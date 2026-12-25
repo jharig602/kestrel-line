@@ -10,10 +10,16 @@ import { THREE, matrixAt } from './surface.js';
 import { Clay } from './sculpt.js';
 
 const TUBE = new THREE.CylinderGeometry(0.5, 0.5, 1, 14), ROUND = new THREE.IcosahedronGeometry(0.5, 2), SPIKE = new THREE.ConeGeometry(0.5, 1, 5), WHEEL = new THREE.CylinderGeometry(0.5, 0.5, 1, 14).rotateX(Math.PI / 2);
+const DRUM = new THREE.CylinderGeometry(.5,.5,1,16).rotateZ(Math.PI / 2);
 const SNOW = '#cfdae6';
 
 /** What light each gives off: colour, reach, power, and how high the glow sits. */
 export const MARK_LIGHT = {
+  shunter: [[1,.7,.29],10,1,1.45], flatbed: [[1,.9,.56],8,.85,.8],
+  punchclock: [[1,.42,.18],7,.95,1.5], fuelrack: [[.3,.86,1],7,.78,1],
+  dish: [[1,.18,.1],9,.97,3.5], medevac: [[.92,.3,.28],9,.88,1.3],
+  auger: [[1,.55,.15],8,.95,2.2], belfry: [[1,.85,.58],7,.95,1.5], kiosk: [[1,.73,.28],8,.97,2],
+
   lorry: [[1, 0.78, 0.4], 9, 0.9, 0.8], bus: [[1, 0.42, 0.12], 10, 1.2, 1.1], shrine: [[1, 0.2, 0.16], 7, 1, 0.9], watertower: [[1, 0.55, 0.19], 7, 1.02, 2.5],
   helicopter: [[1, 0.24, 0.2], 9, 0.8, 1.3], statue: [[1, 0.9, 0.72], 9, 0.8, 0.5], coach: [[1, 0.7, 0.3], 9, 0.9, 0.8], pylon: [[1, 0.24, 0.2], 9, 0.9, 2.9],
   stand: [[1, 0.62, 0.26], 8, 1, 2], bell: [[1, 0.8, 0.45], 8, 0.9, 1], fountain: [[0.45, 0.8, 1], 9, 0.9, 1], groomer: [[1, 0.55, 0.12], 8, 0.8, 1.6],
@@ -24,6 +30,7 @@ export function landmark(b, m) {
   const cx = m.x + m.w / 2, cy = m.y + m.h / 2, W = m.w, H = m.h;
   const box = (x, y, z, sx, sy, sz, c, ry = 0, s = 0.25) => b.box(cx + x, y, cy + z, sx, sy, sz, c, ry, s);
   const tube = (x, y, z, d, h, c, d2 = d) => b.add(TUBE, matrixAt(cx + x, y + h / 2, cy + z, d, h, d2), c, 0.25);
+  const drum = (x, y, z, length, d, c) => b.add(DRUM, matrixAt(cx+x, y, cy+z, length, d, d), c, .25);
   const ball = (x, y, z, sx, sy, sz, c) => b.add(ROUND, matrixAt(cx + x, y, cy + z, sx, sy, sz), c, 0.35);
   const wheel = (x, z, d) => { b.add(WHEEL, matrixAt(cx + x, d / 2, cy + z, d, d, 0.24), '#191b1e', 0.2); b.add(WHEEL, matrixAt(cx + x, d / 2, cy + z, d * 0.45, d * 0.45, 0.27), '#6b727a'); };
   const rod = (a, c, t, col) => b.limb([cx + a[0], a[1], cy + a[2]], [cx + c[0], c[1], cy + c[2]], t, col);
@@ -31,6 +38,86 @@ export function landmark(b, m) {
   /** Something cast or beaten into shape, in the landmark's own space. */
   const cast = (step, make) => { const c = new Clay(step), at = (q) => [cx + q[0], q[1], cy + q[2]]; make({ ball: (x, y, z, ...r) => c.ball(cx + x, y, cy + z, ...r), slab: (x, y, z, ...r) => c.slab(cx + x, y, cy + z, ...r), tube: (A, B, ...r) => c.tube(at(A), at(B), ...r), ring: (x, y, z, ...r) => c.ring(cx + x, y, cy + z, ...r) }); c.into(b); };
   switch (m.kind) {
+    case 'shunter': { // Engine 217, blue cab and a long black boiler
+      for (const x of [-2,-1,0,1,2]) for (const z of [-.76,.76]) wheel(x,z,.74);
+      box(0,.5,0,5.8,.25,1.88,'#973729');
+      box(-1.86,.75,0,1.72,1.62,1.76,'#235276');
+      box(-1.86,1.5,0,1.75,.58,1.8,'#122639');
+      for (const x of [-2.58,-1.91,-1.12]) box(x,1.45,0,.1,.68,1.86,'#436780');
+      box(-1.86,2.38,0,1.98,.14,1.94,SNOW);
+      drum(.735,1.35,0,3.73,1.22,'#303942');
+      for (const x of [-.65,.3,1.25,2.25]) drum(x,1.35,0,.085,1.28,'#c39856');
+      tube(1.78,1.78,0,.42,.66,'#242b34'); tube(1.78,2.37,0,.62,.14,'#373d43');
+      ball(2.59,1.45,0,.29,.42,.42,'#ffd585');
+      for (const z of [-.92,.92]) box(.25,.34,z,4.36,.1,.06,'#b1bdcb');
+      break;
+    }
+    case 'flatbed': // A green freight hauler with strapped timber
+      for (const x of [-1.58,1.05,1.83]) for (const z of [-.8,.8]) wheel(x,z,.68);
+      box(0,.43,0,4.87,.27,1.78,'#37404a');
+      box(-1.63,.64,0,1.48,1.17,1.76,'#317061');
+      box(-1.75,1.13,0,1.3,.48,1.79,'#142c37'); box(-1.58,1.82,0,1.45,.1,1.77,SNOW);
+      for (const z of [-.6,.6]) box(-2.4,.72,z,.06,.17,.3,'#fff0b7');
+      for (const z of [-.6,-.2,.2,.6]) for (const y of [.92,1.3]) {
+        drum(.785,y,z,3.07,.38,'#724d35');
+        drum(2.335,y,z,.03,.32,'#daa973');
+      }
+      for (const x of [-.22,1.71]) box(x,.71,0,.11,.81,1.64,'#ec9d32');
+      break;
+    case 'punchclock':
+      box(0,0,0,1.72,.38,1.22,'#717982');
+      box(0,.36,0,1.34,1.68,.82,'#27494b');
+      for (const z of [-.42,.42]) {
+        b.add(WHEEL,matrixAt(cx,1.52,cy+z,.93,.93,.08),'#fff2c6');
+        const front = z * 1.12;
+        rod([0,1.52,front],[.27,1.65,front],.055,'#1e272b');
+        rod([0,1.52,front],[-.15,1.86,front],.05,'#1e272b');
+        box(0,.68,z,.58,.12,.09,'#151921');
+      }
+      box(0,2.05,0,1.68,.13,1.31,SNOW); tube(0,2.18,0,.26,.2,'#fc823b'); break;
+    case 'fuelrack':
+      box(0,0,0,1.93,.23,1.81,'#474e56');
+      for (const x of [-.44,.44]) {
+        tube(x,.23,0,.78,.82,'#208087');
+        for (const y of [.32,.89]) tube(x,y,0,.81,.075,'#343b41');
+        tube(x,1.04,0,.75,.08,SNOW); tube(x,1.1,.21,.17,.1,'#b14328');
+      }
+      rod([-.46,.62,.6],[.46,.62,.6],.14,'#bd7634'); break;
+    case 'medevac': // White and red air ambulance with skids
+      for (const z of [-.61,.61]) {
+        rod([-2.06,.1,z],[.69,.1,z],.095,'#27303a');
+        for (const x of [-1.45,.24]) rod([x,.12,z],[x,.68,z*.7],.083,'#6c767f');
+      }
+      ball(-.7,.94,0,3.2,1.57,1.84,'#e6e4dc');
+      ball(-1.64,1.13,0,1.38,1.14,1.52,'#284452');
+      rod([.26,1,0],[2.22,1.39,0],.32,'#bf4037');
+      box(2.1,1.22,0,.39,.92,.14,'#f3e6cf');
+      for (const z of [-.86,.86]) {
+        box(-.49,.93,z,.8,.19,.11,'#db4235'); box(-.49,.63,z,.18,.8,.11,'#db4235');
+      }
+      tube(-.54,1.6,0,.2,.52,'#364454');
+      box(-.54,2.11,0,3.76,.08,.16,'#384450',.29);
+      box(-.54,2.19,0,3.76,.08,.16,'#384450',-.29); break;
+    case 'auger':
+      for (const x of [-.65,.96]) for (const z of [-.79,.79]) wheel(x,z,1.03);
+      box(.18,.51,0,2.81,.74,1.49,'#e3a030');
+      box(.58,1.24,0,1.46,.85,1.4,'#243f51');
+      box(.58,2.09,0,1.58,.1,1.51,SNOW); tube(.9,2.19,0,.22,.17,'#ff8033');
+      box(-1.36,.16,0,.15,1.06,1.97,'#a63b28');
+      for (const z of [-.69,-.23,.23,.69]) b.add(WHEEL,matrixAt(cx-1.6,.61,cy+z,.78,.78,.28),'#505a62');
+      tube(-.65,1.25,0,.41,.75,'#c7502b'); box(-.65,1.96,.21,.47,.28,.88,'#ef8d30'); break;
+    case 'belfry':
+      box(0,0,0,1.64,.52,1.64,'#758294');
+      for (const x of [-.62,.62]) for (const z of [-.62,.62]) box(x,.52,z,.2,1.44,.2,'#643c32');
+      ball(0,1.36,0,.82,.97,.82,'#bb9346'); tube(0,.82,0,1.04,.22,'#dcac52');
+      box(0,1.92,0,1.89,.15,1.89,'#693c33');
+      b.add(SPIKE,matrixAt(cx,2.67,cy,2,1.31,2),SNOW); tube(0,3.18,0,.085,.48,'#b69c66'); break;
+    case 'kiosk':
+      box(0,0,0,1.72,1.18,1.57,'#a93629'); box(0,1.18,0,1.68,.81,1.53,'#203a45');
+      for (const x of [-.78,.78]) box(x,1.14,0,.13,.92,1.6,'#d15d38');
+      box(0,1.03,.85,1.86,.09,.27,'#35393c');
+      box(0,1.96,0,1.93,.25,1.92,'#eab34d'); box(0,2.21,0,1.91,.1,1.9,SNOW);
+      box(0,1.99,.97,1.53,.13,.04,'#ffdf92'); break;
     case 'lorry':
       for (const x of [-W / 2 + 0.6, 0.5, 1.4]) for (const z of [-0.8, 0.8]) wheel(x, z, 0.66);
       box(-W / 2 + 0.65, 0.35, 0, 1.2, 1.35, 1.8, '#d8a52c'); box(-W / 2 + 0.05, 0.95, 0, 0.08, 0.5, 1.5, '#1c2a33', 0, 0); box(-W / 2 + 0.04, 0.45, 0, 0.1, 0.14, 1.3, '#fff0c0', 0, 0);
@@ -84,8 +171,7 @@ export function landmark(b, m) {
     case 'coach':                                       // on its side, wheels in the air
       box(0, 0, 0.05, W - 0.2, 1.5, 1.7, '#2f7f86'); box(0, 0.5, 0.92, W - 0.3, 0.34, 0.03, '#f0e6c8', 0, 0); for (let k = 0; k < 6; k++) box(-W / 2 + 0.7 + k * 0.92, 1.5, 0.15, 0.7, 0.03, 0.75, '#152830', 0, 0);
       box(-1.4, 1.52, -0.35, 2.4, 0.1, 0.5, SNOW); for (const x of [-1.8, 1.9]) for (const y of [0.42, 1.2]) b.add(WHEEL, matrixAt(cx + x, y, cy - 0.88, 0.6, 0.6, 0.2), '#17191c'); box(-W / 2 + 0.06, 0.3, 0.05, 0.06, 0.9, 1.3, '#ffe2a0', 0, 0); break;
-    case 'pylon':
-      if (m.name === 'Relay Mast') {
+    case 'dish': {
         tube(0,0,0,1.8,.32,'#696f78');
         for (const x of [-.56,.56]) for (const z of [-.56,.56]) {
           rod([x,.32,z],[x*.55,3.15,z*.55],.096,'#8a4034');
@@ -102,6 +188,7 @@ export function landmark(b, m) {
         ball(0,4.25,.26,.24,.22,.24,'#ff6233');
         break;
       }
+    case 'pylon':
       box(0, 0, 0, 1.5, 0.3, 1.5, '#7f868e'); tube(0, 0.3, 0, 0.36, 2.6, '#c23b32'); for (const y of [0.8, 1.6, 2.4]) tube(0, y, 0, 0.38, 0.3, '#ece8df'); box(0, 2.85, 0, 1.9, 0.16, 0.24, '#59626d');
       for (const x of [-0.85, 0.85]) b.add(WHEEL, matrixAt(cx + x, 2.8, cy, 0.4, 0.4, 0.14), '#22262b'); rod([0.85, 2.7, 0], [0.75, 1, 0.45], 0.05, '#454c54'); box(0.72, 0.75, 0.45, 0.45, 0.08, 0.8, '#e0a52c'); box(0.52, 0.8, 0.45, 0.07, 0.45, 0.8, '#e0a52c'); break;
     case 'stand':

@@ -44,7 +44,11 @@ const D = {};
 const put = (id, o) => { D[id] = { id, w: 1, h: 1, rarity: 0, kg: 0.2, stack: 1, ...o }; };
 
 for (const [id, d] of Object.entries(WEAPONS)) {
-  put(id, { type: 'weapon', name: d.name, kg: d.weight, desc: d.desc, ...WEAPON_META[id] });
+  const magId = d.calibre === '12g' ? null : 'mag-' + id;
+  if (magId) put(magId, { type: 'magazine', name: d.name + ' · ' + d.magSize + ' rd', gunId: id,
+    capacity: d.magSize, price: 300 + d.magSize * 20, kg: .07 + .004 * d.magSize,
+    desc: 'Detachable magazine for the ' + d.name + '. Load matching ' + d.calibre + ' rounds.' });
+  put(id, { type: 'weapon', magId, name: d.name, kg: d.weight, desc: d.desc, ...WEAPON_META[id] });
 }
 for (const [id, d] of Object.entries(AMMO)) {
   const [price, rarity] = AMMO_META[id];
@@ -169,8 +173,12 @@ export function makeItem(id, opts = {}) {
   let it = { id };
   if (def.type === 'weapon') {
     it = carryWeapon(id, opts.ammoId || defaultAmmo(id), opts.condition ?? 1);
-    if (opts.mag !== undefined) it.mag = opts.mag;
+    if (opts.mag !== undefined) it.mag = Math.min(WEAPONS[id].magSize, opts.mag);
+    if (def.magId) it.magazine = { id: def.magId, uid: newUid(), fir: !!opts.fir };
     it.mods = opts.mods ? { ...opts.mods } : {};
+  } else if (def.type === 'magazine') {
+    it.mag = Math.min(def.capacity, opts.mag || 0);
+    it.ammoId = opts.ammoId || defaultAmmo(def.gunId);
   } else if (def.type === 'helmet' || def.type === 'body') {
     it = wearArmour(id, opts.condition ?? 1);
   }
@@ -199,15 +207,18 @@ export function valueOf(it) {
     v *= it.left / (d.pool || d.uses);
   }
   if (d.type === 'weapon') {
-    v += itemDef(it.ammoId).price * it.mag;
+    if (d.magId && it.magazine === null) v -= itemDef(d.magId).price;
     for (const m of Object.values(it.mods || {})) if (m) v += itemDef(m.id).price;
   }
+  if (it.mag) v += itemDef(it.ammoId).price * it.mag;
   return Math.max(1, Math.round(v));
 }
 
 export function weightOf(it) {
   const d = itemDef(it.id);
   let kg = d.kg * (it.n || 1);
+  if (it.mag) kg += it.mag * itemDef(it.ammoId).kg;
+  if (d.magId && it.magazine === null) kg -= itemDef(d.magId).kg;
   if (it.mods) for (const m of Object.values(it.mods)) if (m) kg += itemDef(m.id).kg;
   return kg;
 }

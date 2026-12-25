@@ -61,18 +61,18 @@ export const GUNS = {
   'pistol-mk3': { mix: [0.2, 0.6, 1.0, 1.15, 0.85], bore: [1500, 2300, 0.8], burn: 0.7, snap: 0.28, push: 0.25, grit: 0.4, drive: 1.0, level: 0.74, act: [0.5, 0.75, 0.034] },
   'smg-rattle': { mix: [0.3, 1.5, 0.45, 0.5, 0.14], bore: [230, 350, 1.0], burn: 0.8, snap: 0.4, push: 0.4, grit: 0.95, drive: 1.1, level: 0.74, act: [1.0, 1.5, 0.03] },
   'smg-cutter': { mix: [0.12, 0.35, 1.3, 0.8, 0.35], bore: [820, 1200, 1.3], burn: 0.55, snap: 0.3, push: 0.15, grit: 0.5, drive: 1.05, level: 0.72, act: [0.7, 0.9, 0.026] },
-  'smg-pipit': { mix: [0.12, 0.35, 1.3, 0.8, 0.35], bore: [820, 1200, 1.3], burn: 0.55, snap: 0.3, push: 0.15, grit: 0.5, drive: 0.92 * 1.05, level: 0.72, act: [0.7, 0.9, 0.026] },
+  'smg-pipit': { mix: [0.16, 0.5, 0.68, 1.25, 0.65], bore: [1550, 2100, 0.9], burn: 0.48, snap: 0.22, push: 0.18, grit: 0.33, drive: 1.12, level: 0.72, act: [0.55, 0.74, 0.021] },
   'carbine-line': { mix: [0.35, 0.7, 1.05, 1.05, 0.85], bore: [600, 900, 0.5], burn: 1.05, snap: 0.44, push: 0.55, grit: 0.6, drive: 1.35, level: 0.92, act: [0.6, 1.15, 0.044] },
-  'carbine-rime': { mix: [0.35, 0.7, 1.05, 1.05, 0.85], bore: [600, 900, 0.5], burn: 1.05, snap: 0.44, push: 0.55, grit: 0.6, drive: 0.92 * 1.35, level: 0.92, act: [0.6, 1.15, 0.044] },
+  'carbine-rime': { mix: [0.45, 1.1, 0.6, 0.88, 1.14], bore: [340, 520, 0.78], burn: 0.95, snap: 0.38, push: 0.7, grit: 0.39, drive: 1.25, level: 0.91, act: [0.73, 1.04, 0.057] },
   'carbine-marker': { mix: [0.2, 0.32, 0.7, 1.5, 1.6], bore: [2400, 3600, 0.9], burn: 0.85, snap: 0.32, push: 0.25, grit: 0.4, drive: 1.35, level: 0.92, act: [0.45, 0.9, 0.038] },
-  'carbine-switch': { mix: [0.2, 0.32, 0.7, 1.5, 1.6], bore: [2400, 3600, 0.9], burn: 0.85, snap: 0.32, push: 0.25, grit: 0.4, drive: 0.92 * 1.35, level: 0.92, act: [0.45, 0.9, 0.038] },
+  'carbine-switch': { mix: [0.29, 0.54, 1.32, 0.94, 0.72], bore: [1100, 1650, 1.15], burn: 0.78, snap: 0.41, push: 0.38, grit: 0.82, drive: 1.3, level: 0.9, act: [0.85, 1.33, 0.03] },
   'rifle-kestrel': { mix: [1.5, 1.15, 0.65, 0.65, 0.45], bore: [180, 280, 0.7], burn: 1.3, snap: 0.6, push: 0.9, grit: 0.5, drive: 1.5, level: 1, act: [0.7, 1.35, 0.06] },
-  'rifle-signal': { mix: [1.5, 1.15, 0.65, 0.65, 0.45], bore: [180, 280, 0.7], burn: 1.3, snap: 0.6, push: 0.9, grit: 0.5, drive: 0.92 * 1.5, level: 1, act: [0.7, 1.35, 0.06] },
+  'rifle-signal': { mix: [1.62, 0.83, 0.38, 1.16, 0.76], bore: [120, 185, 0.82], burn: 1.48, snap: 0.48, push: 1.02, grit: 0.58, drive: 1.38, level: 1, act: [0.87, 1.55, 0.073] },
   'rifle-drift': { mix: [0.5, 0.8, 1.6, 0.6, 0.35], bore: [430, 640, 1.2], burn: 1.1, snap: 0.5, push: 0.6, grit: 1.0, drive: 1.5, level: 0.98, act: [0.85, 1.5, 0.05] },
   'rifle-registrar': { mix: [1.9, 0.9, 0.45, 0.9, 1.0], bore: [60, 95, 0.9], burn: 1.5, snap: 0.72, push: 1.1, grit: 0.35, drive: 1.4, level: 1, act: [0.5, 1.2, 0.07] },
   'shotgun-farm': { mix: [2.0, 1.6, 0.6, 0.2, 0.09], bore: [90, 150, 0.9], burn: 1.6, snap: 1.0, push: 1.4, grit: 0.7, drive: 1.3, level: 1, act: [0, 1, 0] },
   'shotgun-drover': { mix: [1.1, 1.7, 1.0, 0.42, 0.2], bore: [210, 330, 1.0], burn: 1.35, snap: 0.85, push: 1.0, grit: 0.8, drive: 1.4, level: 1, act: [0.55, 1.7, 0.09] },
-  'shotgun-bell': { mix: [1.1, 1.7, 1.0, 0.42, 0.2], bore: [210, 330, 1.0], burn: 1.35, snap: 0.85, push: 1.0, grit: 0.8, drive: 0.92 * 1.4, level: 1, act: [0.55, 1.7, 0.09] },
+  'shotgun-bell': { mix: [1.45, 1.05, 1.16, 0.68, 0.24], bore: [360, 470, 0.8], burn: 1.51, snap: 0.94, push: 1.17, grit: 0.58, drive: 1.36, level: 1, act: [0.76, 1.88, 0.12] },
 };
 
 /** What leaves the barrel, standing next to it, with nothing anywhere to send it back. */

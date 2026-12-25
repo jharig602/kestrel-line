@@ -115,7 +115,12 @@ export function makeKit(kind, rng, bossId = null) {
   for (const [slot, id] of [['body', boss ? boss.body : pick(k.body)], ['helmet', boss ? boss.helmet : pick(k.helmet)], ['backpack', boss ? boss.bag : pick(k.bag)]]) {
     if (id) put(makeItem(id, { condition: cond(), fir: true }));
   }
-  put(makeItem(gun.ammoId, { n: rng.int(12, 44), fir: true }));
+  let rounds = rng.int(12, 44);
+  if (gun.magazine) {
+    const n = Math.min(rounds, gun.mag);
+    if (put(makeItem(gun.magazine.id, { mag: n, ammoId: gun.ammoId, fir: true }))) rounds -= n;
+  }
+  if (rounds) put(makeItem(gun.ammoId, { n: rounds, fir: true }));
   if (!boss && gun.id !== 'pistol-mk3' && rng.chance(k.side)) inv.equip.secondary = makeItem('pistol-mk3', { condition: cond(), fir: true });
   if (kind !== 'scav') put(makeItem(rng.pick(['med-tin', 'med-field', 'med-tourniquet', 'med-bandage', 'med-pills', 'med-splint']), { fir: true }));
   if (kind === 'contractor') put(makeItem('l-tags', { fir: true }));

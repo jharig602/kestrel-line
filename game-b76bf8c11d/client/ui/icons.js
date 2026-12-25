@@ -77,6 +77,16 @@ const LOOT = {
 };
 
 const TYPE = {
+  magazine: (g, w, h, d) => {
+    const metal = GUNS[d.gunId][1];
+    g.save(); g.translate(w * .43, h * .43); g.rotate(-.17);
+    box(g,-w*.17,-h*.34,w*.34,h*.64,'#232932');
+    box(g,-w*.14,-h*.31,w*.28,h*.57,metal);
+    for (const x of [-.08,.04]) box(g,x*w,-h*.25,w*.04,h*.42,'#373e47',1);
+    box(g,-w*.195,h*.22,w*.39,h*.075,'#171e27',1);
+    box(g,-w*.15,-h*.35,w*.3,h*.05,'#d6ae71',1);
+    g.restore();
+  },
   ammo: (g, w, h, d) => {
     const shell = d.id.startsWith('12g'), hot = /ap$|steel|slug/.test(d.id), soft = /hollow|hp$/.test(d.id), tr = /tracer/.test(d.id);
     for (let i = 0; i < 3; i++) { const x = w * (0.2 + i * 0.22), y = h * 0.26; if (shell) { box(g, x, y, w * 0.16, h * 0.4, hot ? '#3c5f9a' : '#b9402f', 3); box(g, x, y + h * 0.38, w * 0.16, h * 0.12, '#d8b24a', 0); } else { const tall = d.id.startsWith('762') ? 0 : d.id.startsWith('545') ? 0.05 : 0.14; g.fillStyle = hot ? '#30353b' : soft ? '#c96a3f' : tr ? '#4fb56e' : '#c98a4a'; g.beginPath(); g.moveTo(x, h * (0.36 + tall)); g.quadraticCurveTo(x + w * 0.06, h * (0.16 + tall), x + w * 0.12, h * (0.36 + tall)); g.fill(); box(g, x, h * (0.36 + tall), w * 0.12, h * (0.4 - tall), '#d8b24a', 1); } }
@@ -147,4 +157,51 @@ function finishIcon(g, w, h, type) {
     g.fillRect((j*71.61)%w,(j*j*13.18)%h,1,.7);
   }
   g.restore();
+}
+
+// A broadside view for the workbench. Keep the inventory palette and show
+// the actual fitted parts, including an empty magazine well.
+export function previewGun(item) {
+  const c = document.createElement('canvas'); c.width = 680; c.height = 270;
+  const g = c.getContext('2d'), [len, metal, wood, mag, pistol] = GUNS[item.id];
+  const L = pistol ? 300 : 585 * len, x = (650 - L) / 2, y = 116;
+  const dark = '#18202a', steel = '#4a5965';
+  g.translate(x,y); g.scale(L/480, pistol ? 1.3 : 1);
+  if (!pistol) {
+    box(g, 8,-15,135,42,wood,5); box(g,0,-17,14,68,dark);
+    box(g,15,15,46,28,wood); box(g,42,-22,83,10,wood);
+    box(g,115,-13,48,28,steel); box(g,267,-15,205,13,steel);
+    box(g,255,-19,122,37,wood,5);
+    for(let i=0;i<7;i++) box(g,270+i*14,-13,7,18,dark);
+    box(g,405,-30,9,22,steel); box(g,455,-19,25,20,metal);
+  }
+  const left = pistol ? 28 : 137, right = pistol ? 474 : 264;
+  box(g,left,-26,right-left,49,steel,4); box(g,left,-26,right-left,27,metal,4);
+  box(g,left+5,-24,right-left-10,3,'#bbc3c4');
+  box(g,right-65,-17,48,12,dark);
+  box(g,left+39,20,48,28,dark,9); box(g,left+45,21,35,19,'#404a4c',8);
+  g.save();g.translate(left+18,15);g.rotate(.25);
+  box(g,-5,0,pistol?66:30,68,wood,6);
+  for(let i=0;i<5;i++)box(g,0,14+9*i,pistol?50:21,3,dark);
+  g.restore();
+  if (mag && item.magazine !== null) {
+    g.save(); g.translate(230,22); g.rotate(-.15);
+    const height = 26 + mag * 158;
+    box(g,-15,0,34,height,steel); box(g,-18,height-4,40,7,metal);
+    for (let i=0;i<3;i++) box(g,-10+i*9,5,4,height-15,dark);
+    g.restore();
+  }
+  if (item.mods?.optic) {
+    const scope = item.mods.optic.id === 'mod-scope';
+    box(g,167,-36,68,12,dark);
+    box(g,scope?130:182,-64,scope?145:42,30,steel,5);
+    if (scope) { box(g,128,-70,25,40,dark); box(g,253,-71,28,42,dark); }
+    else box(g,189,-58,28,18,'#a45345');
+  }
+  if(item.mods?.muzzle) {
+    const can = item.mods.muzzle.id === 'mod-can';
+    box(g,472,-24,can?82:34,30,can?'#44505a':metal,4);
+    for(let j=0;j<3;j++) box(g,478+j*9,-21,4,24,dark);
+  }
+  return c;
 }

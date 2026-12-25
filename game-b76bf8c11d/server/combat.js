@@ -170,9 +170,10 @@ export function wallImpact(raid, projectile, out) {
     mat: out.mat ? out.mat.id : 0,
     shooterId: projectile.ownerId,
   });
-  raid.world.sounds.push(makeSound(
-    NOISE.IMPACT, out.x, out.y, projectile.z || 0, SOUND.IMPACT_LOUDNESS, projectile.ownerId, raid.world.tick,
-  ));
+  const sound = makeSound(NOISE.IMPACT, out.x, out.y, projectile.z || 0,
+    SOUND.IMPACT_LOUDNESS, projectile.ownerId, raid.world.tick);
+  sound.tag = out.mat?.id || 0;
+  raid.world.sounds.push(sound);
 }
 
 /** The hook stepProjectiles calls for every non-body outcome. */

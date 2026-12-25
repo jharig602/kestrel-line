@@ -1,3 +1,4 @@
+import { closeBench, openBench } from './gunsmith.js';
 import { touchLayout } from '../touch.js';
 import { briefing } from './briefing.js';
 /**
@@ -23,7 +24,7 @@ const TABS = [['deploy', 'Deploy'], ['stash', 'Stash'], ['traders', 'Handlers'],
 const zoneName = (m, z) => mapDef(m).zones.find((q) => q.id === z)?.name || z;
 export const goalLine = (g) => goalText(g, (i) => itemDef(i).name, (m) => mapDef(m).name, zoneName);
 
-export function makeMenu(root, { ask, note, onDeploy, solo }) {
+export function makeMenu(root, { ask, note, onDeploy, onControls, solo }) {
   const top = h('div.bar'), page = h('div.page'), dom = h('div.menuscreen', {}, top, page);
   root.append(dom);
   let p = null, clockSkew = 0;
@@ -39,6 +40,8 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
   async function loadFlea() { const r = await ask('flea'); if (!r.err) { st.flea = r.data.offers; if (st.tab === 'flea') draw(); } }
 
   const base = {
+    service: want,
+    magPrice: id => mk(Math.ceil(itemDef(id).price * (1.12 - loyaltyOf(p.traders.vessel) * .03))),
     ctx: () => ({ inv: p.inv, stash: p.stash }),
     move: (uid, to, n) => want('move', { uid, to, n }), quick: (uid) => want('quick', { uid }), load: (uid, ammo) => want('load', { uid, ammo }),
     menu(item, at) {
@@ -47,7 +50,6 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
       const mine = at?.c === 'stash' ? [...everyItem({ inv: p.inv })].find((i) => i.id === item.id && topUpRoom(ctx, i)) : item, more = mine ? topUpRoom(ctx, mine) : 0;
       if (more) rows.push([`${mine === item ? 'Top up from the stash' : 'Top up what you carry'} (+${more})`, () => want('topUp', { uid: mine.uid })]);
       if (at?.c !== 'mod') rows.push([at?.c === 'stash' ? 'Take with you' : 'Put in stash', () => want('quick', { uid: item.uid })]);
-      if (d.type === 'weapon') for (const a of ammoFor(item, p)) rows.push([`Load ${itemDef(a).name}`, () => want('load', { uid: item.uid, ammo: a })]);
       if (item.maxDurability && item.durability < item.maxDurability - 0.5) rows.push(['Repair...', () => repairBox(item)]);
       if (d.type === 'doc') rows.push(['Read', () => modal(h('div.paper', {}, h('h3', {}, d.name), h('p', {}, d.desc)))]);
       rows.push(['Sell...', () => { st.tab = 'traders'; draw(); note('Drag it onto a handler, or shift-click', ''); }]);
@@ -69,6 +71,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
     await wear('backpack', best('backpack')); await wear('body', best('body')); await wear('helmet', best('helmet'));
     await wear('primary', best('weapon', (w) => rounds(w)) || best('weapon'));
     const gun = p.inv.equip.primary, carried = (id) => [...everyItem({ inv: p.inv })].some((i) => i.id === id);
+    if (gun?.magazine) for (const spare of mine().filter(i => i.id === gun.magazine.id && i.mag).slice(0, 2)) await ask('quick', { uid: spare.uid });
     if (gun && !carried(gun.ammoId)) for (const a of mine().filter((i) => i.id === gun.ammoId).slice(0, 2)) await ask('quick', { uid: a.uid });
     for (const id of ['med-tin', 'med-bandage', 'med-tourniquet', 'med-splint']) { const m = mine().find((i) => i.id === id); if (m && !carried(id)) await ask('quick', { uid: m.uid }); }
     ui('good');
@@ -104,7 +107,9 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
       setHost(base, draw);
       const lvl = levelOf(p.xp), def = mapDef(st.map), wait = Math.max(0, p.scavAt - Date.now() - clockSkew), gun = p.inv.equip.primary || p.inv.equip.secondary;
       const ammoN = gun ? [...everyItem({ inv: p.inv })].filter((i) => i.id === gun.ammoId).reduce((n, i) => n + i.n, 0) + gun.mag : 0;
-      const warn = [!gun && 'You have no weapon.', gun && ammoN < 20 && `Only ${ammoN} rounds for that gun.`, !p.inv.equip.body && 'No body armour.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).type === 'med') && 'Nothing to stop a bleed with.', p.insureCost > 0 && knows(p, 'marchetti') && 'Some of this is not insured.'].filter(Boolean);
+      const magId = gun && itemDef(gun.id).magId;
+      const ready = magId && [...everyItem({ inv: p.inv })].some(i => i.id === magId && i.mag);
+      const warn = [magId && !ready && 'No packed spare. Open Gunsmith or buy a mag from Vessel.', !gun && 'You have no weapon.', gun && !ready && ammoN < 20 && `Only ${ammoN} rounds for that gun.`, !p.inv.equip.body && 'No body armour.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).type === 'med') && 'Nothing to stop a bleed with.', p.insureCost > 0 && knows(p, 'marchetti') && 'Some of this is not insured.'].filter(Boolean);
       const tasks = QUESTS.filter((q) => p.quests[q.id]?.s === 'active' && q.goals.some((g) => !g.map || g.map === st.map));
       return h('div.deploy', {}, briefing(def),
         h('div.maps', {}, mapIds().map((id) => {
@@ -112,7 +117,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
           return h(`button.map.${id}${st.map === id ? '.on' : ''}${shut ? '.shut' : ''}`, { onclick: () => { st.map = id; ui('click'); draw(); page.querySelector('.deploy').scrollTop = 0;
             if (touchLayout) page.querySelector('.map.on')?.scrollIntoView({ block:'nearest', inline:'center' }); } }, h('b', {}, m.name), h('span', {}, shut ? `Opens at level ${m.level}` : `${'◆'.repeat(m.danger)}${'◇'.repeat(3 - m.danger)}  ${m.minutes} minutes`));
         }), tasks.length > 0 && h('div.lab', {}, 'Tasks you can do here'), tasks.slice(0, 5).map((q) => h('div.mini', {}, h('b', {}, q.name), q.goals.map((g, i) => (!g.map || g.map === st.map) && p.quests[q.id].g[i] < (g.n || 1) && h('span', {}, `${goalLine(g)} (${p.quests[q.id].g[i]}/${g.n || 1})`))))),
-        h('div.loadout', {}, h('div.lab', {}, 'Loadout', h('span', {}, carriedWeight(p.inv).toFixed(1) + ' kg')), kitEl(p.inv)),
+        h('div.loadout', {}, h('div.lab', {}, 'Loadout', gun && h('button.gs-open', { onclick: () => openBench(base, gun.uid) }, 'Gunsmith'), h('span', {}, carriedWeight(p.inv).toFixed(1) + ' kg')), kitEl(p.inv)),
         h('div.go-col', {}, h('div.risk', {}, mk(carriedValue(p.inv, true)), h('span', {}, 'At risk')),
           warn.length > 0 && h('div.warns', {}, warn.map((w) => h('div', {}, w))),
           !gun && h('button.ins', { onclick: kitUp }, 'Kit up from the stash'),
@@ -207,7 +212,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
     if (!p || isDragging()) return;
     const lvl = levelOf(p.xp), a = levelXp(lvl), b = levelXp(lvl + 1), done = QUESTS.some(ready);
     top.replaceChildren(h('div.brand', {}, 'KESTREL LINE'), h('nav', {}, TABS.map(([id, name]) => h(`button${st.tab === id ? '.on' : ''}`, { onclick: () => go(id) }, name, id === 'tasks' && done && h('i.dot')))),
-      h('div.who', {}, h('div', {}, h('b', {}, p.name), h('span', {}, `Level ${lvl}`)), h('div.xp', { title: `${p.xp - a} / ${b - a} xp` }, h('u', { style: `width:${(p.xp - a) / (b - a) * 100}%` }))), h('div.money', {}, mk(p.money)));
+      h('div.who', {}, h('div', {}, h('b', {}, p.name), h('span', {}, `Level ${lvl}`)), h('div.xp', { title: `${p.xp - a} / ${b - a} xp` }, h('u', { style: `width:${(p.xp - a) / (b - a) * 100}%` }))), touchLayout && h('button.edit-pad', { onclick: onControls }, 'Controls'), h('div.money', {}, mk(p.money)));
     const keep = [...page.querySelectorAll('.scroll')].map((e) => e.scrollTop);
     hideTip();
     page.replaceChildren(pages[st.tab]());
@@ -228,7 +233,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
 
   return {
     el: dom, st, draw,
-    show(on) { dom.style.display = on ? '' : 'none'; if (on) draw(); else { closeModal(); hideTip(); } },
+    show(on) { dom.style.display = on ? '' : 'none'; if (on) draw(); else { closeBench(); closeModal(); hideTip(); } },
     profile(np, now) {
       const met = p && p.id === np.id && TRADERS.filter((t) => !knows(p, t.id) && knows(np, t.id))[0];
       p = np; clockSkew = now - Date.now(); for (const m of np.mail) note(m, 'good'); if (np.mail.length) ask('mailRead'); if (dom.style.display !== 'none') draw();
@@ -238,13 +243,6 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
     go,
   };
 }
-
-function ammoFor(gun, p) {
-  const cal = gun.ammoId.split('-')[0], out = new Set();
-  for (const it of everyItem({ inv: p.inv, stash: p.stash })) if (itemDef(it.id).type === 'ammo' && it.id.startsWith(`${cal}-`) && it.id !== gun.ammoId) out.add(it.id);
-  return out;
-}
-export { ammoFor };
 
 /** The page after a raid. It has one job: you must be able to say what happened. */
 export function resultScreen(r, before, onDone) {

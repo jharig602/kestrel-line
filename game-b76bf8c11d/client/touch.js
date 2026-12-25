@@ -1,3 +1,4 @@
+import { controlLayout } from './ui/controlLayout.js';
 import { h } from './ui/dom.js';
 import { weapon, FIRE_MODE } from '../shared/items/weapons.js';
 import { BTN } from '../shared/sim/commands.js';
@@ -75,6 +76,7 @@ export function installTouch(root, input, tap, game, paper, pause) {
     refresh();
     return toggle;
   }
+  const layout = controlLayout(controls, game);
   const portrait = matchMedia('(orientation: portrait)');
   const owners = new Map();
   // A thumb needs time to travel from Aim to Fire while the other keeps moving.
@@ -189,16 +191,19 @@ export function installTouch(root, input, tap, game, paper, pause) {
     const playing = game.mode === 'raid' && !game.result;
     const covered = game.bagOpen || !!paper.firstChild;
     back.hidden = !playing || !covered;
+    const wasHidden = controls.hidden;
     controls.hidden = !playing || covered || !!pause.firstChild || portrait.matches;
     rotate.hidden = !playing || !portrait.matches;
     document.body.classList.toggle('touch-covered', controls.hidden);
     if (controls.hidden) input.release({ keepStance: playing });
+    else if (wasHidden) layout.apply();
+    if (game.result) layout.close();
     if (!playing) pad.aim = null;
   }
   portrait.addEventListener('change', sync);
   window.addEventListener('pagehide', () => release());
   sync();
-  return { sync, equipment, ringSetting, near(target) {
+  return { sync, equipment, ringSetting, edit: layout.open, near(target) {
     const label = game.action ? 'Stop' : target?.stair ? (target.stair > 0 ? 'Upstairs' : 'Downstairs') : target?.verb;
     use.hidden = !label;
     if (label && label !== use.textContent) use.textContent = label;

@@ -7,7 +7,8 @@
  */
 
 import { S2C } from '../shared/net/protocol.js';
-import { itemDef, hasItem } from '../shared/items/registry.js';
+import { service } from '../shared/items/magazines.js';
+import { itemDef } from '../shared/items/registry.js';
 import { makeInventory, moveItem, topUp, locate, takeItem, stow, addToGrid, everyItem, EQUIP_SLOTS } from '../shared/items/inventory.js';
 import { mapIds, mapDef } from '../shared/world/maps/index.js';
 import { levelOf } from '../shared/data/traders.js';
@@ -17,7 +18,7 @@ import * as quests from './quests.js';
 import * as record from './record.js';
 import { SIM } from '../shared/tuning.js';
 import { openRaid, raidWith } from './matchmaker.js';
-import { joinRaid, rejoin, leaveRaid, raidAsk, sameCalibre, loadAmmo } from './raid.js';
+import { joinRaid, rejoin, leaveRaid, raidAsk } from './raid.js';
 
 const online = new Map();
 const profileOf = (id) => loadProfile(id);
@@ -80,12 +81,8 @@ const OPS = {
     return 'No room on you';
   },
   topUp: (p, m) => topUp({ inv: p.inv, stash: p.stash }, m.uid),
-  load: (p, m) => {
-    const at = locate({ inv: p.inv, stash: p.stash }, m.uid);
-    if (!at || !at.item.ammoId || !hasItem(m.ammo) || itemDef(m.ammo).type !== 'ammo' || !sameCalibre(at.item.id, m.ammo)) return 'Wrong calibre';
-    loadAmmo(p.inv, at.item, m.ammo, [p.stash]);
-    return null;
-  },
+  ...Object.fromEntries(['load', 'unload', 'insert', 'eject', 'fit', 'strip'].map(op =>
+    [op, (p, m) => service({ inv: p.inv, stash: p.stash }, m)])),
   sort: (p) => {
     const items = p.stash.items.map((e) => e.item).sort((a, b) => {
       const A = itemDef(a.id), B = itemDef(b.id);

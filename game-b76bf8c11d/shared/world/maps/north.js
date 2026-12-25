@@ -44,11 +44,11 @@ function freightYard(){
   }
   for(const x of [5,32,66,103])for(const y of [8,16,47,56]) rect(x,y,1,1,'t');
   for(const x of [14,28,44,68,80,92])rect(x,23,5,1,'f');
-  landmark('loco','Engine 217',4,29,6,2);
-  landmark('lorry','Freight Lorry',100,35,5,2);
-  landmark('clock','Shift Clock',33,4,2,2);
-  landmark('watertower','Tank Stand',66,61,2,2,MAT.LOW);
-  entry('west',4,35,'loco');entry('north',35,3,'clock');entry('south',62,64,'watertower');entry('east',105,32,'lorry');
+  landmark('shunter','Engine 217',4,29,6,2);
+  landmark('flatbed','Freight Lorry',100,35,5,2);
+  landmark('punchclock','Shift Clock',33,4,2,2);
+  landmark('fuelrack','Tank Stand',66,61,2,2,MAT.LOW);
+  entry('west',4,35,'shunter');entry('north',35,3,'punchclock');entry('south',62,64,'fuelrack');entry('east',105,32,'flatbed');
   exit('west','Down Line',3,34);exit('east','Marshalling Gate',106,30);
   exit('union','Staff Coach',50,64,{after:300});exit('north','Parcel Van',35,3,{fee:6500});
   return finish({id:'freight',name:'Freight Yard',light:'dusk',level:1,danger:1,minutes:26,key:'key-bond',
@@ -74,12 +74,12 @@ function relayStation(){
   for(const [x,y] of [[29,24],[72,30],[28,48],[65,54],[38,54],[59,22]]){
     rect(x,y,3,2,'o');rect(x+1,y+2,1,1,'C');
   }
-  landmark('pylon','Relay Mast',50,54,2,2);
-  landmark('helicopter','Rescue Flight',4,39,5,2);
-  landmark('groomer','Snow Tractor',94,33,4,2);
-  landmark('bell','Chapel Bell',49,6,2,2);
-  landmark('stand','Service Kiosk',50,71,2,2);
-  entry('north',52,3,'bell');entry('west',4,44,'helicopter');entry('south',53,76,'stand');entry('east',99,36,'groomer');
+  landmark('dish','Relay Mast',50,54,2,2);
+  landmark('medevac','Rescue Flight',4,39,5,2);
+  landmark('auger','Snow Tractor',94,33,4,2);
+  landmark('belfry','Chapel Bell',49,6,2,2);
+  landmark('kiosk','Service Kiosk',50,71,2,2);
+  entry('north',52,3,'belfry');entry('west',4,44,'medevac');entry('south',53,76,'kiosk');entry('east',99,36,'auger');
   exit('west','Medical Flight',3,43);exit('north','Summit Pass',52,3);
   exit('east','Tractor Trail',100,36,{after:480});exit('south','Company Bus',54,76,{fee:9000});
   return finish({id:'relay',name:'Summit Relay',light:'night',level:4,danger:3,minutes:28,key:'key-relay',

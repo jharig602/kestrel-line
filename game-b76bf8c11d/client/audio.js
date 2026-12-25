@@ -6,6 +6,7 @@
  * muffled by walls - so nothing here knows more than you should.
  */
 
+import { MAT } from '../shared/sim/materials.js';
 import { NOISE } from '../shared/sim/sound.js';
 import { angleDelta } from '../shared/core/mathx.js';
 import { surfaceAt } from '../shared/world/floors.js';
@@ -68,11 +69,11 @@ function stock() {
 }
 
 /** Play one take, never quite at the same speed twice. */
-function play(key, dest, { at = 0, g = 1, wobble = 0.035 } = {}) {
+function play(key, dest, { at = 0, g = 1, rate = 1, wobble = 0.035 } = {}) {
   if (!shelf.has(key)) { const [fn, ...args] = RECIPES.get(key); put(key, fn, [synth[fn](ac.sampleRate, rng, ...args)]); }   // wanted before it was ready
   const takes = shelf.get(key);
   const s = ac.createBufferSource(), e = ac.createGain(); s.buffer = takes[Math.floor(Math.random() * takes.length)];
-  s.playbackRate.value = 1 + (Math.random() * 2 - 1) * wobble; e.gain.value = g; s.connect(e); e.connect(dest); s.start(ac.currentTime + at);
+  s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * wobble); e.gain.value = g; s.connect(e); e.connect(dest); s.start(ac.currentTime + at);
 }
 
 /** Where YOU are, so that your own boots and hands ring the way they should. Called a few times a second. */
@@ -148,6 +149,27 @@ export function footstep(surface, k, dest = null) {
  */
 function voice(tag, dest) { if (tag % 10 === 1) play('radio', dest, { g: 0.5, wobble: 0.08 }); }
 
+// Short transients cut through the report. The air filter still applies to the tail.
+function strike(mat, dest) {
+  const t = ac.currentTime;
+  if (mat === MAT.GLASS) {
+    play('hard', dest, { g: .5, rate: 1.32 });
+    for (let i = 0; i < 3; i++) play('tick', dest, { at: .03 + i * .046, rate: 1.65 - i * .22, g: .43 - i * .12 });
+  } else if (mat === MAT.SHEET || mat === MAT.FENCE) {
+    play('hard', dest, { g: .68 });
+    for (const f of [1470, 3360]) tone(t, .17, f, f, .1, dest);
+  } else if (mat === MAT.SNOWBANK) {
+    hiss(t, .21, { f: 1800, f2: 370, g: .8 }, dest);
+    play('soft', dest, { rate: .78, g: .5 });
+  } else if (mat === MAT.PLYWOOD || mat === MAT.TREE || mat === MAT.LOW) {
+    play('soft', dest, { rate: 1.17 });
+    play('thud', dest, { g: .42, rate: 1.22 });
+  } else {
+    play('hard', dest);
+    hiss(t + .036, .14, { type: 'bandpass', f: 3700, f2: 1200, g: .26 }, dest);
+  }
+}
+
 /** Something the server says you heard. */
 export function hearWorld(ev, me, map) {
   if (!ac) return;
@@ -161,7 +183,7 @@ export function hearWorld(ev, me, map) {
   switch (ev.kind) {
     case NOISE.GUNSHOT: gunshot(ev.tag, map, ev, me, pan, Math.min(0.99, s), behind); break;
     case NOISE.FOOTSTEP: footstep(surface, 0.35 + s * 0.8, place(pan, 0.2 + s * 0.8, muffle * 0.8, 0.05)); break;
-    case NOISE.IMPACT: play(surface === 'snow' || surface === 'wood' ? 'soft' : 'hard', place(pan, s * 0.55, muffle, 0.08)); break;
+    case NOISE.IMPACT: strike(ev.tag, place(pan, s * 0.55, muffle, 0.08)); break;
     case NOISE.RELOAD: { const p = place(pan, 0.25 + s * 0.6, muffle, 0.04); play('mag', p, { g: 0.7 }); play('mag', p, { at: 0.62 }); play('bolt', p, { at: 1.15 }); break; }
     case NOISE.HANDLING: { const p = place(pan, 0.15 + s * 0.4, muffle, 0.03); for (let i = 0; i < 3; i++) hiss(t + i * 0.16 + Math.random() * 0.05, 0.1, { type: 'bandpass', f: 1200 + Math.random() * 900, q: 0.8, g: 0.35, a: 0.02 }, p); break; }
     case NOISE.VOICE: voice(ev.tag, place(pan, 0.2 + s * 0.5, muffle * 0.8, 0.16)); break;
@@ -174,10 +196,43 @@ export function hearWorld(ev, me, map) {
 export const own = {
   shot(tag, map, me) { if (ac) gunshot(tag, map, me, me, 0, 1); },
   dry() { if (ac) play('tick', place(0, 0.45, 9000, 0)); },
-  reload(time, shells) { if (!ac) return; const p = place(0, 0.5, 9000, 0.02); if (shells) { play('mag', p, { at: time * 0.5, g: 0.8 }); return; } play('mag', p, { at: 0.12, g: 0.6 }); play('mag', p, { at: time * 0.55 }); play('bolt', p, { at: time * 0.86 }); play('bolt', p, { at: time * 0.86 + 0.09, g: 0.8 }); },
+  reload(id, phase, shells) {
+    if (!ac) return;
+    const rate = 1 / Math.sqrt(synth.GUNS[id]?.act[1] || 1);
+    const p = place(phase === 1 ? -.13 : .04, .47, 10500, .035);
+    const slide = () => hiss(ac.currentTime, shells ? .115 : .22,
+      { type: 'bandpass', f: 1100 * rate, f2: 3400 * rate, g: .32, a: .024 }, p);
+    if (shells) {
+      if (phase === 0) slide();
+      if (phase === 1) play('tick', p, { rate: 1.35 * rate, g: .56 });
+      if (phase === 2) play('bolt', p, { rate: 1.52 * rate, g: .69 });
+    } else if (phase === 0) {
+      play('tick', p, { rate }); play('mag', p, { rate, at: .065, g: .59 });
+    } else if (phase === 1) {
+      slide(); play('tick', p, { rate, at: .08, g: .31 });
+    } else if (phase === 2) {
+      play('mag', p, { rate }); play('thud', p, { g: .32, at: .018 });
+    } else {
+      play('bolt', p, { rate }); play('bolt', p, { at: .085 / rate, rate: rate * 1.14, g: .75 });
+    }
+  },
+  impact(e, me) {
+    if (!ac) return;
+    const dx = e.x - me.x, pan = dx / Math.max(4, Math.hypot(dx, e.y - me.y));
+    strike(e.mat, place(pan, e.strength * .58, 700 + 14500 * e.strength ** 2, .08));
+  },
   hurt() { if (!ac) return; const p = place(0, 0.9, 5000, 0.03); play('deep', p); play('soft', p, { g: 0.4 }); },
-  /** You hear it land. Dull, short, and no louder than it has to be to be sure. */
-  hit(killed) { if (!ac) return; const p = place(0, 0.42, 9000, 0); play('thud', p, { at: 0.02 }); if (killed) play('deep', p, { at: 0.13, g: 1.1 }); },
+  hit(marker) {
+    if (!ac) return;
+    const p = place(0, .44, 9500, 0);
+    if (marker === 'armor') {
+      play('bolt', p, { rate: 1.3, g: .83 });
+      tone(ac.currentTime, .11, 2260, 2260, .14, p);
+    } else {
+      play('thud', p, { at: .015 });
+      if (marker === 'kill') play('deep', p, { at: .105, g: 1.1 });
+    }
+  },
   heart() { if (!ac) return; const p = place(0, 0.7, 260, 0); play('deep', p, { wobble: 0 }); play('deep', p, { at: 0.17, g: 0.65, wobble: 0 }); },
 };
 

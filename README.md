@@ -8,14 +8,30 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 
 ## Phone controls
 
+Open **Controls** before deployment or **Edit controls** from the raid menu. Drag buttons or sticks, adjust stick size and opacity, or use **Mirror** to swap sides. Separate any red controls before saving. **Reset** restores the original positions when you save. Changes stay on this browser. If controls overlap on a different screen size, the game uses the standard spacing until your layout fits again.
+
 - Move with the left stick. Push lightly to sneak or all the way to sprint. Use the right stick to aim.
-- Lift and retouch Aim anywhere on the pad to keep your last direction. Drag from that spot to turn. Push to the orange ring to shoot while moving. Ease inward to stop firing and keep aiming. For another semi-auto shot, ease in and push out again.
+- Lift and retouch Aim anywhere on the pad to keep your last direction. Drag from that spot to turn. Push to the orange ring to shoot while moving. Ease inward to stop firing and keep aiming. For single shots, ease in and push out again. Holding at the edge repeats shots on touch devices.
 - Turn off **Fire at aim edge** in the raid menu to use Aim only for turning. The separate Fire button works either way. Hold Fire and drag to steer while shooting. Tap Focus to steady your aim. Tap Crouch or Prone again to stand.
 - Approach a container and tap Search. Tap Stop to cancel. Tap loot to take it, drag it to place it, or tap your own gear for actions.
 - Tap Map for exits and tasks. Close returns you to the raid. The raid clock keeps running in menus.
 - On a hybrid device, append `?touch=1` to force the phone layout or `?touch=0` to use the desktop layout.
 
 Everything in it is invented: the place, the people and the guns. The 3D drawing uses [three.js](https://threejs.org) (MIT).
+
+## Gunsmith and magazines
+
+Open **Gunsmith** beside Loadout, or tap a gun on mobile and choose **Gunsmith**. Right-click a gun on PC. These actions also work from the bag in a raid. Tap or right-click a spare and choose **Manage magazine** to work on it directly.
+
+- **Ammo** lets you add one round, fill from matching loose rounds or unload. Unload before changing the ammo type. Before deployment you can use your stash. In a raid you can only use what you carry.
+- **Mags** shows which magazine is fitted and where each spare is stored. Eject keeps the remaining rounds in the magazine. Pack opens a spare for loading. Swap returns the old magazine to the same slot. Buy a matching spare from Vessel before deployment and use Take to carry it.
+- **Parts** previews changes to zoom, spread, noise and recoil. Fit, replace or remove owned sights and muzzle attachments.
+- **Reload** or **R** takes the fullest compatible packed spare. NEXT shows the rounds in that spare. Keep loose rounds to refill magazines in your bag. The three shotguns keep their original fixed loads and reload from loose shells.
+- Each of the other twelve weapons has a matching magazine. New starting kits get two packed spares. When loading an older save the game retains the loaded rounds and adds one empty spare for the equipped gun if space permits.
+
+## Combat feedback
+
+A white X confirms a regular hit. An amber shield means armor caught or deflected the shot. A red X with extra marks confirms a kill. When pellets land together, the strongest outcome takes priority. Nearby impacts sound different on glass, metal, snow, wood and masonry. Reload sounds follow your progress, including individual shells.
 
 ## Winter routes
 
@@ -35,6 +51,6 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-48aa8fb574/test/touch.mjs` for input checks and `node game-48aa8fb574/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-b76bf8c11d/test/touch.mjs` for input checks and `node game-b76bf8c11d/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-b76bf8c11d/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-b76bf8c11d/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-b76bf8c11d/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.

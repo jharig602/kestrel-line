@@ -266,7 +266,7 @@ export function packEvent(e) {
     case EVENT.SHOT:
       return [...head, qi(e.x2, POS_SCALE), qi(e.y2, POS_SCALE), (e.tracer ? 1 : 0) | (e.first ? 2 : 0) | (e.mine ? 4 : 0)];
     case EVENT.IMPACT:
-      return [...head, e.mat || 0, qi(e.dir || 0, 100)];
+      return [...head, e.mat || 0, qi(e.dir || 0, 100), Math.round((e.strength || 0) * 255)];
     case EVENT.HIT:
       // Where, how hard, what became of it - and for you, which way it came from.
       return [...head, e.part, Math.round(e.damage),
@@ -285,7 +285,7 @@ export function unpackEvent(a) {
   if (kind === EVENT.SHOT) {
     return { ...base, x2: uq(a[4], POS_SCALE), y2: uq(a[5], POS_SCALE), tracer: !!(a[6] & 1), first: !!(a[6] & 2), mine: !!(a[6] & 4) };
   }
-  if (kind === EVENT.IMPACT) return { ...base, mat: a[4], dir: uq(a[5], 100) };
+  if (kind === EVENT.IMPACT) return { ...base, mat: a[4], dir: uq(a[5], 100), strength: (a[6] || 0) / 255 };
   if (kind === EVENT.HIT) {
     const f = a[6];
     return {

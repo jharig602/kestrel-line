@@ -21,6 +21,7 @@ import { BTN } from '../shared/sim/commands.js';
 import { weapon, gunTag, modEffects } from '../shared/items/weapons.js';
 import { itemDef } from '../shared/items/registry.js';
 import { locate, everyItem } from '../shared/items/inventory.js';
+import { confirmations, reloadCues } from './combatCues.js';
 import { S2C, EVENT } from '../shared/net/protocol.js';
 import { QUESTS } from '../shared/data/quests.js';
 import { connect } from './net.js';
@@ -30,7 +31,8 @@ import { makePredictor, adoptSelf, holdWeapon, predictTick, applySnapshot, sampl
 import { makeView } from './render/view.js';
 import { makeHud, mapSheet, figure } from './ui/hud.js';
 import { raidMenu } from './ui/raidMenu.js';
-import { makeMenu, resultScreen, goalLine, ammoFor } from './ui/menu.js';
+import { closeBench, refreshBench } from './ui/gunsmith.js';
+import { makeMenu, resultScreen, goalLine } from './ui/menu.js';
 import { setHost, kitEl, gridEl, isDragging, closeMenu, hideTip } from './ui/inv.js';
 import { h } from './ui/dom.js';
 import * as sound from './audio.js';
@@ -54,7 +56,7 @@ const toasts = h('div.toasts');
 const toast = (text, cls = '') => { const n = h(`div${cls ? `.${cls}` : ''}`, {}, text); toasts.append(n); setTimeout(() => n.remove(), 3600); };
 const hud = makeHud(ui);
 const bag = h('div.bagscreen'), paper = h('div'), over = h('div'), pause = h('div');
-const menu = makeMenu(ui, { ask: (op, a) => net.ask(op, a), note: toast, onDeploy: deploy, solo: isSolo() });
+const menu = makeMenu(ui, { ask: (op, a) => net.ask(op, a), note: toast, onDeploy: deploy, onControls: () => touch?.edit(), solo: isSolo() });
 ui.append(bag, paper, over, pause, toasts);
 hud.show(false); bag.style.display = 'none';
 
@@ -147,6 +149,7 @@ function enterRaid(m) {
   game.extracts = game.map.extracts.filter((e) => m.extracts.includes(e.id));
   game.dead = false; game.result = null; game.box = null; game.action = null; game.searched.clear();
   adoptSelf(pred, m.you, 0, 0);
+  trackReload(null); wasTrigger = false;
   view.load(game.map, game.extracts);
   setMode('raid');
   nearest = null; touch?.near(null);
@@ -161,6 +164,11 @@ function onSnapshot(snap) {
   if (game.mode !== 'raid') return;
   const first = pred.awaitingFirstFix;
   applySnapshot(pred, snap, game.map, performance.now());
+  const held = game.inv?.equip[game.hand];
+  if (held && snap.weapon && held.mag !== snap.weapon.mag) {
+    held.mag = snap.weapon.mag;
+    if (game.bagOpen) drawBag();
+  }
   if (first) { view.snapTo(pred.me); prev.x = pred.me.x; prev.y = pred.me.y; }
   for (const s of snap.sounds || []) sound.hearWorld(s, pred.me, game.map);
   if (snap.tick % 4 < 2) sound.around(game.map, pred.me);
@@ -203,7 +211,7 @@ function showPause() {
   document.body.classList.remove('raid');
   const back = () => { pause.replaceChildren(); document.body.classList.add('raid'); touch?.sync(); };
   pause.replaceChildren(raidMenu({
-    local: game.role === 'scav', aimSetting: touch?.ringSetting(), resume: back, leave: () => { back(); net.ask('leave'); },
+    local: game.role === 'scav', aimSetting: touch?.ringSetting(), editControls: touch?.edit, resume: back, leave: () => { back(); net.ask('leave'); },
     volume: sound.audio.volume, setVolume: sound.setVolume,
   }));
 }
@@ -212,6 +220,7 @@ function showPause() {
 
 const wounds = figure();
 const bagHost = {
+  service: doing,
   ctx: () => ({ inv: game.inv, loot: game.box?.grid || null }),
   move: (uid, to, n) => doing('move', { uid, to, n }),
   quick(uid) {
@@ -225,7 +234,6 @@ const bagHost = {
     const d = itemDef(item.id), rows = [];
     if (at?.c === 'loot') rows.push(['Take', () => doing('take', { uid: item.uid })]);
     if (d.type === 'med') rows.push(['Use', () => doing('heal', { uid: item.uid })]);
-    if (d.type === 'weapon') for (const a of ammoFor(item, { inv: game.inv, stash: { items: [] } })) rows.push([`Load ${itemDef(a).name}`, () => doing('load', { uid: item.uid, ammo: a })]);
     if (at?.c !== 'loot') rows.push(['Drop', () => doing('drop', { uid: item.uid })]);
     return rows;
   },
@@ -234,14 +242,14 @@ const bagHost = {
 function openBag() { game.bagOpen = true; bag.style.display = ''; document.body.classList.remove('raid'); paper.replaceChildren(); input.mouseLeft = input.mouseRight = false; setHost(bagHost, drawBag); sound.ui('move'); drawBag(); touch?.sync(); }
 function closeBag(quiet = false) {
   if (!game.bagOpen) return;
-  game.bagOpen = false; bag.style.display = 'none'; closeMenu(); hideTip(); setHost(null, null);
+  closeBench(); game.bagOpen = false; bag.style.display = 'none'; closeMenu(); hideTip(); setHost(null, null);
   if (game.mode === 'raid') document.body.classList.add('raid');
   touch?.sync();
   if (game.box) { game.box = null; if (!quiet) net.ask('close'); }
 }
 function drawBag() {
   if (!game.inv || isDragging()) return;
-  hideTip(); wounds.update(pred.health);
+  refreshBench(); hideTip(); wounds.update(pred.health);
   bag.replaceChildren(
     h('div.left', {}, h('div.medhint', {}, h('div.lab', {}, 'You'), wounds.el, h('p.hint', {}, 'Drag medicine onto a wound.')), h('div', {}, h('div.lab', {}, 'Carrying', h('span', {}, `${game.kg.toFixed(1)} kg`)), kitEl(game.inv))),
     h('div', {}, game.box ? gridEl(game.box.grid, 'loot', game.box.name, touch ? 'Tap to take' : 'shift-click to take') : h('div.empty', { 'data-ground': '1' }, 'Drop something here to leave it on the ground.')));
@@ -290,7 +298,8 @@ function tasksHere() {
 
 // --- the command clock -----------------------------------------------------------------------------
 
-let accum = 0, last = performance.now(), wasReloading = false, wasTrigger = false;
+const trackReload = reloadCues(sound.own.reload);
+let accum = 0, last = performance.now(), wasTrigger = false;
 const prev = { x: 0, y: 0 };
 let others = [];
 
@@ -310,18 +319,17 @@ function commandTick() {
 /** Your own gun, which cannot wait for the round trip. Flash now; the server owns the bullet. */
 function hands(me, cmd) {
   const w = me.weapon;
-  if (w) {
-    if (w.justFired && view.me) {
-      const def = weapon(w.id), quiet = Object.values(w.mods || {}).some((m) => m?.id === 'mod-can'), p = view.me.muzzle();
-      view.fx.flash(p, quiet ? 0.35 : 1, me.aim); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.calibre === '12g');
-      view.fx.shake = Math.min(1, view.fx.shake + 0.16 + def.recoilPerShot * 4); view.me.kick = 1;
-      sound.own.shot(gunTag(def.id, quiet), game.map, pred.me);
-    }
-    const trigger = !!(cmd.buttons & BTN.FIRE), re = w.reloading > 0, def = weapon(w.id);
-    if (trigger && !wasTrigger && w.mag === 0 && !re) sound.own.dry();
-    if (re && !wasReloading) sound.own.reload(def.shellTime || def.reloadTime, !!def.shellTime);
-    wasReloading = re; wasTrigger = trigger;
+  if (!w) { trackReload(null); wasTrigger = false; return; }
+  if (w.justFired && view.me) {
+    const def = weapon(w.id), quiet = Object.values(w.mods || {}).some((m) => m?.id === 'mod-can'), p = view.me.muzzle();
+    view.fx.flash(p, quiet ? 0.35 : 1, me.aim); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.calibre === '12g');
+    view.fx.shake = Math.min(1, view.fx.shake + 0.16 + def.recoilPerShot * 4); view.me.kick = 1;
+    sound.own.shot(gunTag(def.id, quiet), game.map, pred.me);
   }
+  const trigger = !!(cmd.buttons & BTN.FIRE), re = w.reloading > 0, def = weapon(w.id);
+  if (trigger && !wasTrigger && w.mag === 0 && !re && !w.justFired) sound.own.dry();
+  trackReload(w, !!def.shellTime);
+  wasTrigger = trigger;
 }
 
 function pumpCommands(now = performance.now()) {
@@ -369,9 +377,13 @@ function renderOnce(now) {
 
   for (const e of pred.freshEvents) {
     view.fx.event(e, now, me);
-    if (e.kind === EVENT.HIT && e.mine) sound.own.hit(e.killed);
-    if (e.kind === EVENT.HIT && e.onMe) sound.own.hurt();
     if (e.kind === EVENT.SHOT && e.first && !e.mine) for (const q of view.people.values()) if (Math.hypot(q.root.position.x - e.x, q.root.position.z - e.y) < 1.2) q.kick = 1;
+  }
+  if (pred.freshEvents.length) {
+    const { marker, hurt, impact } = confirmations(pred.freshEvents);
+    if (marker) { view.fx.confirm(marker); sound.own.hit(marker); }
+    if (hurt) sound.own.hurt();
+    if (impact) sound.own.impact(impact, me);
   }
   pred.freshEvents.length = 0;
   if (!me.dead) body(me, dt);

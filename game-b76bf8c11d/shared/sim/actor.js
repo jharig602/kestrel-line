@@ -92,7 +92,7 @@ export function makeActor(opts = {}) {
     burden: 1,
 
     /** Rounds carried that fit the gun in hand. null means unlimited: bots and tests. */
-    reserve: null,
+    reserve: null, // Next packed mag in rounds, or loose shells for fixed magazines.
     /** Seconds left on each drug. */
     pain: 0,
     stim: 0,

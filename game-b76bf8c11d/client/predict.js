@@ -92,7 +92,8 @@ export function holdWeapon(pred, item, switchTime = 0) {
   const old = pred.me.weapon;
   if (!item) { pred.me.weapon = null; return; }
   if (old && old.uid === item.uid) {
-    Object.assign(old, { ammoId: item.ammoId, mods: item.mods, durability: item.durability, maxDurability: item.maxDurability, mode: item.mode });
+    if (item.cooldown > old.cooldown) old.cooldown = item.cooldown;
+    Object.assign(old, { magazine: item.magazine, ammoId: item.ammoId, mods: item.mods, durability: item.durability, maxDurability: item.maxDurability, mode: item.mode });
     return;
   }
   pred.me.weapon = { ...item, cooldown: old ? switchTime : 0, reloading: 0, recoil: 0, sinceShot: 999, justFired: false, triggerHeld: true, jam: 0 };

@@ -148,7 +148,7 @@
 .tc-nav { left:50%;transform:translateX(-50%) }
 .touch .touch-controls button:is(:active,[aria-pressed=true],.held) { background:#71451ce0;border-color:var(--amber);color:#ffcb83 }
 .touch .touch-controls :is(.tc-move,.tc-aim) {
-  width:var(--pad);height:var(--pad);display:grid;place-items:center;
+  width:calc(var(--pad) * var(--stick-scale,1));height:calc(var(--pad) * var(--stick-scale,1));display:grid;place-items:center;
   border-radius:50%;margin:0 auto 12px;background:radial-gradient(circle,#0d182960 50%,#0d1727a8 51%);
   border:1.5px solid #ffffffa8;isolation:isolate
 }
@@ -193,3 +193,95 @@
   color:#ffda99; border-color:#ffac4d; background:#482709e0;
   box-shadow:inset 0 -3px #ffac4d
 }
+
+/* Control layout editor */
+.touch .bar .edit-pad { font:600 14px var(--title);padding:6px 9px;color:var(--amber);border-color:#805937 }
+.touch .layout-editor {
+  position:fixed;inset:0;z-index:110;isolation:isolate;touch-action:none;
+  background:linear-gradient(#a6b8c10e 1px,transparent 1px) center / 28px 28px,
+    linear-gradient(90deg,#a6b8c10e 1px,transparent 1px) center / 28px 28px,
+    radial-gradient(ellipse at center,#26333e,#0c141c 82%);
+}
+.layout-editor:before,.layout-editor:after {
+  content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:32px;height:1px;background:#ffd5958c
+}
+.layout-editor:after { width:1px;height:32px }
+.layout-bar {
+  position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:clamp(6px,1.2vw,18px);
+  background:#0b1118;padding:var(--head) var(--right) 7px var(--left);border-bottom:1px solid #536473
+}
+.layout-bar strong { font:600 17px var(--title);text-transform:uppercase;letter-spacing:.09em;margin-right:auto }
+.layout-bar label { display:grid;grid-template-columns:1fr auto;min-width:0;flex:1;max-width:190px;font-size:12px;color:var(--dim) }
+.layout-bar label span { color:#fff;font:12px var(--mono) }
+.layout-bar input { grid-column:1/-1;accent-color:var(--amber);margin:0;width:100%;height:24px;padding:0;touch-action:none }
+.layout-bar button { min-height:40px;touch-action:manipulation }
+.layout-bar [aria-pressed=true] { color:var(--amber);border-color:currentColor }
+.layout-save { background:#ffab4e;color:#151515;font-weight:700;border:0 }
+.layout-note { position:absolute;top:calc(var(--head) + 62px);left:50%;transform:translateX(-50%);color:#e0e6eb;font-size:13px;white-space:nowrap;pointer-events:none }
+.touch .layout-editor .touch-controls button.moving { z-index:5;outline:2px solid #ffbb65 }
+.touch .layout-editor .touch-controls button.collision { border-color:#ff6060;background:#742a23 }
+.layout-rotate { display:none }
+@media(max-width:760px) {
+ .layout-bar strong,.touch .bar .money { display:none }
+ .layout-bar button { padding:5px 9px }
+}
+@media(orientation:portrait) {
+ .layout-rotate { position:absolute;inset:0;display:grid;place-content:center;background:#0a1016;z-index:20;font:600 20px var(--title) }
+ .touch .bar .edit-pad { display:none }
+}
+
+/* Gunsmith on desktop and landscape touch screens */
+.gs-wrap {
+  position:fixed;inset:0;z-index:140;display:grid;place-items:center;
+  padding: max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  background:#04090edb;pointer-events:auto;touch-action:pan-y
+}
+.gs-card {
+  box-sizing:border-box;width:min(820px,100%);height:min(440px,100%);min-width:0;min-height:0;
+  display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  background:linear-gradient(115deg,#1d2b38,#101a22);border:1px solid #596873;
+  box-shadow:0 24px 80px #000a;font:15px system-ui;color:#faf4e9
+}
+.gs-top,.gs-status { grid-column:1/-1;padding:10px 16px;background:#0c141d }
+.gs-top { display:flex;align-items:center;gap:12px;border-bottom:1px solid #43515b }
+.gs-top strong { font:600 24px var(--title);letter-spacing:.02em }
+.gs-top button:last-child { margin-left:auto }
+.gs-card small { display:block;letter-spacing:.09em;font:600 12px var(--title);color:#ffb45f;text-transform:uppercase }
+.gs-summary {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:12px;
+  background:linear-gradient(#9eaec510 1px,transparent 1px) center / 24px 24px,linear-gradient(90deg,#9eaec510 1px,transparent 1px) center / 24px 24px
+}
+.gs-summary canvas { width:100%;max-height:55%;object-fit:contain;filter:drop-shadow(0 7px 5px #0008) }
+.gs-summary img { width:86px;image-rendering:pixelated }
+.gs-count { text-align:center;color:#afbdc6;font:18px var(--mono) }
+.gs-count b { font-size:30px;color:white }
+.gs-meter { width:88%;height:14px;display:flex;gap:2px }
+.gs-meter i { flex:1;background:#465664;border-radius:3px 3px 0 0 }
+.gs-meter i.filled { background:linear-gradient(#ffda99,#c58442) }
+.gs-work { display:grid;grid-template-rows:auto minmax(0,1fr);padding:12px;gap:7px;min-height:0;background:#0c131b88 }
+.gs-tabs { display:flex;gap:5px }
+.gs-tabs button { flex:1;font:600 16px var(--title);text-transform:uppercase;letter-spacing:.04em }
+.gs-card button { min-height:40px;padding:5px 12px;touch-action:manipulation;border-radius:4px;white-space:nowrap }
+.gs-tabs button[aria-pressed=true] { color:#161c22;background:#ffb45f;border-color:#ffca8c }
+.gs-list { overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin }
+.gs-list > small { margin:10px 0 4px }
+.gs-list p,.gs-status { font-size:13px;color:#c1cdd6 }
+.gs-row { display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #374553;margin-bottom:5px }
+.gs-row img { width:42px;height:42px;object-fit:contain }
+.gs-desc { flex:1;line-height:1.2 }
+.gs-desc small { color:#b9c9d1;font:12px system-ui;letter-spacing:0;text-transform:none;margin-top:2px }
+.gs-row button:last-child { color:#ffd39b;border-color:#876740 }
+.gs-status { padding:7px 14px;border-top:1px solid #384958 }
+@media(max-width:760px),(max-height:430px) {
+  .gs-card { grid-template-columns:36% minmax(0,1fr);font-size:13px }
+  .gs-card button { font-size:13px;padding:5px 9px }
+  .gs-top { padding:6px 10px }
+  .gs-top strong { font-size:19px }
+  .gs-work { padding:8px }
+  .gs-row { padding:5px 0 }
+  .gs-row img { width:32px;height:32px }
+  .gs-summary { padding:6px;gap:6px }
+}
+.loadout>.lab:has(.gs-open) { gap:10px;flex-wrap:wrap;align-items:center }
+.gs-open { font:600 15px var(--title);color:#ffc67d;padding:6px 13px;border:1px solid #896644;background:#34281f;min-height:36px }
