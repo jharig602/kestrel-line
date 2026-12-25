@@ -50,7 +50,7 @@ export function makeInput(canvas, { onTap, onWheel }) {
     if (HELD[e.code]) input.down.delete(HELD[e.code]);
   });
 
-  input.release = () => { input.down.clear(); input.tapped = null; input.pad?.release(); input.mouseLeft = input.mouseRight = false; };
+  input.release = ({ keepStance = false } = {}) => { input.down.clear(); input.tapped = null; input.pad?.release(keepStance); input.mouseLeft = input.mouseRight = false; };
   // A held key with no keyup - alt-tabbing away mid-sprint - would leave the player
   // running into a wall until they came back and pressed it again.
   window.addEventListener('blur', input.release);

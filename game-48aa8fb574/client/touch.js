@@ -1,4 +1,5 @@
 import { h } from './ui/dom.js';
+import { weapon } from '../shared/items/weapons.js';
 import { BTN } from '../shared/sim/commands.js';
 
 // Keep touchscreen laptops on their normal desktop layout. Either input layout can
@@ -24,13 +25,30 @@ export function installTouch(root, input, tap, game, paper, pause) {
   const prone = toggle('prone', 'Prone', BTN.PRONE);
   const focus = toggle('focus', 'Focus', BTN.ADS);
   const use = btn('use', 'Search', () => press(game.action ? 'escape' : 'interact'));
+  const reload = btn('reload', 'Reload', () => { pad.queued |= BTN.RELOAD; });
+  const swap = btn('swap', 'Swap', () => press(game.hand === 'primary' ? 'secondary' : 'primary'));
+  const mode = btn('mode', 'Mode', () => press('mode'));
+  function disable(button, disabled) {
+    if (button.disabled !== disabled) button.disabled = disabled;
+  }
+  function equipment(gun, reserve) {
+    const def = gun && weapon(gun.id);
+    const other = game.hand === 'primary' ? 'secondary' : 'primary';
+    const canLoad = !!def && reserve !== 0 && !gun.reloading && gun.mag < def.magSize;
+    const low = canLoad && gun.mag <= def.magSize * .25;
+    // Don't rewrite DOM attributes on every frame.
+    disable(reload, !canLoad);
+    reload.classList.toggle('needs-ammo', low);
+    const canSwap = !!game.inv?.equip[other];
+    const canSwitchMode = !!def && def.modes.length > 1;
+    disable(swap, !canSwap);
+    disable(mode, !canSwitchMode);
+  }
   const controls = h('div.touch-controls', {},
     h('div.tc-left', {}, move, h('div.tc-row', {}, crouch, prone, btn('heal', 'Heal', () => press('heal')))),
-    h('div.tc-right', {}, aim, fire, h('div.tc-row', {}, focus,
-      btn('reload', 'Reload', () => { pad.queued |= BTN.RELOAD; }),
-      btn('swap', 'Swap', () => press(game.hand === 'primary' ? 'secondary' : 'primary')))),
+    h('div.tc-right', {}, aim, fire, h('div.tc-row', {}, focus, reload, swap)),
     h('div.tc-nav', {}, btn('bag', 'Bag', () => press('bag')), btn('map', 'Map', () => press('map')),
-      btn('mode', 'Mode', () => press('mode')), btn('pause', 'Menu', () => press('escape'))), use);
+      mode, btn('pause', 'Menu', () => press('escape'))), use);
   const back = btn('back', 'Close', () => press('escape'));
   const rotate = h('div.tc-rotate', {}, h('strong', {}, 'Turn your phone sideways'), 'Landscape gives both thumbs room. The raid continues.');
   root.append(controls, back, rotate);
@@ -57,9 +75,11 @@ export function installTouch(root, input, tap, game, paper, pause) {
       if (cancelled) pad.queued &= ~BTN.FIRE;
     }
   }
-  function release() {
+  function release(keepStance = false) {
     for (const el of owners.keys()) end(el, true);
-    pad.held = pad.queued = 0;
+    // Opening a container must not stand the player up behind cover.
+    pad.held &= keepStance ? BTN.CROUCH | BTN.PRONE : 0;
+    pad.queued = 0;
     updateButtons();
   }
   pad.release = release;
@@ -123,13 +143,13 @@ export function installTouch(root, input, tap, game, paper, pause) {
     controls.hidden = !playing || covered || !!pause.firstChild || portrait.matches;
     rotate.hidden = !playing || !portrait.matches;
     document.body.classList.toggle('touch-covered', controls.hidden);
-    if (controls.hidden) input.release();
+    if (controls.hidden) input.release({ keepStance: playing });
     if (!playing) pad.aim = null;
   }
   portrait.addEventListener('change', sync);
-  window.addEventListener('pagehide', release);
+  window.addEventListener('pagehide', () => release());
   sync();
-  return { sync, near(target) {
+  return { sync, equipment, near(target) {
     const label = game.action ? 'Stop' : target?.stair ? (target.stair > 0 ? 'Upstairs' : 'Downstairs') : target?.verb;
     use.hidden = !label;
     if (label && label !== use.textContent) use.textContent = label;

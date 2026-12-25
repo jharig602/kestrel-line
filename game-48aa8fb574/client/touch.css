@@ -166,3 +166,7 @@
   .touch .hud .feed { display:none }
   .touch .hud .prompt,.touch .hud .act { max-width:26vw }
 }
+.touch .touch-controls .tc-reload.needs-ammo {
+  color:#ffda99; border-color:#ffac4d; background:#482709e0;
+  box-shadow:inset 0 -3px #ffac4d
+}
