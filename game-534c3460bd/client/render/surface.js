@@ -1,0 +1,327 @@
+/**
+ * What every surface in the world has in common.
+ *
+ * One small addition to three's own lighting, shared by every material: lantern light baked
+ * per floor (with walls in the way), muzzle flashes, your own lamp, and the fog of war.
+ * Doing all four as texture lookups means a hundred lanterns cost the same as none.
+ *
+ * THE FOG HERE IS A PICTURE. Who you can see was decided by the server. See shared/sim/vision.js.
+ */
+
+import * as THREE from '../../node_modules/three/build/three.module.js';
+
+import { materialArray, ROUGH, RELIEF } from './materials.js';
+
+export { THREE };
+
+/** Before anything is built. */
+export const readyMaterials = () => { U.uMat.value ||= materialArray(); };
+
+/** Height between storeys, metres. Walls are cut lower than this so you can see into rooms. */
+export const FLOOR_H = 2.25;
+export const WALL_H = 1.9;
+export const FLASHES = 4;
+
+export const U = {
+  /** red: how well you are looking at it. green: whether anything at all is in the way. */
+  uVis: { value: null },
+  uSize: { value: new THREE.Vector2(1, 1) },
+  /** x, y, lamp strength, lamp reach */
+  uMe: { value: new THREE.Vector4(0, 0, 0, 1) },
+  uFlash: { value: Array.from({ length: FLASHES }, () => new THREE.Vector4(0, 0, 0, 0)) },
+  uTime: { value: 0 },
+  uDetail: { value: null },
+  uCloud: { value: null },
+  /** Colour and height of every surface, close up. */
+  uMat: { value: null },
+  /** The middle of the picture, and the colour and thickness of the air. */
+  uFocus: { value: new THREE.Vector2() },
+  uHaze: { value: new THREE.Vector4(0, 0, 0, 0) },
+  /** Pixels per metre at one metre away, for anything drawn as points. */
+  uScale: { value: 800 },
+};
+
+const list = (a) => a.map((v) => Number(v).toFixed(2)).join(',');
+const HEAD = /* glsl */`
+uniform sampler2D uVis; uniform sampler2D uLamp; uniform sampler2D uDetail; uniform sampler2D uCloud;
+uniform vec2 uSize; uniform vec4 uMe; uniform vec4 uFlash[${FLASHES}]; uniform float uDim; uniform float uTime;
+uniform vec2 uFocus; uniform vec4 uHaze; uniform sampler2DArray uMat; uniform float uLayer;
+varying vec3 vW;
+#ifdef GROUND
+uniform sampler2D uBase; uniform sampler2D uSnow; uniform sampler2D uMarks;
+#endif
+const float ROUGH[11] = float[11](${list(ROUGH)}); const float RELIEF[11] = float[11](${list(RELIEF)});
+vec3 kN = vec3(0., 1., 0.); vec2 kSlope = vec2(0.); float kRough = .8; vec3 kFace;
+// What you can see of a place. Past the edge of the map, whatever you can see of the edge.
+vec2 sight(vec2 p) { return texture2D(uVis, clamp(p, vec2(2.6), uSize - 2.6) / uSize).rg; }
+// Slow shapes in the air, blowing east. Mean about a half.
+float drift(vec2 p, float s) { return texture2D(uCloud, p * s - uTime * s * vec2(.9, .2)).r * .62 + texture2D(uCloud, p * s * 2.7 - uTime * s * vec2(3.4, .5)).r * .38; }
+// One material: its colour and height here, and which way its surface tips.
+vec4 stuff(vec2 uv, float k, vec2 dx, vec2 dy, out vec2 slope) {
+  float e = max(1. / 512., .7 * max(length(dx), length(dy)));
+  vec4 c = textureGrad(uMat, vec3(uv, k), dx, dy);
+  float hx = textureGrad(uMat, vec3(uv + vec2(e, 0.), k), dx, dy).a - textureGrad(uMat, vec3(uv - vec2(e, 0.), k), dx, dy).a;
+  float hy = textureGrad(uMat, vec3(uv + vec2(0., e), k), dx, dy).a - textureGrad(uMat, vec3(uv - vec2(0., e), k), dx, dy).a;
+  slope = vec2(hx, hy) * RELIEF[int(k)] / (512. * e);
+  return c;
+}
+`;
+/** What it is made of. Runs before the light does. */
+const MATTER = /* glsl */`
+kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
+#ifdef GROUND
+{
+  vec2 uv = vW.xz / 4., dx = dFdx(uv), dy = dFdy(uv), s0, s1;
+  float base = floor(texture2D(uBase, vW.xz / uSize).r * 255. + .5), cover = texture2D(uSnow, vW.xz / uSize).r;
+  vec4 a = stuff(uv, base, dx, dy, s0), marks = texture2D(uMarks, vMapUv);
+  float big = texture2D(uCloud, vW.xz * .031).r, mid = texture2D(uCloud, vW.zx * .13).r;
+  a.rgb *= .74 + .52 * big;
+  a.rgb = mix(a.rgb, marks.rgb, marks.a);
+  // Snow lies in the low places first, so its edge follows the ground instead of a ruler.
+  float lying = smoothstep(.43, .60, cover + (mid - .5) * .8 + (big - .5) * .4 + (texture2D(uDetail, vW.xz * .55).r - .5) * .55 - (a.a - .5) * .06) * smoothstep(.0, .12, cover);
+  kSlope = s0; kRough = ROUGH[int(base)];
+  if (base == 1.) kRough = mix(kRough, .16, smoothstep(.56, .70, mid * .6 + big * .4) * (1. - a.a * .5));   // black ice
+  if (lying > .004) {
+    vec4 b = stuff(uv * .9 + .3, 0., dx * .9, dy * .9, s1);
+    b.rgb *= .86 + .22 * big; b.rgb = mix(b.rgb, marks.rgb, marks.a * step(.6, cover) * .85);
+    a.rgb = mix(a.rgb, b.rgb, lying); kSlope = mix(s0, s1, lying); kRough = mix(kRough, ROUGH[0], lying);
+  }
+  diffuseColor.rgb *= a.rgb;
+}
+#elif defined(WALL)
+{
+  vec3 side = abs(kFace.x) > abs(kFace.z) ? vec3(0., 0., 1.) : vec3(1., 0., 0.);
+  vec2 uv = vec2(dot(vW, side), 2. - vW.y) / 2., s0; if (kFace.y > .8) uv = vW.xz / 2.;
+  vec4 a = stuff(uv, uLayer, dFdx(uv), dFdy(uv), s0);
+  float big = texture2D(uCloud, vec2(dot(vW, side) * .09, vW.y * .05)).r;
+  diffuseColor.rgb *= a.rgb * (.72 + .56 * big);
+  if (kFace.y > .8) {                                       // a lid, with what fell on it still there
+    vec2 s1; vec4 b = stuff(vW.xz / 4., 0., dFdx(vW.xz) / 4., dFdy(vW.xz) / 4., s1);
+    float lying = smoothstep(.46, .60, texture2D(uCloud, vW.xz * .11).r * .7 + texture2D(uDetail, vW.xz * .5).r * .4);
+    diffuseColor.rgb = mix(diffuseColor.rgb, b.rgb, lying); s0 = mix(s0, s1, lying);
+    kN = normalize(vec3(-s0.x, 1., -s0.y)); kRough = mix(ROUGH[int(uLayer)], .92, lying);
+  } else {
+  kN = normalize(kFace - side * s0.x + vec3(0., 1., 0.) * s0.y); kRough = ROUGH[int(uLayer)];
+  }
+}
+#elif defined(GLINT)
+{
+  vec2 uv = vW.xz / 4. * .9 + .3, s0; vec4 a = stuff(uv, 0., dFdx(uv), dFdy(uv), s0);
+  float top = smoothstep(.35, .8, kFace.y);
+  diffuseColor.rgb *= mix(1., .80 + .34 * a.a, top); kSlope = s0 * top; kRough = .92;
+}
+#elif defined(GRIME)
+{
+  // Nothing here is new. Scuffs and dirt from whichever side you look at it.
+  vec3 w = abs(kFace); vec2 uv = (w.y > max(w.x, w.z) ? vW.xz : w.x > w.z ? vW.zy : vW.xy) / 1.4;
+  float h = texture(uMat, vec3(uv, 6.)).a, g = texture2D(uCloud, uv * .55).r, d = texture2D(uDetail, uv * 1.3).r;
+  diffuseColor.rgb *= (.66 + .34 * g + .30 * d) * (.94 + .1 * h); kRough = .52 + .4 * g;
+}
+#endif
+#if !defined(WALL)
+kN = normalize(kFace - vec3(kSlope.x, 0., kSlope.y) * max(kFace.y, 0.));
+#endif
+`;
+const LIGHT = /* glsl */`
+{
+  // Lamps are read a hand's width out from a wall, so each face has the light of its own side.
+  vec2 at_ = vW.xz + kFace.xz * .32, muv = at_ / uSize;
+  vec4 lamp = texture2D(uLamp, muv);
+  vec2 seen = sight(vW.xz);
+  #ifdef FOGGED
+  lamp.rgb *= seen.g;                                       // a light behind a wall is not news you have
+  #endif
+  float sky = step(.001, uHaze.w - .5), open = (1. - lamp.a) * sky;   // 1 under the sky, 0 under a roof
+  // Cloud going over, and a roof keeping the day out.
+  outgoingLight *= (1. - open * .42 * smoothstep(.44, .62, drift(vW.xz, .009))) * mix(1., .72, lamp.a * sky);
+  // Which way the lamp is: uphill, in light.
+  vec3 k3 = vec3(.3, .5, .2); float q = .38;
+  vec2 up2 = vec2(dot(texture2D(uLamp, muv + vec2(q, 0.) / uSize).rgb - texture2D(uLamp, muv - vec2(q, 0.) / uSize).rgb, k3), dot(texture2D(uLamp, muv + vec2(0., q) / uSize).rgb - texture2D(uLamp, muv - vec2(0., q) / uSize).rgb, k3));
+  float bright = dot(lamp.rgb, k3), lean = min(1., length(up2) * 2.4 / (bright + .03));
+  vec3 toLamp = normalize(vec3(up2 / (length(up2) + 1e-4) * lean, .62)), eye = normalize(cameraPosition - vW);
+  float face = .30 + .98 * max(dot(kN, toLamp), 0.);
+  lamp.rgb /= 1. + .85 * max(lamp.r, max(lamp.g, lamp.b));
+  // Flames, not bulbs. Each few metres of light breathes on its own.
+  vec3 fire = lamp.rgb * max(lamp.r, max(lamp.g, lamp.b)) * (6.8 + .5 * sin(uTime * 7.3 + floor(vW.x * .14) * 2.1) * sin(uTime * 4.1 + floor(vW.z * .14) * 1.7)) + lamp.rgb * .55, extra = fire * face;
+  float shiny = 1. - kRough, tight = mix(6., 130., shiny * shiny);
+  vec3 gleam = fire * pow(max(dot(kN, normalize(toLamp + eye)), 0.), tight) * shiny * shiny * 1.9;
+  float mine = seen.r;
+  vec3 md = vec3(uMe.x, vW.y + .9, uMe.y) - vW;
+  float mineLit = uMe.z * mine * mine * exp(-dot(md.xz, md.xz) / uMe.w);
+  extra += vec3(1.0, .93, .8) * mineLit * (.35 + .8 * max(dot(kN, normalize(md)), 0.));
+  for (int i = 0; i < ${FLASHES}; i++) {
+    vec3 fd = vec3(uFlash[i].x, vW.y + .8, uFlash[i].y) - vW;
+    extra += vec3(1.0, .70, .36) * uFlash[i].z * 2.6 * exp(-dot(fd.xz, fd.xz) / 14.0) * (.3 + max(dot(kN, normalize(fd)), 0.));
+  }
+  outgoingLight += diffuseColor.rgb * extra + gleam;
+  #ifdef RIM
+  { // A little sky round the edge of everybody, or dark coats sink into dark floors.
+    float edge = pow(1. - max(dot(normalize(normal), normalize(vViewPosition)), 0.), 2.6);
+    outgoingLight += edge * (vec3(.10, .13, .18) * (.35 + .65 * open) + fire * .16) * (.4 + diffuseColor.rgb);
+  }
+  #endif
+  #ifdef GLINT
+  { // Loose snow, running along the ground in the wind.
+    vec2 w = vec2(dot(vW.xz, vec2(.96, .28)), dot(vW.xz, vec2(-.28, .96)));
+    float run = texture2D(uDetail, vec2(w.x * .035 - uTime * .11, w.y * .24)).r * texture2D(uDetail, vec2(w.x * .02 - uTime * .07, w.y * .09 + .3)).r;
+    outgoingLight += open * smoothstep(.27, .42, run) * (1. - smoothstep(.0, .5, vW.y)) * (vec3(.05, .06, .08) + extra * .06);
+    // Snow glitters where light falls on it. Which grains depends on where you stand.
+    vec2 cell = floor(vW.xz * 26.0), at = fract(vW.xz * 26.0) - .5;
+    float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+    float white = smoothstep(.22, .5, min(diffuseColor.r, diffuseColor.b));
+    float turn = pow(max(0.0, sin(h * 60.0 + (cameraPosition.x + cameraPosition.z) * .55)), 10.0);
+    outgoingLight += step(.962, h) * white * turn * step(dot(at, at), .06) * (outgoingLight * 2.2 + extra);
+  }
+  #endif
+}
+`;
+const FOG = /* glsl */`
+#ifdef FOGGED
+{
+  vec2 seen = sight(vW.xz);
+  float v = seen.r * uDim;
+  vec3 c = gl_FragColor.rgb;
+  float g = dot(c, vec3(.30, .59, .11));
+  // Behind you is dim. Behind a WALL is not there: a room you cannot see into is a dark shape,
+  // and so is the street from inside it. Only a trace is left, enough to walk by.
+  float in_ = texture2D(uLamp, vW.xz / uSize).a;
+  vec3 dimmed = mix(vec3(g), c, .45) * vec3(.44, .51, .63) + vec3(.0010, .0015, .0028);
+  vec3 hidden = vec3(.0006, .0009, .0017) + g * mix(.075, .010, in_) * vec3(.7, .95, 1.4);
+  c = mix(mix(hidden, dimmed, seen.g), c, v);
+  // Ground fog: lies low, thickens with distance, and glows where a lamp is in it.
+  // People are never fogged. This is weather, and the server has already decided who you see.
+  vec4 lamp = texture2D(uLamp, vW.xz / uSize);
+  float far = smoothstep(5.0, 30.0, distance(vW.xz, uFocus)), low = exp(-max(vW.y, 0.) * .62);
+  float thick = uHaze.w * (1. - lamp.a * .85) * (.10 + .60 * far) * (.30 + .70 * low) * (.25 + 1.5 * smoothstep(.38, .68, drift(vW.xz, .016)));
+  gl_FragColor.rgb = mix(c, uHaze.rgb * (.35 + .65 * v) + lamp.rgb * lamp.rgb * .5 * v, clamp(thick, 0., .8) * (.03 + .97 * seen.g));
+}
+#endif
+`;
+
+/** The one kind of material there is. Everything has a roughness, so everything can catch a light. */
+export const matte = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, ...o });
+
+/**
+ * Hook a standard three material up to all of the above.
+ *   lamp    this floor's baked lantern light
+ *   ground  { base, snow }: what each tile is made of. The material's map is stains and lines on top
+ *   layer   a wall: which of materials.js it is
+ *   fogged  dims where you are not looking. Off for people: anyone the server sent is drawn
+ *   veil    thins out in front of you, for tree canopies
+ *   glint   snow
+ *   sway    moves in the wind, more the higher up it is
+ *   rim     a lit edge, for bodies
+ */
+export function surface(mat, { lamp, fogged = true, ground = null, layer = -1, veil = false, glint = false, sway = false, grime = false, rim = false, dim = { value: 1 } }) {
+  mat.defines = { ...(mat.defines || {}), ...(fogged ? { FOGGED: 1 } : {}), ...(ground ? { GROUND: 1 } : {}), ...(layer >= 0 ? { WALL: 1 } : {}), ...(veil ? { VEIL: 1 } : {}), ...(glint ? { GLINT: 1 } : {}), ...(sway ? { SWAY: 1 } : {}), ...(grime ? { GRIME: 1 } : {}), ...(rim ? { RIM: 1 } : {}) };
+  const marks = mat.map;
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, U, { uLamp: lamp, uDim: dim, uLayer: { value: layer } }, ground ? { uBase: ground.base, uSnow: ground.snow, uMarks: { value: marks } } : {});
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;\n#ifdef SWAY\nuniform float uTime;\n#endif')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #if defined(SWAY) && defined(USE_INSTANCING)
+        { vec2 o = instanceMatrix[3].xz; float up = max(position.y, 0.0), gust = .55 + .45 * sin(uTime * .37 + o.x * .06);
+          float s = (sin(uTime * 1.25 + o.x * .35 + o.y * .2) * .6 + .5) * up * up * .0065 * gust + sin(uTime * 3.4 + position.x * 5.0 + position.z * 4.0 + o.x) * .012 * min(up, 1.5) * gust;
+          transformed += transpose(mat3(instanceMatrix)) * vec3(s, 0.0, s * .3); }
+        #endif`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        { vec4 w4 = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+          w4 = instanceMatrix * w4;
+          #endif
+          vW = (modelMatrix * w4).xyz; }`);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        #ifdef VEIL
+        { float near = distance(vW.xz, uMe.xy + vec2(0.0, 1.3));
+          float keep = mix(.12, 1.0, smoothstep(1.2, 3.6, near));
+          vec2 cell = floor(mod(gl_FragCoord.xy, 4.0));
+          float th = fract(dot(cell, vec2(.25, .5)) + cell.x * cell.y * .0625 * 3.0);
+          if (vW.y > .9 && th > keep) discard; }
+        #endif`)
+      .replace('void main() {', `${HEAD}\nvoid main() {`)
+      .replace('#include <map_fragment>', ground ? MATTER : `#include <map_fragment>\n${MATTER}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(kRough, .08);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mat3(viewMatrix) * kN);')
+      .replace('#include <opaque_fragment>', `${LIGHT}\n#include <opaque_fragment>\n${FOG}`);
+  };
+  mat.customProgramCacheKey = () => `k${fogged}${!!ground}${layer >= 0}${veil}${glint}${sway}${grime}${rim}`;
+  return mat;
+}
+
+// ---------------------------------------------------------------------------
+// Building geometry out of coloured boxes
+// ---------------------------------------------------------------------------
+
+const tmpC = new THREE.Color();
+const tmpV = new THREE.Vector3(), tmpN = new THREE.Vector3(), nm = new THREE.Matrix3();
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+
+/** Collects many small shapes into one mesh, so a furnished building is one draw call. */
+export class Builder {
+  constructor() { this.p = []; this.n = []; this.c = []; this.uv = []; this.i = []; }
+
+  /** `shade` darkens the lowest vertices: cheap contact shadow. */
+  add(geo, matrix, colour, shade = 0) {
+    const base = this.p.length / 3;
+    const P = geo.attributes.position, N = geo.attributes.normal, T = geo.attributes.uv;
+    nm.getNormalMatrix(matrix);
+    tmpC.set(colour);
+    geo.computeBoundingBox();
+    const y0 = geo.boundingBox.min.y, dy = Math.max(1e-6, geo.boundingBox.max.y - y0);
+    for (let k = 0; k < P.count; k++) {
+      const s = 1 - shade * (1 - (P.getY(k) - y0) / dy);
+      tmpV.fromBufferAttribute(P, k).applyMatrix4(matrix);
+      tmpN.fromBufferAttribute(N, k).applyMatrix3(nm).normalize();
+      this.p.push(tmpV.x, tmpV.y, tmpV.z); this.n.push(tmpN.x, tmpN.y, tmpN.z);
+      this.c.push(tmpC.r * s, tmpC.g * s, tmpC.b * s);
+      this.uv.push(T ? T.getX(k) : 0, T ? T.getY(k) : 0);
+    }
+    if (geo.index) for (let k = 0; k < geo.index.count; k++) this.i.push(base + geo.index.getX(k));
+    else for (let k = 0; k < P.count; k++) this.i.push(base + k);
+    return this;
+  }
+
+  /** A box by its centre-bottom, turned about y. */
+  box(x, y, z, sx, sy, sz, colour, ry = 0, shade = 0.35) {
+    const m = new THREE.Matrix4().makeRotationY(ry);
+    m.setPosition(x, y + sy / 2, z);
+    m.multiply(new THREE.Matrix4().makeScale(sx, sy, sz));
+    return this.add(UNIT_BOX, m, colour, shade);
+  }
+
+  /** A box stretched between two points: limbs, barrels, rails. */
+  limb(a, b, t, colour, t2 = t) {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), len = d.length();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return this.add(UNIT_BOX, new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, new THREE.Vector3(t, len, t2)), colour);
+  }
+
+  /** One quad: four corners anticlockwise from outside, with uvs in metres. */
+  quad(a, b, c, d, normal, uvs, colA, colB = colA) {
+    const base = this.p.length / 3;
+    [a, b, c, d].forEach((q, k) => {
+      this.p.push(...q); this.n.push(...normal); this.uv.push(...uvs[k]);
+      const v = k < 2 ? colA : colB; this.c.push(v[0], v[1], v[2]);
+    });
+    this.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    return this;
+  }
+
+  get empty() { return !this.i.length; }
+
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setIndex(this.i);
+    return g;
+  }
+}
+
+export const matrixAt = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) => new THREE.Matrix4().compose(
+  new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sx, sy, sz),
+);

@@ -1,0 +1,196 @@
+/**
+ * Recordings that were never recorded: every sound with any weight to it, worked out sample by
+ * sample. Pure arithmetic with no audio API in it, so it can be measured without a browser.
+ *
+ * A gunshot has no note in it: a spike of pressure, then gas, whose high end is gone in a few
+ * milliseconds while the low end is still arriving. Anything that slides in pitch is a toy.
+ *
+ * The GUN and the PLACE are made separately. `shot` is what leaves the barrel with nothing round
+ * it; `place` is how a room, a hall, a tunnel or a valley answers a single click. audio.js plays
+ * one through the other, so any gun can be fired anywhere and sound like it was.
+ */
+
+const TAU = Math.PI * 2;
+
+/** One-pole low-pass, whose cutoff may move. Two in a row is steep enough for air and walls. */
+function lowpass(x, R, f, times = 1) {
+  for (let k = 0; k < times; k++) { let y = 0; for (let i = 0; i < x.length; i++) { const c = typeof f === 'function' ? f(i / R) : f; y += (1 - Math.exp(-TAU * Math.min(c, R * 0.45) / R)) * (x[i] - y); x[i] = y; } }
+  return x;
+}
+function highpass(x, R, f) { const a = 1 - Math.exp(-TAU * f / R); let y = 0; for (let i = 0; i < x.length; i++) { y += a * (x[i] - y); x[i] -= y; } return x; }
+function mixIn(out, x, at, g) { const s = Math.round(at); for (let i = 0; i < x.length && s + i < out.length; i++) out[s + i] += x[i] * g; return out; }
+function finish(x, R, peak = 0.95) {
+  let m = 1e-9; for (const v of x) m = Math.max(m, Math.abs(v));
+  const fade = Math.min(x.length, Math.round(R * 0.08));
+  for (let i = 0; i < x.length; i++) x[i] *= peak / m * Math.min(1, (x.length - i) / fade);
+  return x;
+}
+
+/** The pressure wave itself: up in no time, down through zero, and a slower suck back. */
+const wave = (t, T) => (t < 0 ? 0 : (1 - t / T) * Math.exp(-t / T));
+
+/** Everything between two pitches. Run twice, so the edges are clean. */
+function band(x, R, lo, hi) {
+  const f = Math.sqrt(lo * hi), q = f / (hi - lo), w = TAU * Math.min(f, R * 0.45) / R, al = Math.sin(w) / (2 * q), a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0;
+  for (let k = 0; k < 2; k++) { let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const y = b0 * (x[i] - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = y; x[i] = y; } }
+  return x;
+}
+const loud = (x) => { let s = 1e-12; for (const v of x) s += v * v; return Math.sqrt(s); };
+
+/** Metal on metal: a cluster of ringing modes with no common note, hit by a click. */
+export function clack(R, rng, { size = 1, ring = 0.018, body = 0.5 } = {}) {
+  const x = new Float32Array(Math.round(R * 0.16)), modes = Array.from({ length: 9 }, (_, k) => [(900 + k * 730 + rng.range(-260, 260)) / size, rng.range(0.3, 1) / (1 + k * 0.18), ring * rng.range(0.5, 1.4), rng.next() * TAU]);
+  for (let i = 0; i < x.length; i++) {
+    const t = i / R; let v = rng.range(-1, 1) * Math.exp(-t / 0.0025) * 1.5 + rng.range(-1, 1) * Math.exp(-t / 0.014) * 0.35;
+    for (const [f, g, d, p] of modes) v += Math.sin(TAU * f * t + p) * g * 0.32 * Math.exp(-t / d);
+    x[i] = v + wave(t, 0.004) * body;
+  }
+  return finish(lowpass(x, R, 7500), R, 0.8);
+}
+
+/** Where the noise of a shot lives, and how long each part of it lasts, in seconds. */
+const BANDS = [[42, 110, 0.044], [110, 320, 0.034], [320, 1000, 0.022], [1000, 3500, 0.0125], [3500, 11000, 0.0066]];
+
+/**
+ * Every gun, by ear. `mix` is how much of each band above, `burn` stretches the lot, `snap` is the
+ * length of the first spike in milliseconds, `push` the slower shove behind it, `grit` how ragged
+ * the gas is. `bore` is what the barrel and the box round it favour: from, to, how much. `act` is
+ * the working of the gun: how loud, how heavy, and how long after.
+ */
+export const GUNS = {
+  'pistol-mk3': { mix: [0.2, 0.6, 1.0, 1.15, 0.85], bore: [1500, 2300, 0.8], burn: 0.7, snap: 0.28, push: 0.25, grit: 0.4, drive: 1.0, level: 0.74, act: [0.5, 0.75, 0.034] },
+  'smg-rattle': { mix: [0.3, 1.5, 0.45, 0.5, 0.14], bore: [230, 350, 1.0], burn: 0.8, snap: 0.4, push: 0.4, grit: 0.95, drive: 1.1, level: 0.74, act: [1.0, 1.5, 0.03] },
+  'smg-cutter': { mix: [0.12, 0.35, 1.3, 0.8, 0.35], bore: [820, 1200, 1.3], burn: 0.55, snap: 0.3, push: 0.15, grit: 0.5, drive: 1.05, level: 0.72, act: [0.7, 0.9, 0.026] },
+  'carbine-line': { mix: [0.35, 0.7, 1.05, 1.05, 0.85], bore: [600, 900, 0.5], burn: 1.05, snap: 0.44, push: 0.55, grit: 0.6, drive: 1.35, level: 0.92, act: [0.6, 1.15, 0.044] },
+  'carbine-marker': { mix: [0.2, 0.32, 0.7, 1.5, 1.6], bore: [2400, 3600, 0.9], burn: 0.85, snap: 0.32, push: 0.25, grit: 0.4, drive: 1.35, level: 0.92, act: [0.45, 0.9, 0.038] },
+  'rifle-kestrel': { mix: [1.5, 1.15, 0.65, 0.65, 0.45], bore: [180, 280, 0.7], burn: 1.3, snap: 0.6, push: 0.9, grit: 0.5, drive: 1.5, level: 1, act: [0.7, 1.35, 0.06] },
+  'rifle-drift': { mix: [0.5, 0.8, 1.6, 0.6, 0.35], bore: [430, 640, 1.2], burn: 1.1, snap: 0.5, push: 0.6, grit: 1.0, drive: 1.5, level: 0.98, act: [0.85, 1.5, 0.05] },
+  'rifle-registrar': { mix: [1.9, 0.9, 0.45, 0.9, 1.0], bore: [60, 95, 0.9], burn: 1.5, snap: 0.72, push: 1.1, grit: 0.35, drive: 1.4, level: 1, act: [0.5, 1.2, 0.07] },
+  'shotgun-farm': { mix: [2.0, 1.6, 0.6, 0.2, 0.09], bore: [90, 150, 0.9], burn: 1.6, snap: 1.0, push: 1.4, grit: 0.7, drive: 1.3, level: 1, act: [0, 1, 0] },
+  'shotgun-drover': { mix: [1.1, 1.7, 1.0, 0.42, 0.2], bore: [210, 330, 1.0], burn: 1.35, snap: 0.85, push: 1.0, grit: 0.8, drive: 1.4, level: 1, act: [0.55, 1.7, 0.09] },
+};
+
+/** What leaves the barrel, standing next to it, with nothing anywhere to send it back. */
+export function shot(R, rng, id) {
+  const s = GUNS[id] || GUNS['carbine-line'], n = Math.round(R * (0.16 + 0.2 * s.burn)), out = new Float32Array(n);
+  // Gas does not hiss evenly. It tears, and every band tears in step.
+  const tear = new Float32Array(n); let v = 1, to = 1;
+  for (let i = 0; i < n; i++) { if (i % Math.max(1, Math.round(R * 0.0011)) === 0) to = 1 + s.grit * rng.range(-0.85, 1.1); v += (to - v) * 0.12; tear[i] = v; }
+  [...BANDS.map((b, k) => [...b, s.mix[k]]), [s.bore[0], s.bore[1], 0.03, s.bore[2]]].forEach(([lo, hi, last, much]) => {
+    const x = new Float32Array(n), tau = last * s.burn * rng.range(0.93, 1.08);
+    for (let i = 0; i < n; i++) x[i] = rng.range(-1, 1);
+    band(x, R, lo, Math.min(hi, R * 0.42));
+    const even = Math.sqrt(n) / loud(x);
+    for (let i = 0; i < n; i++) { const t = i / R; out[i] += x[i] * even * much * 0.62 * Math.min(1, t / 0.00025) * (Math.exp(-t / tau) + 0.06 * Math.exp(-t / (tau * 2.4))) * tear[i]; }
+  });
+  // The spike, the same spike off the ground a moment later, and the shove of air behind them.
+  const T = s.snap / 1000, back = rng.range(0.0017, 0.0024);
+  for (let i = 0; i < n; i++) { const t = i / R; out[i] += wave(t, T) * 2.8 + wave(t - back, T * 1.5) * 1.2 + wave(t, T * 6) * s.push * 1.6 + wave(t - 0.0012, 0.0062 * s.burn) * s.push * 1.5; }
+  // Too loud for the ear, and for any microphone. Pushing and pulling do not clip the same.
+  for (let i = 0; i < n; i++) { const q = out[i] * s.drive * 0.5; out[i] = q > 0 ? Math.tanh(q) : Math.tanh(q * 0.82) * 1.06; }
+  const [g, size, at] = s.act;
+  if (g) { mixIn(out, clack(R, rng, { size, ring: 0.02 }), at * R, 0.11 * g); mixIn(out, clack(R, rng, { size: size * 1.2, ring: 0.014, body: 0.8 }), (at + 0.034) * R, 0.08 * g); }
+  return finish(highpass(out, R, 30), R, 0.95 * s.level);
+}
+
+/** With a can on it: a hard cough, and mostly the sound of the gun working. */
+export function hushed(R, rng, id) {
+  const s = GUNS[id] || GUNS['carbine-line'], n = Math.round(R * 0.34), out = new Float32Array(n);
+  for (const [lo, hi, g, tau] of [[90, 260, 0.7, 0.03], [260, 900, 1, 0.022], [900, 2600, 0.28, 0.012]]) {
+    const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = rng.range(-1, 1); band(x, R, lo, hi); const even = Math.sqrt(n) / loud(x);
+    for (let i = 0; i < n; i++) { const t = i / R; out[i] += x[i] * even * g * 0.5 * Math.min(1, t / 0.003) * (Math.exp(-t / (tau * (0.6 + 0.4 * s.burn))) + 0.1 * Math.exp(-t / 0.07)); }
+  }
+  for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * 1.6 + wave(i / R, 0.003) * 0.7 * s.push);
+  const [g, size, at] = s.act; mixIn(out, clack(R, rng, { size }), (at || 0.02) * R, 0.24 + 0.2 * g); mixIn(out, clack(R, rng, { size: size * 1.2 }), ((at || 0.02) + 0.036) * R, 0.2);
+  return finish(out, R, 0.19);
+}
+
+// ---------------------------------------------------------------------------
+// Places
+// ---------------------------------------------------------------------------
+
+/** metres: how big. dull: what each bounce does to the top end. last: how long low, middle and high ring on. */
+export const PLACES = {
+  room: { size: [5.2, 4.1, 2.6], keep: 0.72, dull: 4200, last: [0.34, 0.26, 0.13], tail: 0.5 },
+  hall: { size: [19, 11, 6], keep: 0.84, dull: 5200, last: [1.5, 1.15, 0.5], tail: 0.85 },
+  tunnel: { size: [38, 4.4, 3.2], keep: 0.9, dull: 3400, last: [2.5, 1.9, 0.6], tail: 1.0 },
+  yard: { slaps: [[0.021, 0.8], [0.034, 0.62], [0.058, 0.7], [0.083, 0.42], [0.121, 0.36], [0.17, 0.22]], trees: 0.5 },
+  valley: { slaps: [], trees: 1 },
+};
+
+/** How a place answers one click: left ear, right ear. Both are of unit strength. */
+export function place(R, rng, name) {
+  const p = PLACES[name], ears = [];
+  const seconds = p.size ? Math.min(2.6, p.last[0] * 1.5 + 0.1) : 3.0, n = Math.round(R * seconds);
+  // Both ears must be in the same room, so the big things are decided before either is worked out.
+  const src = p.size?.map((d) => d * rng.range(0.28, 0.45)), me = p.size?.map((d) => d * rng.range(0.52, 0.7));
+  const woods = Array.from({ length: 170 }, () => { const far = 14 + 520 * rng.next() ** 1.9; return [far, rng.range(-1, 1), rng.range(0.4, 1.2)]; });
+  const ridges = [[0.62, 0.9, 0.09], [0.98, 0.55, 0.15], [1.45, 0.42, 0.21], [2.05, 0.22, 0.26]].map(([t, g, w]) => [t * rng.range(0.9, 1.1), g, w, rng.range(-0.7, 0.7)]);
+  for (const ear of [-1, 1]) {
+    const x = new Float32Array(n);
+    if (p.size) {
+      // Mirror the room in its own walls, over and over, and listen to every copy of the shot.
+      const heaps = Array.from({ length: 4 }, () => new Float32Array(n)), N = 5;
+      for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) for (let k = -2; k <= 2; k++) {
+        const hits = Math.abs(i) + Math.abs(j) + Math.abs(k); if (!hits || hits > 7) continue;
+        const at = [i, j, k].map((q, a) => (q % 2 ? (q + 1) * p.size[a] - src[a] : q * p.size[a] + src[a]) - me[a]); at[0] -= ear * 0.1;
+        const d = Math.hypot(...at), t = (d - 1) / 343 * R; if (t < 1 || t >= n - 2) continue;
+        const f = Math.floor(t), g = p.keep ** hits / d * 3, heap = heaps[Math.min(3, hits - 1 >> 1)]; heap[f] += g * (1 - t + f); heap[f + 1] += g * (t - f);
+      }
+      heaps.forEach((h, k) => mixIn(x, lowpass(h, R, p.dull / (1 + k * 0.7)), 0, 1));
+      const early = loud(x), diffuse = new Float32Array(n);
+      [[60, 400], [400, 2200], [2200, 8000]].forEach(([lo, hi], k) => { const q = new Float32Array(n); for (let i = 0; i < n; i++) q[i] = rng.range(-1, 1); band(q, R, lo, Math.min(hi, R * 0.42)); const e = Math.sqrt(n) / loud(q); for (let i = 0; i < n; i++) { const t = i / R; diffuse[i] += q[i] * e * [1, 0.8, 0.45][k] * 1000 ** (-t / p.last[k]) * Math.min(1, t / (0.012 + p.size[0] * 0.0012)); } });
+      mixIn(x, diffuse, 0, p.tail * early / loud(diffuse));
+    } else {
+      const heaps = [5200, 2600, 1300, 620].map((f) => [f, new Float32Array(n)]);
+      for (const [t, g] of p.slaps) { const at = Math.round((t + ear * rng.range(0, 0.0005)) * R), h = heaps[t < 0.07 ? 0 : 1][1]; for (let i = 0; i < R * 0.006; i++) h[at + i] += rng.range(-1, 1) * g * 1.4 * Math.exp(-i / R / 0.0014); h[at] += g * 3; }
+      // Every trunk and bank sends a little back, later and duller the further off it is.
+      for (const [far, side, g] of woods) {
+        const at = Math.round(far * 2 / 343 * R), heap = heaps[far < 40 ? 0 : far < 110 ? 1 : far < 260 ? 2 : 3][1], w = R * (0.002 + far * 0.00011), k = p.trees * g * (1 + side * ear * 0.7) * 16 / far ** 1.05;
+        for (let i = 0; i < w * 4 && at + i < n; i++) heap[at + i] += rng.range(-1, 1) * k * Math.exp(-i / w) * Math.min(1, i / (w * 0.3));
+      }
+      // Then the ridges, one after another. This is the roll you hear when it is all over.
+      for (const [t0, g, w, side] of ridges) { const at = Math.round(t0 * R), h = heaps[t0 < 0.8 ? 2 : 3][1]; for (let i = 0; at + i < n; i++) { const u = i / R / w; if (u > 6) break; h[at + i] += rng.range(-1, 1) * g * p.trees * (1 + side * ear) * 0.3 * Math.min(1, u * 2) * Math.exp(-u); } }
+      for (const [f, h] of heaps) mixIn(x, lowpass(h, R, f, 2), 0, 1);
+    }
+    for (let i = 0; i < n; i++) x[i] *= Math.min(1, (n - i) / (R * 0.2));
+    highpass(x, R, 45); ears.push(x);
+  }
+  const g = Math.SQRT2 / Math.hypot(loud(ears[0]), loud(ears[1]));
+  for (const x of ears) for (let i = 0; i < n; i++) x[i] *= g;
+  return ears;
+}
+
+/** A round going past faster than its own noise. Two sharp edges, a third of a millisecond apart. */
+export function crack(R, rng) {
+  const out = new Float32Array(Math.round(R * 0.3));
+  for (let i = 0; i < out.length; i++) { const t = i / R; out[i] = wave(t, 0.00016) * 1.6 - wave(t - 0.00034, 0.00018) * 1.4 + rng.range(-1, 1) * (0.4 * Math.exp(-t / 0.003) + 0.07 * Math.exp(-t / 0.05)); }
+  for (const at of [0.006, 0.019, 0.041]) mixIn(out, lowpass(out.slice(0, Math.round(R * 0.02)), R, 4200), at * R * rng.range(0.8, 1.2), 0.3);
+  return finish(highpass(out, R, 500), R);
+}
+
+/** A round arriving: the slap, then bits of whatever it was. */
+export function impact(R, rng, hard = true) {
+  const out = new Float32Array(Math.round(R * 0.35));
+  for (let i = 0; i < out.length; i++) { const t = i / R; out[i] = rng.range(-1, 1) * (Math.exp(-t / 0.004) + 0.2 * Math.exp(-t / 0.035)) + wave(t, hard ? 0.0014 : 0.005) * 0.9; }
+  lowpass(out, R, (t) => (hard ? 900 : 300) + (hard ? 5200 : 1500) * Math.exp(-t / 0.02));
+  for (let k = hard ? 9 : 4; k > 0; k--) { const g = new Float32Array(Math.round(R * 0.012)); for (let i = 0; i < g.length; i++) g[i] = rng.range(-1, 1) * Math.exp(-i / R / 0.002); mixIn(out, lowpass(g, R, rng.range(1400, 5200)), R * rng.range(0.03, 0.28), rng.range(0.05, 0.22)); }
+  return finish(out, R, 0.9);
+}
+
+/** Something heavy and soft being hit. */
+export function thud(R, rng, deep = 1) {
+  const out = new Float32Array(Math.round(R * 0.26));
+  for (let i = 0; i < out.length; i++) { const t = i / R; out[i] = wave(t, 0.0011 * deep) * 1.2 + wave(t - 0.0012, 0.0026 * deep) + rng.range(-1, 1) * 1.1 * Math.exp(-t / (0.013 * deep)); }
+  return finish(lowpass(out, R, 1300 / deep, 2), R, 0.9);
+}
+
+/** Somebody keying a radio: a click, a breath of static, and the squelch closing. */
+export function squelch(R, rng, words = 2) {
+  const gaps = Array.from({ length: words }, () => rng.range(0.07, 0.15)), out = new Float32Array(Math.round(R * (gaps.reduce((a, b) => a + b, 0) + 0.3)));
+  const hum = new Float32Array(out.length); let at = 0.02;
+  for (const d of gaps) { for (let i = Math.round(at * R); i < (at + d) * R; i++) hum[i] = rng.range(-1, 1) * (0.35 + 0.25 * Math.sin(i / R * 61) * Math.sin(i / R * 23)); at += d + 0.03; }
+  for (let i = Math.round(at * R); i < (at + 0.09) * R && i < hum.length; i++) hum[i] = rng.range(-1, 1);
+  band(hum, R, 700, 2900); mixIn(out, hum, 0, 1.6); mixIn(out, clack(R, rng, { size: 0.6, ring: 0.004, body: 0.1 }), 0, 0.4); mixIn(out, clack(R, rng, { size: 0.6, ring: 0.004, body: 0.1 }), (at + 0.09) * R, 0.5);
+  return finish(out, R, 0.7);
+}

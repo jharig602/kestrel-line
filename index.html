@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KESTREL LINE</title>
-<link rel="stylesheet" href="./game-42cc528495/client/style.css">
+<link rel="stylesheet" href="./game-534c3460bd/client/style.css">
 <link rel="icon" href="data:,">
 </head>
 <body>
@@ -17,7 +17,7 @@
 
   <script type="module">
     const fail = (m) => { const b = document.getElementById('boot'); b.classList.remove('gone'); b.querySelector('h1').textContent = 'FAILED TO START'; b.querySelector('p').textContent = m; };
-    import('./game-42cc528495/client/main.js').then(() => document.getElementById('boot').classList.add('gone')).catch((e) => fail(e.message));
+    import('./game-534c3460bd/client/main.js').then(() => document.getElementById('boot').classList.add('gone')).catch((e) => fail(e.message));
   </script>
 </body>
 </html>

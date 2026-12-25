@@ -1,0 +1,101 @@
+/**
+ * Keyboard and mouse to a command.
+ *
+ * The rule that keeps this honest: input produces INTENT and nothing else. It never moves
+ * the player, never reads the world, never decides whether an action is allowed. It builds
+ * the same structure a bot's brain builds, and the sim cannot tell them apart.
+ *
+ * HELD keys go into the command. TAPPED keys are handed to whoever is listening, because
+ * opening a bag or picking a lock is a request to the server and not a button in the sim.
+ */
+
+import { BTN } from '../shared/sim/commands.js';
+
+const HELD = {
+  KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down',
+  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
+  ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'crouch', ControlLeft: 'crouch',
+  KeyX: 'prone', AltLeft: 'walk', KeyR: 'reload',
+};
+const TAPPED = {
+  KeyF: 'interact', KeyE: 'interact', Tab: 'bag', KeyI: 'bag', KeyM: 'map', KeyH: 'heal', KeyB: 'mode',
+  Digit1: 'primary', Digit2: 'secondary', Escape: 'escape', F1: 'debug',
+};
+
+export function makeInput(canvas, { onTap, onWheel }) {
+  const input = {
+    down: new Set(), tapped: null,
+    /** Cursor in CSS pixels relative to the canvas. */
+    cursorX: innerWidth / 2, cursorY: innerHeight / 3,
+    mouseLeft: false, mouseRight: false,
+    /** Monotonic command sequence. Never reset - the server rejects a seq going backwards. */
+    seq: 0,
+    /** Off in menus, so typing a price does not walk anybody anywhere. */
+    active: false,
+  };
+  const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
+
+  window.addEventListener('keydown', (e) => {
+    if (typing(e)) return;
+    const tap = TAPPED[e.code], hold = HELD[e.code];
+    // Only swallow keys the game actually uses. Blanket preventDefault breaks refresh,
+    // devtools and the browser's own find - and makes the page feel broken.
+    if (tap && !e.ctrlKey) { if (input.active || tap === 'bag' || tap === 'debug') e.preventDefault(); if (!e.repeat) onTap(tap, true); return; }
+    if (!hold || !input.active) return;
+    e.preventDefault();
+    input.down.add(hold);
+  });
+  window.addEventListener('keyup', (e) => {
+    if (TAPPED[e.code]) onTap(TAPPED[e.code], false);
+    if (HELD[e.code]) input.down.delete(HELD[e.code]);
+  });
+
+  input.release = () => { input.down.clear(); input.mouseLeft = input.mouseRight = false; };
+  // A held key with no keyup - alt-tabbing away mid-sprint - would leave the player
+  // running into a wall until they came back and pressed it again.
+  window.addEventListener('blur', input.release);
+
+  window.addEventListener('mousemove', (e) => {
+    if (e.target !== canvas) return;
+    const r = canvas.getBoundingClientRect();
+    input.cursorX = e.clientX - r.left; input.cursorY = e.clientY - r.top;
+  });
+  canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 0) input.mouseLeft = true;
+    if (e.button === 2) input.mouseRight = true;
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) input.mouseLeft = false;
+    if (e.button === 2) input.mouseRight = false;
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); onWheel(Math.sign(e.deltaY)); }, { passive: false });
+  return input;
+}
+
+/**
+ * Build this tick's command. `aimAt(px, py)` converts canvas pixels to world metres -
+ * supplied by the view rather than imported, so input has no opinion about projection.
+ */
+export function buildCommand(input, me, aimAt) {
+  const d = input.down;
+  let mx = (d.has('right') ? 1 : 0) - (d.has('left') ? 1 : 0);
+  let my = (d.has('down') ? 1 : 0) - (d.has('up') ? 1 : 0);
+
+  // Normalise here rather than trusting the server to do it, so that walking diagonally
+  // predicts identically to how it resolves. The server clamps too - that is a trust
+  // boundary, not a duplicate of this.
+  const mag = Math.hypot(mx, my);
+  if (mag > 1) { mx /= mag; my /= mag; }
+
+  const [wx, wy] = aimAt(input.cursorX, input.cursorY);
+  const aim = Math.hypot(wx - me.x, wy - me.y) > 0.15 ? Math.atan2(wy - me.y, wx - me.x) : me.aim;
+
+  let buttons = 0;
+  for (const [name, bit] of [['sprint', BTN.SPRINT], ['crouch', BTN.CROUCH], ['prone', BTN.PRONE], ['walk', BTN.WALK], ['reload', BTN.RELOAD], ['use', BTN.USE]]) if (d.has(name) || input.tapped === name) buttons |= bit;
+  input.tapped = null;                                      // a quick tap can fall between two ticks
+  if (input.mouseLeft) buttons |= BTN.FIRE;
+  if (input.mouseRight) buttons |= BTN.ADS;
+
+  return { seq: ++input.seq, mx, my, aim, buttons };
+}
