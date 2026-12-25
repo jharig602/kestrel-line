@@ -11,7 +11,7 @@ import { itemDef, hasItem } from '../shared/items/registry.js';
 import { makeInventory, moveItem, topUp, locate, takeItem, stow, addToGrid, everyItem, EQUIP_SLOTS } from '../shared/items/inventory.js';
 import { mapIds, mapDef } from '../shared/world/maps/index.js';
 import { levelOf } from '../shared/data/traders.js';
-import { newProfile, loadProfile, saveProfile, perksOf } from './profiles.js';
+import { newProfile, loadProfile, saveProfile, hasSave, perksOf } from './profiles.js';
 import * as eco from './economy.js';
 import * as quests from './quests.js';
 import { openRaid, raidWith } from './matchmaker.js';
@@ -21,11 +21,16 @@ const online = new Map();
 const profileOf = (id) => loadProfile(id);
 /** Minutes between free runs as a local. */
 const SCAV_WAIT = 8;
+/** Milliseconds other people get with your body before what is insured on it is sent home. */
+const PICKED_OVER = 90000;
 
 export function hello(conn, m) {
   let p = loadProfile(m.token);
   const name = String(m.name || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18);
-  if (!p) p = newProfile(name || `Contractor ${Math.floor(Math.random() * 900 + 100)}`);
+  if (!p) {
+    p = newProfile(name || `Contractor ${Math.floor(Math.random() * 900 + 100)}`);
+    if (hasSave(m.token)) { console.error(`[save] ${m.token} cannot be read; left where it is`); p.mail.push('Your old save could not be read. It has been kept, and this is a fresh start.'); }
+  }
   // One body per person. A second window takes over from the first.
   const other = online.get(p.id);
   if (other && other !== conn) { const r = other.raid; other.profile = null; other.raid = null; if (r) leaveRaid(r, other, { linger: true }); other.close('opened somewhere else'); }
@@ -203,12 +208,10 @@ function ended(player, r) {
       p.inv = makeInventory();
       p.inv.secure = secure;
       const ids = p.insured.slice();
-      const body = r.corpseId;
-      // Give the living a while to pick over the body before deciding what nobody wanted.
-      if (player.raidRef.open) setTimeout(() => settleClaim(p.id, ids, left, player.raidRef, body), 90000);
-      // No other player can loot a solo corpse. Persist the delivery before the worker
-      // can close, retaining the same 90-second grace period in the arrival timestamp.
-      else eco.claim(p, left, Date.now() + 90000);
+      // Written down at once, so nothing that happens to the server in the next minute and a half can
+      // lose it. Where other people might get to the body first, what they took is crossed off later.
+      eco.claim(p, left, Date.now() + PICKED_OVER);
+      if (player.raidRef.open && ids.length) setTimeout(crossOff, PICKED_OVER, p.id, ids, player.raidRef, r.corpseId);
       r.detail.insured = left.filter((it) => ids.includes(it.uid)).length;
     }
   }
@@ -223,15 +226,13 @@ function ended(player, r) {
   player.conn.send({ t: S2C.RESULT, r: p.last });
 }
 
-function settleClaim(id, insuredIds, items, raid, corpseId) {
-  const p = loadProfile(id);
-  if (!p) return;
-  const body = raid && raid.ground.get(corpseId);
-  const still = body ? items.filter((it) => body.grid.items.some((e) => e.item.uid === it.uid)) : items;
-  const keep = p.insured;
-  p.insured = insuredIds;
-  eco.claim(p, still);
-  p.insured = keep;
+/** Take off the delivery whatever is no longer on the body: somebody else is wearing it. */
+export function crossOff(id, insuredIds, raid, corpseId) {
+  const p = loadProfile(id), body = raid.ground.get(corpseId);
+  if (!p || !body) return;
+  const there = new Set(body.grid.items.map((e) => e.item.uid));
+  for (const r of p.returns) r.items = r.items.filter((it) => !insuredIds.includes(it.uid) || there.has(it.uid));
+  p.returns = p.returns.filter((r) => r.items.length);
   saveProfile(p);
   const conn = online.get(id);
   if (conn && !conn.raid) push(conn);

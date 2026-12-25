@@ -1,5 +1,5 @@
 import { h } from './ui/dom.js';
-import { weapon } from '../shared/items/weapons.js';
+import { weapon, FIRE_MODE } from '../shared/items/weapons.js';
 import { BTN } from '../shared/sim/commands.js';
 
 // Keep touchscreen laptops on their normal desktop layout. Either input layout can
@@ -31,7 +31,10 @@ export function installTouch(root, input, tap, game, paper, pause) {
   function disable(button, disabled) {
     if (button.disabled !== disabled) button.disabled = disabled;
   }
+  // Holding the trigger of a single-shot gun lets go of it now and then, so it goes on firing.
+  let single = false, pulled = 0;
   function equipment(gun, reserve) {
+    single = gun?.mode === FIRE_MODE.SEMI;
     const def = gun && weapon(gun.id);
     const other = game.hand === 'primary' ? 'secondary' : 'primary';
     const canLoad = !!def && reserve !== 0 && !gun.reloading && gun.mag < def.magSize;
@@ -177,6 +180,8 @@ export function installTouch(root, input, tap, game, paper, pause) {
       move.textContent = 'Walk';
     }
     if (buttons & BTN.SPRINT) pad.aim = Math.atan2(pad.y, pad.x);
+    pulled = buttons & BTN.FIRE ? pulled + 1 : 0;
+    if (single && pulled % 6 === 0) buttons &= ~BTN.FIRE;
     pad.queued = 0;
     return buttons;
   };

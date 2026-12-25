@@ -73,55 +73,66 @@ export function snap(nav, x, y, z, reach = 2) {
   return best;
 }
 
-/** Shortest route as a list of {x, y, z}, or null. */
-export function findPath(nav, from, to, limit = 9000) {
+/**
+ * Shortest route as a list of {x, y, z}, or null. `wary(point)` adds metres to a tile somebody would
+ * rather not cross, which is how a flanker goes round instead of through.
+ *
+ * The working arrays belong to the graph and are stamped rather than cleared, so a route costs
+ * only the tiles it looked at and leaves nothing behind for the garbage collector.
+ */
+export function findPath(nav, from, to, { limit = 20000, wary = null } = {}) {
   const a = snap(nav, from.x, from.y, from.z), b = snap(nav, to.x, to.y, to.z);
   if (a < 0 || b < 0) return null;
-  const goal = pointOf(nav, b);
-  const g = new Map([[a, 0]]), came = new Map(), done = new Set();
-  const heap = [[0, a]];
+  const { n, w, walk, stair, tight } = nav;
+  const m = nav.scratch ||= { g: new Float32Array(walk.length), came: new Int32Array(walk.length), seen: new Int32Array(walk.length), done: new Int32Array(walk.length), turn: 0, keys: [], tiles: [] };
+  const { g, came, seen, done, keys, tiles } = m, turn = ++m.turn;
+  keys.length = tiles.length = 0;
+  const gz = Math.floor(b / n), gk = b - gz * n, gx = gk % w, gy = Math.floor(gk / w);
+  const left = (i) => { const z = Math.floor(i / n), k = i - z * n, dx = k % w - gx, dy = Math.floor(k / w) - gy; return Math.sqrt(dx * dx + dy * dy) + Math.abs(z - gz) * 4; };
   const push = (f, i) => {
-    heap.push([f, i]);
-    let k = heap.length - 1;
-    while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; }
+    let k = keys.length;
+    keys.push(f); tiles.push(i);
+    while (k > 0) { const p = (k - 1) >> 1; if (keys[p] <= f) break; keys[k] = keys[p]; tiles[k] = tiles[p]; k = p; }
+    keys[k] = f; tiles[k] = i;
   };
   const pop = () => {
-    const top = heap[0], last = heap.pop();
-    if (heap.length) {
-      heap[0] = last;
-      for (let k = 0; ;) {
-        let m = 2 * k + 1;
-        if (m >= heap.length) break;
-        if (m + 1 < heap.length && heap[m + 1][0] < heap[m][0]) m++;
-        if (heap[k][0] <= heap[m][0]) break;
-        [heap[k], heap[m]] = [heap[m], heap[k]]; k = m;
+    const top = tiles[0], f = keys.pop(), i = tiles.pop(), len = keys.length;
+    if (len) {
+      let k = 0;
+      for (;;) {
+        let c = 2 * k + 1;
+        if (c >= len) break;
+        if (c + 1 < len && keys[c + 1] < keys[c]) c++;
+        if (f <= keys[c]) break;
+        keys[k] = keys[c]; tiles[k] = tiles[c]; k = c;
       }
+      keys[k] = f; tiles[k] = i;
     }
-    return top[1];
+    return top;
   };
-  const h = (i) => { const p = pointOf(nav, i); return Math.hypot(p.x - goal.x, p.y - goal.y) + Math.abs(p.z - goal.z) * 4; };
+  const relax = (i, j, cost) => {
+    const v = g[i] + cost + (wary ? wary(pointOf(nav, j)) : 0);
+    if (seen[j] === turn && v >= g[j]) return;
+    seen[j] = turn; g[j] = v; came[j] = i; push(v + left(j), j);
+  };
 
-  while (heap.length && done.size < limit) {
+  seen[a] = turn; g[a] = 0; came[a] = -1; push(left(a), a);
+  for (let looked = 0; keys.length && looked < limit;) {
     const i = pop();
     if (i === b) {
       const path = [];
-      for (let k = b; k !== undefined; k = came.get(k)) path.push(pointOf(nav, k));
+      for (let k = b; k >= 0; k = came[k]) path.push(pointOf(nav, k));
       return path.reverse();
     }
-    if (done.has(i)) continue;
-    done.add(i);
-    const gi = g.get(i);
-    const relax = (j, cost) => {
-      const v = gi + cost;
-      if (v < (g.get(j) ?? Infinity)) { g.set(j, v); came.set(j, i); push(v + h(j), j); }
-    };
+    if (done[i] === turn) continue;
+    done[i] = turn; looked++;
     for (const [dx, dy, c] of NEIGHBOURS) {
-      const j = i + dy * nav.w + dx;
-      if (!nav.walk[j] || done.has(j)) continue;
-      if (dx && dy && !(nav.walk[i + dx] && nav.walk[i + dy * nav.w])) continue;   // no corner cutting
-      relax(j, c + (nav.tight[j] ? 0.5 : 0));
+      const j = i + dy * w + dx;
+      if (!walk[j] || done[j] === turn) continue;
+      if (dx && dy && !(walk[i + dx] && walk[i + dy * w])) continue;   // no corner cutting
+      relax(i, j, c + (tight[j] ? 0.5 : 0));
     }
-    if (nav.stair[i]) relax(i + nav.stair[i] * nav.n, 4);
+    if (stair[i]) relax(i, i + stair[i] * n, 4);
   }
   return null;
 }
@@ -140,11 +151,18 @@ export function clearWalk(nav, a, b) {
 
 /** A random connected point, optionally inside a zone or within range of somewhere. */
 export function randomPoint(nav, rng, { zone = null, near = null, range = 0 } = {}) {
-  for (let k = 0; k < 60; k++) {
-    const p = pointOf(nav, nav.open[rng.int(0, nav.open.length - 1)]);
-    if (zone && (p.z !== (zone.z || 0) || p.x < zone.x0 || p.x > zone.x1 + 1 || p.y < zone.y0 || p.y > zone.y1 + 1)) continue;
-    if (near && (p.z !== near.z || Math.hypot(p.x - near.x, p.y - near.y) > range)) continue;
-    return p;
+  // Look only where the answer can be. Guessing over the whole map and keeping what landed close
+  // failed four times in five for a small range, and the bigger the map the worse it got.
+  const pick = near ? () => {
+    const a = rng.next() * 6.2832, d = Math.sqrt(rng.next()) * range;
+    return [near.x + Math.cos(a) * d, near.y + Math.sin(a) * d, near.z];
+  } : zone ? () => [rng.range(zone.x0, zone.x1 + 1), rng.range(zone.y0, zone.y1 + 1), zone.z || 0] : null;
+  if (!pick) return pointOf(nav, nav.open[rng.int(0, nav.open.length - 1)]);
+  for (let k = 0; k < 40; k++) {
+    const [x, y, z] = pick();
+    if (x < 0 || y < 0 || x >= nav.w || y >= nav.h) continue;
+    const i = indexOf(nav, x, y, z);
+    if (nav.main[i]) return pointOf(nav, i);
   }
   return null;
 }

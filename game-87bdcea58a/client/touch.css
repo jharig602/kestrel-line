@@ -31,6 +31,7 @@
 .touch .brand { display:none }
 .touch .bar .who { display:none }
 .touch .menu { max-height:calc(100dvh - 16px);overflow:auto; min-width:192px }
+.touch .menu .about { width:250px;padding:9px 12px;border-bottom:1px solid #ffffff16 }
 .touch .menu button,.touch .card button,.touch .go { min-height:40px }
 .touch .menu button { border-bottom:1px solid #ffffff16 }
 .touch .card { max-height:90dvh;max-width:92vw;overflow:auto;padding:14px 18px }

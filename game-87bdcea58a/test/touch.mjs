@@ -161,6 +161,17 @@ pointer('move', 'pointerdown', 6, 10);
 window.dispatchEvent(new Event('blur'));
 assert.equal(command().mx, 0);
 assert.equal(command().buttons, 0);
+// Holding the trigger of a single-shot gun has to let go of it between rounds.
+for (const [mode, gaps] of [['semi', 4], ['auto', 0]]) {
+  touch.equipment({ id: 'smg-cutter', mag: 12, mode }, 30);
+  pointer('fire', 'pointerdown', 20);
+  let let_go = 0;
+  assert.equal(command().buttons & BTN.FIRE, BTN.FIRE);
+  for (let i = 0; i < 24; i++) if (!(command().buttons & BTN.FIRE)) let_go++;
+  assert.equal(let_go, gaps);
+  pointer('fire', 'pointerup', 20);
+  assert.equal(command().buttons & BTN.FIRE, 0);
+}
 portrait.matches = true; portrait.dispatchEvent(new Event('change'));
 assert.equal(button('rotate').hidden, false);
 assert.equal(nodes.find(e => e.className === 'touch-controls').hidden, true);

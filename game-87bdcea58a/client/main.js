@@ -60,7 +60,8 @@ hud.show(false); bag.style.display = 'none';
 
 const input = makeInput(canvas, { onTap: tap, onWheel: (d) => { if (game.mode === 'raid') view.zoomTo = Math.max(0.72, Math.min(1.2, view.zoomTo + d * 0.08)); } });
 const touch = installTouch(ui, input, tap, game, paper, pause);
-window.addEventListener('pointerdown', () => sound.wake());
+// A phone only counts a finger coming UP as permission to make a sound.
+for (const e of ['pointerdown', 'pointerup']) window.addEventListener(e, () => sound.wake());
 
 function setMode(mode) {
   game.mode = mode;

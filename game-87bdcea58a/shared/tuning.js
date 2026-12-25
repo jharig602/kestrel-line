@@ -497,6 +497,13 @@ export const RAID = {
   EXIT_MIN_SHARE: 0.5,
   /** Nobody starts within this many metres of a place players arrive. */
   SPAWN_CLEAR: 27,
+  /**
+   * How the number of people grows with the map (1 is about 57 by 57 metres). Past FULL_SIZE each
+   * extra bit of ground adds only BEYOND as many: a bigger map is already a longer walk in the open,
+   * and it was the walk that made the two big ones twice as deadly as the first.
+   */
+  FULL_SIZE: 1.3,
+  BEYOND: 0,
   /** For this long after arriving you are hard to notice, unless you fire. */
   ARRIVAL_SECONDS: 12,
   ARRIVAL_NOTICE: 0.15,
@@ -506,6 +513,10 @@ export const RAID = {
   SAME_FIGHT_SECONDS: 14,
   /** How many people at most are on their way to one fight, by map danger. The rest sit tight. */
   CURIOUS: [1, 1, 2, 2],
+  /** Seconds a dead bot stays in the world as a person. Their body, and what is on it, stays for good. */
+  FORGET_DEAD: 30,
+  /** Seconds a place keeps its bad name: one more than CURIOUS go and look in that time, then nobody. */
+  LAST_ONES: 80,
   /** Seconds somebody thinks about it before going to look. */
   THINK_TWICE: [2, 7],
   /** New arrivals mind their own business for this long, and start at least this far from you. */

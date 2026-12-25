@@ -6,11 +6,11 @@
  * what it thinks it costs.
  */
 
-import { itemDef, itemsWhere, makeItem, valueOf } from '../shared/items/registry.js';
+import { itemDef, hasItem, itemsWhere, makeItem, valueOf } from '../shared/items/registry.js';
 import { addToGrid, locate, takeItem, consume, findSpot, everyItem } from '../shared/items/inventory.js';
 import { trader, knows, loyaltyOf, levelOf, STATIONS, STASH_ROWS, FLEA_LEVEL } from '../shared/data/traders.js';
 import { ARMOUR_ITEMS } from '../shared/items/armour.js';
-import { readJson, writeJson } from './profiles.js';
+import { readJson, writeJson, saveProfile } from './profiles.js';
 
 const STRANGER = 'They do not know you yet', NO_MARCHETTI = 'You do not know anybody who does that yet';
 const likes = (t, d) => t.likes.includes(d.type) || t.likes.includes(d.tag);
@@ -145,7 +145,13 @@ const NAMES = ['pallasite', 'grey_ivo', 'sevenboots', 'mrs.halloran', 'quietpaul
 const FEE = 0.06;
 export const fleaTradable = (d) => !['doc'].includes(d.type) && d.rarity < 4;
 
-export function loadMarket() { const m = readJson('market.json'); if (m) Object.assign(market, m); }
+export function loadMarket() {
+  const m = readJson('market.json');
+  if (!m || !Array.isArray(m.offers)) return;
+  // Something listed by a newer copy of the game waits in `held` until this one knows what it is.
+  const all = [...m.offers, ...(Array.isArray(m.held) ? m.held : [])].filter((o) => o?.item), known = (o) => hasItem(o.item.id);
+  Object.assign(market, { drift: m.drift || {}, next: Number(m.next) || 1, at: Number(m.at) || 0, offers: all.filter(known), held: all.filter((o) => !known(o)) });
+}
 export function saveMarket() { writeJson('market.json', market); }
 
 export function marketPrice(id) { return Math.round(itemDef(id).price * (market.drift[id] || 1) * 1.08); }
@@ -158,21 +164,24 @@ export function tickMarket(now = Date.now(), rnd = Math.random, profileOf = () =
     const k = market.drift[d.id] || 1;
     market.drift[d.id] = Math.max(0.6, Math.min(1.7, k + (1 - k) * 0.05 + (rnd() - 0.5) * 0.06));
   }
+  const paid = new Set();
   for (const o of market.offers) {
     if (!o.owner) continue;
     // Real people price things oddly. A bargain goes at once; greed sits there.
     const ratio = o.price / (marketPrice(o.item.id) * (o.item.n || 1) * Math.max(0.3, valueOf(o.item) / (itemDef(o.item.id).price * o.item.n)));
     if (rnd() < Math.max(0, Math.min(0.9, 0.85 - (ratio - 0.8) * 1.5))) {
       const seller = profileOf(o.owner);
-      if (seller) { seller.money += o.price; (seller.mail ||= []).push(`${itemDef(o.item.id).name} sold for ${o.price.toLocaleString('en')} mk`); }
+      if (seller) { seller.money += o.price; (seller.mail ||= []).push(`${itemDef(o.item.id).name} sold for ${o.price.toLocaleString('en')} mk`); paid.add(seller); }
       o.gone = true;
     } else if (now > o.until) {
       const seller = profileOf(o.owner);
-      if (seller) seller.returns.push({ at: 0, items: [o.item], from: 'Flea market' });
+      if (seller) { seller.returns.push({ at: 0, items: [o.item], from: 'Flea market' }); paid.add(seller); }
       o.gone = true;
     }
   }
   market.offers = market.offers.filter((o) => !o.gone && (o.owner || o.until > now));
+  // They may not be playing just now, and nothing else would write this down for them.
+  if (paid.size) { for (const q of paid) saveProfile(q); saveMarket(); }
   const pool = itemsWhere(fleaTradable);
   while (market.offers.filter((o) => !o.owner).length < 46) {
     const d = pool[Math.floor(rnd() * pool.length)];
@@ -200,7 +209,7 @@ export function fleaBuy(profile, offerId, profileOf = () => null) {
     addToGrid(profile.stash, { ...o.item, fir: false });
     market.drift[o.item.id] = Math.min(1.7, (market.drift[o.item.id] || 1) * 1.02);
     const seller = o.owner && profileOf(o.owner);
-    if (seller) { seller.money += o.price; (seller.mail ||= []).push(`${itemDef(o.item.id).name} sold for ${o.price.toLocaleString('en')} mk`); }
+    if (seller) { seller.money += o.price; (seller.mail ||= []).push(`${itemDef(o.item.id).name} sold for ${o.price.toLocaleString('en')} mk`); saveProfile(seller); }
   }
   market.offers = market.offers.filter((q) => q !== o);
   return null;

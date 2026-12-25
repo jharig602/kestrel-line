@@ -90,7 +90,7 @@ window.addEventListener('pointermove', (e) => {
   if (!drag || drag.pointer !== e.pointerId) return;
   drag.x = e.clientX; drag.y = e.clientY;
   if (!drag.live) {
-    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < (drag.touch ? 10 : 5)) return;
     drag.live = true; hideTip(); drag.src.classList.add('lifted');
     makeGhost();
     if (drag.touch) requestAnimationFrame(scrollDrag);
@@ -209,8 +209,9 @@ function openMenu(e, item) {
     const {x, y, r} = at.entry;
     rows.unshift(['Rotate', () => host.move(item.uid, { c: at.c, x, y, r: r ? 0 : 1 })]);
   }
-  if (!rows.length) return;
-  menu = h('div.menu', {}, h('div.head', {}, itemDef(item.id).name), rows.map(([t, f]) => h('button', { onclick: () => { closeMenu(); ui('click'); f(); } }, t)));
+  if (!rows.length && !touchLayout) return;
+  // A finger cannot hover, so what a mouse is told by the tooltip is said here.
+  menu = h('div.menu', {}, touchLayout ? h('div.about', {}, describe(item), host.price && h('div.price', {}, host.price(item))) : h('div.head', {}, itemDef(item.id).name), rows.map(([t, f]) => h('button', { onclick: () => { closeMenu(); ui('click'); f(); } }, t)));
   if (touchLayout) menu.append(h('button', { onclick: closeMenu }, 'Close'));
   document.body.append(menu);
   const b = menu.getBoundingClientRect();
