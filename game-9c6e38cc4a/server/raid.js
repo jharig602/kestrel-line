@@ -18,7 +18,7 @@ import { sanitiseCommand, emptyCommand } from '../shared/sim/commands.js';
 import { loadMap, spawnPointIn } from '../shared/world/maps/index.js';
 import { makeSnapshot, S2C, EVENT } from '../shared/net/protocol.js';
 import { perceivedBy, visibilityOf, canTouch, SEEN } from '../shared/sim/vision.js';
-import { soundsFor, makeSound, NOISE } from '../shared/sim/sound.js';
+import { soundsFor, makeSound, strideFor, NOISE } from '../shared/sim/sound.js';
 import { makeRng, randomSeed } from '../shared/core/rng.js';
 import { makeHealth, damagePart, injuries, workOf, breathOf, BLEED } from '../shared/sim/health.js';
 import { sameRegion, partName } from '../shared/items/body.js';
@@ -287,14 +287,27 @@ function broughtIn(inv) {
  * What they are holding that they did not bring. Worked out from what is there rather than added up
  * as it goes past, so taking a thing out of the same box ten times is still finding it once.
  */
-function foundWorth(p) {
-  const n = {};
-  let sum = 0;
+function foundIn(p) {
+  const rows = new Map();
   for (const it of everyItem({ inv: p.inv })) {
-    if (itemDef(it.id).stack > 1) { const s = n[it.id] ||= { n: 0, v: 0 }; s.n += it.n; s.v += valueOf(it); } else if (!p.own.uids.has(it.uid)) sum += valueOf(it);
+    if (itemDef(it.id).stack <= 1 && p.own.uids.has(it.uid)) continue;
+    const r = rows.get(it.id) || { id: it.id, n: 0, worth: 0 }; rows.set(it.id, r);
+    r.n += it.n; r.worth += valueOf(it);
   }
-  for (const [id, s] of Object.entries(n)) sum += s.v * Math.max(0, s.n - (p.own.n[id] || 0)) / s.n;
-  return Math.round(sum);
+  for (const r of rows.values()) if (itemDef(r.id).stack > 1) { const mine = Math.max(0, r.n - (p.own.n[r.id] || 0)); r.worth *= mine / r.n; r.n = mine; }
+  return [...rows.values()].filter((r) => r.n > 0).sort((a, b) => b.worth - a.worth);
+}
+const foundWorth = (p) => Math.round(foundIn(p).reduce((n, r) => n + r.worth, 0));
+
+/** Steps, distance and blood, for the raid log. Going up a flight is not a forty metre step. */
+function tally(p) {
+  const a = p.actor, f = p.fight, hp = PARTS.reduce((n, k) => n + a.health.parts[k].hp, 0);
+  if (f.at) {
+    const d = f.at.z === a.z ? Math.hypot(a.x - f.at.x, a.y - f.at.y) : 0;
+    if (d < 1) { p.stats.metres += d; p.stats.steps += d / strideFor(a.stance); }
+    p.stats.taken += Math.max(0, f.at.hp - hp);
+  }
+  f.at = { x: a.x, y: a.y, z: a.z, hp };
 }
 
 function refresh(raid, p) {
@@ -347,7 +360,9 @@ export function joinRaid(raid, conn, name, { inv = null, role = 'pmc', profileId
     highSeq: 0,
     heard: [], seen: [], knownGround: new Map(), knownLooks: new Set(),
     action: null, open: null, extract: 0, zone: null, kg: 0, dirty: true, over: false, awayAt: 0,
-    stats: { kills: [], xp: 0, looted: 0, metres: 0, zones: new Set(), damage: 0, shots: 0, healed: 0, opened: 0 },
+    stats: { kills: [], xp: 0, looted: 0, metres: 0, steps: 0, taken: 0, zones: new Set(), damage: 0, shots: 0, healed: 0, opened: 0 },
+    /** How the shooting went, for the raid log. `blows` is who hit them lately. */
+    fight: { hits: 0, hitTick: -1, hurt: 0, taken: 0, unseen: 0, seen: false, first: null, most: 0, blows: [], foes: 0, others: 1, health: 1 },
     startTick: raid.world.tick,
     own: broughtIn(kit),
     exits: exitsFor(raid.map, x, y),
@@ -672,11 +687,24 @@ function hitTaken(raid, target, projectile, record, dir) {
   const drv = raid.drivers.get(target.id);
   if (drv && drv.skill) onHurt(raid, drv, dir, shooter);
   if (drv && drv.conn && drv.action) stopAction(drv, 'Interrupted');
-  if (hitBy && hitBy.conn) hitBy.stats.damage += record.damage;
+  if (hitBy && hitBy.conn) {
+    hitBy.stats.damage += record.damage;
+    // One pull of the trigger is one hit, however many pellets landed.
+    if (hitBy.fight.hitTick !== raid.world.tick) { hitBy.fight.hits++; hitBy.fight.hitTick = raid.world.tick; }
+  }
+  if (drv && drv.conn && !drv.over && target.alive && shooter) {
+    const f = drv.fight, t = (raid.world.tick - drv.startTick) * SIM.DT;
+    f.taken++; f.hurt += record.damage; f.first ??= t;
+    f.seen = visibilityOf(raid.map, target, shooter) === SEEN.SEEN;
+    if (!f.seen) f.unseen++;
+    f.blows = [...f.blows.filter((b) => b.id !== shooter.id && t - b.t < LATELY), { id: shooter.id, t }];
+  }
   // Locals look after each other. Shoot one and every one of them knows about it.
   if (shooter && shooter.team === TEAM.SCAVENGER && target.team === TEAM.SCAVENGER && shooter.kind === 'player') raid.outlaws.add(shooter.id);
 }
 
+/** Seconds before the end that count as the same fight, in the raid log. */
+const LATELY = 20;
 const XP = { scav: 90, contractor: 210, guard: 170, boss: 900, player: 400 };
 
 /** Somebody died, one way or another. Turn them into something you can search. */
@@ -702,7 +730,7 @@ function bury(raid, a) {
   if (winner && winner.conn && winner.actor !== a && !winner.over) {
     const xp = Math.round((XP[a.kind] || 100) * (k.part === 'head' ? 1.4 : 1));
     winner.stats.xp += xp;
-    const kill = { kind: a.kind, boss: a.bossId || null, part: k.part, weapon: k.weaponId, metres: k.metres || 0, name: a.name, map: raid.mapId };
+    const kill = { kind: a.kind, boss: a.bossId || null, part: k.part, weapon: k.weaponId, metres: k.metres || 0, name: a.name, map: raid.mapId, t: (raid.world.tick - winner.startTick) * SIM.DT };
     winner.stats.kills.push(kill);
     raid.onProgress(winner, 'kill', kill);
     winner.conn.send({ t: S2C.NOTE, kill: { name: a.name, kind: a.kind, part: k.part, metres: Math.round(k.metres || 0), xp } });
@@ -721,6 +749,7 @@ function bury(raid, a) {
 function finish(raid, p, how, detail = {}, corpseId = null) {
   if (p.over) return;
   p.over = true;
+  if (!detail.away) tally(p);
   stopAction(p);
   closeBox(p);
   if (how === 'extracted') {
@@ -729,8 +758,10 @@ function finish(raid, p, how, detail = {}, corpseId = null) {
     raid.drivers.delete(p.actor.id);
   }
   p.stats.xp += p.stats.opened * 14 + Math.round(p.stats.healed * 0.4) + p.stats.zones.size * 12;
-  const seconds = (raid.world.tick - p.startTick) * SIM.DT;
-  raid.onEnd(p, { how, detail, seconds, corpseId, map: raid.mapId, stats: { ...p.stats, zones: [...p.stats.zones] } });
+  const seconds = (raid.world.tick - p.startTick) * SIM.DT, h = p.actor.health.parts;
+  p.fight.foes = p.fight.blows.filter((b) => seconds - b.t < LATELY).length; p.fight.others = raid.players.size;
+  p.fight.health = PARTS.reduce((n, k) => n + h[k].hp, 0) / PARTS.reduce((n, k) => n + h[k].max, 0);
+  raid.onEnd(p, { how, detail, seconds, corpseId, map: raid.mapId, stats: { ...p.stats, zones: [...p.stats.zones], hits: p.fight.hits, loot: foundIn(p) } });
 }
 
 /** Why an extraction is not available right now, or null. */
@@ -747,6 +778,7 @@ function stepPlayer(raid, p) {
   const a = p.actor;
   if (p.over) return;
   if (!a.alive) return;
+  tally(p);
 
   if (p.awayAt && raid.world.tick - p.awayAt > RAID.RECONNECT_SECONDS * SIM.HZ) {
     // Left behind. Whatever they were carrying is now lying in the snow.
@@ -797,6 +829,7 @@ function stepPlayer(raid, p) {
   }
 
   if (raid.world.tick % 15 === 0) {
+    p.fight.most = Math.max(p.fight.most, raid.bots.filter((b) => b.target === a.id).length);
     for (const z of raid.map.zones) {
       if (z.z === a.z && a.x >= z.x0 && a.x <= z.x1 + 1 && a.y >= z.y0 && a.y <= z.y1 + 1 && !p.stats.zones.has(z.id)) {
         p.stats.zones.add(z.id);

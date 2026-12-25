@@ -24,7 +24,7 @@ import { locate, everyItem } from '../shared/items/inventory.js';
 import { S2C, EVENT } from '../shared/net/protocol.js';
 import { QUESTS } from '../shared/data/quests.js';
 import { connect } from './net.js';
-import { installTouch } from './touch.js';
+import { installTouch, touchLayout } from './touch.js';
 import { makeInput, buildCommand } from './input.js';
 import { makePredictor, adoptSelf, holdWeapon, predictTick, applySnapshot, sampleRemote, renderTickFor, pruneRemotes } from './predict.js';
 import { makeView } from './render/view.js';
@@ -138,7 +138,7 @@ const net = connect({
 });
 
 async function deploy(o) {
-  const r = await net.ask('deploy', o);
+  const r = await net.ask('deploy', { ...o, touch: touchLayout });
   if (r.err) { sound.ui('bad'); toast(r.err, 'bad'); }
 }
 

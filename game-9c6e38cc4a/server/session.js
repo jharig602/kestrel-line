@@ -14,6 +14,7 @@ import { levelOf } from '../shared/data/traders.js';
 import { newProfile, loadProfile, saveProfile, hasSave, perksOf } from './profiles.js';
 import * as eco from './economy.js';
 import * as quests from './quests.js';
+import * as record from './record.js';
 import { openRaid, raidWith } from './matchmaker.js';
 import { joinRaid, rejoin, leaveRaid, raidAsk, sameCalibre, loadAmmo } from './raid.js';
 
@@ -113,6 +114,8 @@ const OPS = {
 /** Requests that only read. No save, no push. */
 const VIEWS = {
   flea: (p) => { eco.tickMarket(Date.now(), Math.random, profileOf); return { offers: eco.fleaView(p) }; },
+  /** Every raid they have been on, to be exported. */
+  report: (p) => record.report(p),
   repairQuote: (p, m) => { const at = locate({ inv: p.inv, stash: p.stash }, m.uid); return { trader: at && eco.repairQuote(p, at.item, false), kit: at && eco.repairQuote(p, at.item, true) }; },
 };
 
@@ -153,6 +156,7 @@ function deploy(conn, m) {
   player.raidRef = raid;
   p.stats.raids++;
   saveProfile(p);
+  record.began(p, player, { map: m.map, touch: m.touch });
   return null;
 }
 
@@ -223,6 +227,7 @@ function ended(player, r) {
 
   p.last = { ...r, role: player.role, at: Date.now(), levelUp: levelOf(p.xp) > before ? levelOf(p.xp) : 0 };
   saveProfile(p);
+  try { record.ended(p, player, r); } catch (e) { console.error('[record]', e); }
   player.conn.send({ t: S2C.RESULT, r: p.last });
 }
 

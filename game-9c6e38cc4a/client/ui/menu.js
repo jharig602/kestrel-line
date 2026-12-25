@@ -17,8 +17,9 @@ import { TRADERS, trader, knows, vouched, LOYALTY, loyaltyOf, levelOf, levelXp, 
 import { QUESTS, goalText } from '../../shared/data/quests.js';
 import { ui, audio, setVolume } from '../audio.js';
 import { KIND_NAME } from '../kinds.js';
+import { statsPage } from './stats.js';
 
-const TABS = [['deploy', 'Deploy'], ['stash', 'Stash'], ['traders', 'Handlers'], ['flea', 'Flea Market'], ['tasks', 'Tasks'], ['bivouac', 'Bivouac']];
+const TABS = [['deploy', 'Deploy'], ['stash', 'Stash'], ['traders', 'Handlers'], ['flea', 'Flea Market'], ['tasks', 'Tasks'], ['bivouac', 'Bivouac'], ['stats', 'Stats']];
 const zoneName = (m, z) => mapDef(m).zones.find((q) => q.id === z)?.name || z;
 export const goalLine = (g) => goalText(g, (i) => itemDef(i).name, (m) => mapDef(m).name, zoneName);
 
@@ -26,7 +27,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
   const top = h('div.bar'), page = h('div.page'), dom = h('div.menuscreen', {}, top, page);
   root.append(dom);
   let p = null, clockSkew = 0;
-  const st = { tab: 'deploy', map: 'checkpoint', trader: 'vessel', task: null, flea: null, filter: '', selling: null };
+  const st = { tab: 'deploy', map: 'checkpoint', trader: 'vessel', task: null, flea: null, filter: '', selling: null, stats: null, look: { only: null, open: null } };
 
   /** Ask, and say what went wrong. A successful ask redraws by itself: the server pushes. */
   const want = async (op, args, sound = 'move') => {
@@ -34,7 +35,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
     if (r.err) { ui('bad'); note(r.err, 'bad'); draw(); } else if (sound) ui(sound);
     return r;
   };
-  const go = (tab) => { st.tab = tab; ui('click'); if (tab === 'flea') loadFlea(); draw(); };
+  const go = (tab) => { st.tab = tab; ui('click'); if (tab === 'flea') loadFlea(); if (tab === 'stats') loadStats(); draw(); };
   async function loadFlea() { const r = await ask('flea'); if (!r.err) { st.flea = r.data.offers; if (st.tab === 'flea') draw(); } }
 
   const base = {
@@ -84,6 +85,17 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
     modal(h('div', {}, h('h3', {}, `Repair ${itemDef(item.id).name}`), h('p', {}, `Now ${Math.round(item.durability)} of ${Math.round(item.maxDurability)}. Every repair takes a little of the maximum away for good.`),
       knows(p, 'marchetti') && h('button.go', { onclick: () => { closeModal(); want('repair', { uid: item.uid }, 'cash'); } }, `Marchetti: ${mk(q.trader.cost)}, back to ${Math.round(q.trader.max)}`),
       h('button.go', { disabled: !kits, onclick: () => { closeModal(); want('repair', { uid: item.uid, kit: true }); } }, `Armourer Roll (${kits} owned), back to ${Math.round(q.kit.max)}`)));
+  }
+
+  async function loadStats() { const r = await ask('report'); if (r.err) { note(r.err, 'bad'); return; } st.stats = r.data; if (st.tab === 'stats') draw(); }
+  /** The raid log, to keep or to send to whoever is tuning the difficulty. */
+  const logText = () => JSON.stringify(st.stats);
+  function saveLog() {
+    const url = URL.createObjectURL(new Blob([logText()], { type: 'application/json' })), name = `kestrel-raids-${st.stats.made.slice(0, 10)}.json`;
+    h('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000); note(`Saved ${name}`, 'good');
+  }
+  async function copyLog() {
+    try { await navigator.clipboard.writeText(logText()); note('Copied. Paste it wherever you like', 'good'); } catch { note('This browser would not copy it. Save the file instead', 'bad'); }
   }
 
   // --- pages --------------------------------------------------------------------------
@@ -165,6 +177,8 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
           s === 'new' && h('button.go', { onclick: () => want('accept', { id: q.id }, 'good') }, 'Take the job'), s === 'ready' && h('button.go.hot', { onclick: () => want('finish', { id: q.id }, 'good') }, 'Report back'), s === 'done' && h('p.quote.done', {}, q.done)));
     },
 
+    stats() { setHost(base, draw); return statsPage(st.stats, st.look, { redraw: () => { ui('click'); draw(); }, save: saveLog, copy: copyLog }); },
+
     bivouac() {
       setHost(base, draw);
       const count = (id) => p.stash.items.reduce((n, e) => n + (e.item.id === id ? e.item.n : 0), 0), s = p.stats;
@@ -245,9 +259,11 @@ export function resultScreen(r, before, onDone) {
     const what = d.weapon ? itemDef(d.weapon).name : null, ammo = d.ammo ? itemDef(d.ammo).name : null;
     why = d.by ? `${d.by.name}${d.by.kind === 'boss' ? '' : `, ${{ scav: 'a scavenger', contractor: 'a contractor', guard: 'a guard', player: 'another player' }[d.by.kind] || 'somebody'},`} hit you in the ${partName(d.part || 'thorax').toLowerCase()} from ${d.metres} m${what ? ` with a ${what}` : ''}${ammo ? `, firing ${ammo}` : ''}.${d.throughCover ? ' It came through the wall.' : ''}${d.bled ? ' You bled out before you dealt with it.' : ''}` : 'You bled out.';
   }
-  const lines = [['Kills', s.kills.length], ['Damage dealt', Math.round(s.damage)], ['Picked up', mk(s.looted)], ['Containers searched', s.opened], ['Experience', `+${s.xp}`]];
+  const lines = [['Time', clock(r.seconds)], ['Kills', s.kills.length], ['Damage dealt', Math.round(s.damage)], ['Damage taken', Math.round(s.taken || 0)], ['Accuracy', s.shots ? `${Math.round(100 * (s.hits || 0) / s.shots)}% of ${s.shots} shots` : 'No shots'],
+    ['Steps', Math.round(s.steps || 0).toLocaleString('en-US')], ['Picked up', mk(s.looted)], ['Containers searched', s.opened], ['Experience', `+${s.xp}`]];
   return h(`div.result.${out ? 'out' : 'dead'}`, {}, h('div.card', {}, h('h1', {}, title), h('p.why', {}, why), h('div.lines', {}, lines.map(([a, b]) => h('div', {}, h('span', {}, a), h('b', {}, b)))),
     s.kills.length > 0 && h('div.kills', {}, s.kills.map((k) => h('div', {}, h('b', {}, k.name), ` ${KIND_NAME[k.kind] || KIND_NAME.scav}, ${partName(k.part || 'thorax').toLowerCase()}, ${Math.round(k.metres)} m`))),
+    s.loot?.length > 0 && h('p.sub', {}, `${out ? 'Brought out' : 'Lost with you'}: ${s.loot.slice(0, 8).map((l) => `${itemDef(l.id).name}${l.n > 1 ? ` x${l.n}` : ''}`).join(', ')}${s.loot.length > 8 ? `, and ${s.loot.length - 8} more` : ''}.`),
     r.levelUp > 0 && h('p.lvl', {}, `Level ${r.levelUp}`),
     !out && r.role !== 'scav' && h('p.sub', {}, `Everything you wore is on the ground out there. Your secure container came home${d.insured ? `, and ${d.insured} insured item${d.insured > 1 ? 's' : ''} may follow` : ''}.`),
     out && r.role === 'scav' && h('p.sub', {}, `What you carried is in your stash${d.lost ? `. ${d.lost} thing${d.lost > 1 ? 's' : ''} did not fit` : ''}.`),

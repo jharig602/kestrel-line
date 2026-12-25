@@ -73,7 +73,7 @@
   .touch .two:not(.tasks) .slots { width:100% }
 }
 @media(max-width:600px) {
-  .touch .bar nav button { padding:0 6px;font-size:13px }
+  .touch .bar nav button { padding:0 5px;font-size:12.5px }
   .touch .bar .money { display:none }
   .touch .trade,.touch .two,.touch .two.tasks,.touch .biv { display:flex;flex-direction:column;overflow:auto }
   .touch .trade>*,.touch .two>* { flex:none;max-height:62dvh }
