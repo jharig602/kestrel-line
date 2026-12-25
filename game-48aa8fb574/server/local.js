@@ -36,7 +36,7 @@ self.onmessage = ({ data }) => {
   if (data.saves) {
     const files = new Map(data.saves);
     useStore({ read: (f) => files.get(f) ?? null, write: (file, text) => { files.set(file, text); postMessage({ file, text }); } });
-    accept = startHost();
+    accept = startHost({ local: true });
     postMessage({ ready: true });
   }
   if (data.open) { pipe?.close(1000, 'reopened'); pipe = makePipe(); accept(pipe); }

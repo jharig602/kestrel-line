@@ -16,7 +16,7 @@ import { randomHex } from './profiles.js';
 import { hello, goodbye, ask } from './session.js';
 
 /** Call after useStore(). Returns accept(socket), for anything that behaves like a ws socket. */
-export function startHost() {
+export function startHost({ local = false } = {}) {
   // Item ids must not repeat across restarts: insurance and quests refer to them.
   setUidPrefix(`${randomHex(4)}-`);
   loadMarket();
@@ -36,7 +36,9 @@ export function startHost() {
     goodbye(conn);
   }
 
-  startHeartbeat(connections);
+  // A dedicated solo worker lives and dies with its page. Compiling the first
+  // frame can block the page long enough to look like a disconnected socket.
+  if (!local) startHeartbeat(connections);
   startClock();
   return (socket) => { const conn = wrapConnection(socket, { onMessage, onClose }); connections.set(conn.id, conn); return conn; };
 }

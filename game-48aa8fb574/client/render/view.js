@@ -22,6 +22,7 @@ import { wallsOf, surfaceAt } from '../../shared/world/floors.js';
 import { itemDef, RARITY } from '../../shared/items/registry.js';
 import { clamp, damp } from '../../shared/core/mathx.js';
 
+import { touchLayout } from '../touch.js';
 const CHEST = 1.25;
 const LOOK = {
   fov: 32, tilt: 1.03, dist: 36, near: 0.72, far: 1.2,
@@ -47,11 +48,12 @@ export function makeView(canvas) {
   const sun = new THREE.DirectionalLight(0xffffff, 1); scene.add(sun, sun.target);
   // The camera only ever sees the south side of things, so the south side is never left black.
   const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(2, 9, 12); scene.add(fill);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2.4;
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(touchLayout ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2.4;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 26, bottom: -26, near: 1, far: 70 });
 
   // --- what you can see, as a picture from directly above ---------------------------
-  const mask = new THREE.WebGLRenderTarget(1536, 1536, { depthBuffer: false });
+  const maskSize = touchLayout ? 768 : 1536;
+  const mask = new THREE.WebGLRenderTarget(maskSize, maskSize, { depthBuffer: false });
   U.uVis.value = mask.texture;
   const maskScene = new THREE.Scene(), maskCam = new THREE.Camera();
   const fanGeo = (rays) => { const n = rays * 5, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 2) * 3), 3)); const i = []; for (let k = 1; k <= n; k++) i.push(0, k, k + 1); g.setIndex(i); return g; };
@@ -62,13 +64,13 @@ export function makeView(canvas) {
 
   const view = {
     gl, scene, cam, level: null, fx: makeFx(scene), w: 1, h: 1, zoom: 1, zoomTo: 1, target: new THREE.Vector3(), eye: new THREE.Vector3(),
-    people: new Map(), corpses: new Map(), loose: new Map(), looks: new Map(), me: null, standing: 0, sharp: 1, pace: 16,
+    people: new Map(), corpses: new Map(), loose: new Map(), looks: new Map(), me: null, standing: 0, sharp: touchLayout ? .8 : 1, pace: 16,
   };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v3 = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   view.resize = (w, h) => {
     view.w = w; view.h = h;
-    gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75) * view.sharp);
+    gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchLayout ? 1.35 : 1.75) * view.sharp);
     gl.setSize(w, h, false);
     cam.aspect = w / h; cam.updateProjectionMatrix();
   };

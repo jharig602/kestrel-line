@@ -9,6 +9,7 @@
  *   { ctx(), move(uid,to,n), quick(uid), drop?(uid), load(uid,ammo), menu(item, at) -> [[label, fn]] , price?(item) }
  */
 
+import { touchLayout } from '../touch.js';
 import { h, mk } from './dom.js';
 import { icon, CELL, RARITY_COLOUR, RARITY } from './icons.js';
 import { itemDef, valueOf, weightOf } from '../../shared/items/registry.js';
@@ -23,7 +24,7 @@ import { ui } from '../audio.js';
 
 let host = null, drag = null, redraw = null;
 export const isDragging = () => !!drag;
-export function setHost(x, onIdle) { host = x; redraw = onIdle; closeMenu(); hideTip(); }
+export function setHost(x, onIdle) { if (drag) cancelDrag(); host = x; redraw = onIdle; closeMenu(); hideTip(); }
 
 const SLOT_NAME = { primary: 'Primary', secondary: 'Secondary', helmet: 'Head', body: 'Body', backpack: 'Back' };
 const SLOT_FOR = { weapon: ['primary', 'secondary'], helmet: ['helmet'], body: ['body'], backpack: ['backpack'] };
@@ -40,9 +41,9 @@ export function itemTile(item, r = 0, extra = {}) {
   if (item.fir) el.append(h('i.fir', { title: 'Found in raid' }, '✓'));
   if (w > 1 && !extra.bare) el.append(h('span.name', {}, d.name));
   el.onpointerdown = (e) => down(e, item, r, el);
-  el.onpointerenter = () => { if (!drag) showTip(item, el); };
+  el.onpointerenter = e => { if (!drag && e.pointerType !== 'touch') showTip(item, el); };
   el.onpointerleave = hideTip;
-  el.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openMenu(e, item); };
+  el.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); if (!touchLayout) openMenu(e, item); };
   return el;
 }
 
@@ -78,23 +79,40 @@ export function kitEl(inv) {
 // ---------------------------------------------------------------------------
 
 function down(e, item, r, el) {
-  if (e.button !== 0 || !host) return;
+  if (drag || e.button !== 0 || !host) return;
   e.preventDefault(); closeMenu();
   if (e.shiftKey) { hideTip(); ui('move'); host.quick(item.uid); return; }
   const b = el.getBoundingClientRect();
-  drag = { item, r, x0: e.clientX, y0: e.clientY, live: false, half: e.ctrlKey, dx: (e.clientX - b.left) / b.width, dy: (e.clientY - b.top) / b.height, src: el };
+  if (e.pointerType === 'touch') el.setPointerCapture(e.pointerId);
+  drag = { item, r, pointer: e.pointerId, touch: e.pointerType === 'touch', x0: e.clientX, y0: e.clientY, live: false, half: e.ctrlKey, dx: (e.clientX - b.left) / b.width, dy: (e.clientY - b.top) / b.height, src: el };
 }
 window.addEventListener('pointermove', (e) => {
-  if (!drag) return;
+  if (!drag || drag.pointer !== e.pointerId) return;
   drag.x = e.clientX; drag.y = e.clientY;
   if (!drag.live) {
     if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
     drag.live = true; hideTip(); drag.src.classList.add('lifted');
     makeGhost();
+    if (drag.touch) requestAnimationFrame(scrollDrag);
   }
   aim();
 });
 window.addEventListener('keydown', (e) => { if (drag?.live && e.code === 'KeyR') { e.stopImmediatePropagation(); e.preventDefault(); drag.r = drag.r ? 0 : 1; makeGhost(); aim(); } }, true);
+
+// Drag to an edge to reach the rest of a tall stash or an oversized loot grid.
+function scrollDrag() {
+  if (!drag?.touch || !drag.live) return;
+  const { x, y } = drag;
+  const panel = document.elementFromPoint(x, y)?.closest('.bagscreen > div,.col,.deploy');
+  if (panel) {
+    const r = panel.getBoundingClientRect();
+    const speed = (p, min, max) => p < min + 22 ? -6 : p > max - 22 ? 6 : 0;
+    const left = panel.scrollLeft, top = panel.scrollTop;
+    panel.scrollBy(speed(x, r.left, r.right), speed(y, r.top, r.bottom));
+    if (left !== panel.scrollLeft || top !== panel.scrollTop) aim();
+  }
+  requestAnimationFrame(scrollDrag);
+}
 
 function makeGhost() {
   drag.ghost?.remove();
@@ -143,11 +161,24 @@ function aim() {
 }
 function mark(g, x, y, w, hh, ok) { g.append(h(`div.mark${ok ? '' : '.no'}`, { style: `left:${x * CELL}px;top:${y * CELL}px;width:${w * CELL}px;height:${hh * CELL}px` })); }
 
-window.addEventListener('pointerup', () => {
+function cancelDrag() {
   if (!drag) return;
+  drag.ghost?.remove(); drag.src.classList.remove('lifted'); clearMark(); drag = null;
+}
+window.addEventListener('pointercancel', e => { if (drag?.pointer === e.pointerId) cancelDrag(); });
+window.addEventListener('blur', cancelDrag);
+window.addEventListener('pointerup', e => {
+  if (!drag || drag.pointer !== e.pointerId) return;
   const d = drag; drag = null;
   d.ghost?.remove(); d.src.classList.remove('lifted'); clearMark();
-  if (!d.live) return;
+  if (!d.live) {
+    if (d.touch && host) {
+      const at = locate(host.ctx(), d.item.uid);
+      if (at?.c === 'loot') { ui('move'); host.quick(d.item.uid); }
+      else if (at) openMenu(e, d.item);
+    }
+    return;
+  }
   const to = d.to;
   if (!to) { redraw?.(); return; }
   ui('move');
@@ -174,11 +205,16 @@ function openMenu(e, item) {
   const rows = host.menu(item, at) || [];
   if (item.n > 1 && at?.grid) rows.push(['Split in half', () => host.move(item.uid, { c: at.c }, Math.floor(item.n / 2))]);
   if (item.mods && at) for (const m of Object.values(item.mods)) if (m) rows.push([`Take off ${itemDef(m.id).name}`, () => host.move(m.uid, { c: at.c === 'loot' ? 'loot' : at.c === 'stash' ? 'stash' : 'pockets' })]);
+  if (touchLayout && at?.entry && itemDef(item.id).w !== itemDef(item.id).h) {
+    const {x, y, r} = at.entry;
+    rows.unshift(['Rotate', () => host.move(item.uid, { c: at.c, x, y, r: r ? 0 : 1 })]);
+  }
   if (!rows.length) return;
   menu = h('div.menu', {}, h('div.head', {}, itemDef(item.id).name), rows.map(([t, f]) => h('button', { onclick: () => { closeMenu(); ui('click'); f(); } }, t)));
+  if (touchLayout) menu.append(h('button', { onclick: closeMenu }, 'Close'));
   document.body.append(menu);
   const b = menu.getBoundingClientRect();
-  menu.style.left = `${Math.min(e.clientX, innerWidth - b.width - 8)}px`; menu.style.top = `${Math.min(e.clientY, innerHeight - b.height - 8)}px`;
+  menu.style.left = `${Math.max(8, Math.min(e.clientX, innerWidth - b.width - 8))}px`; menu.style.top = `${Math.max(8, Math.min(e.clientY, innerHeight - b.height - 8))}px`;
 }
 
 let tip = null;

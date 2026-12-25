@@ -4,7 +4,15 @@ A top-down extraction shooter that runs in the browser. Take gear you own over t
 
 Play it: https://jharig602.github.io/kestrel-line/
 
-You need a keyboard and mouse. The controls are on the first screen. Saves stay in the browser you play in.
+Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
+
+## Phone controls
+
+- Move with the left stick. Push lightly to sneak or all the way to sprint. Use the right stick to aim.
+- Hold Fire and drag to steer while shooting. Tap Focus to steady your aim. Tap Crouch or Prone again to stand.
+- Approach a container and tap Search. Tap Stop to cancel. Tap loot to take it, drag it to place it, or tap your own gear for actions.
+- Tap Map for exits and tasks. Close returns you to the raid. The raid clock keeps running in menus.
+- On a hybrid device, append `?touch=1` to force the phone layout or `?touch=0` to use the desktop layout.
 
 Everything in it is invented: the place, the people and the guns. The 3D drawing uses [three.js](https://threejs.org) (MIT).
 
@@ -26,6 +34,6 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-48aa8fb574/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-48aa8fb574/test/touch.mjs` for input checks and `node game-48aa8fb574/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.

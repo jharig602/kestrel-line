@@ -5,6 +5,7 @@
  * marker on a crate - and DOM for anything that belongs to YOU.
  */
 
+import { touchLayout } from '../touch.js';
 import { h, clock, mk } from './dom.js';
 import { icon } from './icons.js';
 import { SOUND, RAID, SIM } from '../../shared/tuning.js';
@@ -106,7 +107,7 @@ export function makeHud(root) {
         el.gun.textContent = itemDef(w.id).name;
         el.mag.textContent = w.mag; el.mag.className = `mag${w.mag <= def.magSize * 0.25 ? ' low' : ''}`;
         el.res.textContent = me.reserve === null ? ' / ∞' : ` / ${me.reserve}`;
-        el.mode.textContent = w.jam > 0 ? 'STOPPAGE' : w.reloading > 0 ? 'reloading' : w.mag === 0 ? (me.reserve === 0 ? 'no ammunition' : 'R to reload') : `${def.modes.length > 1 ? (w.mode === 'auto' ? 'automatic' : 'single') : def.modes[0] === 'auto' ? 'automatic' : 'single'} · ${itemDef(w.ammoId).name}`;
+        el.mode.textContent = w.jam > 0 ? 'STOPPAGE' : w.reloading > 0 ? 'reloading' : w.mag === 0 ? (me.reserve === 0 ? 'no ammunition' : touchLayout ? 'Reload' : 'R to reload') : `${def.modes.length > 1 ? (w.mode === 'auto' ? 'automatic' : 'single') : def.modes[0] === 'auto' ? 'automatic' : 'single'} · ${itemDef(w.ammoId).name}`;
         el.mode.classList.toggle('bad', w.jam > 0 || w.mag === 0);
         const url = `url(${icon(w.id)})`; if (el.pic.dataset.u !== w.id) { el.pic.dataset.u = w.id; el.pic.style.backgroundImage = url; }
       } else { el.gun.textContent = 'Unarmed'; el.mag.textContent = ''; el.res.textContent = ''; el.mode.textContent = ''; el.pic.style.backgroundImage = ''; el.pic.dataset.u = ''; }
@@ -232,5 +233,5 @@ export function mapSheet(map, me, exits, tasks) {
   g.font = `700 ${Math.max(10, k)}px Consolas, monospace`;
   for (const e of exits) { g.fillStyle = e.blocked ? '#ecb25a' : '#7ee8a8'; g.beginPath(); g.arc(e.x * k, e.y * k, k * 0.8, 0, 7); g.fill(); g.fillText(e.name, Math.max(46, Math.min(map.w * k - 46, e.x * k)), e.y * k + (e.y > map.h - 6 ? -k * 1.4 : k * 2.2)); }
   if (me) { g.save(); g.translate(me.x * k, me.y * k); g.rotate(me.aim); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(k * 1.5, 0); g.lineTo(-k, k * 0.9); g.lineTo(-k * 0.4, 0); g.lineTo(-k, -k * 0.9); g.fill(); g.restore(); }
-  return h('div.sheet', {}, c, h('div.legend', {}, h('h3', {}, map.name), h('p', {}, map.blurb), h('div.lab', {}, 'Ways out'), exits.map((e) => h('div', {}, h('b', { style: `color:${e.blocked ? '#ecb25a' : '#7ee8a8'}` }, e.name), ` ${e.blocked || (e.require?.fee ? mk(e.require.fee) : 'open')}`)), tasks.length > 0 && h('div.lab', {}, 'Tasks here'), tasks.map((t) => h('div.task', {}, h('b', {}, t.name), h('span', {}, t.text), h('em', {}, t.count)))));
+  return h('div.sheet', {}, c, h('div.legend', {}, h('h3', {}, map.name), h('p', {}, map.blurb), h('div.lab', {}, 'Ways out'), exits.map((e) => h('div', {}, h('b', { style: `color:${e.blocked ? '#ecb25a' : '#7ee8a8'}` }, e.name), ` ${e.blocked || (e.require?.fee ? mk(e.require.fee) : me && touchLayout ? Math.round(Math.hypot(e.x-me.x,e.y-me.y)) + ' m' : 'open')}`)), tasks.length > 0 && h('div.lab', {}, 'Tasks here'), tasks.map((t) => h('div.task', {}, h('b', {}, t.name), h('span', {}, t.text), h('em', {}, t.count)))));
 }

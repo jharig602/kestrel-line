@@ -2,7 +2,8 @@
 
 import { itemDef, RARITY } from '../../shared/items/registry.js';
 
-export const CELL = 42;
+import { touchLayout } from '../touch.js';
+export const CELL = touchLayout ? Math.max(30, Math.min(40, Math.floor(Math.max(innerWidth, innerHeight) / 20))) : 42;
 const cache = new Map();
 export const RARITY_COLOUR = ['#8b98a6', '#62b583', '#5c9be6', '#bd7ff0', '#ffb23e'];
 export { RARITY };

@@ -1,3 +1,4 @@
+import { touchLayout } from '../touch.js';
 import { briefing } from './briefing.js';
 /**
  * The Bivouac: everything between raids.
@@ -96,7 +97,8 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
       return h('div.deploy', {}, briefing(def),
         h('div.maps', {}, mapIds().map((id) => {
           const m = mapDef(id), shut = lvl < m.level;
-          return h(`button.map.${id}${st.map === id ? '.on' : ''}${shut ? '.shut' : ''}`, { onclick: () => { st.map = id; ui('click'); draw(); page.querySelector('.deploy').scrollTop = 0; } }, h('b', {}, m.name), h('span', {}, shut ? `Opens at level ${m.level}` : `${'◆'.repeat(m.danger)}${'◇'.repeat(3 - m.danger)}  ${m.minutes} minutes`));
+          return h(`button.map.${id}${st.map === id ? '.on' : ''}${shut ? '.shut' : ''}`, { onclick: () => { st.map = id; ui('click'); draw(); page.querySelector('.deploy').scrollTop = 0;
+            if (touchLayout) page.querySelector('.map.on')?.scrollIntoView({ block:'nearest', inline:'center' }); } }, h('b', {}, m.name), h('span', {}, shut ? `Opens at level ${m.level}` : `${'◆'.repeat(m.danger)}${'◇'.repeat(3 - m.danger)}  ${m.minutes} minutes`));
         }), tasks.length > 0 && h('div.lab', {}, 'Tasks you can do here'), tasks.slice(0, 5).map((q) => h('div.mini', {}, h('b', {}, q.name), q.goals.map((g, i) => (!g.map || g.map === st.map) && p.quests[q.id].g[i] < (g.n || 1) && h('span', {}, `${goalLine(g)} (${p.quests[q.id].g[i]}/${g.n || 1})`))))),
         h('div.loadout', {}, h('div.lab', {}, 'Loadout', h('span', {}, carriedWeight(p.inv).toFixed(1) + ' kg')), kitEl(p.inv)),
         h('div.go-col', {}, h('div.risk', {}, mk(carriedValue(p.inv, true)), h('span', {}, 'At risk')),
@@ -111,7 +113,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
 
     stash() {
       setHost(base, draw);
-      return h('div.two', {}, h('div.col', {}, h('div.lab', {}, 'On you', h('span', {}, `${carriedWeight(p.inv).toFixed(1)} kg · ${mk(carriedValue(p.inv))}`)), kitEl(p.inv), h('p.hint', {}, 'Drag to move. R turns it. Shift-click sends it across. Ctrl-drag takes half. Right-click for more.')),
+      return h('div.two', {}, h('div.col', {}, h('div.lab', {}, 'On you', h('span', {}, `${carriedWeight(p.inv).toFixed(1)} kg · ${mk(carriedValue(p.inv))}`)), kitEl(p.inv), h('p.hint', {}, touchLayout ? 'Tap an item for actions or drag it to a new slot.' : 'Drag to move. R turns it. Shift-click sends it across. Ctrl-drag takes half. Right-click for more.')),
         h('div.col.scroll', {}, h('div.lab', {}, 'Stash', h('span', {}, mk(p.stash.items.reduce((n, e) => n + valueOf(e.item), 0))), h('button.small', { onclick: kitUp }, 'Kit up'), h('button.small', { onclick: () => want('sort') }, 'Tidy'), p.returns.length > 0 && h('button.small.hot', { onclick: () => want('collect') }, `Deliveries (${p.returns.length})`)), returns(), gridEl(p.stash, 'stash')));
     },
 
@@ -130,7 +132,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
         h('div.faces', {}, TRADERS.filter((q) => knows(p, q.id)).map((q) => h(`button.face${q.id === t.id ? '.on' : ''}`, { style: `--c:${q.colour}`, onclick: () => { st.trader = q.id; ui('click'); draw(); } }, h('b', {}, q.name), h('span', {}, q.was), h('em', {}, `Loyalty ${loyaltyOf(p.traders[q.id])}`), QUESTS.some((k) => k.from === q.id && ready(k)) && h('i.dot'))),
           nextMeet() && h('p.hint', {}, `${nextMeet().meet.of.map((id) => trader(id).name).join(' and ')} might introduce you to somebody. ${vouched(p, nextMeet())} of ${nextMeet().meet.jobs} jobs done for them.`)),
         h('div.col.scroll', {}, h('p.quote', {}, t.line), h('div.lab', {}, 'For sale', next && h('span', {}, `Loyalty ${l + 1}: ${mk(Math.max(0, next.spent - s.spent))} more trade${s.rep < next.rep ? `, ${next.rep - s.rep} more reputation` : ''}`)), h('div.offers', {}, t.stock.flatMap(([need, ...ids]) => ids.map((id) => row(id, need))))),
-        h('div.col.scroll', { 'data-sell': '1' }, h('div.lab', {}, 'Your stash', h('span', {}, 'shift-click to sell')), gridEl(p.stash, 'stash')));
+        h('div.col.scroll', { 'data-sell': '1' }, h('div.lab', {}, 'Your stash', h('span', {}, touchLayout ? 'Tap to see price' : 'shift-click to sell')), gridEl(p.stash, 'stash')));
     },
 
     flea() {
@@ -146,7 +148,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
         const d = itemDef(o.item.id), e = h('button.offer', { disabled: !o.mine && p.money < o.price, onclick: async () => { await want('fleaBuy', { id: o.id }, o.mine ? 'move' : 'cash'); loadFlea(); } }, h('i', { style: `background-image:url(${icon(o.item.id)});--rare:${RARITY_COLOUR[d.rarity]}` }), h('span', {}, d.name, o.item.n > 1 && h('small', {}, ` x${o.item.n}`), h('small.who', {}, o.mine ? 'yours - take it down' : o.who)), h('em', {}, mk(o.price)));
         e.onpointerenter = () => showTip(o.item, e); e.onpointerleave = hideTip; return e;
       }))),
-      h('div.col.scroll', {}, sel ? h('div.listing', {}, itemTile(sel), h('div', {}, h('b', {}, itemDef(sel.id).name), h('div', {}, 'Ask ', price, ' mk, 6% fee up front'), h('button.go', { onclick: async () => { const r = await want('fleaList', { uid: sel.uid, price: Number(price.value) }, 'cash'); if (!r.err) { st.selling = null; loadFlea(); } } }, 'Put it on the board'), h('button.small', { onclick: () => { st.selling = null; draw(); } }, 'Never mind'))) : h('p.hint', {}, 'Shift-click something marked ✓ found in raid to sell it here. Fair prices sell within minutes; greedy ones come back in an hour.'), gridEl(p.stash, 'stash')));
+      h('div.col.scroll', {}, sel ? h('div.listing', {}, itemTile(sel), h('div', {}, h('b', {}, itemDef(sel.id).name), h('div', {}, 'Ask ', price, ' mk, 6% fee up front'), h('button.go', { onclick: async () => { const r = await want('fleaList', { uid: sel.uid, price: Number(price.value) }, 'cash'); if (!r.err) { st.selling = null; loadFlea(); } } }, 'Put it on the board'), h('button.small', { onclick: () => { st.selling = null; draw(); } }, 'Never mind'))) : h('p.hint', {}, touchLayout ? 'Tap a ✓ item in your stash to list it.' : 'Shift-click something marked ✓ found in raid to sell it here. Fair prices sell within minutes; greedy ones come back in an hour.'), gridEl(p.stash, 'stash')));
     },
 
     tasks() {
