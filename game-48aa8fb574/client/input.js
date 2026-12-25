@@ -55,11 +55,16 @@ export function makeInput(canvas, { onTap, onWheel }) {
   // running into a wall until they came back and pressed it again.
   window.addEventListener('blur', input.release);
 
-  window.addEventListener('mousemove', (e) => {
-    if (e.target !== canvas || e.sourceCapabilities?.firesTouchEvents) return;
+  // Compatibility mouse events generated after a touch can point at the
+  // bottom-right controls. Only a real mouse may take over from the pad.
+  window.addEventListener('pointermove', (e) => {
+    if (e.target !== canvas || e.pointerType !== 'mouse') return;
     if (input.pad) input.pad.aim = null;
     const r = canvas.getBoundingClientRect();
     input.cursorX = e.clientX - r.left; input.cursorY = e.clientY - r.top;
+  });
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') e.preventDefault();
   });
   canvas.addEventListener('mousedown', (e) => {
     if (e.sourceCapabilities?.firesTouchEvents) return;

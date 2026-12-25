@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 
 // Confirm on a different button so a double tap on Give up cannot forfeit the kit.
-export function raidMenu({ local, resume, leave, volume, setVolume }) {
+export function raidMenu({ local, resume, leave, volume, setVolume, aimSetting }) {
   const screen = h('div.pause');
   const level = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: volume,
     oninput: e => setVolume(Number(e.target.value)) });
@@ -9,7 +9,7 @@ export function raidMenu({ local, resume, leave, volume, setVolume }) {
     h('h2', {}, 'The raid does not wait'),
     h('button.go', { onclick: resume }, 'Carry on'),
     h('button', { onclick: confirmLeave }, 'Give up'),
-    h('div.lab', {}, 'Volume', level));
+    h('div.lab', {}, 'Volume', level), ...(aimSetting ? [aimSetting] : []));
   function confirmLeave() {
     screen.replaceChildren(
       h('h2', {}, 'Leave this raid?'),

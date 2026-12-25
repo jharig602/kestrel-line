@@ -8,7 +8,7 @@ const nodes = [];
 class Element extends EventTarget {
   nodeType = 1;
   classes = new Set();
-  classList = { add() {}, remove() {}, toggle: (key, on) => on ? this.classes.add(key) : this.classes.delete(key) };
+  classList = { add: key => this.classes.add(key), remove: key => this.classes.delete(key), toggle: (key, on) => on ? this.classes.add(key) : this.classes.delete(key) };
   style = { setProperty() {}, removeProperty() {} };
   setAttribute() {}
   append() {}
@@ -38,13 +38,58 @@ const pointer = (name, type, id, x = 50, y = 50) => button(name)['on' + type]({
 });
 const command = () => buildCommand(input, { x: 0, y: 0 }, () => [1, 0]);
 pointer('move', 'pointerdown', 1, 70);
-pointer('aim', 'pointerdown', 2, 50, 10);
+pointer('aim', 'pointerdown', 2);
+pointer('aim', 'pointermove', 2, 50, 10);
 let c = command();
 assert.ok(c.mx > 0 && c.my === 0 && c.buttons === BTN.WALK);
 assert.equal(c.aim, -Math.PI / 2);
 pointer('move', 'pointermove', 1, 105);
 assert.equal(command().buttons & BTN.SPRINT, 0);
 pointer('aim', 'pointerup', 2);
+assert.equal(command().aim, -Math.PI / 2);
+// Re-grip in the lower right while the left thumb is still at full travel.
+pointer('aim', 'pointerdown', 8, 67, 69);
+pointer('aim', 'pointermove', 8, 71, 72);
+assert.equal(command().aim, -Math.PI / 2);
+assert.equal(command().buttons, 0);
+pointer('aim', 'pointermove', 8, 67, 39);
+assert.equal(command().aim, -Math.PI / 2);
+assert.equal(command().buttons, 0);
+pointer('aim', 'pointermove', 8, 67, 18);
+c = command();
+assert.equal(c.buttons, BTN.FIRE);
+assert.ok(c.mx > 0 && c.my === 0);
+assert.equal(c.aim, -Math.PI / 2);
+assert.ok(button('aim').classes.has('firing'));
+// A little radial jitter should neither interrupt fire nor pull another trigger.
+pointer('aim', 'pointermove', 8, 107, 69);
+assert.equal(command().buttons, BTN.FIRE);
+assert.equal(command().aim, 0);
+pointer('aim', 'pointermove', 8, 97, 69);
+assert.equal(command().buttons, 0);
+pointer('aim', 'pointermove', 8, 107, 69);
+assert.equal(command().buttons, 0);
+pointer('aim', 'pointermove', 8, 117, 69);
+assert.equal(command().buttons, BTN.FIRE);
+pointer('fire', 'pointerdown', 9);
+pointer('aim', 'pointerup', 8);
+assert.equal(command().buttons, BTN.FIRE);
+pointer('fire', 'pointerup', 9);
+assert.equal(command().buttons, 0);
+assert.ok(!button('aim').classes.has('firing'));
+const setting = touch.ringSetting();
+setting.onclick();
+pointer('aim', 'pointerdown', 10, 68, 68);
+pointer('aim', 'pointermove', 10, 68, 120);
+assert.equal(command().buttons, 0);
+assert.equal(command().aim, Math.PI / 2);
+pointer('aim', 'pointerup', 10);
+setting.onclick();
+pointer('aim', 'pointerdown', 11);
+pointer('aim', 'pointermove', 11, 50, -6);
+assert.equal(command().buttons, BTN.FIRE);
+pointer('aim', 'pointercancel', 11);
+assert.equal(command().buttons, 0);
 assert.equal(command().aim, -Math.PI / 2);
 pointer('fire', 'pointerdown', 3);
 pointer('fire', 'pointermove', 3, 15);

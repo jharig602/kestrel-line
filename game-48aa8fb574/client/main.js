@@ -202,7 +202,7 @@ function showPause() {
   document.body.classList.remove('raid');
   const back = () => { pause.replaceChildren(); document.body.classList.add('raid'); touch?.sync(); };
   pause.replaceChildren(raidMenu({
-    local: game.role === 'scav', resume: back, leave: () => { back(); net.ask('leave'); },
+    local: game.role === 'scav', aimSetting: touch?.ringSetting(), resume: back, leave: () => { back(); net.ask('leave'); },
     volume: sound.audio.volume, setVolume: sound.setVolume,
   }));
 }
