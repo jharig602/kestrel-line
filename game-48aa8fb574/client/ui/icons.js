@@ -8,6 +8,9 @@ export const RARITY_COLOUR = ['#8b98a6', '#62b583', '#5c9be6', '#bd7ff0', '#ffb2
 export { RARITY };
 
 const GUNS = {
+  'smg-pipit':[.62,'#a0aea9','#507461',.21,0], 'carbine-rime':[.87,'#8a949a','#dbbd84',.13,0],
+  'shotgun-bell':[.9,'#c19958','#985034',0,0], 'rifle-signal':[.96,'#a1a6ac','#a4452e',.12,0],
+  'carbine-switch':[.79,'#929597','#7e8555',.39,0],
   'pistol-mk3': [0.5, '#8b939c', '#4b4039', 0, 1], 'smg-rattle': [0.66, '#847c70', '#5a4a3a', 0.34, 0], 'smg-cutter': [0.68, '#8b939c', '#454c54', 0.32, 0],
   'carbine-line': [0.82, '#8b939c', '#8a5f3c', 0.2, 0], 'carbine-marker': [0.84, '#7f8891', '#56624a', 0.3, 0], 'rifle-kestrel': [0.92, '#8b939c', '#9a6b42', 0.18, 0],
   'rifle-drift': [0.86, '#7f8891', '#8a5f3c', 0.36, 0], 'rifle-registrar': [0.93, '#d0b060', '#6b3a30', 0.18, 0], 'shotgun-farm': [0.84, '#8f867a', '#96683c', 0, 0], 'shotgun-drover': [0.88, '#8b939c', '#6b5138', 0, 0],
@@ -29,6 +32,16 @@ const line = (g, pts, c, w = 3) => { g.strokeStyle = c; g.lineWidth = w; g.lineC
 
 /** Drawn in a unit space: 0..1 across the item, scaled to its footprint. */
 const LOOT = {
+  'l-fuse':g=>{box(g,7,16,28,10,'#b9ae84');box(g,12,15,18,12,'#eee9de');line(g,[[20,16],[20,26]],'#dc6325',2);},
+  'l-meter':g=>{box(g,16,5,52,32,'#756b53');box(g,20,9,30,22,'#e4d4b3');line(g,[[35,28],[43,13]],'#b33421',2);disc(g,59,21,6,'#1d2022');},
+  'l-crystal':g=>{box(g,13,6,16,22,'#86bfb9',6);for(const x of [17,25])box(g,x,27,2,10,'#e5bb67');},
+  'l-seal':g=>{line(g,[[12,22],[10,8],[28,6],[30,18]],'#a68758',2);disc(g,21,24,12,'#858985');disc(g,21,24,8,'#444e52');box(g,17,23,8,2,'#cbba86');},
+  'l-wrench':g=>{box(g,17,20,8,55,'#dc7730');disc(g,21,18,12,'#a2a6a6');box(g,16,4,10,14,'#242728');},
+  'l-whistle':g=>{box(g,8,14,30,9,'#b2c2d1');disc(g,15,22,10,'#b6c7ce');disc(g,15,22,6,'#62737c');},
+  'l-mittens':g=>{for(const x of [10,23]){box(g,x,7,12,27,'#b6533a',6);box(g,x,27,12,5,'#f1ce99');box(g,x-3,15,6,10,'#913929');}},
+  'l-cocoa':g=>{box(g,9,4,24,34,'#7f392c');box(g,9,10,24,14,'#e8bc77');disc(g,21,17,5,'#632a21');},
+  'l-flask':g=>{box(g,10,14,22,61,'#74835b',6);box(g,12,6,18,13,'#a6b3b7');box(g,10,60,22,8,'#364e3d');},
+  'l-spool':g=>{box(g,21,6,42,30,'#9e6738');for(let i=0;i<10;i++)box(g,26+i*3.3,8,3,26,'#282e37');},
   'l-tape': (g, w, h) => { g.strokeStyle = '#3c6f9a'; g.lineWidth = w * 0.18; g.beginPath(); g.arc(w / 2, h / 2, w * 0.24, 0, 7); g.stroke(); },
   'l-screws': (g, w, h) => { box(g, w * 0.2, h * 0.35, w * 0.6, h * 0.42, '#a07b48'); for (let i = 0; i < 4; i++) line(g, [[w * (0.28 + i * 0.14), h * 0.35], [w * (0.3 + i * 0.13), h * 0.2]], '#c9d0d6', 2.5); },
   'l-pliers': (g, w, h) => { line(g, [[w * 0.3, h * 0.82], [w * 0.5, h * 0.45], [w * 0.62, h * 0.18]], '#c0452f', 5); line(g, [[w * 0.7, h * 0.82], [w * 0.5, h * 0.45], [w * 0.4, h * 0.18]], '#a9b3bd', 5); },

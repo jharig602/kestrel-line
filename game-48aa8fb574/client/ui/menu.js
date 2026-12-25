@@ -96,7 +96,7 @@ export function makeMenu(root, { ask, note, onDeploy, solo }) {
       return h('div.deploy', {}, briefing(def),
         h('div.maps', {}, mapIds().map((id) => {
           const m = mapDef(id), shut = lvl < m.level;
-          return h(`button.map.${id}${st.map === id ? '.on' : ''}${shut ? '.shut' : ''}`, { onclick: () => { st.map = id; ui('click'); draw(); } }, h('b', {}, m.name), h('span', {}, shut ? `Opens at level ${m.level}` : `${'◆'.repeat(m.danger)}${'◇'.repeat(3 - m.danger)}  ${m.minutes} minutes`));
+          return h(`button.map.${id}${st.map === id ? '.on' : ''}${shut ? '.shut' : ''}`, { onclick: () => { st.map = id; ui('click'); draw(); page.querySelector('.deploy').scrollTop = 0; } }, h('b', {}, m.name), h('span', {}, shut ? `Opens at level ${m.level}` : `${'◆'.repeat(m.danger)}${'◇'.repeat(3 - m.danger)}  ${m.minutes} minutes`));
         }), tasks.length > 0 && h('div.lab', {}, 'Tasks you can do here'), tasks.slice(0, 5).map((q) => h('div.mini', {}, h('b', {}, q.name), q.goals.map((g, i) => (!g.map || g.map === st.map) && p.quests[q.id].g[i] < (g.n || 1) && h('span', {}, `${goalLine(g)} (${p.quests[q.id].g[i]}/${g.n || 1})`))))),
         h('div.loadout', {}, h('div.lab', {}, 'Loadout', h('span', {}, carriedWeight(p.inv).toFixed(1) + ' kg')), kitEl(p.inv)),
         h('div.go-col', {}, h('div.risk', {}, mk(carriedValue(p.inv, true)), h('span', {}, 'At risk')),

@@ -69,6 +69,11 @@ const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))
 
 /** total length, metal, furniture, magazine [drop, lean, colour], and what sort of gun it is */
 const GUN = {
+  'smg-pipit': {len:.45,metal:'#757c76',wood:'#3d5148',mag:[.16,.07,'#252c28'],sort:'short'},
+  'carbine-rime': {len:.86,metal:'#43484c',wood:'#bdac86',mag:[.115,.12,'#534936'],sort:'rifle'},
+  'shotgun-bell': {len:1.01,metal:'#947241',wood:'#613626',sort:'pump'},
+  'rifle-signal': {len:1.09,metal:'#373d46',wood:'#8e4333',mag:[.095,0,'#222426'],sort:'rifle'},
+  'carbine-switch': {len:.82,metal:'#31353a',wood:'#6c714c',mag:[.235,.46,'#343437'],sort:'modern'},
   'pistol-mk3': { len: 0.24, metal: '#2f3338', wood: '#3a3230', sort: 'pistol' },
   'smg-rattle': { len: 0.52, metal: '#57524a', wood: '#38342e', mag: [0.25, 0, '#3f3b35'], sort: 'wire' }, 'smg-cutter': { len: 0.5, metal: '#2a2e33', wood: '#3b4148', mag: [0.21, 0.1, '#1d2024'], sort: 'short' },
   'carbine-line': { len: 0.8, metal: '#373b40', wood: '#8a5f3a', mag: [0.17, 0.35, '#7a4a2e'], sort: 'rifle' }, 'carbine-marker': { len: 0.82, metal: '#2b2f34', wood: '#4d5746', mag: [0.19, 0.2, '#22262a'], sort: 'modern' },

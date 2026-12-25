@@ -129,6 +129,22 @@ export function paintFloor(map, z, exits) {
     g.restore();
   }
 
+  if (map.id === 'freight' && z === 0) {
+    // Rails are part of the ground texture. The gaps between cars stay walkable.
+    g.save(); g.scale(P,P);
+    for(const y of [28,35,41]) {
+      g.fillStyle='rgba(25,29,34,.40)';g.fillRect(1,y-1.22,map.w-2,2.44);
+      for(let x=1;x<map.w-1;x+=.72) {
+        g.fillStyle='rgba(62,47,42,.8)';g.fillRect(x,y-1.05,.24,2.1);
+        g.fillStyle='#292d35';for(const dy of [-.79,.58])g.fillRect(x,y+dy,.23,.21);
+      }
+      for(const dy of [-.67,.67]) {
+        g.fillStyle='#2b3036';g.fillRect(1,y+dy-.06,map.w-2,.16);
+        g.fillStyle='#939395';g.fillRect(1,y+dy-.06,map.w-2,.06);
+      }
+    }
+    g.restore();
+  }
   // Cracks and black ice on the roads, wear in the doorways, a carpet where somebody lived.
   const free = (x, y) => wall(Math.floor(x), Math.floor(y)) === MAT.OPEN;
   for (let i = f.w * f.h * 0.022; i > 0; i--) {

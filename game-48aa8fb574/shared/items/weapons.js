@@ -107,6 +107,21 @@ export const WEAPONS = {
   },
 };
 
+// Append after the original ten so their numeric sound tags remain stable.
+function variant(id, base, name, desc, changes) {
+  WEAPONS[id] = { ...WEAPONS[base], id, name, desc, ...changes };
+}
+variant('smg-pipit','smg-cutter','Pipit Compact','A railway guard’s spare. Light on the sling, short on ammunition.',
+  {magSize:18, rpm:690, weight:1.8, reloadTime:1.85, spread:.026, ergonomics:.91, moveSpread:.049});
+variant('carbine-rime','carbine-line','Rime Scout','White birch furniture, stamped with the number of a vanished patrol.',
+  {magSize:12, rpm:310, weight:2.5, spread:.0075, hipSpread:.043, reloadTime:2.15, recoilPerShot:.029});
+variant('shotgun-bell','shotgun-drover','Bell Twelve','A brass bell on the stock tells you it came from the hotel.',
+  {magSize:8, rpm:90, weight:4.2, shellTime:.63, ergonomics:.46, moveSpread:.092});
+variant('rifle-signal','rifle-kestrel','Signal Seven','A heavy receiver with a red stripe for the mountain watch.',
+  {magSize:10, rpm:235, weight:4.95, spread:.0038, recoilDecay:.52, hipSpread:.054, reloadTime:2.4});
+variant('carbine-switch','carbine-marker','Switchback','The depot model has an oversized magazine and a tendency to wander.',
+  {magSize:40, rpm:710, weight:3.95, spread:.014, recoilPerShot:.024, reloadTime:3.35, ergonomics:.58});
+
 export function weapon(id) {
   const w = WEAPONS[id];
   if (!w) throw new Error(`unknown weapon: ${id}`);

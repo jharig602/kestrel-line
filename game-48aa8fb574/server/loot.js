@@ -73,12 +73,12 @@ export function looseItem(rng, danger = 1) { return roll(LOOSE, rng, 1 + (danger
  */
 const KITS = {
   scav: {
-    weapon: [['smg-rattle', 24], ['shotgun-farm', 22], ['pistol-mk3', 18], ['carbine-line', 20], ['shotgun-drover', 9], ['smg-cutter', 4], ['carbine-marker', 2.5], ['rifle-kestrel', 2]],
+    weapon: [['smg-pipit', 7], ['carbine-rime', 4], ['smg-rattle', 18], ['shotgun-farm', 22], ['pistol-mk3', 18], ['carbine-line', 20], ['shotgun-drover', 9], ['smg-cutter', 4], ['carbine-marker', 2.5], ['rifle-kestrel', 2]],
     body: [[null, 48], ['rig-canvas', 38], ['rig-scout', 11], ['rig-linesman', 1.5]], helmet: [[null, 56], ['helm-liner', 36], ['helm-signals', 7], ['helm-breaker', 1]],
     bag: [[null, 38], ['bag-sling', 42], ['bag-day', 16], ['bag-line', 3], ['bag-freight', 0.8]], cond: [0.25, 0.8], extra: [1, 4], hot: 0.06, odd: 0.25, optic: 0.06, muzzle: 0.07, side: 0.1,
   },
   contractor: {
-    weapon: [['carbine-marker', 28], ['smg-cutter', 20], ['rifle-kestrel', 15], ['rifle-drift', 14], ['shotgun-drover', 13], ['carbine-line', 10]],
+    weapon: [['shotgun-bell', 6], ['rifle-signal', 5], ['carbine-switch', 8], ['carbine-marker', 21], ['smg-cutter', 20], ['rifle-kestrel', 15], ['rifle-drift', 14], ['shotgun-drover', 13], ['carbine-line', 10]],
     body: [['rig-scout', 42], ['rig-linesman', 34], ['rig-quartermaster', 11], ['rig-canvas', 11], ['rig-revetment', 1.5]], helmet: [['helm-signals', 50], ['helm-breaker', 28], [null, 22]],
     bag: [['bag-day', 44], ['bag-line', 28], ['bag-sling', 18], ['bag-freight', 4], [null, 6]], cond: [0.5, 0.98], extra: [2, 5], hot: 0.28, odd: 0.4, optic: 0.45, muzzle: 0.35, side: 0.35,
   },

@@ -1,6 +1,6 @@
 @font-face{font-family:Oswald;src:url(art/oswald-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
 :root{--ink:#eee9dc;--dim:#b6bec5;--line:#41494f;--amber:#ff9b37;--panel:#161b20;--title:Oswald,'Arial Narrow',sans-serif;--serif:var(--title)}
-.menuscreen,#boot,.result .card{background:radial-gradient(ellipse at 40% 0,#26303a70,transparent 68%),repeating-linear-gradient(110deg,#fff1 0,transparent .3px,transparent 5px),#0e1317}
+#boot,.result .card{background:radial-gradient(ellipse at 40% 0,#26303a70,transparent 68%),#0e1317}
 .menuscreen{background:radial-gradient(at 40% 20%,#1c252c,transparent 73%),#0e1215}
 .bar{height:58px;background:#0b0e11;padding:0 2vw;gap:2vw;border-color:#535452}
 .brand,.money,.bar nav button,.map b,.start b,.loadout>.lab,.risk,.hud .gunname,.hud .top,.hud .exits .lab{font-family:var(--title);font-weight:600}
@@ -85,3 +85,14 @@
 .map:before{background-size:cover}
 .map:is(.resort,.tunnels,.freight,.relay):before{background-size:100% 200%}
 .brief-copy p{text-wrap:balance}
+.freight,.relay{--art:url(art/north.webp);--height:200%;--align:0%}
+.relay{--align:100%}
+@media(min-width:961px){
+ .map{min-height:clamp(78px,10.1vh,108px);margin-bottom:8px;padding-block:10px}
+ .map b{font-size:clamp(17px,2.3vh,24px);margin-bottom:4px}
+ .deploy .maps{max-height:none;overflow:visible}
+}
+
+.sheet canvas{max-width:calc(100vw - 336px);max-height:92dvh;object-fit:contain}
+.sheet .legend{max-height:90dvh;overflow:auto}
+@media(max-width:790px){.sheet canvas{max-width:68vw}.sheet .legend{width:26vw}.sheet{gap:12px}}
