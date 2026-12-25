@@ -305,26 +305,34 @@ export function onHurt(raid, bot, dir, shooter) {
   }
 }
 
+/** How far this one can pick a player out, and how far off that player is, both as the picture sees it. */
+function spots(raid, bot) {
+  const optic = bot.actor.weapon?.mods?.optic?.id;
+  return RAID.SPOTS[bot.kind] * (RAID.SPOTS_WITH[optic] || 1) * (RAID.SPOTS_LIGHT[raid.map.light] || 1);
+}
+const across = (a, o) => Math.hypot((a.x - o.x) * RAID.PICTURE, a.y - o.y);
+
 function sense(raid, bot) {
   const a = bot.actor;
   const t = now(raid);
   const dark = raid.map.light === 'dark' ? 0.62 : raid.map.light === 'night' ? 0.8 : 1;
-  const sight = bot.skill.sight * dark;
+  const sight = bot.skill.sight * dark, eyes = spots(raid, bot);
   let best = null, bestScore = Infinity;
 
   for (const o of raid.world.actors.values()) {
     if (o === a || !o.alive || !hostile(raid, a, o)) continue;
     if (o.kind !== 'player' && bot.truce.get(o.id) > t) continue;
-    const d = gap(a, o);
-    // They are warier of you than of each other, or the map empties itself before you
-    // have crossed the road.
-    if (d > sight * (o.kind === 'player' ? 0.95 : 0.45)) continue;
+    const you = o.kind === 'player', d = you ? across(a, o) : gap(a, o);
+    // They are warier of you than of each other, or the map empties itself before you have crossed the
+    // road. But never from further off than you could have seen them.
+    const far = you ? eyes * (t - bot.hurtAt < 6 ? RAID.SPOTS_STUNG : bot.target === o.id ? RAID.SPOTS_HOLD : 1) : sight * 0.45;
+    if (d > far) continue;
     const v = visibilityOf(raid.map, a, o);
     if (v === SEEN.NONE) { const n = bot.notice.get(o.id); if (n) bot.notice.set(o.id, n * 0.7); continue; }
 
     // Noticing takes time, more of it for somebody far off, low, or still.
     const speed = Math.hypot(o.vx, o.vy);
-    const ease = clamp(1.7 - d / sight, 0.12, 1.6)
+    const ease = clamp(1.7 - d / (you ? far : sight), 0.12, 1.6)
       * (o.stance === STANCE.PRONE ? 0.35 : o.stance === STANCE.CROUCH ? 0.65 : 1)
       * (speed > 3 ? 1.5 : speed < 0.3 ? 0.7 : 1) * (v === SEEN.AWARE ? 0.6 : 1)
       * (t - bot.hurtAt < 6 || !['idle', 'walk', 'loot', 'listen', 'camp', 'hide', 'leave'].includes(bot.state) ? 1.8 : bot.state === 'listen' || bot.state === 'camp' ? 1.25 : 1);
@@ -374,7 +382,7 @@ function breakOff(raid, bot, foe) {
   for (const [us, them] of [[ours, theirs], [theirs, ours]]) { let rally = null; for (const b of us) {
     for (const q of them) { b.truce.set(q.actor.id, until); b.notice.delete(q.actor.id); }
     if (!them.some((q) => q.actor.id === b.target) && b.target) continue;
-    const from = b.seen || them[0].actor;
+    const from = b.seen || (us === ours ? foe : bot).actor;
     b.target = null; b.errand = null; b.spots = null; b.nook = null;
     if (b.state === 'fix' || b.home) { if (b.state !== 'fix') wait(raid, b, raid.rng.range(2, 5)); continue; }
     // Away from them, out of their sight if there is anywhere that is, and all to the same place.
@@ -402,7 +410,7 @@ function decide(raid, bot) {
   const bleeding = PARTS.some((p) => a.health.parts[p].bleed === BLEED.HEAVY);
 
   const foe = bot.target && raid.drivers.get(bot.target);
-  if (foe?.skill && (t > bot.fightEnds || hurt > 0.3)) { breakOff(raid, bot, foe); return; }
+  if (foe?.skill && foe.actor.alive && (t > bot.fightEnds || hurt > 0.3)) { breakOff(raid, bot, foe); return; }
 
   if (bot.state === 'fight') {
     const dry = w && (w.mag === 0 || w.reloading > 0);
@@ -538,6 +546,21 @@ function decide(raid, bot) {
   bot.until = t + raid.rng.range(3, 9);
 }
 
+/** How far past a player this bot shoots, in metres: the start of a fight is a warning. See RAID.WARNING. */
+function warning(raid, a, o) {
+  const f = o.kind === 'player' && raid.drivers.get(o.id)?.fight, t = now(raid);
+  if (!f) return 0;
+  const left = t - f.shotAt > RAID.WARNING_QUIET ? 1 : 1 - (t - f.openAt) / RAID.WARNING;
+  return left <= 0 ? 0 : left * RAID.WARNING_MISS * (visibilityOf(raid.map, o, a) === SEEN.SEEN ? 0.5 : 1);
+}
+/** Somebody has just fired at a player. */
+function shotAt(raid, o) {
+  const f = raid.drivers.get(o.id)?.fight, t = now(raid);
+  if (!f) return;
+  if (t - f.shotAt > RAID.WARNING_QUIET) f.openAt = t;
+  f.shotAt = t;
+}
+
 /** Aim at the target with human error: wild at first, tightening the longer they look. */
 function aimAt(raid, bot, o, dt) {
   const a = bot.actor;
@@ -549,7 +572,8 @@ function aimAt(raid, bot, o, dt) {
   // two buildings away, and it leaves somebody alive for you to meet.
   const mag = s.aim * (o.kind === 'player' ? mercy(raid, o) : RAID.BOT_WILD) * (1 + 2.6 * Math.exp(-bot.onTarget / s.settle) + moving) * (raid.map.light === 'dark' ? 1.25 : 1);
   const err = (Math.sin(bot.wander) + Math.sin(bot.wander * 2.7 + 1)) * 0.62 * mag;
-  return Math.atan2(o.y - a.y, o.x - a.x) + err;
+  const miss = warning(raid, a, o);
+  return Math.atan2(o.y - a.y, o.x - a.x) + err + (miss ? Math.atan2(miss, gap(o, a)) * (a.id % 2 ? 1 : -1) : 0);
 }
 
 function squadInTheWay(raid, bot, angle, dist) {
@@ -647,6 +671,7 @@ export function driveBot(raid, bot) {
 
     const onIt = Math.abs(angleDelta(a.aim, want)) < 0.09 + 0.25 / Math.max(1, d);
     const fresh = bot.notice.get(bot.target) >= 1 && t - bot.seen.at < 0.4;
+    if (w.justFired && o.kind === 'player') shotAt(raid, o);
     if (bot.rest > 0) bot.rest -= dt;
     else if (fresh && onIt && w.mag > 0 && !w.reloading && !squadInTheWay(raid, bot, a.aim, d)) {
       const auto = w.mode === FIRE_MODE.AUTO;

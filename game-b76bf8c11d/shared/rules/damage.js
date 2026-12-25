@@ -69,11 +69,14 @@ export const weightsFor = (stance) => PARTS.map((p) => BODY_PARTS[kindOf(p)].hit
  * A round that has already been through cover is dragged toward the centre of mass - it is
  * no longer a precise shot, and the extra thorax hits are what make shooting through a wall
  * a blunt instrument rather than a better version of shooting round it.
+ *
+ * `spares` are parts this round may not find: see RAID.WARNING_SPARES.
  */
-export function rollHitPart(stance, rng, throughCover = false) {
+export function rollHitPart(stance, rng, throughCover = false, spares = null) {
   const base = weightsFor(stance);
   const pairs = [];
   for (let i = 0; i < PARTS.length; i++) {
+    if (spares && spares.includes(PARTS[i])) continue;
     let w = base[i];
     if (throughCover) {
       const centre = PARTS[i] === PART.THORAX || PARTS[i] === PART.STOMACH;
@@ -104,7 +107,7 @@ export function resolveHit(target, projectile, rng) {
     projectile.speed / (round.velocity * (projectile.velocityFactor || 1)),
   );
 
-  const part = rollHitPart(target.stance, rng, projectile.throughCover);
+  const part = rollHitPart(target.stance, rng, projectile.throughCover, projectile.spares);
   const worn = protectorOf(target.loadout, part);
 
   let damage = round.damage * velocityFactor;

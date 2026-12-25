@@ -547,6 +547,30 @@ export const RAID = {
   ARRIVAL_NOTICE: 0.15,
   /** How much slower and wilder everybody is about YOU, by the danger of the map (1 to 3). */
   MERCY: [1, 4.4, 5.4, 4.2],
+  /**
+   * How far each kind can make YOU out, in metres up and down the picture. A monitor shows a player 17 m
+   * up, 14 m down and 23 m sideways, 22 / 19 / 30 when aiming, so further than this is being shot from off
+   * the screen. PICTURE makes it the shape of the picture: sideways counts for less. What is on the gun
+   * reaches further, as yours does, and so does having been shot at from there.
+   */
+  SPOTS: { scav: 14, guard: 16, contractor: 16.5, boss: 19 },
+  SPOTS_WITH: { 'mod-reflex': 1.15, 'mod-scope': 1.6 },
+  SPOTS_LIGHT: { dark: 0.85, night: 0.93 },
+  PICTURE: 0.74,
+  PICTURE_REACH: 17,
+  /** They keep hold of you a little further out than that, and further still for a while after being hit. */
+  SPOTS_HOLD: 1.06,
+  SPOTS_STUNG: 1.35,
+  /**
+   * The first rounds of a fight go past you. For WARNING seconds after somebody opens up they miss by up to
+   * WARNING_MISS metres, closing in, and half that if you can see them. A new fight is one after
+   * WARNING_QUIET seconds of nobody shooting at you. Being killed before you knew is not a fight.
+   */
+  WARNING: 1.2,
+  WARNING_MISS: 1.5,
+  WARNING_QUIET: 12,
+  /** The first hit of a fight, by a bot on a player, is never to these. The next one can be. */
+  WARNING_SPARES: ['head', 'neck'],
   /** One firefight, however many rounds: shots closer together than this are the same news. */
   SAME_FIGHT_SECONDS: 14,
   /**

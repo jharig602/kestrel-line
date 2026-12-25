@@ -8,7 +8,7 @@
  * inventing a bullet, a wound or a corpse.
  */
 
-import { SOUND, SIM, ACTION } from '../shared/tuning.js';
+import { SOUND, SIM, ACTION, RAID } from '../shared/tuning.js';
 import { makeProjectile, stepProjectile } from '../shared/sim/ballistics.js';
 import { makeSound, gunshotLoudness, NOISE } from '../shared/sim/sound.js';
 import { spreadOf, muzzleOf } from '../shared/sim/weapon.js';
@@ -115,6 +115,10 @@ function resolveAgainst(raid, target, projectile, x, y) {
   if (!target.health) return null;
 
   const wasAlive = target.health.alive;
+  // The first hit a bot lands on somebody tells them they are in a fight. It does not end it.
+  const f = raid.drivers.get(target.id)?.fight, tick = raid.world.tick;
+  projectile.spares = f && raid.world.actors.get(projectile.ownerId)?.kind !== 'player' && (f.runTick === tick || tick - f.lastTick > RAID.WARNING_QUIET * SIM.HZ) ? RAID.WARNING_SPARES : null;
+
   const record = resolveHit(target, projectile, raid.world.rng);
 
   const dir = Math.atan2(-projectile.dy, -projectile.dx);

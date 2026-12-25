@@ -82,7 +82,7 @@ export function ended(p, player, r) {
     kills: s.kills.map((k) => ({ kind: k.kind, t: Math.round(k.t), m: Math.round(k.metres), gun: k.weapon })),
     steps: Math.round(s.steps), metres: Math.round(s.metres), shots: s.shots, hits: f.hits, dealt: Math.round(s.damage),
     // Everything they lost, bleeding included; then only what was shot off them, and how many times.
-    taken: Math.round(s.taken), shot: Math.round(f.hurt), struck: f.taken, unseen: f.unseen, firstHurt: f.first === null ? null : Math.round(f.first),
+    taken: Math.round(s.taken), shot: Math.round(f.hurt), struck: f.taken, unseen: f.unseen, off: f.off, firstHurt: f.first === null ? null : Math.round(f.first),
     foes: f.foes, hunted: f.most, healed: Math.round(s.healed), meds: s.meds || 0,
     opened: s.opened, zones: s.zones.length, found: s.looted, loot: s.loot.slice(0, 15).map((l) => [l.id, l.n]), xp: s.xp, others: Math.max(0, f.others - 1), health: one(f.health),
   });

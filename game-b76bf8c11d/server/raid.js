@@ -27,6 +27,7 @@ import { weapon } from '../shared/items/weapons.js';
 import { itemDef, makeItem, valueOf, newUid } from '../shared/items/registry.js';
 import {
   moveItem, takeItem, everyItem, stow, locate, consume, countCarried, carriedWeight, spill, gridFor, addToGrid,
+  sizeOf,
 } from '../shared/items/inventory.js';
 import { makeHistory, recordHistory } from './rewind.js';
 import { onFire, onActorHit, onProjectileEvent, onDeath, onSegment } from './combat.js';
@@ -221,7 +222,12 @@ function botLoots(raid, bot) {
   wearKit(a); a.looks = null;
 }
 
-const putBack = (grid, it) => { while (!addToGrid(grid, it)) grid.h++; };
+/** Wide enough first: a narrow box can grow taller for ever and still not hold a wide thing. */
+export function putBack(grid, it) {
+  if (addToGrid(grid, it)) return;
+  grid.w = Math.max(grid.w, Math.min(...sizeOf(it)));
+  while (!addToGrid(grid, it)) grid.h++;
+}
 
 /** Better armour or a much better gun than their own: they put it on and leave the old one. */
 function dressFrom(a, grid) {
@@ -362,7 +368,7 @@ export function joinRaid(raid, conn, name, { inv = null, role = 'pmc', profileId
     action: null, open: null, extract: 0, zone: null, kg: 0, dirty: true, over: false, awayAt: 0,
     stats: { kills: [], xp: 0, looted: 0, metres: 0, steps: 0, taken: 0, zones: new Set(), damage: 0, shots: 0, healed: 0, opened: 0 },
     /** How the shooting went, for the raid log. `blows` is who hit them lately. */
-    fight: { hits: 0, hitTick: -1, hurt: 0, taken: 0, unseen: 0, seen: false, first: null, most: 0, blows: [], foes: 0, others: 1, health: 1 },
+    fight: { hits: 0, hitTick: -1, hurt: 0, taken: 0, unseen: 0, off: 0, seen: false, first: null, most: 0, blows: [], runTick: -1, lastTick: -1e9, openAt: -999, shotAt: -999, foes: 0, others: 1, health: 1 },
     startTick: raid.world.tick,
     own: broughtIn(kit),
     exits: exitsFor(raid.map, x, y),
@@ -694,9 +700,12 @@ function hitTaken(raid, target, projectile, record, dir) {
   }
   if (drv && drv.conn && !drv.over && target.alive && shooter) {
     const f = drv.fight, t = (raid.world.tick - drv.startTick) * SIM.DT;
+    if (raid.world.tick - f.lastTick > RAID.WARNING_QUIET * SIM.HZ) f.runTick = raid.world.tick;
+    f.lastTick = raid.world.tick;
     f.taken++; f.hurt += record.damage; f.first ??= t;
     f.seen = visibilityOf(raid.map, target, shooter) === SEEN.SEEN;
     if (!f.seen) f.unseen++;
+    if (Math.hypot((shooter.x - target.x) * RAID.PICTURE, shooter.y - target.y) > RAID.PICTURE_REACH) f.off++;
     f.blows = [...f.blows.filter((b) => b.id !== shooter.id && t - b.t < LATELY), { id: shooter.id, t }];
   }
   // Locals look after each other. Shoot one and every one of them knows about it.
