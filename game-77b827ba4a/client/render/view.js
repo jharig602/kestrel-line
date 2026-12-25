@@ -1,0 +1,272 @@
+/**
+ * The picture: one camera, one projection, and everything drawn through it.
+ *
+ * The camera is tilted but NEVER TURNED. Right on the mouse is always east and up is always
+ * north, so aiming by angle still means what your hand thinks it means.
+ *
+ * `project` and `unproject` are the only two ways between the world and the screen. The
+ * cursor lands on a plane at chest height, not on the ground: you point at the body, not at
+ * its feet.
+ */
+
+import { THREE, U, FLOOR_H, WALL_H, surface, Builder } from './surface.js';
+import { buildLevel } from './level.js';
+import { initPeople, makePerson, forgetPeople } from './people.js';
+import { makeFx } from './fx.js';
+import { makeGlow } from './glow.js';
+import { VISION, VIEW } from '../../shared/tuning.js';
+import { castRay } from '../../shared/sim/grid.js';
+import { isOpaque } from '../../shared/sim/materials.js';
+import { wallsOf } from '../../shared/world/floors.js';
+import { itemDef, RARITY } from '../../shared/items/registry.js';
+import { clamp, damp } from '../../shared/core/mathx.js';
+
+const CHEST = 1.25;
+const LOOK = {
+  fov: 32, tilt: 1.03, dist: 36, near: 0.72, far: 1.2,
+  /** Metres the view leads towards the cursor, walking and aiming. */
+  lead: 3.4, leadAds: 8.5,
+  coneRays: 260, roundRays: 72,
+  /** How far the light soaks into a wall, so the wall you are looking at is lit. */
+  soak: 0.72,
+};
+const RARITY_GLOW = ['#9aa7b4', '#6fc08d', '#6aa5ea', '#c58af0', '#ffb84a'];
+
+export function makeView(canvas) {
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  gl.outputColorSpace = THREE.SRGBColorSpace;
+  gl.toneMapping = THREE.ACESFilmicToneMapping;
+  gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
+
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(LOOK.fov, 1, 5, 120);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 1); scene.add(sun, sun.target);
+  // The camera only ever sees the south side of things, so the south side is never left black.
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(2, 9, 12); scene.add(fill);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2.4;
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 26, bottom: -26, near: 1, far: 70 });
+
+  // --- what you can see, as a picture from directly above ---------------------------
+  const mask = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false });
+  U.uVis.value = mask.texture;
+  const maskScene = new THREE.Scene(), maskCam = new THREE.Camera();
+  const fanGeo = (n) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 2) * 3), 3)); const i = []; for (let k = 1; k <= n; k++) i.push(0, k, k + 1); g.setIndex(i); return g; };
+  const maskMat = (v) => new THREE.ShaderMaterial({ depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, vertexShader: 'void main(){gl_Position=vec4(position,1.);}', fragmentShader: `void main(){gl_FragColor=vec4(${v},0.,0.,1.);}` });
+  const cone = new THREE.Mesh(fanGeo(LOOK.coneRays), maskMat('1.')), round = new THREE.Mesh(fanGeo(LOOK.roundRays), maskMat('.62'));
+  cone.frustumCulled = round.frustumCulled = false; maskScene.add(round, cone);
+  const soften = blurPass(mask), finish = makeGlow(gl);
+
+  const view = {
+    gl, scene, cam, level: null, fx: makeFx(scene), w: 1, h: 1, zoom: 1, zoomTo: 1, target: new THREE.Vector3(), eye: new THREE.Vector3(),
+    people: new Map(), corpses: new Map(), loose: new Map(), looks: new Map(), me: null, standing: 0,
+  };
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v3 = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+  view.resize = (w, h) => {
+    view.w = w; view.h = h;
+    gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    gl.setSize(w, h, false);
+    cam.aspect = w / h; cam.updateProjectionMatrix();
+  };
+
+  /** World metres (and floor, and height) to CSS pixels. Third value is false behind the camera. */
+  view.project = (x, y, z = 0, up = 0) => { v3.set(x, z * FLOOR_H + up, y).project(cam); return [(v3.x + 1) / 2 * view.w, (1 - v3.y) / 2 * view.h, v3.z < 1]; };
+  view.unproject = (px, py, z = 0) => {
+    ndc.set(px / view.w * 2 - 1, 1 - py / view.h * 2);
+    ray.setFromCamera(ndc, cam);
+    plane.constant = -(z * FLOOR_H + CHEST);
+    return ray.ray.intersectPlane(plane, v3) ? [v3.x, v3.z] : [view.target.x, view.target.z];
+  };
+  /**
+   * Where the cursor is pointing. Somebody on another storey is drawn at another height, so
+   * if the cursor is on them, measure at their floor or every shot upstairs would be high.
+   */
+  view.aimPoint = (px, py, me, others) => {
+    for (const o of others) {
+      if (o.z === me.z || o.alive === false) continue;
+      const [ox, oy] = view.project(o.x, o.y, o.z, CHEST);
+      if (Math.hypot(ox - px, oy - py) < 42) return view.unproject(px, py, o.z);
+    }
+    return view.unproject(px, py, me.z);
+  };
+
+  view.load = (map, exits) => {
+    view.unload();
+    view.level = buildLevel(map, exits);
+    scene.add(view.level.root);
+    const m = view.level.mood;
+    scene.background = new THREE.Color(m.back);
+    fill.color.set(m.sky); fill.intensity = m.fill;
+    hemi.color.set(m.sky); hemi.groundColor.set(m.ground); hemi.intensity = m.hemi;
+    sun.color.set(m.sun); sun.intensity = m.sunI;
+    initPeople(view.level.floors.map((f) => f.lamp));
+    view.fx.setMap(view.level);
+    U.uHaze.value.set(...m.haze);
+    U.uMe.value.z = m.torch; U.uMe.value.w = 190;
+    view.standing = 0;
+  };
+  view.unload = () => {
+    if (!view.level) return;
+    for (const p of [...view.people.values(), ...view.corpses.values()]) p.remove();
+    for (const l of view.loose.values()) scene.remove(l);
+    view.people.clear(); view.corpses.clear(); view.loose.clear(); view.looks.clear();
+    if (view.me) { view.me.remove(); view.me = null; }
+    forgetPeople();
+    scene.remove(view.level.root); view.level.dispose(); view.level = null;
+  };
+
+  view.setLook = (l) => { view.looks.set(l[0], l); };
+  view.ground = (add, gone) => {
+    for (const id of gone) { const l = view.loose.get(id); if (l) { scene.remove(l); view.loose.delete(id); } const c = view.corpses.get(id); if (c) { c.remove(); view.corpses.delete(id); } }
+    for (const g of add) {
+      if (g.item) { if (!view.loose.has(g.id)) { const m = looseMesh(g, view.level); scene.add(m); view.loose.set(g.id, m); } } else if (!view.corpses.has(g.id)) {
+        const live = view.people.get(g.corpse);
+        const p = live || makePerson(scene, view.looks.get(g.corpse));
+        view.people.delete(g.corpse);
+        if (!live) p.fall = 0.6;
+        p.at = { x: g.x, y: g.y, z: g.z, aim: p.root.rotation.y ? -p.root.rotation.y : g.x * 7 % 6, vx: 0, vy: 0, stance: 2, alive: false, perception: 2 };
+        p.owner = g.corpse;
+        view.corpses.set(g.id, p);
+      }
+    }
+  };
+
+  /** Behind the menus: the place you are about to go, with nobody in it. */
+  view.scenic = (now, dt) => {
+    if (!view.level) return;
+    const map = view.level.map, t = now / 26000;
+    U.uTime.value = now / 1000; U.uMe.value.z = 0;
+    if (view.standing !== 0) { view.standing = 0; view.level.standOn(0); }
+    if (view.me) view.me.root.visible = false;
+    view.target.set(map.w * (0.5 + Math.sin(t) * 0.26), 0, map.h * (0.5 + Math.cos(t * 1.3) * 0.2));
+    aimCamera(view.target.x, view.target.z, LOOK.dist * 1.1);
+    gl.setRenderTarget(mask); gl.setClearColor(0xffffff, 1); gl.clear(); gl.setRenderTarget(null);
+    view.fx.base = 0; view.fx.update(dt, view.target, gl.domElement.height);
+    gl.render(scene, cam); finish(now);
+  };
+
+  /** Put the camera over a point, and the shadows with it. */
+  function aimCamera(x, z, D) {
+    cam.position.set(x, view.target.y + Math.sin(LOOK.tilt) * D, z + Math.cos(LOOK.tilt) * D);
+    cam.lookAt(x, view.target.y, z);
+    cam.updateMatrixWorld();
+    // The shadow map moves in whole steps, or every shadow edge crawls as you walk.
+    U.uFocus.value.set(x, z);
+    const [sx, sy, sz] = view.level.mood.from, step = 60 / 2048 * 4;
+    const tx = Math.round(view.target.x / step) * step, tz = Math.round(view.target.z / step) * step;
+    sun.position.set(tx + sx, sy + 8, tz + sz); sun.target.position.set(tx, 0, tz);
+  }
+
+  view.snapTo = (me) => { view.target.set(me.x, me.z * FLOOR_H, me.y); view.standing = -1; };
+
+  /**
+   * One frame.
+   *   me       your predicted actor, plus { ads, zoomBy, reload, busy, dead }
+   *   others   interpolated remotes
+   */
+  view.draw = (me, others, cursor, dt, now) => {
+    if (!view.level) return;
+    const map = view.level.map;
+    U.uTime.value = now / 1000;
+
+    if (view.standing !== me.z) { view.standing = me.z; view.level.standOn(me.z); }
+    view.fx.base = me.z * FLOOR_H;
+
+    // --- camera ---
+    const nx = clamp(cursor.x / view.w * 2 - 1, -1, 1), ny = clamp(cursor.y / view.h * 2 - 1, -1, 1);
+    const lead = me.dead ? 0 : (me.ads ? LOOK.leadAds * me.zoomBy : LOOK.lead);
+    view.target.x = damp(view.target.x, me.x + nx * lead * 1.35, VIEW.CAMERA_SMOOTH * 0.6, dt);
+    view.target.z = damp(view.target.z, me.y + ny * lead, VIEW.CAMERA_SMOOTH * 0.6, dt);
+    view.target.y = damp(view.target.y, me.z * FLOOR_H, 9, dt);
+    view.zoom = damp(view.zoom, view.zoomTo, 9, dt);
+    const D = LOOK.dist * view.zoom, s = view.fx.shake * view.fx.shake * 0.5;
+    const jx = (Math.random() - 0.5) * s, jz = (Math.random() - 0.5) * s;
+    aimCamera(view.target.x + jx, view.target.z + jz, D);
+
+    // --- fog ---
+    U.uMe.value.x = me.x; U.uMe.value.y = me.y;
+    const grid = wallsOf(map, me.z);
+    fan(cone.geometry, grid, me, me.aim - VISION.CONE_HALF_ANGLE, me.aim + VISION.CONE_HALF_ANGLE, VISION.CONE_RANGE, LOOK.coneRays, map);
+    fan(round.geometry, grid, me, 0, Math.PI * 2, VISION.AWARENESS_RADIUS, LOOK.roundRays, map);
+    gl.setRenderTarget(mask); gl.setClearColor(0, 1); gl.clear(); gl.render(maskScene, maskCam);
+    soften(gl);
+    gl.setRenderTarget(null);
+
+    // --- people ---
+    if (!view.me) view.me = makePerson(scene, view.looks.get(me.id), { me: true });
+    view.me.root.visible = !me.gone;
+    view.me.dress(view.looks.get(me.id) || view.me.look);
+    view.me.update({ ...me, alive: !me.dead, perception: 2 }, dt, me);
+    const seen = new Set();
+    const buried = new Set([...view.corpses.values()].map((c) => c.owner));
+    for (const o of others) {
+      if (buried.has(o.id)) continue;
+      seen.add(o.id);
+      let p = view.people.get(o.id);
+      if (!p) { p = makePerson(scene, view.looks.get(o.id)); view.people.set(o.id, p); }
+      if (o.perception === 2) p.dress(view.looks.get(o.id) || p.look);
+      p.update(o, dt);
+    }
+    for (const [id, p] of view.people) if (!seen.has(id)) { p.remove(); view.people.delete(id); }
+    for (const c of view.corpses.values()) { c.update(c.at, dt); c.root.visible = c.at.z <= me.z; }
+    for (const l of view.loose.values()) { l.visible = l.userData.z <= me.z; if (l.userData.glow) l.userData.glow.material.opacity = 0.3 + Math.sin(now / 420 + l.position.x * 3) * 0.14; }
+
+    view.fx.update(dt, view.target, gl.domElement.height);
+    gl.render(scene, cam); finish(now);
+  };
+
+  return view;
+}
+
+/** Fill a fan of triangles with what can be seen from here. */
+function fan(geo, grid, me, from, to, range, n, map) {
+  const a = geo.attributes.position.array;
+  const put = (i, x, y) => { a[i * 3] = x / map.w * 2 - 1; a[i * 3 + 1] = y / map.h * 2 - 1; a[i * 3 + 2] = 0; };
+  put(0, me.x, me.y);
+  for (let i = 0; i <= n; i++) {
+    const t = from + (to - from) * i / n, dx = Math.cos(t), dy = Math.sin(t);
+    const hit = castRay(grid, me.x, me.y, dx, dy, range, isOpaque);
+    const d = hit.dist + (hit.dist < range - 0.01 ? LOOK.soak : 0);
+    put(i + 1, me.x + dx * d, me.y + dy * d);
+  }
+  geo.attributes.position.needsUpdate = true;
+}
+
+/** Two small blurs, so the edge of sight is soft instead of a ruler line. */
+function blurPass(target) {
+  const tmp = new THREE.WebGLRenderTarget(target.width, target.height, { depthBuffer: false });
+  const mat = new THREE.ShaderMaterial({
+    depthTest: false, uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } },
+    vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader: 'varying vec2 v; uniform sampler2D t; uniform vec2 d; void main(){ float s=0.; s+=texture2D(t,v).r*.3; s+=(texture2D(t,v+d).r+texture2D(t,v-d).r)*.23; s+=(texture2D(t,v+d*2.2).r+texture2D(t,v-d*2.2).r)*.12; gl_FragColor=vec4(s,0.,0.,1.); }',
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
+  const s = new THREE.Scene(); s.add(quad); const c = new THREE.Camera();
+  return (gl) => {
+    mat.uniforms.t.value = target.texture; mat.uniforms.d.value.set(1.5 / target.width, 0); gl.setRenderTarget(tmp); gl.render(s, c);
+    mat.uniforms.t.value = tmp.texture; mat.uniforms.d.value.set(0, 1.5 / target.height); gl.setRenderTarget(target); gl.render(s, c);
+  };
+}
+
+const glowTex = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); t = new THREE.CanvasTexture(c); return t; }; })();
+const LOOSE_COLOUR = { weapon: '#33383e', ammo: '#8a7a3a', med: '#d8dee0', body: '#56624a', helmet: '#56624a', backpack: '#5b523f', mod: '#22262b', key: '#d8b24a', doc: '#d9d2bc' };
+const TAG_COLOUR = { tool: '#8a4a34', electronics: '#3d6a58', house: '#b9a98a', food: '#9a6b3d', value: '#d8b24a', medical: '#cfdde0', military: '#4d5638', tags: '#a9b3bd' };
+
+/** Something small on the floor, with a glow that says roughly how good it is. */
+function looseMesh(g, level) {
+  const d = itemDef(g.item), b = new Builder(), c = LOOSE_COLOUR[d.type] || TAG_COLOUR[d.tag] || '#8d8d8d', a = (g.x * 13 + g.y * 7) % 6.28;
+  const w = Math.min(0.85, 0.16 * d.w + 0.08), h = Math.min(0.5, 0.13 * d.h + 0.06);
+  b.box(0, 0, 0, w, d.type === 'weapon' ? 0.07 : 0.1 + Math.min(0.2, d.h * 0.05), h * (d.type === 'weapon' ? 0.4 : 1), c, a);
+  if (d.type === 'weapon') b.box(0, 0.01, 0, w * 0.35, 0.08, h * 0.5, '#6a4a30', a);
+  const root = new THREE.Group();
+  const lamp = level.floors[g.z].lamp;
+  const m = new THREE.Mesh(b.build(), surface(new THREE.MeshLambertMaterial({ vertexColors: true }), { lamp, fogged: false }));
+  m.castShadow = true; root.add(m);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: RARITY_GLOW[d.rarity] || RARITY_GLOW[0], transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.scale.setScalar(0.7 + d.rarity * 0.18); glow.position.y = 0.12; root.add(glow);
+  root.position.set(g.x, g.z * FLOOR_H + 0.01, g.y);
+  root.userData = { z: g.z, x: g.x, y: g.y, id: g.id, item: g.item, n: g.n, glow };
+  return root;
+}
+export { RARITY_GLOW, RARITY, WALL_H };
