@@ -64,7 +64,7 @@ You play one person with two lives. They share the stash, money, Bivouac and ove
 - **Contractor**: level, skills, handlers and their jobs. Your save from before this update keeps all of it.
 - **Scavenger**: level, reputation and jobs of their own, from Maren. Switch sides at the top of Tasks and in the Bivouac under You.
 - A better scavenger level finds you better borrowed kit. Getting out alive after two minutes or more earns reputation, and reputation cuts the wait between runs from 8 minutes to as little as 3. Killing other scavengers loses it.
-- Scavengers do not pay to use an exit. A map is open to your scavenger if either of you has the level for it.
+- Scavengers do not pay to use an exit. A scavenger can open routes independently or use routes the contractor has already opened.
 
 ## Bivouac and shooting range
 
@@ -97,15 +97,17 @@ A white X confirms a regular hit. An amber shield means armor caught or deflecte
 
 ## Winter routes
 
-Freight Yard and Customs Checkpoint are both available at level 1. Look for Return to Sender with Vessel or The Night Nurse with Ridgeway. The new contracts count visits on a successful extraction with your own equipment. A local run lets you scout with borrowed equipment.
+Select a map on Deploy to see unfinished objectives for each side, including their current progress. Tap a job to open it in Tasks. New jobs still need to be accepted. Visits count on extraction.
 
-| Location | Level | Minutes | New ground |
-| --- | ---: | ---: | --- |
-| Customs Checkpoint | 1 | 20 | Parcel Office and Motor Pool |
-| Freight Yard | 1 | 26 | Three freight lines, six buildings and four exits |
-| Kestrelhorn Hotel | 3 | 25 | Ski Annex and Rental Shop |
-| Summit Relay | 4 | 28 | Broadcast Hall, service ring and outbuildings |
-| Tunnel Complex | 5 | 20 | Cable Bypass |
+Each side starts at Customs. To open a new location, reach its level and report back on that side's required job and earlier route jobs. An unlocked contractor route is also open to the scavenger. Existing XP, gear and job progress are retained. Previously accessible areas can be locked again until you meet these requirements.
+
+| Location | Level | Minutes | Contractor job | Scavenger job |
+| --- | ---: | ---: | --- | --- |
+| Customs Checkpoint | 1 | 20 | Open | Open |
+| Freight Yard | 5 | 26 | Return to Sender | Bring the Coat Back |
+| Kestrelhorn Hotel | 12 | 25 | Second Shift | Canteen Hours |
+| Summit Relay | 20 | 28 | Lost Property | Service Entrance |
+| Tunnel Complex | 30 | 20 | The Midnight Service | Night Shift |
 
 Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switchback as loyalty increases. The Bonded Store and Broadcast Hall each have their own safe key.
 
@@ -113,8 +115,10 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-36973fa468/test/touch.mjs` and `node game-36973fa468/test/assist.mjs` for input and aim assist checks. Run `node game-36973fa468/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-36973fa468/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-36973fa468/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-36973fa468/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-36973fa468/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-36973fa468/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-d5a1faa1a8/test/touch.mjs` and `node game-d5a1faa1a8/test/assist.mjs` for input and aim assist checks. Run `node game-d5a1faa1a8/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-d5a1faa1a8/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-d5a1faa1a8/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-d5a1faa1a8/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-d5a1faa1a8/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-d5a1faa1a8/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-36973fa468/test/grenades.mjs` for throws in raids and practice. Run `node game-36973fa468/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-d5a1faa1a8/test/grenades.mjs` for throws in raids and practice. Run `node game-d5a1faa1a8/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+
+Run `node game-d5a1faa1a8/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
