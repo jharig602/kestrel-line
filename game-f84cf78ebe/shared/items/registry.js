@@ -1,3 +1,4 @@
+import { finds } from './finds.js';
 /**
  * Every item in the game, in one table.
  *
@@ -212,6 +213,15 @@ for (const [id, time, eat, uses] of [
   ['l-tin', 4.5, { food: 55, water: 12 }], ['l-cocoa', 2, { food: 25, water: -4 }],
   ['l-coffee', 3.5, { food: 0, water: 30, calm: -0.15 }], ['l-brandy', 2, { food: 0, water: -8, calm: 0.45 }, 3],
 ]) Object.assign(D[id], { eat, time }, uses ? { uses } : {});
+
+// Extras are rolled separately so the existing tag pools keep their odds.
+for (const [suffix,name,price,rarity,kg,tag,desc,w=1,h=1,region] of finds) {
+  put('l-'+suffix,{type:'loot',name,price,rarity,kg,tag,desc,w,h,extraFind:true,region});
+}
+for (const [id,time,food,water] of [
+  ['l-honey',3,34,-5],['l-sardines',3.5,39,-10],['l-apples',2,22,2],
+  ['l-lemon',2,7,39],['l-chocolate',2,29,-4],
+]) Object.assign(D[id],{time,eat:{food,water}});
 
 export const ITEMS = D;
 

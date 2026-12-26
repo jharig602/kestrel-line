@@ -1,3 +1,4 @@
+import { makeRng } from '../shared/core/rng.js';
 /**
  * What is in things.
  *
@@ -42,7 +43,7 @@ const pools = new Map();
 function pool(tag) {
   if (!pools.has(tag)) {
     const want = tag === 'armour' ? (d) => ['helmet', 'body'].includes(d.type) : (d) => d.tag === tag || d.type === tag;
-    pools.set(tag, itemsWhere((d) => want(d) && d.rarity < 4 && !WINDFALL.some(([id]) => id === d.id)).map((d) => [d.id, RARITY_WEIGHT[d.rarity]]));
+    pools.set(tag, itemsWhere((d) => want(d) && !d.extraFind && d.rarity < 4 && !WINDFALL.some(([id]) => id === d.id)).map((d) => [d.id, RARITY_WEIGHT[d.rarity]]));
   }
   return pools.get(tag);
 }
@@ -73,8 +74,31 @@ function pickIndex(weights, rng) {
 /** One of the streamers' things: one of `want` if there are any left to want, or any of them. */
 const keepsake = (rng, want) => makeItem(rng.pick(want?.length ? want : STREAMERS.map(([id]) => id)), { fir: true });
 
+// A separate seeded stream leaves mission items, equipment, keepsakes and
+// subsequent rolls alone. Never retry, expand a box or displace an item.
+const extraTags = {
+  toolbox:['tool','electronics'], crate:['tool','electronics','military'],
+  medbox:['medical'], ammobox:['military'], locker:['house','food'],
+  cabinet:['house','value','electronics'], safe:['value'],
+};
+const extras = itemsWhere(d=>d.extraFind);
+export function bonusFind(c, mapId, seed) {
+  let key=seed ^ 0x48a21a9b;
+  for (const ch of mapId+'/'+c.id) key=Math.imul(key^ch.charCodeAt(0),16777619);
+  const rng=makeRng(key);
+  if (!rng.chance(c.kind==='safe' ? .22 : .35)) return null;
+  const options=[];
+  for (const d of extras) {
+    if (d.region && d.region!==mapId) continue;
+    if (!extraTags[c.kind].includes(d.tag)) continue;
+    const weight=[100,38,7,2][d.rarity];
+    options.push([d.id,weight*(d.region?3:1)]);
+  }
+  return rng.weighted(options);
+}
+
 /** `want` is the keepsakes that whoever opens it still lacks. */
-export function fillContainer(c, rng, danger = 1, want = null) {
+export function fillContainer(c, rng, danger = 1, want = null, region = null) {
   const g = makeInvGrid(c.gw, c.gh);
   const [lo, hi, table] = TABLES[c.kind];
   const safe = c.kind === 'safe', luck = (1 + (danger - 1) * 0.35) * (safe ? RAID.SAFE_LUCK : 1), [often, least, most] = CASH[c.kind] || [0];
@@ -85,6 +109,10 @@ export function fillContainer(c, rng, danger = 1, want = null) {
   if (rng.chance(often)) for (let i = safe ? rng.int(...RAID.SAFE_NOTES) : 1; i > 0; i--) addToGrid(g, notes(rng, rng.int(least, most)));
   const n = rng.int(lo, hi) - (!safe && rng.chance(RAID.PICKED_OVER) ? 1 : 0);
   for (let i = Math.max(1, n); i > 0; i--) addToGrid(g, roll(table, rng, luck));
+  if (region && g.items.length) {
+    const id=bonusFind(c,region.mapId,region.seed);
+    if (id) addToGrid(g,makeItem(id,{fir:true}));
+  }
   return g;
 }
 export function looseItem(rng, danger = 1) { return roll(LOOSE, rng, 1 + (danger - 1) * 0.35); }

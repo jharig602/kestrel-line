@@ -1,6 +1,8 @@
 // Each transparent WebP has five rows of five isolated 120px tiles.
 // The list doubles as a manifest for the item-art coverage test.
 const atlases = [
+  ['finds1', 'l-caliper l-grease l-bearing l-padlock l-ratchet l-capacitor l-relay l-speaker l-tester l-resistor l-compass l-flare l-goggles l-torch l-mapcase l-stethoscope l-scissors l-thermometer l-oximeter l-vials l-stamp l-railclock l-bell l-barometer l-lamp'],
+  ['finds2', 'l-saw l-tapemeasure l-clamp l-brush l-shackle l-candle l-thread l-enamel l-kettle l-razor l-honey l-sardines l-apples l-lemon l-chocolate l-camera l-brooch l-harmonica l-pen l-ring l-passport l-ticket l-musicbox l-lens l-geode'],
   ['supplies', '9mm-ball 9mm-hollow 9mm-steel 12g-buck 12g-slug 545-standard 545-hp 545-ap 545-tracer 762-standard 762-ap mag-pistol-mk3 mag-smg-pipit mag-carbine-line mag-rifle-drift key-registry key-suite key-pump key-bond key-relay keyring cash usd eur l-doge'],
   ['kit', 'rig-canvas rig-scout rig-linesman rig-quartermaster rig-revetment helm-liner helm-signals helm-breaker bag-sling bag-day bag-line bag-freight case-rounds case-med case-value case-junk case-guest case-guns case-trunk med-defib g-frag g-smoke g-flash med-bandage med-pouch'],
   ['equipment', 'med-dressings med-tourniquet med-splint med-tin med-field med-case med-satchel med-mend med-surgery med-survival med-pills med-stim med-kick mod-scope wallet mod-handstop mod-grip mod-stock mod-wire mod-laser mod-prism mod-hush mod-can mod-brake mod-reflex'],

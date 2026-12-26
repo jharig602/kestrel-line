@@ -323,7 +323,7 @@ function noise(raid, a, kind, loud, tag = 0) {
 function openGrid(raid, c, p = null) {
   if (!c.grid) {
     const have = p && new Set([...everyItem({ inv: p.inv })].map((it) => it.id));
-    c.grid = fillContainer(c, raid.rng, raid.map.danger, p?.lacks.filter((id) => !have.has(id)));
+    c.grid = fillContainer(c, raid.rng, raid.map.danger, p?.lacks.filter((id) => !have.has(id)), {mapId:raid.mapId,seed:raid.seed});
   }
   return c.grid;
 }
