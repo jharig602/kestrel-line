@@ -1,0 +1,22 @@
+/** Buying clothes, and changing into them. What they are is in shared/data/clothing.js. */
+import { CLOTHES, DYES, fitPockets, knowsTailor, owns } from '../shared/data/clothing.js';
+import { levelOf } from '../shared/data/traders.js';
+
+const find = (id) => CLOTHES.find((c) => c.id === id) || DYES.find((d) => d.id === id);
+
+/** Pay for one, once. Nothing is put on by paying: you may be saving it for later. */
+export function buyClothes(p, id) {
+  const c = find(id); if (!c || !c.price) return 'Odile does not make that';
+  if (!knowsTailor(p)) return 'You have not met'; if (owns(p, c)) return 'You have that already';
+  if (levelOf(p.xp) < (c.level || 1)) return `Odile makes those for level ${c.level}`;
+  if (p.money < c.price) return 'Not enough money';
+  p.money -= c.price; p.wardrobe.owned.push(c.id); return null;
+}
+/** Put it on. For a dye, `on` is what to dye with it. */
+export function wearClothes(p, id, on) {
+  const c = find(id); if (!c) return 'Odile does not make that'; if (!owns(p, c)) return 'That is not yours yet';
+  if (!c.slot) { if (on !== 'coat' && on !== 'legs') return 'Dye what?'; p.wardrobe.dye[on] = c.id; return null; }
+  const was = p.wardrobe.on[c.slot]; p.wardrobe.on[c.slot] = c.id;
+  if (c.slot === 'legs' && !fitPockets(p)) { p.wardrobe.on.legs = was; return 'Those have smaller pockets. Empty yours first'; }
+  return null;
+}

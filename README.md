@@ -16,6 +16,15 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 - The picture of a controller at the top right, or **Controller** in the pause menu, shows every button, lets you change them, and sets aim assist.
 - A Steam Controller has to be connected on that page once, with the mouse, in Chrome or Edge on a computer. Full screen may also need the mouse or **P**.
 
+**On a Steam Deck** the browser only sees the controls if Steam started it.
+
+1. In Desktop Mode install Chrome from Discover, right-click it in the start menu and choose **Add to Steam**.
+2. Open Konsole and enter `flatpak override --user --filesystem=/run/udev:ro com.google.Chrome` once.
+3. In Steam, open Chrome's controller settings and choose **Gamepad With Mouse Trackpad**.
+4. Start Chrome from Steam, open the game and press A. Tap the screen once to turn the sound on.
+
+The left stick walks. Aim with the right stick or the right trackpad, whichever you touched last. If the game shows phone buttons, add `?deck=1` to the address.
+
 Open **Controls** before deployment or **Edit controls** from the raid menu. Drag buttons or sticks, adjust stick size and opacity, or use **Mirror** to swap sides. Separate any red controls before saving. **Reset** restores the original positions when you save. Changes stay on this browser. If controls overlap on a different screen size, the game uses the standard spacing until your layout fits again.
 
 - Move with the left stick. Push lightly to sneak or all the way to sprint. Use the right stick to aim.
@@ -135,21 +144,21 @@ Each map now has two extra starting locations and one more free extraction. Foll
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-f87f126bc3/test/touch.mjs` and `node game-f87f126bc3/test/assist.mjs` for input and aim assist checks. Run `node game-f87f126bc3/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-f87f126bc3/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-f87f126bc3/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-f87f126bc3/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-f87f126bc3/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-f87f126bc3/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-a531d4a6d5/test/touch.mjs` and `node game-a531d4a6d5/test/assist.mjs` for input and aim assist checks. Run `node game-a531d4a6d5/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-a531d4a6d5/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-a531d4a6d5/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-a531d4a6d5/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-a531d4a6d5/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-a531d4a6d5/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-f87f126bc3/test/grenades.mjs` for throws in raids and practice. Run `node game-f87f126bc3/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-a531d4a6d5/test/grenades.mjs` for throws in raids and practice. Run `node game-a531d4a6d5/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-f87f126bc3/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-a531d4a6d5/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
 
-Run `node game-f87f126bc3/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-f87f126bc3/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
+Run `node game-a531d4a6d5/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-a531d4a6d5/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
 
 ## Playing with friends
 
 On the Deploy page, one of you presses **Start a squad** and reads out the number. The others press **Join with a number**, and a three-digit check number comes up on both screens. If the two match, press **Let them in**. Up to six. Everybody brings their own character, and what they earn is saved in their own browser.
 
-Out there, what would have killed you puts you on the ground instead, as long as a friend is still standing and it was not your head. They have a minute to reach you and get you up with **F**, then 40 seconds the next time, then 20. **F** next to a friend who is hurt treats them from your bag. A blue crossed-out ring on the crosshair means a friend is in your line of fire. **V** or the middle mouse button (right on the D-pad, or **Mark** on a phone) points something out to everybody. If it is over for you, you can watch the others.
+Out there, what would have killed you puts you on the ground instead, as long as a friend is still standing and it was not your head. That takes a **Kick Start** or a **Field Defibrillator** from Ridgeway, in your bag or theirs, and each use costs one. With neither, you are simply dead. They have a minute to reach you and get you up with **F**, then 40 seconds the next time, then 20. **F** next to a friend who is hurt treats them from your bag. A blue crossed-out ring on the crosshair means a friend is in your line of fire. **V** or the middle mouse button (right on the D-pad, or **Mark** on a phone) points something out to everybody. If it is over for you, you can watch the others.
 
 Whoever starts the squad runs the game for all of you, so they have to keep the page open. On a phone the game asks for the screen to stay on; do not switch to another app. A free public service (PeerJS) introduces your browsers to each other, and after that they talk directly, so you can each see the other's network address. Only play with people you know. Some networks do not allow it.
 

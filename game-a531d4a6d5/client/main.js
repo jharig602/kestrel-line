@@ -1,0 +1,694 @@
+/**
+ * Client boot, the state machine (menu, raid, result) and the two clocks.
+ *
+ *   The COMMAND clock is fixed at SIM.HZ and runs on setInterval. The server consumes exactly
+ *   one command per tick, so a client producing them at monitor rate would starve or flood it.
+ *
+ *   The RENDER clock is requestAnimationFrame. It draws whatever the sim currently believes
+ *   and never advances anything.
+ *
+ * The command clock is NOT on requestAnimationFrame because rAF stops when the tab is not
+ * composited. A client that went silent on alt-tab would leave you sprinting in a straight
+ * line: the server repeats the last command it heard. So commands keep flowing, and going
+ * hidden releases the keys instead.
+ */
+
+import { SIM, NET, ACTION, SOUND, SQUAD } from '../shared/tuning.js';
+import { angleDelta } from '../shared/core/mathx.js';
+import { loadMap, mapDef, stairNear } from '../shared/world/maps/index.js';
+import { surfaceAt } from '../shared/world/floors.js';
+import { canTouch } from '../shared/sim/vision.js';
+import { handsOf, tension, bpmOf } from '../shared/sim/strain.js';
+import { BTN } from '../shared/sim/commands.js';
+import { weapon, gunTag, modEffects } from '../shared/items/weapons.js';
+import { itemDef } from '../shared/items/registry.js';
+import { locate, everyItem, unpacked } from '../shared/items/inventory.js';
+import { confirmations, reloadCues } from './combatCues.js';
+import { S2C, EVENT } from '../shared/net/protocol.js';
+import { leftHere } from '../shared/data/quests.js';
+import { whose } from '../shared/data/sides.js';
+import { wanted } from '../shared/data/wanted.js';
+import { connect } from './net.js';
+import { installTouch, touchLayout } from './touch.js';
+import { throwControls } from './ui/grenades.js';
+import { throwView } from '../shared/sim/grenades.js';
+import { NOISE } from '../shared/sim/sound.js';
+import { makeInput, buildCommand } from './input.js';
+import { watchSteamPads } from './steampad.js';
+import { makeGamepad } from './gamepad.js';
+import { onDeck } from './deck.js';
+import { makePointer } from './padpointer.js';
+import { label as keyOf } from './padmap.js';
+import { strengths } from './aimAssist.js';
+import { padPage } from './ui/padPage.js';
+import { makePredictor, adoptSelf, holdWeapon, predictTick, applySnapshot, sampleRemote, renderTickFor, pruneRemotes } from './predict.js';
+import { makePace } from './pace.js';
+import { makeView } from './render/view.js';
+import { makeHud, mapSheet, figure } from './ui/hud.js';
+import { practice, rangeGuns } from './practice.js';
+import { mountTargets } from './render/targets.js';
+import { rangeMenu } from './ui/range.js';
+import { raidMenu } from './ui/raidMenu.js';
+import { fullButton, toggleFull } from './ui/full.js';
+import { closeBench, refreshBench } from './ui/gunsmith.js';
+import { makeMenu, resultScreen, goalLine } from './ui/menu.js';
+import { setHost, kitEl, gridEl, isDragging, closeMenu, refreshMenu, hideTip } from './ui/inv.js';
+import { h, mk } from './ui/dom.js';
+import { CELL, watchCell } from './ui/icons.js';
+import * as sound from './audio.js';
+import { wornLook } from '../shared/data/clothing.js';
+import { askIn } from './ui/askIn.js';
+import { watchBar } from './ui/squad.js';
+import { friendAhead } from './friends.js';
+import { keepAwake } from './awake.js';
+import { isSolo, hostSquad, isAway, visit, goHome, onHome } from './solo.js';
+import { installDebug } from '../debug/dbg.js';
+
+const canvas = document.getElementById('view');
+const ui = document.getElementById('ui');
+const view = makeView(canvas);
+const pred = makePredictor();
+/** How smoothly this raid is running. Goes into the raid log at the end of it. */
+const pace = makePace(undefined, () => ({
+  people: view.people.size, shaders: view.gl.info.programs.length, pictures: view.gl.info.memory.textures, shapes: view.gl.info.memory.geometries,
+  sharp: view.sharp, storey: pred.me.z, jumps: pred.stats.reconciles, off: pred.stats.lastError,
+}));
+/** What it is running on: the graphics chip, the size of the picture, and how much memory the page has taken. */
+const machine = () => {
+  const c = view.gl.getContext(), x = c.getExtension('WEBGL_debug_renderer_info');
+  return { gpu: String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)), w: canvas.width, h: canvas.height, cores: navigator.hardwareConcurrency || 0, mb: Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576) };
+};
+
+let training = null;
+const game = {
+  mode: 'menu', status: 'connecting', map: null, role: 'pmc', extracts: [], total: 0,
+  inv: null, reached: [], wants: () => [], hand: 'primary', kg: 0, action: null, box: null, searched: new Set(),
+  bagOpen: false, showDebug: false, fps: 0, dead: false, result: null, buttons: 0,
+};
+
+// --- screens ------------------------------------------------------------------------------
+
+const toasts = h('div.toasts');
+const toast = (text, cls = '') => { const n = h(`div${cls ? `.${cls}` : ''}`, {}, text); toasts.append(n); setTimeout(() => n.remove(), 3600); };
+const hud = makeHud(ui);
+const bag = h('div.bagscreen'), paper = h('div'), over = h('div'), pause = h('div');
+const menu = makeMenu(ui, { ask: (op, a) => net.ask(op, a), note: toast, onDeploy: deploy, onVisit: (code, how) => visit(code, () => localStorage.getItem(SLOT), how), onRange: enterRange, onControls: () => touch?.edit(), onPad: openPads, solo: isSolo(), slot: () => SLOT });
+ui.append(bag, paper, over, pause, toasts);
+hud.show(false); bag.style.display = 'none';
+watchCell(() => { if (game.mode === 'menu') menu.draw(); else if (game.bagOpen) drawBag(); });
+
+watchSteamPads();                                          // before anything else listens: Steam types along with its controller
+const input = makeInput(canvas, { onTap: tap, onWheel: (d) => { if (game.mode === 'raid') view.zoomTo = Math.max(0.72, Math.min(1.2, view.zoomTo + d * 0.08)); } });
+const touch = installTouch(ui, input, tap, game, paper, pause);
+let grenades = null;
+const throws = throwControls(touch?.throwButton,game,input,pred,view,
+  () => game.mode==='raid' && input.active && !game.dead && !game.result && !game.bagOpen &&
+    !paper.firstChild && !pause.firstChild && !pred.awaitingFirstFix && (!touch || !touch.hidden()),
+  args => {
+    if (!training) return doing('throw',args);
+    const err=training.sim.toss(args);
+    if (err) hud.say(err,'bad');
+  }, msg=>hud.say(msg));
+input.cancelThrow = throws.cancel;
+/** How much help aiming gets, on a phone and on a controller alike. */
+const HELP = 'kestrel.aimAssist', help = () => { const v = localStorage.getItem(HELP); return Object.hasOwn(strengths, v) ? v : 'Medium'; };
+const covered = () => game.mode !== 'raid' || game.bagOpen || !!(paper.firstChild || pause.firstChild || over.firstChild || document.querySelector('.padpage,.loading'));
+let quiet = false;
+const gamepad = input.gamepad = makeGamepad({
+  input, tap, game, covered, throws, facing: () => pred.me.aim, strength: () => strengths[help()],
+  pointer: makePointer({ back: () => { if (game.mode === 'raid' && !game.result) tap('escape', true); }, close: () => { if (game.mode === 'raid' && !game.result) tap('escape', true); }, cell: () => CELL }),
+  onLive: (on) => { document.documentElement.classList.toggle('padded', on); if (game.mode === 'menu') menu.draw(); else if (game.bagOpen) drawBag(); },
+  // A browser plays nothing until it has been clicked or touched, and a button on a controller is neither.
+  onUse: (pressed) => { used = performance.now(); if (!pressed) return; sound.wake(); if (!quiet && navigator.userActivation?.hasBeenActive === false) { quiet = true; toast(onDeck ? 'Tap the screen once to turn the sound on' : 'Click or press a key once to turn the sound on'); } },
+});
+function openPads() { document.querySelector('.padpage') || ui.append(padPage({ pad: gamepad, help, setHelp: (v) => { localStorage.setItem(HELP, v); touch?.setLevel(v); } })); }
+// A phone only counts a finger coming UP as permission to make a sound.
+for (const e of ['pointerdown', 'pointerup']) window.addEventListener(e, () => sound.wake());
+
+function setMode(mode) {
+  sound.dull(0);
+  game.mode = mode; grenades = null;
+  input.active = mode === 'raid'; input.release();
+  document.body.classList.toggle('raid', mode === 'raid');
+  hud.show(mode === 'raid'); menu.show(mode === 'menu');
+  closeBag(true); paper.replaceChildren(); pause.replaceChildren(); over.replaceChildren();
+  touch?.sync();
+  if (mode === 'menu') { view.unload(); sound.ambience(0.05); if (leaving) { leaving = false; goHome(); } }
+}
+
+// --- the server ---------------------------------------------------------------------------
+
+/** `?p=2` is a second person on the same machine, for playing against yourself. */
+const SLOT = `kestrel.token${new URLSearchParams(location.search).get('p') || ''}`;
+let returning = 0, fresh = true, leaving = false, crew = 0;
+/** How our own squad asks us about somebody at the door. */
+const door = {
+  full: () => crew >= SQUAD.MOST,
+  show: (check) => askIn(ui, check, { busy: () => { if (game.mode === 'raid') hud.say('Somebody wants to join your squad. Pause to answer', 'bad'); } }),
+  onShut: () => toast('Nobody else can ask to join. Start a new squad if you want more people', 'bad'),
+};
+onHome((why) => { menu.squad(null); leaving = false; if (game.mode === 'raid' && !training) setMode('menu'); if (why) toast(why, 'bad'); });
+
+const net = connect({
+  hello: () => ({ token: localStorage.getItem(SLOT) || '', name: '' }),
+  onStatus: (s) => {
+    game.status = s; if (s === 'connected') fresh = true;
+    if (!training && s === 'reconnecting' && game.mode === 'raid') hud.say('Connection lost. Your body is still out there...', 'bad');
+    // Without a server there is no game behind this, so say it where it cannot be missed.
+    const boot = document.getElementById('boot'), why = { 'open in another tab': 'Already open in another tab. Close that one and this one carries on.', 'failed to start': 'Part of the game did not load. Reload the page to try again.' }[s];
+    if (why) boot.querySelector('p').textContent = why;
+    if (why || s === 'connected') boot.classList.toggle('gone', !why);
+    if (s === 'cannot save') toast('This browser is not letting the game save', 'bad');
+    if (s === 'opened in another window') toast('This profile is open in another window', 'bad');
+  },
+  on: pace.timed({
+    [S2C.PROFILE]: (m) => {
+      localStorage.setItem(SLOT, m.p.token);
+      if (isAway() && fresh) net.ask('squad', { do: 'join', code: isAway() }).then((r) => { if (r.err) goHome(r.err); });
+      fresh = false;
+      menu.profile(m.p, m.now);
+      // Reconnected, but the raid did not follow: the server restarted, or it ended without us.
+      if (!training && game.mode === 'raid' && !game.result && pred.serverTickAt < performance.now() - 1000) {
+        clearTimeout(returning); returning = setTimeout(() => { setMode('menu'); toast('That raid is over', 'bad'); }, 800);
+      }
+    },
+    [S2C.SQUAD]: (m) => {
+      const sq = m.code ? m : null; crew = sq?.members.length || 0; menu.squad(sq);
+      if (isSolo() && !isAway()) hostSquad(sq?.code || null, (s) => { if (s === 'taken') net.ask('squad', { do: 'make' }); else menu.live(s); }, door);
+      // Out of their squad is out of their game, once the raid is over.
+      if (!sq && isAway()) { if (game.mode === 'menu') goHome(); else leaving = true; }
+      // The leader has said go. Once for each time they do.
+      if (sq?.going && sq.going.n !== went && game.mode === 'menu' && !training) { went = sq.going.n; deploy({ map: sq.going.map, role: 'pmc', squad: true }); }
+      if (!sq) went = 0;
+      keepAwake('squad', !!sq);
+    },
+    [S2C.WELCOME]: (m) => { clearTimeout(returning); enterRaid(m); },
+    [S2C.SNAPSHOT]: onSnapshot,
+    [S2C.MARK]: (m) => { if (game.mode !== 'raid') return; game.marks = [...game.marks.filter((k) => k.n !== m.n), { ...m, at: performance.now() }]; sound.ui(m.foe ? 'bad' : 'move'); },
+    [S2C.WATCH]: watching,
+    [S2C.KIT]: (m) => {
+      game.inv = m.inv; game.hand = m.hand; game.kg = m.kg; game.wants = menu.p ? wanted(menu.p, m.inv) : () => [];
+      holdWeapon(pred, m.inv.equip[m.hand] || null, Math.max(ACTION.SWITCH_TIME * handsOf(pred.me), m.inv.equip[m.hand]?.cooldown || 0));
+      const e = m.inv.equip, w = e[m.hand];
+      if (!game.watching) view.setLook([pred.youId, 'player', w?.id || null, e.helmet?.id || null, e.body?.id || null, e.backpack?.id || null, null, 1, Object.values(w?.mods || {}).filter(Boolean).map((q) => q.id), 0, game.role === 'scav' ? null : wornLook(menu.p)]);
+      if (game.bagOpen) drawBag();
+    },
+    [S2C.GROUND]: (m) => view.ground(m.add, m.gone),
+    [S2C.LOOKS]: (m) => m.l.forEach(view.setLook),
+    [S2C.OPENED]: (m) => {
+      if (m.id === null) { game.box = null; if (game.bagOpen) drawBag(); return; }
+      game.box = m; game.searched.add(m.id);
+      if (!game.bagOpen) openBag(); else drawBag();
+    },
+    [S2C.NOTE]: (m) => {
+      if (m.jobs && menu.p) { game.reached = m.reached || []; const mine = whose(menu.p, game.role === 'scav' ? 'scav' : 'contractor').quests; for (const [id, g] of Object.entries(m.jobs)) if (mine[id]) mine[id].g = g; }
+      if (m.kill) hud.kill(m.kill);
+      else if (game.mode === 'raid') hud.say(m.text, m.soft ? '' : 'bad'); else toast(m.text);
+    },
+    act: (m) => {
+      game.action = m.a ? { ...m.a, until: performance.now() + m.a.left * 1000 } : null;
+      touch?.near(nearest); if (game.bagOpen) drawBag();
+    },
+    [S2C.RESULT]: (m) => {
+      const ran = pace.stop(machine()); if (ran) net.ask('ran', { ran });
+      game.result = m.r; game.dead = m.r.how !== 'extracted';
+      input.active = false; input.release(); closeBag(true); pause.replaceChildren(); paper.replaceChildren(); touch?.sync();
+      setTimeout(() => {
+        if (game.result !== m.r) return;
+        document.body.classList.remove('raid'); hud.show(false);
+        sound.ui(game.dead ? 'lost' : 'good');
+        over.replaceChildren(resultScreen(m.r, null, async () => { game.result = null; await net.ask('leave'); setMode('menu'); menu.go('stash'); }, game.mates.some((q) => q.how === 0 || q.how === 3) ? () => net.ask('watch') : null));
+      }, game.dead ? 2600 : 500);
+    },
+  }, { [S2C.GROUND]: 'things', [S2C.LOOKS]: 'things' }),
+});
+
+let went = 0;
+async function deploy(o) {
+  if (loading) return;
+  const refused = (r) => { if (r.err) { sound.ui('bad'); toast(r.err, 'bad'); } return !!r.err; };
+  loading = true;
+  let page = null;
+  try {
+    if (refused(await net.ask('deploy', { ...o, ask: true }))) return;
+    page = menu.loading(o); ui.append(page.el);
+    await painted(); page.step(0.15, 'Finding the way in'); await painted();
+    // Slow to appear is the worst that can come of this going wrong.
+    if (!warmed.has(o.map)) { try { view.warm(loadMap(o.map)); warmed.add(o.map); } catch (e) { console.warn('[warm]', e); view.unload(); } }
+    page.step(0.8, touchLayout ? 'Ready. Tap to go in' : keyOf('use') ? `Ready. Press ${keyOf('press')} to go in` : 'Ready. Press any key to go in');
+    await page.hold();
+    page.step(0.9, 'Crossing the line'); await painted();
+    if (refused(await net.ask('deploy', { ...o, touch: touchLayout }))) return;
+    // Until you are really standing there. Not for ever: a page that never goes away is worse than a rough start.
+    for (const t = performance.now(); (game.mode !== 'raid' || pred.awaitingFirstFix) && performance.now() - t < 6000;) await painted();
+    await painted(); await painted(); page.step(1, '');
+  } finally { page?.off(); loading = false; }
+}
+let loading = false;
+const warmed = new Set();
+/** The next picture is on the screen. A hidden tab draws none, so do not wait for one for ever. */
+const painted = () => new Promise((done) => { const t = setTimeout(done, 250); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); done(); })); });
+
+// Practice uses the two raid clocks, input stack and renderer. Its world is
+// local, so commands and actions must never cross into the profile session.
+function enterRange(profile,chosen) {
+  if(game.mode!=='menu') return;
+  const {guns,index}=rangeGuns(profile,chosen);
+  training={profile,guns,index};
+  startPractice(index,'Paper');
+}
+
+function practiceLook() {
+  const a=training.sim.actor, w=a.weapon, e=game.inv.equip;
+  game.hand=a.hand;
+  view.setLook([a.id,'player',w.id,e.helmet?.id,e.body?.id,e.backpack?.id,null,1,
+    Object.values(w.mods || {}).filter(Boolean).map(m=>m.id)]);
+}
+
+function startPractice(index,mode) {
+  const sim=practice(training.profile,training.guns[index],mode);
+  training.targets?.dispose();
+  Object.assign(training,{index,sim});
+  Object.assign(game,{map:sim.world.map,role:'practice',total:0,extracts:[],inv:sim.inv,kg:sim.kg,
+    action:null,box:null,dead:false,result:null,buttons:0});
+  adoptSelf(pred,sim.actor.id,sim.actor.x,sim.actor.y);
+  pred.me=sim.actor; pred.health=sim.actor.health.parts;
+  pred.awaitingFirstFix=false; pred.ticksLeft=0;
+  trackReload(null); wasTrigger=false; others=[]; nearest=null;
+  // A change of target or gun doesn't require rebuilding the terrain.
+  if(view.level?.map.id==='practice') view.fx.setMap(view.level);
+  else view.load(game.map,[]);
+  training.targets=mountTargets(view.level,sim);
+  practiceLook();
+  view.snapTo(pred.me); prev.x=pred.me.x; prev.y=pred.me.y;
+  document.body.classList.add('training');
+  setMode('raid'); touch?.near(null);
+  if(input.pad) input.pad.aim=0;
+  gamepad.face(0);
+  input.cursorX=innerWidth*.8; input.cursorY=innerHeight*.46;
+  hud.say(sim.score.left!==null?'First shot starts the clock':'Targets to the right · Free reloads');
+  sound.ambience(.16); last=performance.now(); accum=0;
+}
+
+function leavePractice() {
+  training.targets.dispose(); training=null;
+  game.inv=null; game.map=null; game.buttons=0;
+  document.body.classList.remove('training');
+  trackReload(null); setMode('menu');
+}
+
+function resumePractice() {
+  input.release({keepStance:true});
+  pause.replaceChildren(); document.body.classList.add('raid');
+  last=performance.now(); accum=0; touch?.sync();
+}
+
+function practiceTap(what) {
+  if(what==='escape' || what==='bag' || what==='map') {
+    if(pause.firstChild) {
+      if(!training.sim.score.ended) resumePractice();
+      return;
+    }
+    input.release({keepStance:true});
+    document.body.classList.remove('raid');
+    pause.replaceChildren(rangeMenu(training,resumePractice,startPractice,leavePractice,touch,openPads));
+    touch?.sync();
+  } else if(!pause.firstChild) {
+    if(what==='mode') { training.sim.toggleMode(); sound.ui('tick'); }
+    if(what==='primary'||what==='secondary') { training.sim.switchTo(what); practiceLook(); }
+  }
+}
+
+function enterRaid(m) {
+  if(training) leavePractice();
+  game.map = loadMap(m.map); game.role = m.role; game.total = m.total;
+  game.extracts = game.map.extracts.filter((e) => m.extracts.includes(e.id));
+  game.dead = false; game.result = null; game.mates = []; game.marks = []; game.down = null; game.watching = null; game.reached = []; game.box = null; game.action = null; game.searched.clear();
+  adoptSelf(pred, m.you, 0, 0);
+  trackReload(null); wasTrigger = false;
+  view.load(game.map, game.extracts);
+  setMode('raid');
+  nearest = null; touch?.near(null);
+  if (input.pad) input.pad.aim = pred.me.aim;
+  gamepad.face(pred.me.aim);
+  game.joined = true;
+  pace.start();
+  sound.ambience(game.map.light === 'dark' ? 0.05 : 0.16);
+  const near = game.map.marks.find((k) => k.id === game.map.spawns.find((s) => s.id === m.from)?.mark);
+  hud.say(`${game.map.name}, ${near ? `by the ${near.name}` : 'somewhere quiet'}. ${mapDef(m.map).minutes} minutes.`);
+}
+
+function onSnapshot(snap) {
+  if (game.mode !== 'raid') return;
+  grenades=snap.grenades; game.down = snap.down; game.mates = snap.mates || []; view.mates = new Set(game.mates.map((m) => m.id));
+  const first = pred.awaitingFirstFix, w = game.watching; if (w) w.from = first ? null : w.now;
+  pace.heard();
+  applySnapshot(pred, snap, game.map, performance.now());
+  const held = game.inv?.equip[game.hand];
+  if (held && snap.weapon && held.mag !== snap.weapon.mag) {
+    held.mag = snap.weapon.mag;
+    if (game.bagOpen) drawBag();
+  }
+  if (w) { const a = snap.actors.find((q) => q.id === pred.youId); if (a) Object.assign(pred.me, { aim: a.aim, x: a.x, y: a.y, vx: a.vx, vy: a.vy, stance: a.stance, sprinting: a.sprinting }); w.to = { x: pred.me.x, y: pred.me.y, aim: pred.me.aim }; w.at = performance.now(); }
+  if (first) { view.snapTo(pred.me); prev.x = pred.me.x; prev.y = pred.me.y; }
+  pace.run('sound', () => {
+    for (const s of snap.sounds || []) sound.hearWorld(s, pred.me, game.map);
+    if (snap.tick % 4 < 2) sound.around(game.map, pred.me);
+    sound.dull(pred.me.ears);
+  });
+}
+
+// --- keys -----------------------------------------------------------------------------------
+
+async function doing(op, args) { const r = await net.ask(op, args); if (r.err) { sound.ui('bad'); hud.say(r.err, 'bad'); } return r; }
+
+function tap(what, down) {
+  if (down && ['escape','bag','map'].includes(what)) throws.cancel();
+  if (what === 'full') { if (down) toggleFull(); return; }
+  if (what === 'debug') { if (down) game.showDebug = !game.showDebug; return; }
+  if (training) { if (down) practiceTap(what); return; }
+  if (game.watching) return;                   // the bar has all there is to press
+  if (what === 'interact') {
+    if (!down) { input.down.delete('use'); return; }
+    if (game.mode !== 'raid' || !input.active) return;
+    if (nearest?.mate) { doing('help', { id: nearest.mate }); return; }
+    if (nearest?.stair) { input.down.add('use'); input.tapped = 'use'; }
+    else if (nearest) doing('search', { id: nearest.id });
+    return;
+  }
+  if (!down || game.mode !== 'raid' || !input.active) return;
+  switch (what) {
+    case 'bag': if (game.bagOpen) closeBag(); else openBag(); break;
+    case 'map': if (paper.firstChild) paper.replaceChildren(); else { closeBag(); paper.replaceChildren(mapSheet(game.map, pred.me, exitsNow(), tasksHere(), game.mates)); } break;
+    case 'heal': doing('heal'); break;
+    case 'mark': pointOut(); break;
+    case 'mode': net.ask('mode'); sound.ui('tick'); break;
+    case 'primary': case 'secondary': doing('switch', { slot: what }); break;
+    case 'escape':
+      if (paper.firstChild) paper.replaceChildren();
+      else if (game.bagOpen) closeBag();
+      else if (game.action) net.ask('cancel');
+      else if (pause.firstChild) pause.replaceChildren();
+      else showPause();
+      break;
+    default:
+  }
+  touch?.sync();
+}
+
+/** What you are looking at, for the others. With sticks there is no cursor, so it is whoever you are facing, or a little way ahead. */
+function pointOut() {
+  if (!game.mates.length || game.bagOpen || paper.firstChild || pause.firstChild) return;
+  const me = pred.me, friend = (o) => view.mates.has(o.id), foes = others.filter((o) => o.alive && !friend(o) && o.z === me.z), bearing = input.hands()?.aim; let x, y;
+  if (bearing != null) {
+    const seen = foes.map((o) => ({ o, off: Math.abs(angleDelta(bearing, Math.atan2(o.y - me.y, o.x - me.x))) })).filter((q) => q.off < 0.2).sort((a, b) => a.off - b.off)[0]?.o;
+    x = seen ? seen.x : me.x + Math.cos(bearing) * 9; y = seen ? seen.y : me.y + Math.sin(bearing) * 9;
+  } else [x, y] = view.aimPoint(input.cursorX, input.cursorY, me, others);
+  if (game.down) ({ x, y } = me);
+  doing('mark', { x, y, foe: !game.down && foes.some((o) => Math.hypot(o.x - x, o.y - y) < 1.4) });
+}
+
+/** The server has given us somebody else's eyes, or said that nobody is left to watch. */
+function watching(m) {
+  if (game.mode !== 'raid' || !game.dead && !game.result && !game.watching) return;
+  const leave = async () => { game.watching = game.result = null; await net.ask('leave'); setMode('menu'); menu.go('stash'); };
+  if (m.id === null) { toast('Nobody is left out there'); leave(); return; }
+  game.watching = { id: m.id, name: m.name, from: null, to: null, now: null, at: 0 }; game.result = null; game.box = null;
+  adoptSelf(pred, m.id, 0, 0); trackReload(null); nearest = null; hud.show(true); touch?.sync();
+  over.replaceChildren(watchBar(m, { next: () => net.ask('watch'), leave }));
+}
+
+function showPause() {
+  input.release({ keepStance: true });
+  document.body.classList.remove('raid');
+  const back = () => { pause.replaceChildren(); document.body.classList.add('raid'); touch?.sync(); };
+  pause.replaceChildren(raidMenu({
+    local: game.role === 'scav', aimSetting: touch?.settings(), editControls: touch?.edit, pads: openPads, full: fullButton(true), resume: back, leave: () => { back(); net.ask('leave'); },
+    volume: sound.audio.volume, setVolume: sound.setVolume,
+  }));
+}
+
+// --- the bag, and whatever you are looking into ------------------------------------------------
+
+const wounds = figure();
+const bagHost = {
+  service: doing,
+  packing: () => (game.action?.kind === 'pack' ? game.action.uid : null), stop: () => net.ask('cancel'),
+  ctx: () => ({ inv: game.inv, loot: game.box?.grid || null }), wanted: (it) => game.wants(it),
+  move: (uid, to, n) => doing('move', { uid, to, n }),
+  quick(uid) {
+    const at = locate(bagHost.ctx(), uid);
+    if (at?.c === 'loot') doing('take', { uid }); else if (game.box) doing('move', { uid, to: { c: 'loot' } }); else doing('drop', { uid });
+  },
+  drop: (uid) => doing('drop', { uid }),
+  load: (uid, ammo) => doing('load', { uid, ammo }),
+  use: (uid, part) => doing('heal', { uid, part }),
+  menu(item, at) {
+    const d = itemDef(item.id), rows = [];
+    if (at?.c === 'loot') rows.push(['Take', () => doing('take', { uid: item.uid })]);
+    if (d.type === 'med' && !d.revive) rows.push(['Use', () => doing('heal', { uid: item.uid })]);
+    if (d.eat && at?.c !== 'loot') rows.push([d.eat.food > 0 ? 'Eat' : 'Drink', () => doing('eat', { uid: item.uid })]);
+    if (item.cash > 0) rows.push(['Take the money out', () => doing('move', { uid: item.uid, to: { c: 'out' } })]);
+    if (at?.c !== 'loot') rows.push(['Drop', () => doing('drop', { uid: item.uid })]);
+    return rows;
+  },
+};
+
+function openBag() { game.bagOpen = true; bag.style.display = ''; document.body.classList.remove('raid'); paper.replaceChildren(); input.mouseLeft = input.mouseRight = false; setHost(bagHost, drawBag); sound.ui('move'); drawBag(); touch?.sync(); }
+function closeBag(quiet = false) {
+  if (!game.bagOpen) return;
+  closeBench(); game.bagOpen = false; bag.style.display = 'none'; closeMenu(); hideTip(); setHost(null, null);
+  if (game.mode === 'raid') document.body.classList.add('raid');
+  touch?.sync();
+  if (game.box) { game.box = null; if (!quiet) net.ask('close'); }
+}
+/** What they have found, and what is safe at home. Out here it is only worth something once it is carried out. */
+function purseLine() {
+  let found = 0; for (const it of unpacked({ inv: game.inv })) if (['cash', 'money'].includes(itemDef(it.id).type)) found += it.n * itemDef(it.id).price;
+  return h('div.purse', {}, h('span', {}, 'Money on you ', h('b', {}, mk(found))), h('span', {}, 'At home ', h('b', {}, mk(menu.p?.money ?? 0))));
+}
+function drawBag() {
+  pace.note('bag open');
+  if (!game.inv || isDragging()) return;
+  refreshBench(); refreshMenu(); hideTip(); wounds.update(pred.health);
+  const at = [...bag.children].map((e) => e.scrollTop);
+  bag.replaceChildren(
+    h('div.left', {}, h('div.medhint', {}, h('div.lab', {}, 'You'), wounds.el, h('p.hint', {}, 'Drag medicine onto a wound.')), h('div', {}, h('div.lab', {}, 'Carrying', h('span', {}, `${game.kg.toFixed(1)} kg`)), purseLine(), kitEl(game.inv))),
+    h('div', {}, game.box ? gridEl(game.box.grid, 'loot', game.box.name, touch ? 'Tap to take' : 'shift-click to take') : h('div.empty', { 'data-ground': '1' }, 'Drop something here to leave it on the ground.')));
+  [...bag.children].forEach((e, i) => { e.scrollTop = at[i] || 0; });
+}
+
+// --- what is around you --------------------------------------------------------------------------
+
+let nearest = null;
+
+function findNearest() {
+  const me = pred.me; let best = null, score = Infinity;
+  const consider = (id, x, y, z, name, verb, wants) => {
+    if (z !== me.z) return;
+    const d = Math.hypot(x - me.x, y - me.y);
+    if (d > ACTION.REACH || !canTouch(game.map, me, { x, y, z }, ACTION.REACH)) return;
+    // Of two things in reach, the one you are facing is the one you mean.
+    const s = d - Math.cos(Math.atan2(y - me.y, x - me.x) - me.aim) * 0.6;
+    if (s < score) { score = s; best = { id, x, y, z, name, verb, wants }; }
+  };
+  for (const c of game.map.containers) consider(c.id, c.x, c.y, c.z, c.name, game.searched.has(c.id) ? 'Open' : 'Search');
+  for (const [id, l] of view.loose) { const d = l.userData, def = itemDef(d.item); consider(id, d.x, d.y, d.z, def.stack > 1 ? `${def.name} x${d.n}` : def.name, 'Take', game.wants({ id: d.item, fir: true })); }
+  for (const [id, c] of view.corpses) if (c.owner !== pred.youId) consider(id, c.at.x, c.at.y, c.at.z, 'the body', game.searched.has(id) ? 'Open' : 'Search');
+  // A friend on the ground comes before anything. One who is only hurt comes after what you might be reaching for.
+  if (!training) for (const m of game.mates) if (m.how === 3 || !m.how && m.need) { const o = others.find((q) => q.id === m.id) || m, d = Math.hypot(o.x - me.x, o.y - me.y); if (m.z !== me.z || d > ACTION.REACH || !canTouch(game.map, me, { x: o.x, y: o.y, z: m.z }, ACTION.REACH)) continue;
+    const s = d - Math.cos(Math.atan2(o.y - me.y, o.x - me.x) - me.aim) * 0.6 + (m.how === 3 ? -9 : 0.4); if (s < score) { score = s; best = { mate: m.id, x: o.x, y: o.y, z: m.z, name: m.name, verb: m.how === 3 ? 'Revive' : 'Patch up' }; } }
+  const s = stairNear(game.map, me.x, me.y, me.z);
+  if (s) { const d = Math.hypot(s.x - me.x, s.y - me.y); if ((d < 0.5 ? -1 : d - Math.cos(Math.atan2(s.y - me.y, s.x - me.x) - me.aim) * 0.6) < score) best = { stair: s.dir, x: s.x, y: s.y, z: me.z, name: s.dir > 0 ? 'upstairs' : 'downstairs', verb: 'Go' }; }
+  return best;
+}
+
+function exitsNow() {
+  const elapsed = (game.total - pred.ticksLeft) * SIM.DT;
+  return game.extracts.map((e) => {
+    const q = e.require || {};
+    const blocked = q.after && elapsed < q.after ? `opens in ${Math.ceil((q.after - elapsed) / 60)} min` : q.fee && game.role === 'pmc' && (menu.p?.money ?? 0) < q.fee ? `costs ${q.fee} mk` : null;
+    return { ...e, blocked };
+  });
+}
+function tasksHere() {
+  if (!menu.p) return [];
+  const side = game.role === 'scav' ? 'scav' : 'contractor';
+  return leftHere(side, whose(menu.p, side).quests, game.map.id, game.reached).map((t) => ({ name: t.q.name, text: t.reached ? `${goalLine(t.g)}: been there` : goalLine(t.g), zone: t.reached ? null : t.g.zone, count: `${t.have}/${t.n}` }));
+}
+
+// --- the command clock -----------------------------------------------------------------------------
+
+const trackReload = reloadCues(sound.own.reload);
+let accum = 0, last = performance.now(), wasTrigger = false;
+const prev = { x: 0, y: 0 };
+let others = [];
+
+function commandTick() {
+  const me = pred.me;
+  prev.x = me.x; prev.y = me.y;
+  const aimAt = (px, py) => view.aimPoint(px, py, me, others);
+  const cmd = buildCommand(input, me, aimAt);
+  if (gamepad.live()) gamepad.adjust(cmd, me, others, pred, view, training?.sim); else touch?.adjust(cmd, me, others, pred, view, training?.sim);
+  if (throws.active() || game.bagOpen || paper.firstChild || pause.firstChild) cmd.buttons &= ~(BTN.FIRE | BTN.ADS);
+  if (game.bagOpen || paper.firstChild) cmd.aim = me.aim;
+  if (game.down) cmd.buttons = BTN.PRONE;
+  game.buttons = cmd.buttons;
+  if (game.watching) return;
+  if (training) {
+    pred.freshEvents.push(...training.sim.tick(cmd));
+    const world=training.sim.world;
+    grenades=throwView(world,me);
+    for(const ev of world.sounds) if(ev.kind===NOISE.BLAST) {
+      const d=Math.hypot(ev.x-me.x,ev.y-me.y);
+      sound.detonation(ev.tag,(ev.x-me.x)/Math.max(6,d),Math.min(1,12/Math.max(1,d)));
+    }
+    hands(me,cmd);
+    if(training.sim.score.ended) practiceTap('escape');
+    return;
+  }
+  if (!game.dead && !game.result) predictTick(pred, cmd, game.map);
+  net.send(cmd);
+  if (!game.dead) hands(me, cmd);
+}
+
+/** Your own gun, which cannot wait for the round trip. Flash now; the server owns the bullet. */
+function hands(me, cmd) {
+  const w = me.weapon;
+  if (!w) { trackReload(null); wasTrigger = false; return; }
+  if (w.justFired && view.me) {
+    const def = weapon(w.id), quiet = modEffects(w, itemDef).loud < .6, p = view.me.muzzle();
+    view.fx.flash(p, quiet ? 0.35 : 1, me.aim); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.calibre === '12g');
+    view.fx.shake = Math.min(1, view.fx.shake + (0.16 + def.recoilPerShot * 4) * (touch?.shakeScale() ?? 1)); view.me.kick = 1;
+    gamepad.rumble(Math.min(1, 0.12 + def.recoilPerShot * 9), 0.35, 60);
+    pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, quiet), game.map, pred.me));
+  }
+  const trigger = !!(cmd.buttons & BTN.FIRE), re = w.reloading > 0, def = weapon(w.id);
+  if (trigger && !wasTrigger && w.mag === 0 && !re && !w.justFired) sound.own.dry();
+  trackReload(w, !!def.shellTime);
+  wasTrigger = trigger;
+}
+
+function pumpCommands(now = performance.now()) { return pace.run('hands', () => pump(now)); }
+
+function pump(now) {
+  if (game.mode !== 'raid' || (training ? pause.firstChild : !net.ready) || pred.awaitingFirstFix) { last = now; accum = 0; return 0; }
+  accum += Math.min((now - last) / 1000, 1); last = now;
+  let steps = 0;
+  while (accum >= SIM.DT && steps < SIM.MAX_CATCHUP_TICKS && !(training && pause.firstChild)) { commandTick(); accum -= SIM.DT; steps++; }
+  // Debt past the cap is written off: a tab hidden for a minute must not send a minute of
+  // backdated input the instant it returns.
+  if (accum > SIM.DT * SIM.MAX_CATCHUP_TICKS) accum = 0;
+  if (steps && !training) net.flush();
+  return steps;
+}
+setInterval(() => pumpCommands(), Math.max(1, Math.floor(1000 / SIM.HZ / 2)));
+
+// --- the render clock --------------------------------------------------------------------------------
+
+let lastFrame = performance.now(), fpsT = 0, fpsN = 0, stride = 0, breath = 2, drip = 0, heart = 0;
+
+function resize() { const w = Math.max(1, canvas.clientWidth), q = Math.max(1, canvas.clientHeight); if (w !== view.w || q !== view.h) view.resize(w, q); }
+
+function renderOnce(now) {
+  resize();
+  const dt = Math.min((now - lastFrame) / 1000, 0.25); lastFrame = now;
+  fpsT += dt; fpsN++; if (fpsT > 0.5) { game.fps = fpsN / fpsT; fpsT = fpsN = 0; }
+  if (game.mode !== 'raid') return;
+  if (pred.awaitingFirstFix) { view.scenic(now, dt); return; }
+  pace.frame(now);
+  pumpCommands(now);
+
+  const tick = renderTickFor(pred, now);
+  pruneRemotes(pred, tick);
+  others = [];
+  for (const r of pred.remotes.values()) { const s = sampleRemote(r, tick); if (s) others.push(s); }
+
+  // The sim moves you thirty times a second and the screen refreshes faster than that, so
+  // you are drawn between your last two positions. Aim is not delayed: it follows the hand.
+  const a = Math.min(1, accum / SIM.DT), p = pred.me, w = p.weapon, far = Math.hypot(p.x - prev.x, p.y - prev.y) > 1;
+  const me = { ...p, x: far ? p.x : prev.x + (p.x - prev.x) * a, y: far ? p.y : prev.y + (p.y - prev.y) * a };
+  const eyes = game.watching;
+  if (eyes?.to) { const k = Math.min(1, (now - eyes.at) * NET.SNAPSHOT_HZ / 1000), f = eyes.from || eyes.to; Object.assign(me, { x: f.x + (eyes.to.x - f.x) * k, y: f.y + (eyes.to.y - f.y) * k, aim: f.aim + angleDelta(f.aim, eyes.to.aim) * k }); eyes.now = { x: me.x, y: me.y, aim: me.aim }; }
+  me.ads = !eyes && !!(game.buttons & BTN.ADS) && !!w; me.zoomBy = w ? modEffects(w, itemDef).zoom : 1;
+  me.reload = w?.reloading || 0; me.busy = !!game.action; me.dead = game.dead && !eyes;
+  me.gone = !eyes && (game.result?.how === 'extracted' || [...view.corpses.values()].some((c) => c.owner === pred.youId));
+  const bearing = eyes ? me.aim : input.hands()?.aim;
+  if (bearing != null) me.aim = bearing;
+  else if (!game.bagOpen && !paper.firstChild && !me.dead) { const [ax, ay] = view.aimPoint(input.cursorX, input.cursorY, me, others); if (Math.hypot(ax - me.x, ay - me.y) > 0.15) me.aim = Math.atan2(ay - me.y, ax - me.x); }
+
+  for (const e of pred.freshEvents) {
+    view.fx.event(e, now, me); if (e.kind === EVENT.SHOT) pace.note('shooting');
+    if (e.kind === EVENT.SHOT && e.first && !e.mine) for (const q of view.people.values()) if (Math.hypot(q.root.position.x - e.x, q.root.position.z - e.y) < 1.2) q.kick = 1;
+  }
+  if (pred.freshEvents.length) {
+    const { marker, hurt, impact } = confirmations(pred.freshEvents);
+    if (marker) { view.fx.confirm(marker); sound.own.hit(marker); }
+    if (hurt) { sound.own.hurt(); gamepad.rumble(0.9, 0.5, 170); }
+    if (impact) sound.own.impact(impact, me);
+  }
+  pred.freshEvents.length = 0;
+  if (!me.dead) body(me, dt);
+
+  const cursor = { x: input.cursorX, y: input.cursorY };
+  if (bearing != null) {
+    cursor.x = view.w * (.5 + .31 * Math.cos(bearing));
+    cursor.y = view.h * (.5 + .31 * Math.sin(bearing));
+  }
+  training?.targets.update(me);
+  pace.run('draw', () => view.draw(me, others, cursor, dt, now));
+  if (bearing != null) {
+    // Project after the camera moves so the reticle stays on the shot line.
+    const reach = me.ads ? 10 : 6;
+    [cursor.x, cursor.y] = view.project(me.x + reach * Math.cos(bearing), me.y + reach * Math.sin(bearing), me.z, 1.25);
+  }
+
+  nearest = game.action || game.dead || game.down || eyes ? null : findNearest();
+  if (game.box && nearest?.id === game.box.id) nearest = null;
+  touch?.near(nearest); touch?.squad(!training && game.mates.length > 0);
+  touch?.equipment(w, me.reserve);
+  const exits = exitsNow();
+  const state = {
+    view, pred, me, others, mates: training ? [] : game.mates || [], throws, grenades, map: game.map, cursor, now, buttons: game.buttons, near: nearest, wants: game.wants, key: keyOf, action: game.action, kg: game.kg, fx: view.fx,
+    practice:training?.sim, exits, searched: game.searched, bagOpen: game.bagOpen || !!paper.firstChild || !!pause.firstChild, dead: game.dead && !eyes, down: training ? null : game.down, watching: eyes, marks: training ? [] : game.marks, friend: !training && !eyes && game.mates.length > 0 && friendAhead(me, game.mates, others),
+    exitHere: exits.find((e) => e.z === me.z && Math.hypot(e.x - me.x, e.y - me.y) <= e.radius) || null,
+    debug: game.showDebug ? `${game.fps.toFixed(0)} fps  ${Math.round(net.rtt)} ms  ${game.status}\nreconciles ${pred.stats.reconciles}  worst ${(pred.stats.worstError * 100).toFixed(1)} cm\ndraw calls ${view.gl.info.render.calls}  triangles ${view.gl.info.render.triangles}` : '',
+  };
+  pace.run('screen', () => { hud.draw(state); hud.progress(state); });
+}
+
+/** Footfalls, breath and blood: what your own body does without being asked. */
+function body(me, dt) {
+  const speed = Math.hypot(me.vx, me.vy), under = surfaceAt(game.map, me.x, me.y, me.z);
+  if (speed > 0.4) {
+    stride += speed * dt;
+    const step = me.sprinting ? 1.5 : 0.95;
+    if (stride > step) { stride = 0; sound.footstep(under, me.sprinting ? 0.7 : me.stance > 0 || game.buttons & BTN.WALK ? 0.12 : 0.32); if (under === 'snow') view.fx.puff(me.x, me.y, me.z); }
+  }
+  if ((breath -= dt * (me.winded ? 2.4 : me.sprinting ? 1.7 : 1)) < 0) { breath = 2.6; if (game.map.light !== 'dark') view.fx.breath(view.me ? view.me.root.position.clone().setY(view.me.root.position.y + 1.65) : view.target, me.aim); }
+  const parts = Object.values(pred.health || {}), bleed = Math.max(0, ...parts.map((q) => q.bleed || 0));
+  if (bleed && (drip -= dt) < 0) { drip = bleed === 2 ? 0.4 : 1.1; view.fx.drip(me.x, me.y, me.z, bleed === 2); }
+  const low = pred.health && (pred.health.thorax.hp / pred.health.thorax.max < 0.35 || pred.health.head.hp / pred.health.head.max < 0.4 || pred.health.neck.hp / pred.health.neck.max < 0.4);
+  // One heart: what you hear, and what beats on screen. Quiet until it is telling you something.
+  const every = 60 / bpmOf(me), tense = tension(me);
+  if ((heart -= dt) < 0) { heart = every; if (low || tense > 0) sound.own.heart(low ? 1 : 0.3 + tense * 0.6); }
+  me.beat = every - heart;
+}
+
+let drawnAt = 0, polledAt = performance.now();
+function frame(now) { requestAnimationFrame(frame); gamepad.poll(Math.min(0.1, (now - polledAt) / 1000)); polledAt = now; renderOnce(now); if (drawnAt) view.keepUp(now - drawnAt, now); drawnAt = now; }
+
+// Time played: only while the page is in front of somebody who has touched it in the last three minutes.
+let used = performance.now();
+for (const e of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) window.addEventListener(e, () => { used = performance.now(); }, { passive: true, capture: true });
+setInterval(() => { if (!document.hidden && game.status === 'connected' && performance.now() - used < 180000) net.ask('here'); }, 15000);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { gamepad.poll(0); input.release(); pumpCommands(); } else { last = lastFrame = performance.now(); accum = 0; pace.pause(); }
+});
+window.addEventListener('beforeunload', (e) => { if (!training && game.mode === 'raid' && !game.result) e.preventDefault(); });
+
+installDebug({ gamepad, game, pred, net, pace, view, input, menu, pumpCommands, renderOnce, sound: { life: SOUND.MARKER_LIFETIME }, carried: () => [...everyItem({ inv: game.inv })] });
+setMode('menu');
+resize();
+requestAnimationFrame(frame);
