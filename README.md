@@ -144,15 +144,15 @@ Each map now has two extra starting locations and one more free extraction. Foll
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-a531d4a6d5/test/touch.mjs` and `node game-a531d4a6d5/test/assist.mjs` for input and aim assist checks. Run `node game-a531d4a6d5/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-a531d4a6d5/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-a531d4a6d5/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-a531d4a6d5/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-a531d4a6d5/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-a531d4a6d5/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-d312ca33a3/test/touch.mjs` and `node game-d312ca33a3/test/assist.mjs` for input and aim assist checks. Run `node game-d312ca33a3/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-d312ca33a3/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-d312ca33a3/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-d312ca33a3/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-d312ca33a3/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-d312ca33a3/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-a531d4a6d5/test/grenades.mjs` for throws in raids and practice. Run `node game-a531d4a6d5/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-d312ca33a3/test/grenades.mjs` for throws in raids and practice. Run `node game-d312ca33a3/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-a531d4a6d5/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-d312ca33a3/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
 
-Run `node game-a531d4a6d5/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-a531d4a6d5/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
+Run `node game-d312ca33a3/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-d312ca33a3/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
 
 ## Playing with friends
 
