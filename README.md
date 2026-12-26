@@ -130,7 +130,7 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 ### Bags, boxes and bodies
 
-- A backpack keeps what is in it when you take it off. Drop things onto it, or pick **Open** in its menu. A packed backpack does not go inside another bag.
+- A backpack keeps what is in it when you take it off. Drop things onto it, or press **Open** on it. A packed backpack does not go inside another bag.
 - Handlers sell five boxes for your stash: Cartridge Tin and Billet Trunk and Rifle Crate from Vessel, Dispensary Box from Ridgeway, Claims Strongbox from Marchetti. They take less room than they give and never leave the stash.
 - A body shows what somebody wore, where they wore it. You go through the head, guns, body, pockets and backpack one after another, about four seconds in all. You can take what you have found while you look on. Walking away stops it, and what you have seen stays seen.
 
@@ -142,7 +142,7 @@ Six AI scavengers start on each map. Up to two can arrive per wave. The target r
 
 Three of five supply routes draw patrols each raid. These link areas such as the ship’s bridge, open hold and engine room on Freight Yard. Two player entry areas stay clear at the start. Late reinforcements must be at least 34 meters from living players.
 
-Run `node game-9fa111315e/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
+Run `node game-a84743dd74/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
 
 ### Finding your way
 
@@ -162,15 +162,15 @@ On smaller screens, match the numbered exits on the map to the list. Choose **Zo
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-9fa111315e/test/touch.mjs` and `node game-9fa111315e/test/assist.mjs` for input and aim assist checks. Run `node game-9fa111315e/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-9fa111315e/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-9fa111315e/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-9fa111315e/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-9fa111315e/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-9fa111315e/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-a84743dd74/test/touch.mjs` and `node game-a84743dd74/test/assist.mjs` for input and aim assist checks. Run `node game-a84743dd74/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-a84743dd74/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-a84743dd74/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-a84743dd74/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-a84743dd74/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-a84743dd74/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-9fa111315e/test/grenades.mjs` for throws in raids and practice. Run `node game-9fa111315e/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-a84743dd74/test/grenades.mjs` for throws in raids and practice. Run `node game-a84743dd74/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-9fa111315e/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-a84743dd74/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
 
-Run `node game-9fa111315e/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-9fa111315e/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
+Run `node game-a84743dd74/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-a84743dd74/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
 
 ## Playing with friends
 
