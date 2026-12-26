@@ -8,6 +8,14 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 
 ## Phone controls
 
+**With a controller** (a PS5 or Xbox pad, or a Steam Controller): plug it in or pair it and press any button.
+
+- Left stick walks: gently is quiet. Press it in to run until you stop. Right stick aims, right trigger fires, left trigger steadies your aim.
+- The bottom button searches, takes and uses stairs. Hold the right bumper to aim a grenade and let go to throw; the left bumper picks which.
+- On a menu the left stick moves a pointer, the D-pad jumps from thing to thing, the right stick scrolls and the bumpers change page. The bottom button clicks, and held it drags.
+- The picture of a controller at the top right, or **Controller** in the pause menu, shows every button, lets you change them, and sets aim assist.
+- A Steam Controller has to be connected on that page once, with the mouse, in Chrome or Edge on a computer. Full screen may also need the mouse or **P**.
+
 Open **Controls** before deployment or **Edit controls** from the raid menu. Drag buttons or sticks, adjust stick size and opacity, or use **Mirror** to swap sides. Separate any red controls before saving. **Reset** restores the original positions when you save. Changes stay on this browser. If controls overlap on a different screen size, the game uses the standard spacing until your layout fits again.
 
 - Move with the left stick. Push lightly to sneak or all the way to sprint. Use the right stick to aim.
@@ -104,10 +112,10 @@ Each side starts at Customs. To open a new location, reach its level and report 
 | Location | Level | Minutes | Contractor job | Scavenger job |
 | --- | ---: | ---: | --- | --- |
 | Customs Checkpoint | 1 | 20 | Open | Open |
-| Freight Yard | 5 | 26 | Return to Sender | Bring the Coat Back |
-| Kestrelhorn Hotel | 12 | 25 | Second Shift | Canteen Hours |
-| Summit Relay | 20 | 28 | Lost Property | Service Entrance |
-| Tunnel Complex | 30 | 20 | The Midnight Service | Night Shift |
+| Freight Yard | 3 | 26 | Return to Sender | Bring the Coat Back |
+| Kestrelhorn Hotel | 5 | 25 | Second Shift | Canteen Hours |
+| Summit Relay | 7 | 28 | Lost Property | Service Entrance |
+| Tunnel Complex | 9 | 20 | The Midnight Service | Night Shift |
 
 Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switchback as loyalty increases. The Bonded Store and Broadcast Hall each have their own safe key.
 
@@ -115,10 +123,24 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-d5a1faa1a8/test/touch.mjs` and `node game-d5a1faa1a8/test/assist.mjs` for input and aim assist checks. Run `node game-d5a1faa1a8/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-d5a1faa1a8/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-d5a1faa1a8/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-d5a1faa1a8/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-d5a1faa1a8/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-d5a1faa1a8/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-8bdae79e0f/test/touch.mjs` and `node game-8bdae79e0f/test/assist.mjs` for input and aim assist checks. Run `node game-8bdae79e0f/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-8bdae79e0f/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-8bdae79e0f/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-8bdae79e0f/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-8bdae79e0f/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-8bdae79e0f/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-d5a1faa1a8/test/grenades.mjs` for throws in raids and practice. Run `node game-d5a1faa1a8/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-8bdae79e0f/test/grenades.mjs` for throws in raids and practice. Run `node game-8bdae79e0f/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-d5a1faa1a8/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-8bdae79e0f/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+
+## Playing with friends
+
+On the Deploy page, one of you presses **Start a squad** and reads out the number. The others press **Join with a number**. Up to four. Everybody brings their own character, and what they earn is saved in their own browser.
+
+Whoever starts the squad runs the game for all of you, so they have to keep the page open. On a phone that means keeping the screen on. A free public service (PeerJS) introduces your browsers to each other, and after that they talk directly, so you can each see the other's network address. Only play with people you know. Some networks do not allow it.
+
+## The same character on another device
+
+In the Bivouac, under **You**, press **Send it to another device** to get a number, and **Bring one here** on the other device to type it in. It is a copy, so play on one of them and send it back when you change over.
+
+## Clothes
+
+Odile, a tailor, turns up under Handlers once you have finished a job. Trousers with more pockets, jackets, boots and colours are paid for once and cannot be lost.

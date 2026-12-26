@@ -1,0 +1,102 @@
+/**
+ * People who go in together. A squad is a short number to pass on, up to SQUAD.MOST people, and one raid at a time.
+ *
+ * It belongs to the menu, not to the raid: the raid is only told that these players are on one side (`squad` in joinRaid),
+ * and the squad is still there when they are back. Nothing here is saved. Profile ids are logins, so no message to one person
+ * may hold another's: they are only ever told a name and a place in the list.
+ */
+import { SQUAD, SIM } from '../shared/tuning.js';
+import { S2C } from '../shared/net/protocol.js';
+import { mapDef, mapIds } from '../shared/world/maps/index.js';
+import { levelAs } from '../shared/data/sides.js';
+import { openRaid } from './matchmaker.js';
+import { raidExpired } from './raid.js';
+
+const squads = new Map(), tries = new Map();
+let reach = () => null, load = () => null, mayGo = () => null;
+/** `reach(id)` is their connection, `load(id)` their profile, `mayGo(profile, map)` why they cannot go there, or null. */
+export function useSquads(o) { ({ reach, load, mayGo } = o); }
+
+const of = (id) => { for (const s of squads.values()) if (s.members.some((q) => q.id === id)) return s; return null; };
+const nameOf = (id) => load(id)?.name || 'Somebody';
+const inRaid = (id) => !!reach(id)?.raid;
+/** Is there a raid they could still walk into? Once each: dying does not put you back at the start of it. */
+const late = (s, id) => !!s.raid && !s.raid.been.has(id) && s.raid.world.phase === 'running' && s.raid.world.tick < SQUAD.LATE * SIM.HZ && !raidExpired(s.raid)
+  && [...s.raid.players.values()].some((p) => !p.over);
+
+function view(s, id) {
+  return {
+    t: S2C.SQUAD, code: s.code, map: s.map, most: SQUAD.MOST, more: SQUAD.MORE,
+    members: s.members.map((q, i) => { const p = load(q.id); return { n: i, name: p?.name || '', level: p ? levelAs(p, 'contractor') : 0, gun: p?.inv.equip.primary?.id || p?.inv.equip.secondary?.id || null, ready: q.ready, leader: i === 0, you: q.id === id, here: !!reach(q.id), raid: inRaid(q.id) }; }),
+    going: s.going && s.going.who.has(id) && Date.now() < s.going.until ? { n: s.going.n, map: s.going.map } : null, late: late(s, id) ? s.raid.mapId : null,
+  };
+}
+export function tell(s) { for (const q of s.members) reach(q.id)?.send(view(s, q.id)); }
+/** Something about them changed: their name, their gun, whether they are here. */
+export function changed(id) { const s = of(id); if (s) tell(s); }
+
+function leave(id) {
+  const s = of(id); if (!s) return;
+  s.members = s.members.filter((q) => q.id !== id);
+  reach(id)?.send({ t: S2C.SQUAD, code: null });
+  if (s.members.length) tell(s); else squads.delete(s.code);
+}
+
+/** Gone without a word. They have a while to come back before the place is given up. */
+export function away(id) {
+  const s = of(id); if (!s) return;
+  s.members.find((q) => q.id === id).ready = false; tell(s);
+  setTimeout(() => { if (!reach(id)) leave(id); }, SQUAD.AWAY * 1000).unref?.();
+}
+/** Here, or here again: they need telling what they are in. */
+export function back(id) { const s = of(id); if (s) tell(s); }
+
+const DO = {
+  make(p) {
+    leave(p.id); let code; do code = String(Math.floor(Math.random() * 90000) + 10000); while (squads.has(code));
+    const s = { code, map: 'checkpoint', members: [{ id: p.id, ready: false }], going: null, raid: null, n: 0 }; squads.set(code, s); tell(s); return null;
+  },
+  join(p, m) {
+    // The number is short, so nobody gets to sit there and guess.
+    const now = Date.now(), wrong = (tries.get(p.id) || []).filter((t) => now - t < 60000); if (wrong.length >= SQUAD.WRONG) return 'Too many wrong numbers. Wait a minute';
+    const s = squads.get(String(m.code || '').replace(/\D/g, ''));
+    if (!s) { tries.set(p.id, [...wrong, now]); return 'No squad has that number'; }
+    if (s.members.some((q) => q.id === p.id)) return null;
+    if (s.members.length >= SQUAD.MOST) return 'That squad is full';
+    leave(p.id); s.members.push({ id: p.id, ready: false }); tell(s); return null;
+  },
+  leave(p) { leave(p.id); return null; },
+  ready(p, m, s) { const why = m.on && mayGo(p, s.map); if (why) return why; s.members.find((q) => q.id === p.id).ready = !!m.on; tell(s); return null; },
+  map(p, m, s) {
+    if (s.members[0].id !== p.id) return 'The leader picks the place'; if (!mapIds().includes(m.map)) return 'No such place'; if (s.map === m.map) return null;
+    // They said yes to somewhere else.
+    s.map = m.map; for (const q of s.members) q.ready = false; tell(s); return null;
+  },
+  out(p, m, s) { if (s.members[0].id !== p.id) return 'Only the leader can do that'; const q = s.members[m.n | 0]; if (!q || q.id === p.id) return 'Nobody there'; leave(q.id); return null; },
+  go(p, m, s) {
+    if (s.members[0].id !== p.id) return 'The leader says when';
+    for (const q of s.members) {
+      if (inRaid(q.id)) return `${nameOf(q.id)} is still in a raid`;
+      if (q.id !== p.id && !q.ready) return `${nameOf(q.id)} is not ready`;
+      const why = mayGo(load(q.id), s.map); if (why) return q.id === p.id ? why : `${nameOf(q.id)}: ${why}`;
+    }
+    s.going = { n: ++s.n, map: s.map, until: Date.now() + SQUAD.GO * 1000, who: new Set(s.members.map((q) => q.id)) }; s.raid = null;
+    for (const q of s.members) q.ready = false; tell(s); return null;
+  },
+};
+export function squadAsk(p, m) {
+  const s = of(p.id); if (!Object.hasOwn(DO, m.do)) return 'Unknown request'; if (!s && m.do !== 'make' && m.do !== 'join') return m.do === 'leave' ? null : 'You are not in a squad';
+  return DO[m.do](p, m, s);
+}
+
+/** Why they cannot walk into their squad's raid on this map, or null. */
+export function whyNot(id, map) {
+  const s = of(id); if (!s) return 'You are not in a squad';
+  if (late(s, id)) return s.raid.mapId === map ? null : `They are at ${mapDef(s.raid.mapId).name}`;
+  return !s.raid && s.going && s.going.map === map && s.going.who.has(id) && Date.now() < s.going.until ? null : 'They have gone in without you. Catch the next one';
+}
+/** The raid itself. Whoever finishes loading first opens it. */
+export function enter(id, opts) {
+  const s = of(id); s.raid ||= openRaid(s.going.map, { ...opts, party: s.code, more: (s.going.who.size - 1) * SQUAD.MORE }); s.raid.been.add(id); return { raid: s.raid, squad: s.code };
+}
+export function forgetSquads() { squads.clear(); tries.clear(); }
