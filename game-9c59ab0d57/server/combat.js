@@ -22,6 +22,7 @@ import { withWorldAt, rewindTicksFor } from './rewind.js';
 import { visibilityOf, SEEN } from '../shared/sim/vision.js';
 import { crossFloorSight } from '../shared/sim/portal.js';
 import { angleDelta } from '../shared/core/mathx.js';
+import { nearMiss } from './ai/brain.js';
 
 /**
  * A shot has been fired. Spawn the round (or the pellets), then catch it up through the
@@ -78,7 +79,24 @@ export function onSegment(raid) {
       tracer: ammo(p.ammoId).tracer, shooterId: p.ownerId, first: !p.drawn,
     });
     p.drawn = true;
+    passing(raid, p);
   };
+}
+
+/** Whoever a player's round goes past without hitting notices it. Once for each round. */
+function passing(raid, p) {
+  const shooter = raid.world.actors.get(p.ownerId);
+  if (!raid.bots?.length || shooter?.kind !== 'player') return;
+  const dx = p.x - p.fromX, dy = p.y - p.fromY, l = dx * dx + dy * dy;
+  if (!l) return;
+  for (const bot of raid.bots) {
+    const a = bot.actor;
+    if (a.z !== p.fromZ || p.past?.has(a.id)) continue;
+    const k = ((a.x - p.fromX) * dx + (a.y - p.fromY) * dy) / l;
+    if (k < 0 || k > 1 || Math.hypot(a.x - p.fromX - dx * k, a.y - p.fromY - dy * k) > RAID.NEAR_MISS) continue;
+    (p.past ||= new Set()).add(a.id);
+    nearMiss(raid, bot, p, shooter);
+  }
 }
 
 /**

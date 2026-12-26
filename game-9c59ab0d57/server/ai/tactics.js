@@ -9,6 +9,9 @@
 import { crossFloorSight } from '../../shared/sim/portal.js';
 import { makeRng } from '../../shared/core/rng.js';
 import { angleDelta } from '../../shared/core/mathx.js';
+import { castRay } from '../../shared/sim/grid.js';
+import { isOpaque } from '../../shared/sim/materials.js';
+import { wallsOf } from '../../shared/world/floors.js';
 import { navFor, randomPoint, clearWalk, findPath } from './nav.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -22,6 +25,18 @@ function taken(raid, bot, p, room = 1.6) {
     if (o.path && o.goal && o.goal.z === p.z && gap(o.goal, p) < room) return true;
   }
   return false;
+}
+
+/** A way worth looking: down the room or out of the door, not at the wallpaper. `toward` leans it to one side. */
+export function openWay(raid, a, toward = null) {
+  const grid = wallsOf(raid.map, a.z), first = raid.rng.range(0, Math.PI / 5);
+  let best = a.aim, score = -1;
+  for (let k = 0; k < 10; k++) {
+    const way = first + k * Math.PI / 5, far = castRay(grid, a.x, a.y, Math.cos(way), Math.sin(way), 14, isOpaque).dist;
+    const s = far * raid.rng.range(0.55, 1) * (toward === null ? 1 : 1.15 + Math.cos(way - toward));
+    if (s > score) { score = s; best = way; }
+  }
+  return angleDelta(0, best);
 }
 
 /**

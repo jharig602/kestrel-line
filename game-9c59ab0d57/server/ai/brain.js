@@ -32,7 +32,7 @@ import { PART, PARTS } from '../../shared/items/armour.js';
 import { BLEED } from '../../shared/sim/health.js';
 import { angleDelta, wrapAngle, clamp } from '../../shared/core/mathx.js';
 import { navFor, findPath, clearWalk, randomPoint } from './nav.js';
-import { sees, coverFrom, campFrom, lootFor, wayOut, flankOf, quietRoute, hidingPlaces, beatsFor } from './tactics.js';
+import { sees, openWay, coverFrom, campFrom, lootFor, wayOut, flankOf, quietRoute, hidingPlaces, beatsFor } from './tactics.js';
 
 /**
  * Temperament. `react` is seconds to register somebody in plain sight at mid range, `aim`
@@ -66,7 +66,7 @@ export function makeBot(actor, { kind, squad, home = null, leader = null, rng })
     stuck: 0, lastX: actor.x, lastY: actor.y, heals: SKILL[kind].heals, fixing: 0, shoutAt: -999, hurtAt: -999,
     shotsAt: -999, errand: null, deafUntil: 0,
     beat: null, stop: 0, unease: 0, uneaseAt: 0, listenedAt: -999, nook: null, duckAt: 0, spots: null, volley: 0, anchor: 0, trouble: null, watch: null, lieLow: 0,
-    looting: null, rummage: 0, handsIn: false, passed: new Set(), full: false, leaveAt: Infinity, leaving: null, outAt: 0, gone: false, truce: new Map(), fightEnds: 0,
+    looting: null, rummage: 0, handsIn: false, passed: new Set(), full: false, glanceAt: 0, rattled: 0, rattledAt: -999, leaveAt: Infinity, leaving: null, outAt: 0, gone: false, truce: new Map(), fightEnds: 0,
   };
 }
 
@@ -305,6 +305,32 @@ export function onHurt(raid, bot, dir, shooter) {
   }
 }
 
+/** How much a near miss is still on their mind, 0 to 1. */
+const rattled = (raid, bot) => bot.rattled * Math.max(0, 1 - (now(raid) - bot.rattledAt) / RAID.RATTLED_FADE);
+
+/**
+ * A player's round went past close enough to hear. It says which way it came from, not from how far.
+ * Nobody goes looking because of it: the gunshot itself already did that, once, in hear().
+ */
+export function nearMiss(raid, bot, round, shooter) {
+  const a = bot.actor, t = now(raid);
+  if (!a.alive || t - bot.rattledAt < 0.12 || !hostile(raid, a, shooter)) return;
+  bot.rattled = Math.min(1, rattled(raid, bot) + RAID.RATTLED); bot.rattledAt = t;
+  if (bot.state === 'fix' || bot.state === 'cover' || bot.state === 'camp') return;
+  const way = Math.atan2(-round.dy, -round.dx);
+  if (bot.target) {
+    // Enough of it and they get down, the nervous ones sooner.
+    if (bot.state === 'fight' && bot.seen && bot.rattled > 0.55 && raid.rng.chance(0.4 * (1.25 - bot.skill.nerve))) takeCover(raid, bot, bot.seen, 9);
+    return;
+  }
+  if (bot.state !== 'idle' && bot.state !== 'walk' && bot.state !== 'loot' && bot.state !== 'listen') return;
+  const from = { x: a.x + Math.cos(way) * 12, y: a.y + Math.sin(way) * 12, z: a.z };
+  bot.look = way; bot.errand = null; bot.looting = null;
+  bot.seen = { ...from, at: -999, vx: 0, vy: 0 };
+  if (takeCover(raid, bot, from, 9)) return;
+  wait(raid, bot, raid.rng.range(3, 6), 'listen'); bot.crouch = true;
+}
+
 /** How far this one can pick a player out, and how far off that player is, both as the picture sees it. */
 function spots(raid, bot) {
   const optic = bot.actor.weapon?.mods?.optic?.id;
@@ -449,6 +475,8 @@ function decide(raid, bot) {
     case 'cover':
       // Wait here for the magazine, or for a moment, then lean out where there is a place to lean.
       wait(raid, bot, bot.lieLow || raid.rng.range(1, 2.4), 'hide'); bot.lieLow = 0;
+      // With no corner to lean from, watch the way in on that side, not the back of the wall.
+      if (!bot.nook) bot.look = openWay(raid, a, bot.seen ? Math.atan2(bot.seen.y - a.y, bot.seen.x - a.x) : null);
       return;
     case 'camp':
       if (bot.watch) { wait(raid, bot, bot.lieLow, 'camp'); bot.lieLow = 0; bot.look = Math.atan2(bot.watch.y - a.y, bot.watch.x - a.x); bot.watch = null; return; }
@@ -511,7 +539,7 @@ function decide(raid, bot) {
     const l = lead.actor;
     if (gap(l, a) > 4.5 || l.z !== a.z) go(raid, bot, randomPoint(nav, raid.rng, { near: l, range: 3 }) || l, 'walk');
     // One looks where they are going, the other looks where they have been.
-    else bot.look = wrapAngle(l.aim + Math.PI + raid.rng.range(-0.6, 0.6));
+    else if (t >= bot.glanceAt) { bot.look = openWay(raid, a, l.aim + Math.PI); bot.glanceAt = t + raid.rng.range(1.8, 3.5); }
     bot.until = t + 0.8;
     return;
   }
@@ -570,7 +598,7 @@ function aimAt(raid, bot, o, dt) {
   const moving = Math.hypot(o.vx, o.vy) * 0.12 + Math.hypot(a.vx, a.vy) * 0.08;
   // Bot against bot is a long, loud, wasteful affair. That is what you want to hear from
   // two buildings away, and it leaves somebody alive for you to meet.
-  const mag = s.aim * (o.kind === 'player' ? mercy(raid, o) : RAID.BOT_WILD) * (1 + 2.6 * Math.exp(-bot.onTarget / s.settle) + moving) * (raid.map.light === 'dark' ? 1.25 : 1);
+  const mag = s.aim * (1 + rattled(raid, bot) * RAID.RATTLED_WILD) * (o.kind === 'player' ? mercy(raid, o) : RAID.BOT_WILD) * (1 + 2.6 * Math.exp(-bot.onTarget / s.settle) + moving) * (raid.map.light === 'dark' ? 1.25 : 1);
   const err = (Math.sin(bot.wander) + Math.sin(bot.wander * 2.7 + 1)) * 0.62 * mag;
   const miss = warning(raid, a, o);
   return Math.atan2(o.y - a.y, o.x - a.x) + err + (miss ? Math.atan2(miss, gap(o, a)) * (a.id % 2 ? 1 : -1) : 0);
@@ -639,7 +667,8 @@ export function driveBot(raid, bot) {
       bot.lastX = a.x; bot.lastY = a.y;
     }
   } else if (bot.state === 'idle') {
-    // Stand and look about.
+    // Stand and look about, at places somebody could come from. Not while a noise has their attention.
+    if (t >= bot.glanceAt && !bot.errand && !bot.seen && !(bot.leader?.actor.alive)) { bot.look = openWay(raid, a); bot.glanceAt = t + raid.rng.range(2, 4.5); }
     want = bot.look + Math.sin(t * 0.6 + bot.phase) * 0.7;
   } else if (bot.state === 'listen' || bot.state === 'pin') {
     want = bot.look + Math.sin(t * 0.9 + bot.phase) * 0.16;

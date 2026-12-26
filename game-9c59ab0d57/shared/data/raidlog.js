@@ -15,6 +15,10 @@ const tally = (list) => { const n = {}; for (const k of list) n[k] = (n[k] || 0)
 /** Raids that mean something for difficulty: ones that ended, and not by sitting down in the snow. */
 export const counted = (raids) => raids.filter((r) => ['extracted', 'killed', 'missing'].includes(r.how) && !r.gaveUp && !r.away);
 
+/** Which side somebody went in on. A log line has always said, so this works on raids from any version. */
+export const SIDES = { contractor: 'Contractor', scav: 'Scavenger' };
+export const sideOf = (r) => (r.role === 'scav' ? 'scav' : 'contractor');
+
 /** One line of a table for some raids, as plain numbers. */
 export function sums(raids) {
   const list = counted(raids), died = list.filter((r) => r.how === 'killed'), shots = mean(list.map((r) => r.shots)) * list.length;
@@ -24,7 +28,7 @@ export function sums(raids) {
     seconds: mean(list.map((r) => r.seconds)), kills: mean(list.map((r) => r.kills.length)),
     accuracy: shots ? mean(list.map((r) => r.hits)) * list.length / shots : 0,
     hunted: mean(list.map((r) => r.hunted)), unseen: died.filter((r) => r.by && !r.by.seen).length,
-    metres: mean(died.filter((r) => r.by).map((r) => r.by.metres)), found: mean(list.map((r) => r.found || 0)),
+    metres: mean(died.filter((r) => r.by).map((r) => r.by.metres)), best: Math.max(0, ...list.map((r) => r.found || 0)), total: list.reduce((n, r) => n + (r.seconds || 0), 0), found: mean(list.map((r) => r.found || 0)),
     steps: mean(list.map((r) => r.steps || 0)), dealt: mean(list.map((r) => r.dealt || 0)), taken: mean(list.map((r) => r.taken || 0)),
   };
 }
@@ -39,9 +43,10 @@ export function readLog(raids) {
   };
   const all = sums(list), whole = (n) => Math.round(n).toLocaleString('en-US');
   row('All', list);
+  for (const [side, name] of Object.entries(SIDES)) { const some = list.filter((r) => sideOf(r) === side); if (some.length && some.length < list.length) row(`${name} raids`, some); }
   lines.push(`An average raid: ${time(all.seconds)} long, ${whole(all.steps)} steps, ${whole(all.dealt)} damage dealt, ${whole(all.taken)} taken, ${pc(all.accuracy, 1)} of shots hit, ${whole(all.found)} mk of loot, at most ${all.hunted.toFixed(1)} people after you at once`);
   const by = (key) => tally(list.map(key)).map(([k]) => [k, list.filter((r) => key(r) === k)]);
-  for (const key of [(r) => `${mapIds().includes(r.map) ? mapDef(r.map).name : r.map}${r.role === 'scav' ? ' as a local' : ''}`, (r) => (r.touch ? 'Touch' : 'Mouse and keyboard')]) for (const [k, some] of by(key)) row(k, some);
+  for (const key of [(r) => `${mapIds().includes(r.map) ? mapDef(r.map).name : r.map}${r.role === 'scav' ? ' as a scavenger' : ''}`, (r) => (r.touch ? 'Touch' : 'Mouse and keyboard')]) for (const [k, some] of by(key)) row(k, some);
   // Only worth saying once the rules have changed under them.
   const rules = by((r) => r.rules); if (rules.length > 1) for (const [k, some] of rules) row(`Difficulty ${k}`, some);
   const died = list.filter((r) => r.how === 'killed');

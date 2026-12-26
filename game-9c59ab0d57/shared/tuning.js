@@ -548,6 +548,15 @@ export const RAID = {
   /** How much slower and wilder everybody is about YOU, by the danger of the map (1 to 3). */
   MERCY: [1, 4.4, 5.4, 4.2],
   /**
+   * A player's round going past somebody within this many metres rattles them: they shoot wider for a
+   * few seconds, and may get their head down. Shooting to keep people down is a thing you can do.
+   */
+  NEAR_MISS: 1.1,
+  RATTLED: 0.3,
+  RATTLED_FADE: 2.5,
+  RATTLED_WILD: 1.1,
+
+  /**
    * How far each kind can make YOU out, in metres up and down the picture. A monitor shows a player 17 m
    * up, 14 m down and 23 m sideways, 22 / 19 / 30 when aiming, so further than this is being shot from off
    * the screen. PICTURE makes it the shape of the picture: sideways counts for less. What is on the gun
