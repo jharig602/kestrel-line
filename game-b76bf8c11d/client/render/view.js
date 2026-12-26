@@ -305,8 +305,49 @@ const TAG_COLOUR = { tool: '#8a4a34', electronics: '#3d6a58', house: '#b9a98a', 
 function looseMesh(g, level) {
   const d = itemDef(g.item), b = new Builder(), c = LOOSE_COLOUR[d.type] || TAG_COLOUR[d.tag] || '#8d8d8d', a = (g.x * 13 + g.y * 7) % 6.28;
   const w = Math.min(0.85, 0.16 * d.w + 0.08), h = Math.min(0.5, 0.13 * d.h + 0.06);
-  b.box(0, 0, 0, w, d.type === 'weapon' ? 0.07 : 0.1 + Math.min(0.2, d.h * 0.05), h * (d.type === 'weapon' ? 0.4 : 1), c, a);
-  if (d.type === 'weapon') b.box(0, 0.01, 0, w * 0.35, 0.08, h * 0.5, '#6a4a30', a);
+  // Build all the details into the same mesh, in the item's local coordinates.
+  const cos = Math.cos(a), sin = Math.sin(a);
+  function piece(x,z,y,sx,sz,sy,colour) {
+    b.box(x*cos+z*sin, y, z*cos-x*sin, sx, sy, sz, colour, a);
+  }
+  const ink = '#26313b', metal = '#96a2a8', ivory = '#ece2c9';
+  if (d.type === 'weapon') {
+    piece(.09*w,0,0,w*.87,.068,.065,ink);
+    piece(-.34*w,.025,0,w*.32,.11,.06,'#976540');
+    piece(0,0,.033,w*.39,.096,.047,metal);
+    piece(-.06*w,.088,0,.08,.13,.045,ink);
+    piece(.23*w,0,.048,.22*w,.082,.027,'#725741');
+  } else if (d.type === 'magazine') {
+    const len=d.extended ? .31 : .23;
+    piece(0,0,0,len,.12,.06,ink);
+    piece(len*.4,0,.06,.043,.12,.01,d.extended?'#f2a932':metal);
+    for(const z of [-.023,.023]) piece(-.02,z,.06,len*.54,.014,.012,'#637689');
+  } else if (d.type === 'med') {
+    piece(0,0,0,w,h,.12,'#367664');
+    piece(0,0,.12,.15,.05,.01,ivory);
+    piece(0,0,.12,.05,.15,.011,ivory);
+  } else if (d.type === 'ammo') {
+    piece(0,0,0,.26,.18,.09,ink);
+    piece(0,0,.09,.26,.18,.018,d.id.startsWith('12g')?'#c35236':'#946339');
+    for(const x of [-.07,0,.07]) piece(x,0,.108,.035,.13,.02,'#edbf66');
+  } else if (d.type === 'doc' || d.type === 'key') {
+    if (d.type === 'key') {
+      piece(-.08,0,0,.11,.11,.04,c);
+      piece(.035,0,0,.2,.038,.035,c);
+      piece(.11,.025,0,.043,.07,.035,c);
+    } else {
+      piece(0,0,0,.28,.2,.033,'#bd965c');
+      piece(.01,0,.033,.21,.17,.012,ivory);
+      piece(-.036,0,.045,.022,.2,.006,'#b65939');
+    }
+  } else {
+    const height=.1+Math.min(.2,d.h*.05);
+    piece(0,0,0,w,h,height,c);
+    const gear=['body','helmet','backpack'].includes(d.type);
+    if(gear) piece(0,-h*.05,height,w*.64,h*.68,.07,ink);
+    for(const x of [-.29,.29]) piece(w*x,0,height+(gear ? .07 : 0),w*.11,h,.016,gear?'#8d805e':ink);
+    piece(0,h*.06,height+(gear ? .07 : 0),w*.27,h*.28,.018,d.tag==='electronics'?'#76b4b0':ivory);
+  }
   const root = new THREE.Group();
   const lamp = level.floors[g.z].lamp;
   const m = new THREE.Mesh(b.build(), surface(matte(), { lamp, fogged: false, grime: true }));

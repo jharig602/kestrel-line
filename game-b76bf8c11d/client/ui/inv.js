@@ -12,7 +12,7 @@
 import { touchLayout } from '../touch.js';
 import { h, mk } from './dom.js';
 import { icon, CELL, RARITY_COLOUR, RARITY } from './icons.js';
-import { itemDef, valueOf, weightOf } from '../../shared/items/registry.js';
+import { capacityOf, fitsMag, fitsPart, itemDef, valueOf, weightOf } from '../../shared/items/registry.js';
 import { sizeOf, canPlace, entryAt, allowedIn, locate, EQUIP_SLOTS } from '../../shared/items/inventory.js';
 import { openBench } from './gunsmith.js';
 import { weapon, modEffects } from '../../shared/items/weapons.js';
@@ -36,8 +36,12 @@ export function itemTile(item, r = 0, extra = {}) {
   const img = h('div.pic', { style: `width:${d.w * CELL}px;height:${d.h * CELL}px;background-image:url(${icon(item.id)});${r ? `transform:translate(${w * CELL / 2 - d.w * CELL / 2}px,${hh * CELL / 2 - d.h * CELL / 2}px) rotate(90deg)` : ''}` });
   el.append(img);
   if (d.stack > 1) el.append(h('b.n', {}, item.n));
-  if (d.type === 'weapon') el.append(h('b.n', {}, item.magazine === null ? 'NO MAG' : `${item.mag}/${weapon(item.id).magSize}`));
-  if (d.type === 'magazine') el.append(h('b.n', {}, `${item.mag || 0}/${d.capacity}`));
+  if (d.type === 'weapon') el.append(h('b.n', {}, item.magazine === null ? 'NO MAG' : `${item.mag}/${capacityOf(item)}`));
+  if (d.type === 'magazine') {
+    el.append(h('b.n', {}, `${item.mag || 0}/${d.capacity}`));
+    const model = d.gunId === 'rifle-registrar' ? 'Stamp' : itemDef(d.gunId).name.split(' ')[0];
+    el.append(h('small.mag-model', {}, model.length > 6 ? model.slice(0,5) : model));
+  }
   if (item.left !== undefined && (d.pool || d.uses > 1)) el.append(h('b.n', {}, Math.ceil(item.left)));
   if (item.maxDurability) { const spec = ARMOUR_ITEMS[item.id]?.maxDurability || 100, f = item.durability / spec; el.append(h('i.dura', { style: `width:${Math.round(f * 100)}%;background:${f > 0.6 ? '#62b583' : f > 0.3 ? '#e0b04a' : '#d9604a'}` })); }
   if (item.fir) el.append(h('i.fir', { title: 'Found in raid' }, '✓'));
@@ -136,8 +140,8 @@ function aim() {
   if (part && d.type === 'med') { drag.to = { heal: part.dataset.part }; part.classList.add('can'); return; }
   if (slot) {
     const on = host.ctx().inv.equip[slot.dataset.slot];
-    if (on && d.type === 'mod' && itemDef(on.id).type === 'weapon') { const ok = !on.mods?.[d.slot]; slot.classList.add(ok ? 'can' : 'cannot'); if (ok) drag.to = { c: 'mod', uid: on.uid }; return; }
-    if (on && d.type === 'magazine' && itemDef(on.id).magId === d.id) { slot.classList.add('can'); drag.to = { insert: on.uid }; return; }
+    if (on && d.type === 'mod' && itemDef(on.id).type === 'weapon') { const ok = fitsPart(on,item) && !on.mods?.[d.slot]; slot.classList.add(ok ? 'can' : 'cannot'); if (ok) drag.to = { c: 'mod', uid: on.uid }; return; }
+    if (on && d.type === 'magazine' && fitsMag(on, item)) { slot.classList.add('can'); drag.to = { insert: on.uid }; return; }
     if (on && d.type === 'ammo' && itemDef(on.id).type === 'weapon') { slot.classList.add('can'); drag.to = { load: on.uid }; return; }
     const ok = SLOT_FOR[d.type]?.includes(slot.dataset.slot);
     slot.classList.add(ok ? 'can' : 'cannot'); if (ok) drag.to = { c: 'equip', slot: slot.dataset.slot };
@@ -153,8 +157,8 @@ function aim() {
   let ok = false;
   if (on && on.item !== item) {
     const od = itemDef(on.item.id);
-    if (d.type === 'mod' && od.type === 'weapon' && !on.item.mods?.[d.slot]) { ok = true; drag.to = { c: 'mod', uid: on.item.uid }; }
-    else if (d.type === 'magazine' && od.magId === d.id) { ok = true; drag.to = { insert: on.item.uid }; }
+    if (d.type === 'mod' && od.type === 'weapon' && fitsPart(on.item,item) && !on.item.mods?.[d.slot]) { ok = true; drag.to = { c: 'mod', uid: on.item.uid }; }
+    else if (d.type === 'magazine' && fitsMag(on.item, item)) { ok = true; drag.to = { insert: on.item.uid }; }
     else if (d.type === 'ammo' && ['weapon','magazine'].includes(od.type)) { ok = true; drag.to = { load: on.item.uid }; }
     else if (on.item.id === item.id && !!on.item.fir === !!item.fir && on.item.n < d.stack) { ok = true; drag.to = { c: g.dataset.c, x: cx, y: cy, r }; }
     if (ok) { mark(g, on.x, on.y, ...sizeOf(on.item, on.r), true); return; }

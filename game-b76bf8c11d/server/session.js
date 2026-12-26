@@ -7,6 +7,7 @@
  */
 
 import { S2C } from '../shared/net/protocol.js';
+import { build } from './builds.js';
 import { service } from '../shared/items/magazines.js';
 import { itemDef } from '../shared/items/registry.js';
 import { makeInventory, moveItem, topUp, locate, takeItem, stow, addToGrid, everyItem, EQUIP_SLOTS } from '../shared/items/inventory.js';
@@ -59,7 +60,7 @@ function push(conn) {
     t: S2C.PROFILE,
     p: {
       token: p.id, name: p.name, money: p.money, xp: p.xp, inv: p.inv, stash: p.stash, traders: p.traders, quests: p.quests,
-      stations: p.stations, skills: p.skills, insured: p.insured, stats: p.stats, last: p.last || null, mail: p.mail || [],
+      builds: p.builds || {}, stations: p.stations, skills: p.skills, insured: p.insured, stats: p.stats, last: p.last || null, mail: p.mail || [],
       returns: p.returns.map((r) => ({ at: r.at, n: r.items.length, from: r.from })), scavAt: p.scavAt, insureCost: eco.insuranceQuote(p),
     },
     now: Date.now(),
@@ -67,6 +68,7 @@ function push(conn) {
 }
 
 const OPS = {
+  saveBuild: build, applyBuild: build,
   move: (p, m) => moveItem({ inv: p.inv, stash: p.stash }, m.uid, m.to, m.n),
   /** Shift-click: from the stash onto you, or from you into the stash. */
   quick: (p, m) => {

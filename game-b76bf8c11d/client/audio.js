@@ -119,7 +119,7 @@ const ANSWER = { room: 1.0, hall: 0.85, tunnel: 1.05, yard: 0.42, valley: 0.36 }
  * fired in takes everything but the thump.
  */
 function gunshot(tag, map, at, ear, pan, near, behind = 1) {
-  const id = GUN_LIST[tag % 64] || 'carbine-line', quiet = tag >= 64, spot = acoustics(map, at.x, at.y, at.z), mine = acoustics(map, ear.x, ear.y, ear.z);
+  const id = GUN_LIST[tag % 64] || 'carbine-line', quiet = tag >= 64, spot = map ? acoustics(map, at.x, at.y, at.z) : { yard:.85, valley:.44 }, mine = at === ear ? spot : acoustics(map, ear.x, ear.y, ear.z);
   const shutIn = near < 0.999 && (spot.inside !== mine.inside || at.z !== ear.z), t = ac.currentTime;
   const p = ac.createStereoPanner(), air = ac.createBiquadFilter(), dry = ac.createGain(), send = ac.createGain();
   p.pan.value = Math.max(-0.9, Math.min(0.9, pan));

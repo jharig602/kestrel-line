@@ -16,7 +16,7 @@ import { MAT, isSolid } from '../../shared/sim/materials.js';
 import { DECK } from '../../shared/sim/deck.js';
 import { spreadOf } from '../../shared/sim/weapon.js';
 import { weapon } from '../../shared/items/weapons.js';
-import { itemDef } from '../../shared/items/registry.js';
+import { itemDef, capacityOf } from '../../shared/items/registry.js';
 import { zoneAt, wallsOf } from '../../shared/world/floors.js';
 import { bodyVisible } from '../../shared/sim/vision.js';
 import { BTN } from '../../shared/sim/commands.js';
@@ -105,7 +105,7 @@ export function makeHud(root) {
       if (w) {
         const def = weapon(w.id);
         el.gun.textContent = itemDef(w.id).name;
-        el.mag.textContent = w.mag; el.mag.className = `mag${w.mag <= def.magSize * 0.25 ? ' low' : ''}`;
+        el.mag.textContent = w.mag; el.mag.className = `mag${w.mag <= capacityOf(w) * 0.25 ? ' low' : ''}`;
         el.res.textContent = me.reserve === null ? ' / ∞' : w.magazine !== undefined ? ` · NEXT ${me.reserve}` : ` / ${me.reserve}`;
         el.mode.textContent = w.jam > 0 ? 'STOPPAGE' : w.reloading > 0 ? 'reloading' : w.mag === 0 ? (me.reserve === 0 ? (w.magazine !== undefined ? 'Pack a mag in Bag' : 'no ammunition') : touchLayout ? 'Reload' : 'R to reload') : `${def.modes.length > 1 ? (w.mode === 'auto' ? 'automatic' : 'single') : def.modes[0] === 'auto' ? 'automatic' : 'single'} · ${itemDef(w.ammoId).name}`;
         el.mode.classList.toggle('bad', w.jam > 0 || w.mag === 0);
@@ -197,7 +197,10 @@ function crosshair(g, s) {
   g.strokeStyle = busy ? 'rgba(200,210,220,.35)' : 'rgba(235,244,240,.92)'; g.lineWidth = 1.6; g.shadowColor = '#000'; g.shadowBlur = 3;
   if (s.buttons & BTN.ADS) { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); }
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.beginPath(); g.moveTo(x + a * (r + 2), y + b * (r + 2)); g.lineTo(x + a * (r + 9), y + b * (r + 9)); g.stroke(); }
-  g.fillStyle = 'rgba(235,244,240,.9)'; g.fillRect(x - 1, y - 1, 2, 2);
+  if (me.weapon?.mods?.laser) {
+    g.shadowColor = '#ff3c21'; g.shadowBlur = 7; g.fillStyle = '#ff4c36';
+    g.beginPath(); g.arc(x,y,2.6,0,Math.PI*2); g.fill(); g.shadowColor = '#000'; g.shadowBlur = 3;
+  } else { g.fillStyle = 'rgba(235,244,240,.9)'; g.fillRect(x - 1, y - 1, 2, 2); }
   if (me.weapon?.reloading > 0) { const def = weapon(me.weapon.id), T = def.shellTime || def.reloadTime; g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 20, -1.57, -1.57 + 6.28 * (1 - me.weapon.reloading / T)); g.stroke(); }
   if (fx.hitMark > 0) {
     const kill = fx.marker === 'kill', armor = fx.marker === 'armor';

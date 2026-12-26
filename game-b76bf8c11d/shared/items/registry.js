@@ -48,7 +48,14 @@ for (const [id, d] of Object.entries(WEAPONS)) {
   if (magId) put(magId, { type: 'magazine', name: d.name + ' · ' + d.magSize + ' rd', gunId: id,
     capacity: d.magSize, price: 300 + d.magSize * 20, kg: .07 + .004 * d.magSize,
     desc: 'Detachable magazine for the ' + d.name + '. Load matching ' + d.calibre + ' rounds.' });
-  put(id, { type: 'weapon', magId, name: d.name, kg: d.weight, desc: d.desc, ...WEAPON_META[id] });
+  const extendedId = magId && 'long-' + id;
+  if (extendedId) {
+    const capacity = Math.ceil(d.magSize * 1.5);
+    put(extendedId, { type: 'magazine', gunId: id, capacity, extended: true, rarity: 1,
+      name: d.name + ' XL · ' + capacity + ' rd', price: 2700 + capacity * 60,
+      kg: .14 + capacity * .005, desc: 'Extended magazine. Carries more ammunition at a weight penalty.' });
+  }
+  put(id, { type: 'weapon', extendedId, magId, name: d.name, kg: d.weight, desc: d.desc, ...WEAPON_META[id] });
 }
 for (const [id, d] of Object.entries(AMMO)) {
   const [price, rarity] = AMMO_META[id];
@@ -68,6 +75,13 @@ put('bag-line', { type: 'backpack', name: 'Line Pack', w: 4, h: 4, price: 31000,
 put('bag-freight', { type: 'backpack', name: 'Freight Frame', w: 4, h: 5, price: 74000, rarity: 3, kg: 3.4, grid: [7, 6], bulk: 0.06 });
 
 // --- attachments ----------------------------------------------------------------------
+put('mod-handstop', { type:'mod', atVessel:true, slot:'grip', name:'Trail Handstop', price:4600, kg:.11, moving:.74, recoil:.95, desc:'Reduces movement spread.' });
+put('mod-grip', { type:'mod', atVessel:true, slot:'grip', name:'Anchor Grip', price:8100, kg:.23, rarity:1, recoil:.81, moving:1.08, desc:'Steady in bursts, less accurate on the move.' });
+put('mod-stock', { type:'mod', atVessel:true, slot:'stock', name:'Ridge Stock', price:9300, kg:.37, recoil:.85, moving:1.08, desc:'Settles recoil at the expense of movement accuracy.' });
+put('mod-wire', { type:'mod', atVessel:true, slot:'stock', name:'Wire Stock', price:5200, kg:.12, moving:.78, recoil:1.06, desc:'Agile but with slightly more kick.' });
+put('mod-laser', { type:'mod', atVessel:true, slot:'laser', name:'Ember Laser', price:8300, kg:.08, rarity:1, hip:.67, desc:'Red aiming point and tighter hip fire.' });
+put('mod-prism', { type:'mod', atVessel:true, slot:'optic', name:'Frost Prism', price:18000, kg:.31, rarity:2, ads:.68, zoom:1.45, desc:'A midrange optic with a fine aiming mark.' });
+put('mod-hush', { type:'mod', atVessel:true, slot:'muzzle', name:'Short Hush', price:16500, kg:.22, rarity:1, loud:.49, recoil:1.06, desc:'A lighter suppressor with a little more kick.' });
 put('mod-can', { type: 'mod', slot: 'muzzle', name: 'Baffle Can', w: 2, h: 1, price: 27000, rarity: 2, kg: 0.5, loud: 0.28, spread: 0.96, desc: 'Cuts how far a shot carries by about 70%.' });
 put('mod-brake', { type: 'mod', slot: 'muzzle', name: 'Slotted Brake', price: 8800, rarity: 1, kg: 0.2, loud: 1.12, recoil: 0.72, desc: 'Much less climb. Slightly louder.' });
 put('mod-reflex', { type: 'mod', slot: 'optic', name: 'Reflex Sight', price: 11500, rarity: 1, ads: 0.8, zoom: 1.2, desc: 'Tighter aimed fire and a little more reach.' });
@@ -190,6 +204,17 @@ export function makeItem(id, opts = {}) {
   return it;
 }
 
+export function capacityOf(item) {
+  const d = itemDef(item.id);
+  return d.capacity ?? (item.magazine ? itemDef(item.magazine.id).capacity : WEAPONS[item.id].magSize);
+}
+export function fitsMag(gun, mag) {
+  return !!mag && itemDef(mag.id).gunId === gun.id;
+}
+export function fitsPart(gun, part) {
+  const d = itemDef(part.id);
+  return d.type === 'mod' && !(gun.id === 'pistol-mk3' && ['stock','grip'].includes(d.slot));
+}
 export function defaultAmmo(weaponId) {
   const cal = WEAPONS[weaponId].calibre;
   return { '9mm': '9mm-ball', '5.45': '545-standard', '7.62': '762-standard', '12g': '12g-buck' }[cal];
@@ -207,7 +232,7 @@ export function valueOf(it) {
     v *= it.left / (d.pool || d.uses);
   }
   if (d.type === 'weapon') {
-    if (d.magId && it.magazine === null) v -= itemDef(d.magId).price;
+    if (d.magId) v += (it.magazine ? itemDef(it.magazine.id).price : 0) - itemDef(d.magId).price;
     for (const m of Object.values(it.mods || {})) if (m) v += itemDef(m.id).price;
   }
   if (it.mag) v += itemDef(it.ammoId).price * it.mag;
@@ -218,7 +243,7 @@ export function weightOf(it) {
   const d = itemDef(it.id);
   let kg = d.kg * (it.n || 1);
   if (it.mag) kg += it.mag * itemDef(it.ammoId).kg;
-  if (d.magId && it.magazine === null) kg -= itemDef(d.magId).kg;
+  if (d.magId) kg += (it.magazine ? itemDef(it.magazine.id).kg : 0) - itemDef(d.magId).kg;
   if (it.mods) for (const m of Object.values(it.mods)) if (m) kg += itemDef(m.id).kg;
   return kg;
 }

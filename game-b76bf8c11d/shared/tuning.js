@@ -554,7 +554,7 @@ export const RAID = {
    * reaches further, as yours does, and so does having been shot at from there.
    */
   SPOTS: { scav: 14, guard: 16, contractor: 16.5, boss: 19 },
-  SPOTS_WITH: { 'mod-reflex': 1.15, 'mod-scope': 1.6 },
+  SPOTS_WITH: { 'mod-reflex': 1.15, 'mod-prism': 1.36, 'mod-scope': 1.6 },
   SPOTS_LIGHT: { dark: 0.85, night: 0.93 },
   PICTURE: 0.74,
   PICTURE_REACH: 17,

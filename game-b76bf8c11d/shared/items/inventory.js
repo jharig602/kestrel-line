@@ -16,7 +16,7 @@
  *   { c: <grid name> }             put it wherever it fits
  */
 
-import { itemDef, weightOf, newUid, valueOf } from './registry.js';
+import { itemDef, fitsPart, weightOf, newUid, valueOf } from './registry.js';
 
 export const EQUIP_SLOTS = ['primary', 'secondary', 'helmet', 'body', 'backpack'];
 const SLOT_TYPE = { primary: 'weapon', secondary: 'weapon', helmet: 'helmet', body: 'body', backpack: 'backpack' };
@@ -163,7 +163,7 @@ export function moveItem(ctx, uid, to, n = null) {
 
   if (to.c === 'mod') {
     const w = locate(ctx, to.uid);
-    if (!w || itemDef(w.item.id).type !== 'weapon' || def.type !== 'mod') return 'That does not fit';
+    if (!w || itemDef(w.item.id).type !== 'weapon' || !fitsPart(w.item, item)) return 'That does not fit';
     if (w.item.mods[def.slot]) return 'Something is already fitted there';
     detach(ctx, at);
     w.item.mods[def.slot] = item;

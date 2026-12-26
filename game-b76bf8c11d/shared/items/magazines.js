@@ -1,4 +1,4 @@
-import { itemDef, makeItem, hasItem, newUid } from './registry.js';
+import { capacityOf, fitsMag, fitsPart, itemDef, makeItem, hasItem, newUid } from './registry.js';
 import { WEAPONS } from './weapons.js';
 import { AMMO } from './ammo.js';
 import { everyItem, locate, findSpot, addToGrid, consume, moveItem } from './inventory.js';
@@ -12,14 +12,14 @@ export function retrofit(gun) {
 
 export function spares(inv, gun) {
   const id = itemDef(gun.id).magId;
-  return id ? [...everyItem({ inv })].filter(i => i.id === id && i.mag > 0).sort((a,b) => b.mag - a.mag) : [];
+  return id ? [...everyItem({ inv })].filter(i => fitsMag(gun, i) && i.mag > 0).sort((a,b) => b.mag - a.mag) : [];
 }
 
 function removed(gun) {
   return gun.magazine && { ...gun.magazine, n: 1, mag: gun.mag, ammoId: gun.ammoId };
 }
 export function swap(gun, at) {
-  if (!at?.entry || at.item.id !== itemDef(gun.id).magId) return 'Select a matching magazine';
+  if (!at?.entry || !fitsMag(gun, at.item)) return 'Select a matching magazine';
   const next = at.item, old = removed(gun);
   if (old) at.entry.item = old;
   else at.grid.items.splice(at.grid.items.indexOf(at.entry), 1);
@@ -53,7 +53,7 @@ export function service(ctx, m) {
   if (gun) retrofit(it);
   if (m.op === 'fit' && gun) {
     const part = locate(ctx, m.part);
-    if (!part?.grid || itemDef(part.item.id).type !== 'mod') return 'Select a loose attachment';
+    if (!part?.grid || !fitsPart(it, part.item)) return 'Select a loose attachment';
     const slot = itemDef(part.item.id).slot, old = it.mods[slot];
     if (!old) return moveItem(ctx, m.part, { c: 'mod', uid: it.uid });
     // Older parts can be wider than their replacements.
@@ -64,7 +64,7 @@ export function service(ctx, m) {
     return null;
   }
   if (m.op === 'strip' && gun) {
-    const slot = ['optic','muzzle'].find(k => it.mods[k]?.uid === m.part);
+    const slot = ['optic','muzzle','stock','grip','laser'].find(k => it.mods[k]?.uid === m.part);
     if (!slot || !it.mods[slot]) return 'Attachment moved';
     if (!returnItem(grids, it.mods[slot])) return 'Make room for the attachment';
     it.mods[slot] = null;
@@ -88,7 +88,7 @@ export function service(ctx, m) {
   const spec = WEAPONS[d.gunId || it.id];
   if (!hasItem(m.ammo) || AMMO[m.ammo]?.calibre !== spec.calibre) return 'Wrong calibre';
   if (it.mag && it.ammoId !== m.ammo) return 'Unload before changing ammunition';
-  const room = spec.magSize - it.mag;
+  const room = capacityOf(it) - it.mag;
   if (room <= 0) return 'Already full';
   const n = consume(grids, m.ammo, m.one ? 1 : room);
   if (!n) return 'No matching rounds';

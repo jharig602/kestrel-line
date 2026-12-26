@@ -1,3 +1,5 @@
+import { bivouac } from './bivouac.js';
+import { openRange } from './range.js';
 import { closeBench, openBench } from './gunsmith.js';
 import { touchLayout } from '../touch.js';
 import { briefing } from './briefing.js';
@@ -11,10 +13,10 @@ import { briefing } from './briefing.js';
 import { h, mk, clock } from './dom.js';
 import { icon, RARITY_COLOUR } from './icons.js';
 import { gridEl, kitEl, setHost, itemTile, isDragging, showTip, hideTip, partName } from './inv.js';
-import { itemDef, valueOf } from '../../shared/items/registry.js';
+import { fitsMag, itemDef, valueOf } from '../../shared/items/registry.js';
 import { carriedWeight, carriedValue, everyItem, topUpRoom } from '../../shared/items/inventory.js';
 import { mapIds, mapDef } from '../../shared/world/maps/index.js';
-import { TRADERS, trader, knows, vouched, LOYALTY, loyaltyOf, levelOf, levelXp, STATIONS, SKILLS, skillLevel, FLEA_LEVEL } from '../../shared/data/traders.js';
+import { TRADERS, trader, knows, vouched, LOYALTY, loyaltyOf, levelOf, levelXp, SKILLS, skillLevel, FLEA_LEVEL } from '../../shared/data/traders.js';
 import { QUESTS, goalText } from '../../shared/data/quests.js';
 import { ui, audio, setVolume } from '../audio.js';
 import { KIND_NAME } from '../kinds.js';
@@ -41,6 +43,8 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, solo }) {
 
   const base = {
     service: want,
+    builds: () => p.builds || {},
+    range: gun => openRange(p, gun),
     magPrice: id => mk(Math.ceil(itemDef(id).price * (1.12 - loyaltyOf(p.traders.vessel) * .03))),
     ctx: () => ({ inv: p.inv, stash: p.stash }),
     move: (uid, to, n) => want('move', { uid, to, n }), quick: (uid) => want('quick', { uid }), load: (uid, ammo) => want('load', { uid, ammo }),
@@ -71,7 +75,7 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, solo }) {
     await wear('backpack', best('backpack')); await wear('body', best('body')); await wear('helmet', best('helmet'));
     await wear('primary', best('weapon', (w) => rounds(w)) || best('weapon'));
     const gun = p.inv.equip.primary, carried = (id) => [...everyItem({ inv: p.inv })].some((i) => i.id === id);
-    if (gun?.magazine) for (const spare of mine().filter(i => i.id === gun.magazine.id && i.mag).slice(0, 2)) await ask('quick', { uid: spare.uid });
+    if (gun?.magazine) for (const spare of mine().filter(i => fitsMag(gun,i) && i.mag).slice(0, 2)) await ask('quick', { uid: spare.uid });
     if (gun && !carried(gun.ammoId)) for (const a of mine().filter((i) => i.id === gun.ammoId).slice(0, 2)) await ask('quick', { uid: a.uid });
     for (const id of ['med-tin', 'med-bandage', 'med-tourniquet', 'med-splint']) { const m = mine().find((i) => i.id === id); if (m && !carried(id)) await ask('quick', { uid: m.uid }); }
     ui('good');
@@ -108,7 +112,7 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, solo }) {
       const lvl = levelOf(p.xp), def = mapDef(st.map), wait = Math.max(0, p.scavAt - Date.now() - clockSkew), gun = p.inv.equip.primary || p.inv.equip.secondary;
       const ammoN = gun ? [...everyItem({ inv: p.inv })].filter((i) => i.id === gun.ammoId).reduce((n, i) => n + i.n, 0) + gun.mag : 0;
       const magId = gun && itemDef(gun.id).magId;
-      const ready = magId && [...everyItem({ inv: p.inv })].some(i => i.id === magId && i.mag);
+      const ready = magId && [...everyItem({ inv: p.inv })].some(i => fitsMag(gun,i) && i.mag);
       const warn = [magId && !ready && 'No packed spare. Open Gunsmith or buy a mag from Vessel.', !gun && 'You have no weapon.', gun && !ready && ammoN < 20 && `Only ${ammoN} rounds for that gun.`, !p.inv.equip.body && 'No body armour.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).type === 'med') && 'Nothing to stop a bleed with.', p.insureCost > 0 && knows(p, 'marchetti') && 'Some of this is not insured.'].filter(Boolean);
       const tasks = QUESTS.filter((q) => p.quests[q.id]?.s === 'active' && q.goals.some((g) => !g.map || g.map === st.map));
       return h('div.deploy', {}, briefing(def),
@@ -186,13 +190,11 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, solo }) {
 
     bivouac() {
       setHost(base, draw);
-      const count = (id) => p.stash.items.reduce((n, e) => n + (e.item.id === id ? e.item.n : 0), 0), s = p.stats;
-      return h('div.biv.scroll', {},
-        h('div.stations', {}, STATIONS.map((k) => { const l = p.stations[k.id] || 0, c = k.cost[l]; const ok = c && p.money >= c[0] && Object.entries(c[1]).every(([id, n]) => count(id) >= n);
-          return h('div.station', {}, h('h3', {}, k.name, h('span', {}, `${'■'.repeat(l)}${'□'.repeat(k.cost.length - l)}`)), h('p', {}, k.text[l]), c ? h('div', {}, h('div.next', {}, `Next: ${k.text[l + 1]}`), h('div.needs', {}, h(`span${p.money >= c[0] ? '.met' : ''}`, {}, mk(c[0])), Object.entries(c[1]).map(([id, n]) => h(`span${count(id) >= n ? '.met' : ''}`, {}, h('i', { style: `background-image:url(${icon(id)})` }), `${itemDef(id).name} ${count(id)}/${n}`))), h('button.go', { disabled: !ok, onclick: () => want('upgrade', { id: k.id }, 'good') }, 'Build it')) : h('div.next', {}, 'Finished')); })),
-        h('div.record', {}, h('h3', {}, 'You'), Object.entries(SKILLS).map(([id, k]) => { const l = skillLevel(p.skills[id] || 0, id); return h('div.skill', {}, h('span', {}, k.name), h('i', {}, h('u', { style: `width:${l * 10}%` })), h('em', {}, l)); }),
+      const s=p.stats, gun=p.inv.equip.primary || p.inv.equip.secondary;
+      const record=h('div.record', {}, h('h3', {}, 'You'), Object.entries(SKILLS).map(([id, k]) => { const l = skillLevel(p.skills[id] || 0, id); return h('div.skill', {}, h('span', {}, k.name), h('i', {}, h('u', { style: `width:${l * 10}%` })), h('em', {}, l)); }),
           h('h3', {}, 'Record'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
-          h('h3', {}, 'Name'), nameBox(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } })));
+          h('h3', {}, 'Name'), nameBox(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } }));
+      return bivouac(p,st,want,record,gun && (()=>openBench(base,gun.uid)));
     },
   };
   /** The next person you have not met whose go-between you have. */
@@ -212,7 +214,7 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, solo }) {
     if (!p || isDragging()) return;
     const lvl = levelOf(p.xp), a = levelXp(lvl), b = levelXp(lvl + 1), done = QUESTS.some(ready);
     top.replaceChildren(h('div.brand', {}, 'KESTREL LINE'), h('nav', {}, TABS.map(([id, name]) => h(`button${st.tab === id ? '.on' : ''}`, { onclick: () => go(id) }, name, id === 'tasks' && done && h('i.dot')))),
-      h('div.who', {}, h('div', {}, h('b', {}, p.name), h('span', {}, `Level ${lvl}`)), h('div.xp', { title: `${p.xp - a} / ${b - a} xp` }, h('u', { style: `width:${(p.xp - a) / (b - a) * 100}%` }))), touchLayout && h('button.edit-pad', { onclick: onControls }, 'Controls'), h('div.money', {}, mk(p.money)));
+      h('div.who', {}, h('div', {}, h('b', {}, p.name), h('span', {}, `Level ${lvl}`)), h('div.xp', { title: `${p.xp - a} / ${b - a} xp` }, h('u', { style: `width:${(p.xp - a) / (b - a) * 100}%` }))), ...(touchLayout ? [h('button.edit-pad', { onclick: onControls }, 'Controls')] : []), h('div.money', {}, mk(p.money)));
     const keep = [...page.querySelectorAll('.scroll')].map((e) => e.scrollTop);
     hideTip();
     page.replaceChildren(pages[st.tab]());
