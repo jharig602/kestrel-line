@@ -189,7 +189,7 @@ export const WEAR_PER_SHOT = 0.16;
 
 /** Combined effect of fitted attachments, as multipliers. */
 export function modEffects(w, lookup) {
-  const e = { loud: 1, spread: 1, recoil: 1, ads: 1, zoom: 1 };
+  const e = { loud: 1, spread: 1, recoil: 1, ads: 1, zoom: 1, hip: 1, moving: 1 };
   if (w && w.mods) {
     for (const m of Object.values(w.mods)) {
       if (!m) continue;

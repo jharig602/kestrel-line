@@ -1,3 +1,4 @@
+import { capacityOf } from '../shared/items/registry.js';
 import { controlLayout } from './ui/controlLayout.js';
 import { h } from './ui/dom.js';
 import { weapon, FIRE_MODE } from '../shared/items/weapons.js';
@@ -38,8 +39,8 @@ export function installTouch(root, input, tap, game, paper, pause) {
     single = gun?.mode === FIRE_MODE.SEMI;
     const def = gun && weapon(gun.id);
     const other = game.hand === 'primary' ? 'secondary' : 'primary';
-    const canLoad = !!def && reserve !== 0 && !gun.reloading && gun.mag < def.magSize;
-    const low = canLoad && gun.mag <= def.magSize * .25;
+    const canLoad = !!def && reserve !== 0 && !gun.reloading && gun.mag < capacityOf(gun);
+    const low = canLoad && gun.mag <= capacityOf(gun) * .25;
     // Don't rewrite DOM attributes on every frame.
     disable(reload, !canLoad);
     reload.classList.toggle('needs-ammo', low);

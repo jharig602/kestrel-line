@@ -19,15 +19,25 @@ Open **Controls** before deployment or **Edit controls** from the raid menu. Dra
 
 Everything in it is invented: the place, the people and the guns. The 3D drawing uses [three.js](https://threejs.org) (MIT).
 
+## Bivouac and shooting range
+
+Select a station in the cabin or use the buttons below it. The cabin reflects all 11 upgrades across Shelving, Sick Bay, Workbench, Listening Post and Shooting Range. The panel lists the required money and supplies. Put materials in your stash before building. **You** contains skills and profile settings.
+
+Choose **Bivouac → Enter range** or **Test at range** in Gunsmith. Practice uses a temporary copy of your selected gun with free refills. A loaner is available if you own no guns. No ammo, wear, XP or raid stats carry over.
+
+- Start with paper targets at 10 or 25 m. The first upgrade adds steel and 50 m. The second adds moving targets and a 20-second drill that starts on the first shot.
+- Tap or click to shoot. On a phone, drag to aim and use Fire with your other thumb. On PC, use the mouse or Space to shoot and R to reload. Toggle Focus to compare aimed and hip fire. Each shot scores up to ten points, with the best pellet counting for shotguns. Changing the gun, distance or target resets the score.
+
 ## Gunsmith and magazines
 
 Open **Gunsmith** beside Loadout, or tap a gun on mobile and choose **Gunsmith**. Right-click a gun on PC. These actions also work from the bag in a raid. Tap or right-click a spare and choose **Manage magazine** to work on it directly.
 
 - **Ammo** lets you add one round, fill from matching loose rounds or unload. Unload before changing the ammo type. Before deployment you can use your stash. In a raid you can only use what you carry.
 - **Mags** shows which magazine is fitted and where each spare is stored. Eject keeps the remaining rounds in the magazine. Pack opens a spare for loading. Swap returns the old magazine to the same slot. Buy a matching spare from Vessel before deployment and use Take to carry it.
-- **Parts** previews changes to zoom, spread, noise and recoil. Fit, replace or remove owned sights and muzzle attachments.
+- **Parts** previews changes to zoom, spread, noise and recoil. Fit, replace or remove optics, muzzle devices, lasers and compatible grips and stocks. You can buy additional parts before deployment.
+- **Builds** saves three configurations per gun model. Apply uses loose parts and matching magazines in your gear or stash. Each magazine keeps its own ammo. If a part is missing or there is no room to return one, your original setup stays intact.
 - **Reload** or **R** takes the fullest compatible packed spare. NEXT shows the rounds in that spare. Keep loose rounds to refill magazines in your bag. The three shotguns keep their original fixed loads and reload from loose shells.
-- Each of the other twelve weapons has a matching magazine. New starting kits get two packed spares. When loading an older save the game retains the loaded rounds and adds one empty spare for the equipped gun if space permits.
+- Each of the other twelve weapons has standard and higher-capacity XL magazines. Look for the orange stripe on XL magazines. New starting kits get two packed spares. When loading an older save the game retains the loaded rounds and adds one empty spare for the equipped gun if space permits.
 
 ## Combat feedback
 
@@ -51,6 +61,6 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-b76bf8c11d/test/touch.mjs` for input checks and `node game-b76bf8c11d/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-b76bf8c11d/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-b76bf8c11d/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-b76bf8c11d/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-b76bf8c11d/test/touch.mjs` for input checks and `node game-b76bf8c11d/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-b76bf8c11d/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-b76bf8c11d/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-b76bf8c11d/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-b76bf8c11d/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.

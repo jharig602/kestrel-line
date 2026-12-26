@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { icon, previewGun } from './icons.js';
-import { itemDef } from '../../shared/items/registry.js';
+import { itemDef, fitsMag, capacityOf, fitsPart, itemsWhere } from '../../shared/items/registry.js';
 import { AMMO } from '../../shared/items/ammo.js';
 import { weapon, modEffects } from '../../shared/items/weapons.js';
 import { everyItem, locate } from '../../shared/items/inventory.js';
@@ -20,6 +20,7 @@ const line = (item, title, sub, ...actions) => h('div.gs-row', {}, picture(item.
 export function openBench(host, uid) {
   closeBench();
   let tab = 'Ammo', waiting = false, message = '', parent = null;
+  let confirmSlot = -1;
   const root = h('div.gs-wrap', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gunsmith',
     onclick: e => { if (e.target === root) closeBench(); } });
   const card = h('div.gs-card');
@@ -31,7 +32,7 @@ export function openBench(host, uid) {
     const r = await host.service(op, { uid, ...args });
     waiting = false;
     if (active?.root !== root) return;
-    message = r.err || (op === 'buy' ? 'Empty magazine added to stash' : '');
+    message = r.err || ({ buy:'Added to stash', saveBuild:'Build saved', applyBuild:'Build applied' }[op] || '');
     if (!r.err && op === 'insert') { uid = args.uid || uid; parent = null; }
     draw();
   }
@@ -39,21 +40,24 @@ export function openBench(host, uid) {
     const { inv, stash } = host.ctx(), ctx = { inv, stash }, at = locate(ctx, uid);
     if (!at) { closeBench(); return; }
     const item = at.item, d = itemDef(item.id), gun = d.type === 'weapon';
-    const spec = weapon(d.gunId || item.id), full = item.mag >= spec.magSize;
+    const spec = weapon(d.gunId || item.id), capacity = capacityOf(item), full = item.mag >= capacity;
     const seated = !d.magId || item.magazine;
     const owned = [...everyItem(ctx)], location = i => labels[locate(ctx, i.uid)?.c];
     const heading = h('div.gs-top', {}, parent && button('‹ Back', () => {
       const back = parent; parent = null; select(back, 'Mags');
     }), h('div', {}, h('small', {}, gun ? 'Gunsmith' : 'Magazine', '  /  ', location(item)),
       h('strong', {}, name(item))), button('Close', closeBench));
-    const tabs = ['Ammo', ...(d.magId ? ['Mags'] : []), ...(gun ? ['Parts'] : [])];
+    const tabs = ['Ammo', ...(d.magId ? ['Mags'] : []), ...(gun ? ['Parts'] : []), ...(gun && stash ? ['Builds'] : [])];
     const nav = h('div.gs-tabs', {}, tabs.map(t => h('button', { 'aria-pressed': String(t === tab),
       onclick: () => select(uid, t) }, t)));
     const list = h('div.gs-list');
     const summary = h('div.gs-summary', {}, gun ? previewGun(item) : picture(item.id),
-      h('div.gs-count', {}, h('b', {}, !seated ? 'No mag' : item.mag), seated && ' / ' + spec.magSize,
+      h('div.gs-count', {}, h('b', {}, !seated ? 'No mag' : item.mag), seated && ' / ' + capacity,
         h('small', {}, item.mag ? itemDef(item.ammoId).name : spec.calibre + ' · Empty')),
-      h('div.gs-meter', {}, Array.from({ length: spec.magSize }, (_, i) => h(i < item.mag ? 'i.filled' : 'i'))));
+      h('div.gs-meter', {}, Array.from({ length: capacity }, (_, i) => h(i < item.mag ? 'i.filled' : 'i'))));
+    if (gun && stash) summary.append(button('Test at range', () => {
+      closeBench(); host.range(item);
+    }));
     const hint = text => h('p', {}, text);
     if (tab === 'Ammo') {
       const piles = new Map();
@@ -76,31 +80,50 @@ export function openBench(host, uid) {
         list.append(line(g, name(g), location(g) + ' · ' + g.mag + ' loaded',
           button(g.magazine ? 'Swap' : 'Insert', () => act('insert', { uid: g.uid, part: uid }))));
     } else if (tab === 'Mags') {
-      if (seated) list.append(line(item.magazine, 'Fitted · ' + item.mag + '/' + spec.magSize,
+      if (seated) list.append(line(item.magazine, 'Fitted · ' + item.mag + '/' + capacity,
         item.mag ? itemDef(item.ammoId).name : 'Empty', button('Eject', () => act('eject'))));
-      const mags = owned.filter(i => i.id === d.magId);
-      for (const m of mags) list.append(line(m, location(m) + ' · ' + m.mag + '/' + spec.magSize,
+      const mags = owned.filter(i => fitsMag(item, i));
+      for (const m of mags) list.append(line(m, location(m) + ' · ' + m.mag + '/' + capacityOf(m),
         m.mag ? itemDef(m.ammoId).name : 'Empty',
         stash && locate(ctx, m.uid).c === 'stash' && button('Take', () => act('quick', { uid: m.uid })),
         button('Pack', () => { parent = uid; select(m.uid, 'Ammo'); }),
         button(seated ? 'Swap' : 'Insert', () => act('insert', { part: m.uid }))));
-      if (stash) list.append(button('Buy empty mag · ' + host.magPrice(d.magId),
-        () => act('buy', { id: d.magId, from: 'vessel', n: 1 })));
+      if (stash) for (const id of [d.magId, d.extendedId]) list.append(button(
+        (id === d.extendedId ? 'Buy XL · ' : 'Buy empty mag · ') + itemDef(id).capacity + ' rd · ' + host.magPrice(id),
+        () => act('buy', { id, from: 'vessel', n: 1 })));
       else if (!mags.length) list.append(hint('No matching spares in your gear.'));
+    } else if (tab === 'Builds') {
+      for (let n=0; n<3; n++) {
+        const saved = host.builds()[item.id + '/' + n];
+        const description = saved && [...saved.parts.map(id => itemDef(id).name),
+          ...(saved.mag ? [itemDef(saved.mag).capacity + ' rd'] : [])].join(' · ');
+        list.append(line(item, 'Build ' + (n+1), saved ? description || 'Bare' : 'Empty',
+          button(confirmSlot === n ? 'Replace?' : 'Save', () => {
+            if (saved && confirmSlot !== n) { confirmSlot = n; draw(); return; }
+            confirmSlot = -1; act('saveBuild', { slot:n });
+          }), button('Apply', () => act('applyBuild', { slot:n }), !saved)));
+      }
+      list.append(hint('Uses your loose parts and magazines. Ammo stays in each magazine.'));
     } else {
       const fx = modEffects(item, itemDef);
-      for (const slot of ['optic','muzzle']) {
+      for (const slot of ['optic','muzzle','grip','stock','laser']) {
+        if (item.id === 'pistol-mk3' && ['grip','stock'].includes(slot)) continue;
         const fitted = item.mods[slot];
         list.append(h('small', {}, slot));
         if (fitted) list.append(line(fitted, name(fitted), 'Fitted', button('Remove', () => act('strip', { part: fitted.uid }))));
         const options = owned.filter(i => itemDef(i.id).type === 'mod' && itemDef(i.id).slot === slot);
         for (const m of options) {
           const after = modEffects({ mods: { ...item.mods, [slot]: m } }, itemDef);
-          const diff = [['recoil','Kick'],['loud','Noise'],['zoom','Zoom'],['ads','Aim spread'],['spread','Spread']]
+          const diff = [['recoil','Kick'],['loud','Noise'],['zoom','Zoom'],['ads','Aim spread'],['spread','Spread'],['moving','Move spread'],['hip','Hip spread']]
             .filter(([k]) => fx[k] !== after[k]).map(([k,label]) => label + ' ' + Math.round(fx[k]*100) + '→' + Math.round(after[k]*100) + '%');
           list.append(line(m, name(m), diff.join(' · '), button(fitted ? 'Replace' : 'Fit', () => act('fit', { part: m.uid }))));
         }
-        if (!options.length && !fitted) list.append(hint('No compatible parts in ' + (stash ? 'your gear or stash.' : 'your gear.')));
+        if (stash) for (const option of itemsWhere(d => d.type === 'mod' && d.slot === slot && fitsPart(item,d))) {
+          if (!option.atVessel || fitted?.id === option.id || options.some(i=>i.id === option.id)) continue;
+          list.append(line(option, option.name, option.desc, button('Buy ' + host.magPrice(option.id),
+            () => act('buy', { id:option.id, from:'vessel', n:1 }))));
+        }
+        if (!stash && !options.length && !fitted) list.append(hint('No compatible parts in ' + (stash ? 'your gear or stash.' : 'your gear.')));
       }
       summary.append(h('small', {}, 'Zoom ' + fx.zoom.toFixed(2) + '× · Recoil ' + Math.round(fx.recoil * 100) + '%'));
     }

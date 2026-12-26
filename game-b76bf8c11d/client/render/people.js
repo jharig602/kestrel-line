@@ -104,7 +104,12 @@ function gunInto(b, id, mods, y, z) {
     }
     if (g.mag) { const [drop, lean, c] = g.mag, mx = x0 + 0.2; b.limb([mx, y - 0.03, z], [mx + lean * 0.05, y - 0.03 - drop * 0.55, z], 0.062, c, 0.03); b.limb([mx + lean * 0.05, y - 0.02 - drop * 0.5, z], [mx + lean * 0.2, y - 0.03 - drop, z], 0.06, c, 0.029); }
   }
+  if (mods.includes('mod-stock') || mods.includes('mod-wire')) b.box(.08,y-.06,z,.16,.065,.05,'#495646');
+  if (mods.includes('mod-grip') || mods.includes('mod-handstop')) b.box(x0+.33,y-.11,z,.05,.09,.04,dark);
+  if (mods.includes('mod-laser')) b.box(x0+.34,y-.02,z+.04,.09,.036,.03,'#be4930');
+  if (mods.includes('mod-prism')) b.bar([x0+.09,y+.054,z],[x0+.24,y+.054,z],.071,'#434a56');
   let tip = end + 0.01;
+  if (mods.includes('mod-hush')) { b.bar([end-.025,y,z],[end+.11,y,z],.05,dark); tip=end+.12; }
   if (mods.includes('mod-can')) { b.bar([end - 0.03, y, z], [end + 0.18, y, z], 0.05, '#1a1c1f'); tip = end + 0.19; }
   if (mods.includes('mod-brake')) b.bar([end - 0.02, y, z], [end + 0.05, y, z], 0.038, '#5a5f66');
   if (mods.includes('mod-reflex')) { b.box(x0 + 0.16, y + 0.04, z, 0.06, 0.02, 0.035, dark, 0, 0); b.box(x0 + 0.18, y + 0.055, z, 0.012, 0.045, 0.042, '#c0392b', 0, 0); }

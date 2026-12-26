@@ -21,7 +21,7 @@ import { MOVE, RECOIL } from '../tuning.js';
 import { BTN, held } from './commands.js';
 import { STANCE } from './actor.js';
 import { weapon, fireInterval, conditionOf, modEffects, FIRE_MODE } from '../items/weapons.js';
-import { itemDef } from '../items/registry.js';
+import { itemDef, capacityOf } from '../items/registry.js';
 import { swayOf, canSprint, kickOf, reloadOf } from './health.js';
 
 /**
@@ -64,14 +64,14 @@ export function stepWeapon(actor, cmd, dt) {
         w.triggerHeld = held(cmd, BTN.FIRE);
         return 0;
       }
-      const room = def.magSize - w.mag;
+      const room = capacityOf(w) - w.mag;
       const n = Math.min(def.shellTime ? 1 : room, room, actor.reserve ?? room);
       w.mag += n;
       // The server takes these out of your pockets. See server/raid.js.
       w.loaded = (w.loaded || 0) + n;
       if (actor.reserve !== null) actor.reserve -= n;
       // Shell-fed guns keep going one at a time until full, empty-handed, or told to shoot.
-      if (def.shellTime && n > 0 && w.mag < def.magSize && actor.reserve !== 0 && !held(cmd, BTN.FIRE)) {
+      if (def.shellTime && n > 0 && w.mag < capacityOf(w) && actor.reserve !== 0 && !held(cmd, BTN.FIRE)) {
         w.reloading = def.shellTime * (actor.health ? reloadOf(actor.health) : 1);
       }
     }
@@ -81,7 +81,7 @@ export function stepWeapon(actor, cmd, dt) {
   if (actor.busy) { w.triggerHeld = held(cmd, BTN.FIRE); return 0; }
 
   const wantsReload = held(cmd, BTN.RELOAD);
-  if (wantsReload && w.mag < def.magSize && actor.reserve !== 0) {
+  if (wantsReload && w.mag < capacityOf(w) && actor.reserve !== 0) {
     w.reloading = (def.shellTime || def.reloadTime) * (actor.health ? reloadOf(actor.health) : 1);
     w.triggerHeld = held(cmd, BTN.FIRE);
     return 0;
@@ -129,11 +129,11 @@ export function spreadOf(actor, cmd) {
   const fx = modEffects(w, itemDef);
   spread *= fx.spread;
   if (held(cmd, BTN.ADS)) spread *= fx.ads;
-  else spread += def.hipSpread;
+  else spread += def.hipSpread * fx.hip;
 
   // Movement, scaled by how fast you are actually going rather than by which key is down.
   const speed = Math.hypot(actor.vx, actor.vy);
-  spread += def.moveSpread * (speed / MOVE.SPEED_SPRINT);
+  spread += def.moveSpread * fx.moving * (speed / MOVE.SPEED_SPRINT);
 
   // Stance steadies the weapon.
   if (actor.stance === STANCE.CROUCH) spread *= 0.75;

@@ -13,7 +13,7 @@ export const TRADERS = [
     id: 'vessel', name: 'Vessel', was: 'Depot quartermaster', likes: ['ammo', 'magazine', 'weapon', 'military'], colour: '#b98a4a',
     line: 'Sign here. I still need it signed. I do not care that nobody reads them.',
     stock: [
-      [1, 'smg-pipit', '9mm-ball', 'smg-rattle', 'pistol-mk3', 'shotgun-farm', '12g-buck', '545-standard', 'carbine-line', 'rig-canvas', 'helm-liner', 'bag-sling', ...itemsWhere(d => d.type === 'magazine').map(d => d.id)],
+      [1, 'smg-pipit', '9mm-ball', 'smg-rattle', 'pistol-mk3', 'shotgun-farm', '12g-buck', '545-standard', 'carbine-line', 'rig-canvas', 'helm-liner', 'bag-sling', ...itemsWhere(d => d.atVessel || d.type === 'magazine').map(d => d.id)],
       [2, 'shotgun-bell', 'carbine-rime', 'smg-cutter', 'carbine-marker', 'shotgun-drover', '762-standard', '545-tracer', '9mm-hollow', '12g-slug'],
       [3, 'rifle-signal', 'carbine-switch', 'rifle-kestrel', 'rifle-drift', '9mm-steel', '545-hp'],
       [4, '545-ap', '762-ap'],
@@ -82,6 +82,7 @@ export const FLEA_LEVEL = 4;
 
 /** The Bivouac. Each station has a few levels; each level is money and things. */
 export const STATIONS = [
+  { id: 'range', name: 'Shooting Range', text: ['Paper targets at 10 and 25 m', '50 m lane and steel targets', 'Moving targets and timed drills'], cost: [[12000, { 'l-screws': 2, 'l-tape': 1 }], [42000, { 'l-motor': 1, 'l-wires': 2 }]] },
   { id: 'shelves', name: 'Shelving', text: ['Stash 10x18', 'Stash 10x26', 'Stash 10x36', 'Stash 10x48'], cost: [[25000, { 'l-screws': 3, 'l-tape': 2 }], [90000, { 'l-drill': 1, 'l-screws': 5 }], [240000, { 'l-motor': 2, 'l-plate': 1 }]] },
   { id: 'infirmary', name: 'Sick Bay', text: ['Nothing yet', 'Healing 15% faster', 'Healing 30% faster'], cost: [[30000, { 'l-saline': 3, 'l-soap': 2 }], [120000, { 'l-antibiotic': 2, 'l-micro': 1 }]] },
   { id: 'bench', name: 'Workbench', text: ['Nothing yet', 'Repairs cost 20% less', 'Repairs wear gear out 40% slower'], cost: [[35000, { 'l-pliers': 2, 'l-powder': 2 }], [140000, { 'l-drill': 2, 'l-repairkit': 1 }]] },

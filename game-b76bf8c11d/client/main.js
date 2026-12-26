@@ -321,7 +321,7 @@ function hands(me, cmd) {
   const w = me.weapon;
   if (!w) { trackReload(null); wasTrigger = false; return; }
   if (w.justFired && view.me) {
-    const def = weapon(w.id), quiet = Object.values(w.mods || {}).some((m) => m?.id === 'mod-can'), p = view.me.muzzle();
+    const def = weapon(w.id), quiet = modEffects(w, itemDef).loud < .6, p = view.me.muzzle();
     view.fx.flash(p, quiet ? 0.35 : 1, me.aim); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.calibre === '12g');
     view.fx.shake = Math.min(1, view.fx.shake + 0.16 + def.recoilPerShot * 4); view.me.kick = 1;
     sound.own.shot(gunTag(def.id, quiet), game.map, pred.me);
