@@ -48,7 +48,7 @@ export function makeView(canvas) {
   const sun = new THREE.DirectionalLight(0xffffff, 1); scene.add(sun, sun.target);
   // The camera only ever sees the south side of things, so the south side is never left black.
   const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(2, 9, 12); scene.add(fill);
-  sun.castShadow = true; sun.shadow.mapSize.setScalar(touchLayout ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2.4;
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(touchLayout ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 1.65;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 26, bottom: -26, near: 1, far: 70 });
 
   // --- what you can see, as a picture from directly above ---------------------------
@@ -64,7 +64,7 @@ export function makeView(canvas) {
 
   const view = {
     gl, scene, cam, level: null, fx: makeFx(scene), w: 1, h: 1, zoom: 1, zoomTo: 1, target: new THREE.Vector3(), eye: new THREE.Vector3(),
-    people: new Map(), corpses: new Map(), loose: new Map(), looks: new Map(), me: null, standing: 0, sharp: touchLayout ? .8 : 1, pace: 16,
+    people: new Map(), corpses: new Map(), loose: new Map(), looks: new Map(), me: null, standing: 0, sharp: touchLayout && window.devicePixelRatio > 1.24 ? .8 : 1, pace: 16,
   };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v3 = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 

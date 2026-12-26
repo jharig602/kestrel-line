@@ -108,6 +108,12 @@ function gunInto(b, id, mods, y, z) {
     }
     if (g.mag) { const [drop, lean, c] = g.mag, mx = x0 + 0.2; b.limb([mx, y - 0.03, z], [mx + lean * 0.05, y - 0.03 - drop * 0.55, z], 0.062, c, 0.03); b.limb([mx + lean * 0.05, y - 0.02 - drop * 0.5, z], [mx + lean * 0.2, y - 0.03 - drop, z], 0.06, c, 0.029); }
   }
+  // Blade sights and a worn slide, visible from above even with a sidearm.
+  if (sort === 'pistol') {
+    b.box(x0+.13,y+.009,z,.18,.009,.033,'#636d73');
+    b.box(x0+.061,y+.019,z,.032,.018,.042,dark);
+    b.box(x0+.209,y+.018,z,.019,.017,.015,'#ccb882');
+  }
   // High-contrast details on the surfaces visible from the raid camera.
   if (sort !== 'pistol') {
     const rim=id==='rifle-registrar'||id==='shotgun-bell'?'#d4ac62':'#88979d';
@@ -246,10 +252,24 @@ export function shape(look, me) {
     if (cut === 'puffer') for (const q of [0.25, 0.55, 0.85]) a.ball(S[0] + (E[0] - S[0]) * q, S[1] + (E[1] - S[1]) * q, S[2] + (E[2] - S[2]) * q, 0.092, 0.075, 0.092, sleeve, { k: 0.008 });
     a.ball(mid[0], mid[1], mid[2], 0.05 + fat, 0.05 + fat, 0.05 + fat, bare ? glove : shade(sleeve, 0.74), SEWN); a.tube(mid, H, 0.034, 0.036, glove, held);
     a.slab(H[0] + 0.02, H[1] + 0.005, H[2], 0.09, 0.068, 0.062, 0.028, glove, held); a.tube([H[0], H[1] + 0.01, H[2]], [H[0] + 0.05, H[1] + 0.045, H[2] - s * 0.03], 0.015, 0.013, glove, SEWN);
+    // Reinforced gauntlets with a narrow cuff. The support wrist carries a
+    // field watch, attached to the same bones that raise the gun.
+    if (soldier && !bare) {
+      a.ball(...mid,.056+fat,.055+fat,.056+fat,'#232b2e',SEWN);
+      if (s<0) {
+        a.slab(mid[0],mid[1]+.052+fat,mid[2],.082,.028,.08,.011,'#6c756e',HARD);
+        a.slab(mid[0],mid[1]+.069+fat,mid[2],.058,.012,.055,.005,me?'#79b7aa':'#283539',HARD);
+      }
+    }
     // Shoulder signals are on the arms, outside even a heavy plate carrier.
     if (wear) {
       const z = S[2] + s*.044, x = S[0];
       a.ball(x,1.338,z,.093,.079,.076,shell.panel,SEWN);
+      if (jacket === 'coat-issue' || jacket === 'coat-parka') {
+        const top=jacket==='coat-parka'?1.436:1.414;
+        a.slab(x,top,z,.126,.022,.069,.009,shade(coat,.58),SEWN);
+        a.slab(x-.028,top+.012,z,.039,.015,.066,.006,shell.tab,SEWN);
+      }
       if (jacket === 'coat-smock') {
         a.slab(x,1.398,z,.157,.042,.137,.018,shell.panel,SEWN);
         a.slab(x,1.421,z,.124,.022,.043,.008,shell.tab,SEWN);

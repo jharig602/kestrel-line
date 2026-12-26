@@ -11,8 +11,8 @@ import { THREE } from './surface.js';
 const LOOK = {
   /** Contact shade: reach in metres, and strength. */
   reach: 0.72, shade: 1.22,
-  bloom: 0.085, over: 1.05,
-  exposure: 1.45, vignette: 0.20, grain: 0.010, colour: 1.1,
+  bloom: 0.063, over: 1.05,
+  exposure: 1.45, vignette: 0.20, grain: 0.005, colour: 1.1,
 };
 const VERT = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const LEVELS = 5;
@@ -44,13 +44,28 @@ export function makeGlow(gl) {
   const down = pass({}, 'void main(){ vec3 c=texture2D(t,v).rgb*.25; for(int i=0;i<4;i++) c+=texture2D(t,v+px*vec2(i%2==0?-1.2:1.2,i<2?-1.2:1.2)).rgb*.1875; gl_FragColor=vec4(c,1.); }');
   const up = pass({ base: { value: null } }, 'uniform sampler2D base; void main(){ vec3 c=vec3(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) c+=texture2D(t,v+px*vec2(x,y)).rgb*(x==0?2.:1.)*(y==0?2.:1.); gl_FragColor=vec4(texture2D(base,v).rgb+c/16.*1.12,1.); }');
   const last = pass({ glow: { value: null }, shade: { value: null }, time: { value: 0 } }, `uniform sampler2D glow; uniform sampler2D shade; uniform float time;
+    // Sharpen resolved scene detail before bloom, tone mapping and UI. Use a
+    // single gain for all channels so dark cloth keeps its original hue.
+    float luminanceAt(vec2 offset) {
+      return dot(texture2D(t,v+px*offset).rgb,vec3(.2126,.7152,.0722));
+    }
+    vec3 resolveDetail(vec3 c) {
+      float y=dot(c,vec3(.2126,.7152,.0722));
+      float w=luminanceAt(vec2(-1.,0.)), e=luminanceAt(vec2(1.,0.));
+      float n=luminanceAt(vec2(0.,1.)), s=luminanceAt(vec2(0.,-1.));
+      float lo=min(y,min(min(w,e),min(n,s))), hi=max(y,max(max(w,e),max(n,s)));
+      // Fade at hard silhouettes, luminous points and near-black fog.
+      float amount=.72*(1.-smoothstep(.38,.92,(hi-lo)/(hi+.008)))*smoothstep(.002,.023,y);
+      float detail=y-.25*(w+e+n+s);
+      return c*(1.+clamp(amount*detail/(y+.007),-.16,.18));
+    }
     vec3 film(vec3 c){
       c*=${(LOOK.exposure / 0.6).toFixed(4)};
       c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;
       c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);
       return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.); }
     void main(){
-      vec3 c=texture2D(t,v).rgb; float s=texture2D(shade,v).r;
+      vec3 c=resolveDetail(texture2D(t,v).rgb); float s=texture2D(shade,v).r;
       // Shade is not black: a little of what is round it still gets in.
       c*=mix(vec3(s*s,s*s*1.02,s*s*1.06),vec3(1.),.12);
       c+=texture2D(glow,v).rgb*${LOOK.bloom.toFixed(3)};

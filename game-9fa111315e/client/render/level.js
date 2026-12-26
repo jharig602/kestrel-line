@@ -354,7 +354,7 @@ function heightOf(map, z, x, y) {
   return WALLS.includes(m) ? WALL_H : 0;
 }
 
-const COPING = { [MAT.CONCRETE]: '#6d7580', [MAT.BRICK]: '#5a443d', [MAT.SHEET]: '#4b5661', [MAT.PLYWOOD]: '#5b4a36' };
+const COPING = { [MAT.CONCRETE]: '#8995a0', [MAT.BRICK]: '#906858', [MAT.SHEET]: '#678298', [MAT.PLYWOOD]: '#927451' };
 
 function wallGeometry(map, z, id) {
   const outdoors = !map.floors[z].basement && map.light !== 'dark';
@@ -383,6 +383,11 @@ function wallGeometry(map, z, id) {
         // A coping along every edge, so a wall reads as a wall and not as a grey slab.
         caps.box(x + 0.5 + nx * 0.47, h - 0.05, y + 0.5 + ny * 0.47, nx ? 0.13 : 1.02, 0.09, nx ? 1.02 : 0.13, lip, 0, 0);
         const under = z === 0 && outdoors ? surfaceAt(map, x + 0.5 + nx, y + 0.5 + ny, z) : '';
+        // Short uneven snow caps on exposed masonry, batched with existing trim.
+        if ((under === 'snow' || under === 'road') && hash(x+ny,y+nx) > .42) {
+          const len = .33 + .63 * hash(x+19,y+7);
+          caps.box(x+.5+nx*.42,h+.009,y+.5+ny*.42,nx ? .21 : len,.038,nx?len:.21,'#a2bbd0',0,0);
+        }
         if ((under === 'snow' || under === 'road') && ny > 0) for (let k = 0; k < 5; k++) {
           const q = hash(x * 5 + k, y + 13); if (q < 0.45) continue;
           const len = 0.08 + (q - 0.45) * 0.55; caps.box(x + (k + 0.5) / 5, h - 0.05 - len, y + 1.035, 0.035, len, 0.035, '#d6e8f5', 0.78, -0.2);

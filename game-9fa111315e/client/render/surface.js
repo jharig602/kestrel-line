@@ -67,10 +67,12 @@ float drift(vec2 p, float s) { return texture2D(uCloud, p * s - uTime * s * vec2
 // One material: its colour and height here, and which way its surface tips.
 vec4 stuff(vec2 uv, float k, vec2 dx, vec2 dy, out vec2 slope) {
   float e = max(1. / 512., .7 * max(length(dx), length(dy)));
-  vec4 c = textureGrad(uMat, vec3(uv, k), dx, dy);
+  // Bias the colour by a fraction of a mip. Keep the full footprint on
+  // height taps so specular detail stays stable as the camera travels.
+  vec4 c = textureGrad(uMat, vec3(uv, k), dx*.82, dy*.82);
   float hx = textureGrad(uMat, vec3(uv + vec2(e, 0.), k), dx, dy).a - textureGrad(uMat, vec3(uv - vec2(e, 0.), k), dx, dy).a;
   float hy = textureGrad(uMat, vec3(uv + vec2(0., e), k), dx, dy).a - textureGrad(uMat, vec3(uv - vec2(0., e), k), dx, dy).a;
-  slope = vec2(hx, hy) * RELIEF[int(k)] / (512. * e);
+  slope = 1.16 * vec2(hx, hy) * RELIEF[int(k)] / (512. * e);
   return c;
 }
 `;
@@ -91,7 +93,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   float base = floor(texture2D(uBase, vW.xz / uSize).r * 255. + .5), cover = texture2D(uSnow, vW.xz / uSize).r;
   vec4 a = stuff(uv, base, dx, dy, s0), marks = texture2D(uMarks, vMapUv);
   float big = texture2D(uCloud, vW.xz * .031).r, mid = texture2D(uCloud, vW.zx * .13).r;
-  a.rgb *= .74 + .52 * big;
+  a.rgb *= (.74 + .52 * big) * (1. + .17 * (a.a - .5));
   a.rgb = mix(a.rgb, marks.rgb, marks.a);
   // Snow lies in the low places first, so its edge follows the ground instead of a ruler.
   float lying = smoothstep(.43, .60, cover + (mid - .5) * .8 + (big - .5) * .4 + (texture2D(uDetail, vW.xz * .55).r - .5) * .55 - (a.a - .5) * .06) * smoothstep(.0, .12, cover);
@@ -123,7 +125,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   vec2 uv = vec2(dot(vW, side), 2. - vW.y) / 2., s0; if (kFace.y > .8) uv = vW.xz / 2.;
   vec4 a = stuff(uv, uLayer, dFdx(uv), dFdy(uv), s0);
   float big = texture2D(uCloud, vec2(dot(vW, side) * .09, vW.y * .05)).r;
-  diffuseColor.rgb *= a.rgb * (.72 + .56 * big);
+  diffuseColor.rgb *= a.rgb * (.69 + .62 * big) * (.88 + .24 * a.a);
   if (kFace.y > .8) {                                       // a lid, with what fell on it still there
     vec2 s1; vec4 b = stuff(vW.xz / 4., 0., dFdx(vW.xz) / 4., dFdy(vW.xz) / 4., s1);
     float lying = smoothstep(.46, .60, texture2D(uCloud, vW.xz * .11).r * .7 + texture2D(uDetail, vW.xz * .5).r * .4);
@@ -144,7 +146,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   // Nothing here is new. Scuffs and dirt from whichever side you look at it.
   vec3 w = abs(kFace); vec2 uv = (w.y > max(w.x, w.z) ? vW.xz : w.x > w.z ? vW.zy : vW.xy) / 1.4;
   float h = texture(uMat, vec3(uv, 6.)).a, g = texture2D(uCloud, uv * .55).r, d = texture2D(uDetail, uv * 1.3).r;
-  diffuseColor.rgb *= (.66 + .34 * g + .30 * d) * (.94 + .1 * h); kRough = .52 + .4 * g;
+  diffuseColor.rgb *= (.59 + .37 * g + .41 * d) * (.87 + .24 * h); kRough = .52 + .4 * g;
 }
 #elif defined(RIM)
 { // Weave and creases, fixed to the wearer and not to the world.
@@ -152,9 +154,9 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   vec2 a = vec2(vP.x + vP.z * .6, vP.y) , q = vec2(vP.z - vP.x * .5, vP.y);
   float fold = texture2D(uCloud, vec2(a.x * 1.1, a.y * 2.3)).r + texture2D(uCloud, vec2(q.x * 1.7 + .3, q.y * 1.1)).r, dirt = texture2D(uDetail, q * 2.1).r;
   kN = normalize(kFace + cloth * .55 * (texture2D(uCloud, vec2(a.x * 2.1 + .02, a.y * 3.9)).r - texture2D(uCloud, vec2(a.x * 2.1 - .02, a.y * 3.9)).r) * vec3(3., 1.5, -2.));
-  diffuseColor.rgb *= 1. + cloth * ((fold - 1.) * .42 + (dirt - .5) * .3) - hard * (dirt - .3) * .25;
+  diffuseColor.rgb *= 1. + cloth * ((fold - 1.) * .56 + (dirt - .5) * .24) - hard * (dirt - .3) * .25;
   diffuseColor.rgb *= 1. - .3 * cloth * (1. - smoothstep(.05, .55, vP.y)) * dirt * 1.6;       // mud to the knee
-  kRough = mix(mix(.88, .42, hard), .6, step(1.5, vKind)); if (vKind > 2.5) kRough = .1;
+  kRough = mix(mix(.88, .34, hard), .6, step(1.5, vKind)); if (vKind > 2.5) kRough = .1;
 }
 #endif
 #if !defined(WALL) && !defined(RIM) && !(defined(ROOF) && !defined(GRIME))
@@ -204,6 +206,9 @@ const LIGHT = /* glsl */`
   #ifdef RIM
   { // A little sky round the edge of everybody, or dark coats sink into dark floors.
     float edge = pow(1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.), 2.2);
+    // Soft sky reflection on helmet crowns and upward-facing weapon steel.
+    float gear = smoothstep(.45, .85, vKind) * (1. - smoothstep(1.3, 1.75, vKind));
+    outgoingLight += gear * (.32 + .68 * open) * smoothstep(.55,.97,kN.y) * vec3(.027,.041,.058);
     float localRim = 1. - smoothstep(.42, .83, distance(vW.xz, uMe.xy));
     outgoingLight += localRim * vec3(.48,.29,.12) * (.08 + edge);
     // Cool sky on upward-facing seams and a tighter highlight on hard gear.
