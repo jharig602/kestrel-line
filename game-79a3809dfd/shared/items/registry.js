@@ -1,0 +1,293 @@
+/**
+ * Every item in the game, in one table.
+ *
+ * Weapons, armour and ammunition keep their combat numbers in their own files; this adds
+ * what an inventory, a trader and a loot table need to know about them (footprint, price,
+ * rarity) and defines everything else outright. `itemDef(id)` is the only lookup.
+ *
+ *   w, h     footprint in inventory cells
+ *   price    base value in marks. Traders and the flea market both work from it
+ *   rarity   0 common .. 4 unique. Drives loot weighting and the colour in the UI
+ *   kg       weight. Total carried weight drains stamina
+ *   stack    most that fit in one cell
+ */
+
+import { STREAMERS } from './streamers.js';
+import { WEAPONS, carryWeapon } from './weapons.js';
+import { AMMO } from './ammo.js';
+import { ARMOUR_ITEMS, wearArmour } from './armour.js';
+
+export const RARITY = ['Common', 'Uncommon', 'Rare', 'Exotic', 'Unique'];
+
+const W = (w, h, price, rarity) => ({ w, h, price, rarity });
+const WEAPON_META = {
+  'smg-pipit': W(3,2,14100,1), 'carbine-rime': W(4,2,22800,1), 'shotgun-bell': W(5,1,23800,1),
+  'rifle-signal': W(5,2,58500,2), 'carbine-switch': W(4,2,49500,2),
+  'pistol-mk3': W(2, 1, 6200, 0), 'smg-rattle': W(3, 2, 9800, 0), 'smg-cutter': W(3, 2, 19500, 1),
+  'carbine-line': W(4, 2, 17500, 0), 'carbine-marker': W(4, 2, 34000, 1),
+  'rifle-kestrel': W(5, 2, 46000, 2), 'rifle-drift': W(4, 2, 58000, 2),
+  'shotgun-farm': W(4, 1, 5200, 0), 'shotgun-drover': W(4, 1, 15500, 1),
+  'rifle-registrar': W(5, 2, 165000, 4),
+};
+const AMMO_META = {
+  '9mm-ball': [38, 0], '9mm-hollow': [70, 1], '9mm-steel': [165, 2],
+  '545-standard': [85, 0], '545-hp': [120, 1], '545-ap': [390, 3], '545-tracer': [95, 1],
+  '762-standard': [140, 1], '762-ap': [560, 3],
+  '12g-buck': [95, 0], '12g-slug': [150, 1],
+};
+const ARMOUR_META = {
+  'rig-canvas': W(3, 3, 5500, 0), 'rig-scout': W(3, 3, 24000, 1), 'rig-linesman': W(3, 3, 46000, 2),
+  'rig-quartermaster': W(3, 4, 92000, 3), 'rig-revetment': W(4, 4, 168000, 3),
+  'helm-liner': W(2, 2, 2400, 0), 'helm-signals': W(2, 2, 17500, 1), 'helm-breaker': W(2, 2, 39000, 2),
+};
+
+const D = {};
+const put = (id, o) => { if (D[id]) throw new Error(`Two items are called ${id}`); D[id] = { id, w: 1, h: 1, rarity: 0, kg: 0.2, stack: 1, ...o }; };
+
+for (const [id, d] of Object.entries(WEAPONS)) {
+  const magId = d.calibre === '12g' ? null : 'mag-' + id;
+  if (magId) put(magId, { type: 'magazine', name: d.name + ' · ' + d.magSize + ' rd', gunId: id,
+    capacity: d.magSize, price: 300 + d.magSize * 20, kg: .07 + .004 * d.magSize,
+    desc: 'Detachable magazine for the ' + d.name + '. Load matching ' + d.calibre + ' rounds.' });
+  const extendedId = magId && 'long-' + id;
+  if (extendedId) {
+    const capacity = Math.ceil(d.magSize * 1.5);
+    put(extendedId, { type: 'magazine', gunId: id, capacity, extended: true, rarity: 1,
+      name: d.name + ' XL · ' + capacity + ' rd', price: 2700 + capacity * 60,
+      kg: .14 + capacity * .005, desc: 'Extended magazine. Carries more ammunition at a weight penalty.' });
+  }
+  put(id, { type: 'weapon', extendedId, magId, name: d.name, kg: d.weight, desc: d.desc, ...WEAPON_META[id] });
+}
+for (const [id, d] of Object.entries(AMMO)) {
+  const [price, rarity] = AMMO_META[id];
+  put(id, {
+    type: 'ammo', name: d.name, price, rarity, kg: d.calibre === '12g' ? 0.045 : 0.012,
+    stack: d.calibre === '12g' ? 20 : 60,
+  });
+}
+for (const [id, d] of Object.entries(ARMOUR_ITEMS)) {
+  put(id, { type: d.slot, name: d.name, kg: d.weight, ...ARMOUR_META[id] });
+}
+
+// --- bags: their size is the size of the decision -------------------------------------
+put('bag-sling', { type: 'backpack', name: 'Post Sling', w: 3, h: 2, price: 4200, kg: 0.5, grid: [4, 3], bulk: 0 });
+put('bag-day', { type: 'backpack', name: 'Day Pack', w: 3, h: 3, price: 12500, rarity: 1, kg: 0.9, grid: [5, 4], bulk: 0.01 });
+put('bag-line', { type: 'backpack', name: 'Line Pack', w: 4, h: 4, price: 31000, rarity: 2, kg: 1.8, grid: [6, 5], bulk: 0.03 });
+put('bag-freight', { type: 'backpack', name: 'Freight Frame', w: 4, h: 5, price: 74000, rarity: 3, kg: 3.4, grid: [7, 6], bulk: 0.06 });
+
+// --- attachments ----------------------------------------------------------------------
+put('mod-handstop', { type:'mod', atVessel:true, slot:'grip', name:'Trail Handstop', price:4600, kg:.11, moving:.74, recoil:.95, desc:'Reduces movement spread.' });
+put('mod-grip', { type:'mod', atVessel:true, slot:'grip', name:'Anchor Grip', price:8100, kg:.23, rarity:1, recoil:.81, moving:1.08, desc:'Steady in bursts, less accurate on the move.' });
+put('mod-stock', { type:'mod', atVessel:true, slot:'stock', name:'Ridge Stock', price:9300, kg:.37, recoil:.85, moving:1.08, desc:'Settles recoil at the expense of movement accuracy.' });
+put('mod-wire', { type:'mod', atVessel:true, slot:'stock', name:'Wire Stock', price:5200, kg:.12, moving:.78, recoil:1.06, desc:'Agile but with slightly more kick.' });
+put('mod-laser', { type:'mod', atVessel:true, slot:'laser', name:'Ember Laser', price:8300, kg:.08, rarity:1, hip:.67, desc:'Red aiming point and tighter hip fire.' });
+put('mod-prism', { type:'mod', atVessel:true, slot:'optic', name:'Frost Prism', price:18000, kg:.31, rarity:2, ads:.68, zoom:1.45, desc:'A midrange optic with a fine aiming mark.' });
+put('mod-hush', { type:'mod', atVessel:true, slot:'muzzle', name:'Short Hush', price:16500, kg:.22, rarity:1, loud:.49, recoil:1.06, desc:'A lighter suppressor with a little more kick.' });
+put('mod-can', { type: 'mod', slot: 'muzzle', name: 'Baffle Can', w: 2, h: 1, price: 27000, rarity: 2, kg: 0.5, loud: 0.28, spread: 0.96, desc: 'Cuts how far a shot carries by about 70%.' });
+put('mod-brake', { type: 'mod', slot: 'muzzle', name: 'Slotted Brake', price: 8800, rarity: 1, kg: 0.2, loud: 1.12, recoil: 0.72, desc: 'Much less climb. Slightly louder.' });
+put('mod-reflex', { type: 'mod', slot: 'optic', name: 'Reflex Sight', price: 11500, rarity: 1, ads: 0.8, zoom: 1.2, desc: 'Tighter aimed fire and a little more reach.' });
+put('mod-scope', { type: 'mod', slot: 'optic', name: 'Survey Scope', w: 2, h: 1, price: 26500, rarity: 2, kg: 0.5, ads: 0.55, zoom: 1.75, desc: 'Precise, and lets you look a long way ahead.' });
+
+// --- medical ------------------------------------------------------------------------
+put('g-frag', { type:'grenade', tag:'military', atVessel:true, name:'Grouse · Frag', price:4400, kg:.42, rarity:1, desc:'Damages exposed targets within 5 m. Keep clear of the landing point.' });
+put('g-smoke', { type:'grenade', tag:'military', atVessel:true, name:'Drift · Smoke', price:2400, kg:.34, desc:'Screens movement for 12 seconds. Bullets can pass through the cloud.' });
+put('g-flash', { type:'grenade', tag:'military', atVessel:true, name:'Flare · Flashbang', price:3100, kg:.27, rarity:1, desc:'Dazzles nearby targets. Turn away or get behind cover to reduce the effect.' });
+
+put('med-bandage', { type: 'med', name: 'Field Dressing', price: 900, uses: 2, time: 2.2, fixes: ['light-bleed'], desc: 'Stops one light bleed.' });
+put('med-dressings', { type: 'med', name: 'Pressure Dressings', price: 3000, rarity: 1, uses: 5, time: 1.4, fixes: ['light-bleed'], desc: 'Five dressings that go on quickly. Each stops one light bleed.' });
+put('med-tourniquet', { type: 'med', wide: true, name: 'Tourniquet', price: 2100, uses: 1, time: 2.8, fixes: ['heavy-bleed', 'light-bleed'], desc: 'Stops every bleed in one arm, one leg, the trunk or the neck.' });
+put('med-splint', { type: 'med', name: 'Alu Splint', price: 2600, uses: 2, time: 4.5, fixes: ['fracture'], desc: 'Sets one broken bone.' });
+put('med-tin', { type: 'med', wide: true, name: 'Glovebox Tin', price: 4200, pool: 110, each: 55, level: 1, time: 2.6, fixes: ['light-bleed'], desc: 'Restores health to a whole limb.' });
+put('med-pouch', { type: 'med', wide: true, name: 'Walker Pouch', w: 2, h: 1, price: 8200, rarity: 1, kg: 0.4, pool: 210, each: 70, level: 2, time: 2.3, fixes: ['light-bleed'], desc: 'Restores a whole limb and stops light bleeds in it.' });
+put('med-field', { type: 'med', wide: true, name: 'Field Kit', w: 1, h: 2, price: 13500, rarity: 1, kg: 0.7, pool: 320, each: 90, level: 3, time: 2.1, fixes: ['light-bleed', 'heavy-bleed'], desc: 'Restores a whole limb and stops any bleed in it.' });
+put('med-case', { type: 'med', wide: true, name: 'Aid Post Case', w: 2, h: 2, price: 31000, rarity: 2, kg: 1.6, pool: 700, each: 120, level: 4, time: 1.9, fixes: ['light-bleed', 'heavy-bleed'], desc: 'Restores a whole limb quickly and stops any bleed in it. Lasts several raids.' });
+put('med-satchel', { type: 'med', wide: true, name: 'Ward Satchel', w: 3, h: 2, price: 72000, rarity: 3, kg: 2.8, pool: 1500, each: 170, level: 5, time: 1.6, fixes: ['light-bleed', 'heavy-bleed', 'fracture'], desc: 'Everything a ward sister could carry. Restores a limb, stops any bleed and sets breaks.' });
+put('med-mend', { type: 'med', wide: true, name: 'Bothy Kit', w: 1, h: 2, price: 9500, rarity: 1, kg: 0.5, uses: 2, keep: 0.45, level: 1, time: 12, fixes: ['blacked'], desc: 'Rough repairs for a destroyed limb. It works again, with under half its health. You cannot move while you do it.' });
+put('med-surgery', { type: 'med', wide: true, name: 'Ridgeway Surgical Roll', w: 2, h: 1, price: 24000, rarity: 2, kg: 0.5, uses: 3, keep: 0.6, level: 2, time: 9, fixes: ['blacked'], desc: 'Repairs a destroyed limb and leaves it a little over half its health. You cannot move while you do it.' });
+put('med-survival', { type: 'med', wide: true, name: 'Hard Weather Kit', w: 3, h: 1, price: 58000, rarity: 3, kg: 1.4, uses: 8, keep: 0.8, level: 3, time: 6.5, fixes: ['blacked', 'fracture'], desc: 'Repairs a destroyed limb almost as good as new, and sets breaks. You cannot move while you repair a limb.' });
+put('med-pills', { type: 'med', name: 'Painkillers', price: 3800, uses: 4, time: 1.6, buff: 'pain', dur: 120, desc: 'Walk, run and aim as if nothing were broken, for two minutes.' });
+put('med-stim', { type: 'med', name: 'Cold Start', price: 19500, rarity: 2, uses: 1, time: 1.0, buff: 'stim', dur: 60, desc: 'A minute of never getting tired, and slow healing.' });
+
+// --- keys -----------------------------------------------------------------------------
+// Money you can pick up. All of it is banked the moment you are home, so there is never any in the stash.
+put('cash', { type: 'cash', name: 'Banknotes', price: 1, stack: 5000, kg: 0.00002, desc: 'Added to your money when you get home.' });
+// Things that hold other things. `holds` is the type of what goes in, `room` how much of it.
+put('wallet', { type: 'wallet', tag: 'house', name: 'Hide Wallet', price: 2400, kg: 0.12, holds: 'cash', room: 50000, desc: 'Banknotes you pick up go straight into it.' });
+put('keyring', { type: 'keyring', tag: 'house', name: 'Key Ring', price: 3800, rarity: 1, kg: 0.06, holds: 'key', room: 8, desc: 'Keys you pick up go straight onto it, and open doors from there.' });
+put('key-registry', { type: 'key', name: 'Registry Safe Key', price: 42000, rarity: 3, kg: 0.05, desc: 'Customs Checkpoint. Opens the strongbox upstairs in the customs hall.' });
+put('key-suite', { type: 'key', name: 'Suite 9 Key', price: 48000, rarity: 3, kg: 0.05, desc: 'Ski Resort. Opens the strongbox in the top-floor suite.' });
+put('key-pump', { type: 'key', name: 'Pump Room Key', price: 45000, rarity: 3, kg: 0.05, desc: 'Tunnel Complex. Opens the strongbox behind the pumps.' });
+
+// --- things worth carrying out ----------------------------------------------------------
+const loot = (id, name, w, h, price, rarity, kg, tag, desc) => put(id, { type: 'loot', name, w, h, price, rarity, kg, tag, desc });
+loot('l-tape', 'Insulating Tape', 1, 1, 650, 0, 0.1, 'tool');
+loot('l-screws', 'Box of Screws', 1, 1, 900, 0, 0.3, 'tool');
+loot('l-pliers', 'Lineman Pliers', 1, 1, 1500, 0, 0.4, 'tool');
+loot('l-hose', 'Fuel Hose', 2, 1, 1900, 0, 0.6, 'tool');
+loot('l-drill', 'Hand Drill', 2, 2, 7800, 1, 2.2, 'tool');
+loot('l-motor', 'Lift Motor', 2, 2, 16500, 2, 5.5, 'tool');
+loot('l-repairkit', 'Armourer Roll', 2, 1, 21000, 2, 1.4, 'tool', 'Use at the workbench: repairs with far less permanent wear.');
+loot('l-battery', 'Lantern Battery', 1, 1, 1800, 0, 0.5, 'electronics');
+loot('l-wires', 'Coil of Wire', 1, 1, 1300, 0, 0.3, 'electronics');
+loot('l-valve', 'Transmitter Valve', 1, 1, 6200, 1, 0.1, 'electronics');
+loot('l-radio', 'Field Radio', 2, 2, 14500, 1, 2.6, 'electronics');
+loot('l-circuit', 'Range Computer Board', 1, 1, 23500, 2, 0.2, 'electronics');
+loot('l-crypto', 'Cipher Module', 1, 2, 68000, 3, 0.8, 'electronics', 'Somebody will pay a great deal for this and not say why.');
+loot('l-soap', 'Bar of Soap', 1, 1, 400, 0, 0.1, 'house');
+loot('l-matches', 'Storm Matches', 1, 1, 550, 0, 0.05, 'house');
+loot('l-tin', 'Tinned Stew', 1, 1, 1100, 0, 0.5, 'food');
+loot('l-coffee', 'Real Coffee', 1, 1, 4800, 1, 0.3, 'food');
+loot('l-brandy', 'Depot Brandy', 1, 2, 9200, 1, 1.0, 'food');
+loot('l-watch', 'Officer Watch', 1, 1, 12500, 1, 0.1, 'value');
+loot('l-chain', 'Gold Chain', 1, 1, 18500, 2, 0.1, 'value');
+loot('l-icon', 'Painted Icon', 2, 2, 39000, 2, 1.2, 'value');
+loot('l-goldbar', 'Border Reserve Bar', 1, 1, 86000, 3, 2.0, 'value', 'Stamped by a treasury that no longer exists.');
+loot('l-kestrel', 'Bronze Kestrel', 2, 2, 215000, 4, 3.1, 'value', 'The mascot off the top of the barrier post. Everyone thought it was melted down.');
+loot('l-saline', 'Saline Bag', 1, 1, 2600, 0, 0.5, 'medical');
+loot('l-antibiotic', 'Antibiotics', 1, 1, 8900, 1, 0.1, 'medical');
+loot('l-micro', 'Field Microscope', 2, 2, 33000, 2, 2.8, 'medical');
+loot('l-powder', 'Powder Tin', 1, 1, 3600, 0, 0.6, 'military');
+loot('l-plate', 'Loose Ceramic Plate', 2, 2, 17500, 2, 3.0, 'military');
+loot('l-optics', 'Rangefinder', 1, 2, 27500, 2, 0.8, 'military');
+loot('l-warhead', 'Guidance Section', 2, 3, 124000, 3, 7.5, 'military', 'Heavy, valuable, and a very bad thing to be found with.');
+loot('l-tags', 'Contractor Tag', 1, 1, 3200, 1, 0.02, 'tags', 'Cut from somebody who did not make it out.');
+
+// --- the paper trail: found as loot, readable, and wanted by handlers -----------------
+const doc = (id, name, desc) => put(id, { type: 'doc', name, price: 7500, rarity: 2, kg: 0.05, tag: 'doc', desc });
+doc('doc-manifest', 'Withdrawal Manifest', 'SCHEDULE B, day four. Forty-one lorries, all empty. Someone has written in the margin: "Then what are they guarding?"');
+doc('doc-order', 'Order 9, Carbon Copy', 'All posts to stand down at 0400 on the ninth day. Do not signal the other side. The carbon underneath is the same order, same typewriter, in the other language.');
+doc('doc-ledger', 'Registry Ledger Page', 'Two columns of transit stamps. The same signature approves both. One hand was running both sides of the crossing.');
+doc('doc-tape', 'Ridge Station Tape', 'Forty seconds of static, then a man, calmly: "They are staying. Repeat, the other side is staying." It was transmitted on both frequencies.');
+doc('doc-photo', 'Hotel Photograph', 'Six people at a long table, two uniforms, one birthday cake. The date on the back is three weeks before the withdrawal.');
+doc('doc-roll', 'Pump Shift Roll', 'Nineteen names signed into the lower tunnel on the ninth day. Nobody signed out.');
+
+put('key-bond', {type:'key', name:'Bonded Store Key',price:32500,rarity:2,kg:.05,desc:'Opens the strongbox at Freight Yard.'});
+put('key-relay', {type:'key', name:'Broadcast Key',price:47500,rarity:3,kg:.05,desc:'Opens the strongbox in the Broadcast Hall at Summit Relay.'});
+loot('l-fuse','Ceramic Fuse',1,1,1950,0,.08,'electronics','A relay part wrapped in the sports pages.');
+loot('l-meter','Analogue Meter',2,1,8100,1,.8,'electronics','Somebody marked the dial with a single red line.');
+loot('l-crystal','Quartz Resonator',1,1,13800,2,.12,'electronics','One half of a matched pair.');
+loot('l-seal','Lead Freight Seal',1,1,2800,0,.13,'tool','The serial number is still legible.');
+loot('l-wrench','Switch Wrench',1,2,4700,1,.8,'tool','Painted orange so the snow would give it back.');
+loot('l-eth', 'Ethereum', 1, 1, 92000, 3, 0.02, 'value', 'A whole coin on a steel key card. The Bivouac can mine these, slowly.');
+// The things people tell stories about. Nothing rolls these by tag: see WINDFALL in server/loot.js.
+loot('l-bonds', 'Bearer Bonds', 2, 1, 165000, 4, 0.3, 'value', 'Whoever holds them owns them. That has been several people.');
+loot('l-crest', 'Seal of the Old Border', 1, 1, 260000, 4, 0.6, 'value', 'It made any piece of paper true.');
+loot('l-egg', 'Glass Winter Egg', 1, 2, 340000, 4, 0.5, 'value', 'A frozen village inside, down to the lamps. One was made each year, for eleven years.');
+for (const [id, whose, what, price, w, h, says] of STREAMERS) loot(id, `${whose}’s ${what}`, w, h, price, 4, 0.4, 'streamer', says);
+loot('l-goldmic', 'The Golden Microphone', 1, 2, 750000, 4, 1.4, 'value', 'The whole canteen signed the base. There is only one.');
+loot('l-violin', 'The Halloran Violin', 4, 2, 520000, 4, 0.9, 'value', 'Last heard in the hotel ballroom the night the line closed.');
+loot('l-whistle','Silver Whistle',1,1,17600,2,.07,'value','Awarded for twenty winters on the railway.');
+loot('l-mittens','Wool Mittens',1,1,1350,0,.15,'house','Darned with two colours of thread.');
+loot('l-cocoa','Cocoa Ration',1,1,2100,0,.24,'food','Four squares. The instructions say eight.');
+loot('l-flask','Vacuum Flask',1,2,4250,1,.6,'house','A dent on the cap, a name on the bottom.');
+loot('l-spool','Field Cable',2,1,10200,1,1.4,'military','Forty metres on a wooden reel.');
+
+// --- food and drink ---------------------------------------------------------------------
+put('l-water', { type: 'loot', tag: 'food', name: 'Water Canteen', price: 700, kg: 0.7, desc: 'Boiled twice. Tastes of the canteen.' });
+put('l-rusks', { type: 'loot', tag: 'food', name: 'Rye Rusks', price: 500, kg: 0.2, desc: 'They do not go off. They were never on.' });
+put('l-peaches', { type: 'loot', tag: 'food', name: 'Tinned Peaches', price: 1900, rarity: 1, kg: 0.5, desc: 'Half fruit, half syrup. People have been shot over less.' });
+/**
+ * What can be eaten: food and water back, out of 100, and what it does for a racing heart. `time` in seconds,
+ * `uses` if it is more than one go. The heal key never opens anything with a `calm`: those are worth money.
+ */
+for (const [id, time, eat, uses] of [
+  ['l-water', 2.2, { food: 0, water: 40 }, 2], ['l-rusks', 3, { food: 30, water: -6 }], ['l-peaches', 3.5, { food: 28, water: 28 }],
+  ['l-tin', 4.5, { food: 55, water: 12 }], ['l-cocoa', 2, { food: 25, water: -4 }],
+  ['l-coffee', 3.5, { food: 0, water: 30, calm: -0.15 }], ['l-brandy', 2, { food: 0, water: -8, calm: 0.45 }, 3],
+]) Object.assign(D[id], { eat, time }, uses ? { uses } : {});
+
+export const ITEMS = D;
+
+export function itemDef(id) {
+  const d = D[id];
+  if (!d) throw new Error(`unknown item: ${id}`);
+  return d;
+}
+export function hasItem(id) { return Object.hasOwn(D, id); }
+export function itemsWhere(fn) { return Object.values(D).filter(fn); }
+
+// ---------------------------------------------------------------------------
+// Instances
+// ---------------------------------------------------------------------------
+
+let uidPrefix = 'i';
+let uidNext = 1;
+
+/** The server sets this once at boot so ids stay unique across restarts. */
+export function setUidPrefix(p) { uidPrefix = p; uidNext = 1; }
+export function newUid() { return `${uidPrefix}${(uidNext++).toString(36)}`; }
+
+/**
+ * Make one item. `fir` (found in raid) is stamped here, at birth, and only ever cleared -
+ * quests and the flea market depend on it, and it cannot be inferred afterwards.
+ */
+export function makeItem(id, opts = {}) {
+  const def = itemDef(id);
+  let it = { id };
+  if (def.type === 'weapon') {
+    it = carryWeapon(id, opts.ammoId || defaultAmmo(id), opts.condition ?? 1);
+    if (opts.mag !== undefined) it.mag = Math.min(WEAPONS[id].magSize, opts.mag);
+    if (def.magId) it.magazine = { id: def.magId, uid: newUid(), fir: !!opts.fir };
+    it.mods = opts.mods ? { ...opts.mods } : {};
+  } else if (def.type === 'magazine') {
+    it.mag = Math.min(def.capacity, opts.mag || 0);
+    it.ammoId = opts.ammoId || defaultAmmo(def.gunId);
+  } else if (def.type === 'helmet' || def.type === 'body') {
+    it = wearArmour(id, opts.condition ?? 1);
+  }
+  it.uid = newUid();
+  it.n = Math.max(1, Math.min(def.stack, opts.n || 1));
+  if (def.pool) it.left = opts.left ?? def.pool;
+  else if (def.uses) it.left = opts.left ?? def.uses;
+  it.fir = !!opts.fir;
+  if (def.type === 'wallet') it.cash = Math.min(def.room, opts.cash || 0);
+  if (def.type === 'keyring') it.keys = [];
+  return it;
+}
+
+export function capacityOf(item) {
+  const d = itemDef(item.id);
+  return d.capacity ?? (item.magazine ? itemDef(item.magazine.id).capacity : WEAPONS[item.id].magSize);
+}
+export function fitsMag(gun, mag) {
+  return !!mag && itemDef(mag.id).gunId === gun.id;
+}
+export function fitsPart(gun, part) {
+  const d = itemDef(part.id);
+  return d.type === 'mod' && !(gun.id === 'pistol-mk3' && ['stock','grip'].includes(d.slot));
+}
+export function defaultAmmo(weaponId) {
+  const cal = WEAPONS[weaponId].calibre;
+  return { '9mm': '9mm-ball', '5.45': '545-standard', '7.62': '762-standard', '12g': '12g-buck' }[cal];
+}
+
+/** What an instance is worth, condition included. Attachments and loaded rounds count. */
+export function valueOf(it) {
+  const d = itemDef(it.id);
+  let v = d.price * (it.n || 1);
+  if (it.maxDurability) {
+    const spec = d.type === 'weapon' ? 100 : ARMOUR_ITEMS[it.id].maxDurability;
+    // Lost MAXIMUM durability hurts value most: it is the part nobody can put back.
+    v *= 0.25 + 0.75 * (it.durability / it.maxDurability) * (it.maxDurability / spec);
+  } else if (it.left !== undefined) {
+    v *= it.left / (d.pool || d.uses);
+  }
+  if (d.type === 'weapon') {
+    if (d.magId) v += (it.magazine ? itemDef(it.magazine.id).price : 0) - itemDef(d.magId).price;
+    for (const m of Object.values(it.mods || {})) if (m) v += itemDef(m.id).price;
+  }
+  if (it.mag) v += itemDef(it.ammoId).price * it.mag;
+  v += it.cash || 0;
+  for (const k of it.keys || []) v += valueOf(k);
+  return Math.max(1, Math.round(v));
+}
+
+export function weightOf(it) {
+  const d = itemDef(it.id);
+  let kg = d.kg * (it.n || 1);
+  if (it.mag) kg += it.mag * itemDef(it.ammoId).kg;
+  if (d.magId) kg += (it.magazine ? itemDef(it.magazine.id).kg : 0) - itemDef(d.magId).kg;
+  if (it.mods) for (const m of Object.values(it.mods)) if (m) kg += itemDef(m.id).kg;
+  for (const k of it.keys || []) kg += itemDef(k.id).kg;
+  return kg;
+}
