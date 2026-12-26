@@ -432,3 +432,50 @@
 .touch .bagscreen .their .bags { flex-direction:row;flex-wrap:wrap;gap:8px }
 .touch .packwin { max-height:calc(100dvh - 24px) }
 .touch .bagscreen .their .slot.helmet .lab,.touch .bagscreen .their .slot.body .lab { display:none }
+
+/* Bivouac instruments. The map pins and station strip share their symbols. */
+.camp [data-station="range"] {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1v6m0 10v6M1 12h6m10 0h6 M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M11 12h2' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}
+.camp [data-station="shelves"] {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6l9-4 9 4v12l-9 4-9-4z M3 6l9 5 9-5 M12 11v11 M7 4l10 5v5' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}
+.camp [data-station="infirmary"] {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3h6v6h6v6h-6v6H9v-6H3V9h6z' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}
+.camp [data-station="stove"] {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14 2C5 9 10 10 6 9 0 19 11 25 17 20Q23 15 17 8L15 12Q12 9 14 2Z M11 21Q8 18 13 14L15 20' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}
+.camp [data-station="bench"] {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 9A6 6 0 0 1 13 12L5 21 2 18 11 9A6 6 0 0 1 17 2L14 6 17 9 21 5Z' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}
+.camp [data-station="radio"] {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 10 7 22M12 10l5 12M9 18h6 M8 5q-5 4 0 8 M16 5q5 4 0 8 M5 2q-7 7 0 14 M19 2q7 7 0 14' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}
+.camp [data-station="rack"] {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3q4 8 8 0l6 4-3 6-3-2v10H8V11l-3 2-3-6z' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}
+.camp [data-station="miner"] {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}
+.camp [data-station="record"] {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0z' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}
+.camp .camp-head {position:relative;justify-content:start;border-bottom:1px solid #3f5568;padding-block:7px;background:linear-gradient(100deg,#0b131e,#1b3343)}
+.camp-head span {margin-left:auto}
+.camp-visibility {background:#0e1c26;color:#d2e3ee;border:1px solid #415762;font-weight:600;min-height:34px;margin-left:10px}
+.camp-meter {height:3px;bottom:-1px;position:absolute;left:0;background:#ffb354}
+.camp .camp-view {background:linear-gradient(#0d1b2c,#223e54 48%,#0c1e31)}
+.camp .camp-pin {border-radius:50%;padding:0;justify-content:center;width:39px;height:39px;background:#0b1724e8;border:1px solid #c7d6db;color:#e0e9e8;box-shadow:0 3px 8px #030912ae}
+.camp .camp-pin[hidden] {display:none}
+.camp .camp-pin:before,.camp .camp-tabs button:before {content:'';display:inline-block;background:currentColor;mask:var(--symbol) center/contain no-repeat;width:21px;height:21px}
+.camp .camp-pin i {position:absolute;border-radius:50%;bottom:-5px;right:-6px;width:18px;height:18px;background:#13283a;border:1px solid #8197a1;color:#a7e6d0;font-size:12px}
+.camp .camp-pin[aria-pressed=true],.camp .camp-pin:hover {background:#ffb251;color:#191409;border-color:#ffdc9e;box-shadow:0 0 0 4px #ffad4d47,0 2px 12px #221004}
+.camp .camp-tabs {gap:0;padding:0;background:#0c151e;border-top:1px solid #344958}
+.camp .camp-tabs button {background:transparent;border:none;border-radius:0;border-bottom:3px solid transparent;color:#beccd7;min-height:55px}
+.camp .camp-tabs button:before {display:block;margin:0 auto 3px;width:18px;height:18px}
+.camp .camp-tabs button[aria-pressed=true],.camp .camp-tabs button:hover {background:linear-gradient(#ffaa3705,#ffaa372b);color:#ffb967;border-color:#ffac42}
+.camp .camp-info {background:linear-gradient(145deg,#203544,#0f1c27 45%,#08121b)}
+.camp .camp-detail h2 {text-transform:uppercase;letter-spacing:.025em;line-height:1.2}
+.camp .camp-progress i {transform:skewX(-18deg)}
+.camp .camp-bonus {padding:6px 9px;border-left:2px solid #69baaa;background:#70c8bc10;color:#bde6d8}
+.camp .camp-need {background:linear-gradient(90deg,#69d9b228 var(--stock,0%),transparent var(--stock,0%));gap:10px;padding:3px 5px}
+.camp .camp-need img {background:#06121b7a;border:1px solid #ffffff1c;border-radius:3px}
+.camp .camp-enter,.camp .camp-build:not(:disabled) {background:linear-gradient(100deg,#ffc375,#f49739);box-shadow:inset 0 1px #ffe9ac}
+.camp .camp-build:disabled {opacity:1;background:#263642;color:#bac6ce}
+.camp .camp-complete {border:1px solid #3e705f;background:#19483e66;padding:10px;color:#a4e1c7}
+@media(max-width:960px),(max-height:590px) {
+ .camp .camp-head {padding:2px 8px}
+ .camp .camp-head span {font-size:10px}
+ .camp-visibility {font-size:11px;padding:4px 6px;margin:0;min-height:30px}
+ .camp .camp-tabs button {min-height:40px;font-size:11.5px}
+ .camp .camp-tabs button:before {width:14px;height:14px;margin-bottom:1px}
+ .camp .camp-pin {width:32px;height:32px}
+ .camp .camp-pin:before {width:17px;height:17px}
+ .camp .camp-pin i {width:14px;height:14px;font-size:10px}
+ .camp .camp-need {padding:1px 2px;gap:4px}
+ .camp .camp-need b {font-size:12px}
+ .camp .camp-bonus {padding:4px 7px;margin-block:6px}
+}

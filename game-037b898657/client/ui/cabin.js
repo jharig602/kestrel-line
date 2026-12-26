@@ -7,7 +7,22 @@ export function cabin(canvas, stations, preview) {
   canvas.width=1650; canvas.height=1140; g.scale(1.5,1.5);
   const {poly,line,oval,rect,glow,fade,rnd,alpine,pine}=painter(g,29);
   alpine(1100,257);
-  rect(fade(257,760,'#7192a6','#466780','#20364b'),0,257,1100,503);
+  // Long winter twilight. Vary the curtain in world space so it stays put when
+  // switching stations. Clip the light to the sky above the ridgeline.
+  rect(fade(0,257,'#061329bf','#102f50a8','#122e47a1'),0,0,1100,257);
+  for (let x=0;x<1100;x+=2) {
+    const y=40+12*Math.cos(x*.014)+11*Math.sin(x*.024);
+    const top=y-40-9*Math.sin(x*.35);
+    rect(fade(top,y+14,'#4b669e00','#3985ad19','#52e5ca48','#6effd100'),x,top,2,y+14-top);
+  }
+  glow('#a5e8ff36',758,116,106);oval('#e5f5fb',758,116,21);
+  for(let i=0;i<180;i++) oval('#e7f5ffad',rnd()*1100,rnd()*78,rnd()*1.3);
+  // Cabins across the lake.
+  for(let i=0;i<34;i++){
+    const x=rnd()*1100,y=242+rnd()*13;
+    rect('#ffc880',x,y,3,2);glow('#ff973b5a',x,y,12);
+  }
+  rect(fade(257,760,'#466883','#294965','#0e2037'),0,257,1100,503);
   for(let i=0;i<950;i++) oval('#c9e6ff19',rnd()*1100,260+rnd()*500,1+rnd()*12,.25+rnd()*1.3);
   for(let i=0;i<35;i++){
     const x=rnd()*1100;
@@ -21,6 +36,10 @@ export function cabin(canvas, stations, preview) {
     poly(shade(c,.56),b,j,pt(u+w,v+d,z),pt(u+w,v,z));
     poly(shade(c,.78),k,j,pt(u+w,v+d,z),pt(u,v+d,z));
     poly(c,a,b,j,k);
+    if(h>.09 && w>.22 && d>.22) {
+      line('#ffeac14a',1.1,k,j,b);
+      line('#0b142352',1.2,pt(u,v+d,z),pt(u+w,v+d,z),pt(u+w,v,z));
+    }
   }
   const timber='#996442', iron='#455364', linen='#c8c9b7', gold='#db974f', dark='#382e2c', red='#ac4c35';
   function pole(a,b,c,w=3){line(c,w,pt(...a),pt(...b));}
@@ -49,6 +68,13 @@ export function cabin(canvas, stations, preview) {
     slab(u,v,z,w,d,h,c);
     for(let n=.25;n<w;n+=.28) slab(u+n,v,z+h,.018,d,.008,shade(c,.65));
   }
+  function footprint(u,v,w,d) {
+    // A soft contact shadow and a slightly longer shadow away from the windows.
+    for (const pad of [.22,.12,.03]) {
+      const x=u-pad+.12, y=v-pad+.08, a=u+w+pad+.12, b=v+d+pad+.08;
+      poly('#120e1a33',pt(x,y),pt(a,y),pt(a,b),pt(x,b));
+    }
+  }
   // Exterior apron and skirting.
   oval('#0510204d',569,489,483,172);
   slab(-.32,-.32,-.51,12.64,12.64,.42,'#607183');
@@ -64,6 +90,15 @@ export function cabin(canvas, stations, preview) {
       v+=d;
     }
   }
+  poly(fade(215,670,'#0c0b19a6','#33191314','#140f206e'),pt(0,0),pt(12,0),pt(12,12),pt(0,12));
+  for (const [u,v,w,d] of [[.35,.45,1.7,1.6],[3.4,.55,3.35,1.4],[7.52,.6,3.94,1.57],
+    [.5,7.3,1.4,3.75],[4.1,9.35,2.4,1.6],[8.35,8.2,2.7,1.35]]) footprint(u,v,w,d);
+  // Bars of moonlight from the twin windows.
+  for (const side of [0,1]) for(let i=0;i<3;i++) {
+    const a=4.4+i*.84;
+    const point=(x,y)=>side?pt(x,y):pt(y,x);
+    poly('#9ae3ff1c',point(a,.4),point(a+.73,.4),point(a+1.4,4),point(a+.67,4));
+  }
   for (let i=0;i<11;i++) {
     const wood=shade('#80563f',.89+.11*rnd());
     slab(-.2,0,i*.31,.2,12,.296,wood);
@@ -76,6 +111,13 @@ export function cabin(canvas, stations, preview) {
     const wall=(a,z,w,h,col,p=.03)=> c ? slab(a,p,z,w,.06,h,col) : slab(p,a,z,.06,w,h,col);
     wall(4.28,1.27,2.69,1.62,dark);
     for(let i=0;i<3;i++)for(let j=0;j<2;j++)wall(4.4+i*.84,1.38+j*.7,.75,.62,j?'#95b0b6':'#63869b',.11);
+    for (let i=0;i<3;i++) {
+      const point=(a,z)=>c ? pt(a,.19,z) : pt(.19,a,z);
+      const a=4.41+i*.84;
+      line('#e5faff9e',2,point(a+.08,2.17),point(a+.48,2.62));
+      line('#e5faff61',1,point(a+.28,2.17),point(a+.68,2.62));
+      line('#def0ffba',2,point(a,1.42),point(a+.73,1.42));
+    }
     wall(4.23,1.21,2.77,.12,linen,.18);
     wall(-.1,3.36,12.25,.17,'#482f22',-.05);
     wall(-.1,3.54,12.25,.14,'#cedbe1',-.1);
@@ -84,10 +126,23 @@ export function cabin(canvas, stations, preview) {
       light(...(c?[n+.2,.29,2.81]:[.29,n+.2,2.81]),122);
     }
   }
+  // Sagging power cable and enamel festoon bulbs along the rafters.
+  for(const side of [0,1]) {
+    const anchor=(t)=>side?pt(t,.26,3.36-.38*Math.abs(Math.sin(t*Math.PI/3))):pt(.26,t,3.36-.38*Math.abs(Math.sin(t*Math.PI/3)));
+    for(let n=1;n<=48;n++) {
+      const [x,y]=anchor(n/4);
+      line('#251e20',2,anchor((n-1)/4),[x,y]);
+      if(n%4===2) {
+        rect('#312620',x-2,y,4,5);
+        glow('#ff96368a',x,y+7,26);oval('#ffe6ac',x,y+7,3.3,4.4);
+      }
+    }
+  }
   // Potbelly stove and a stack of split logs.
   slab(.45,.43,0,1.4,1.42,.12,iron);
   slab(.63,.62,.12,1,1,1.23,'#332e2c');slab(.53,.53,1.35,1.2,1.2,.13,iron);
   slab(.82,.76,1.47,.42,.42,3.3,'#343944');slab(.74,.68,4.76,.58,.58,.12,iron);
+  for(let n=0;n<10;n++) oval('#d4e6e91a',552+n*3+Math.sin(n)*3,63-n*7,7+n,8+n*.55);
   slab(.78,1.64,.39,.68,.08,.57,'#ff8e2b');
   for(let i=0;i<4;i++)slab(.82+i*.17,1.73,.38,.046,.05,.63,dark);
   light(1.13,1.77,.67,156);
@@ -147,11 +202,20 @@ export function cabin(canvas, stations, preview) {
   }
   spot('radio',5,1);
   mat(4.05,4.45,3.67,3.54,'#713d34');
+  slab(5.58,4.36,0,.93,.74,.63,'#643f2e');
+  footprint(4.65,5.31,2.55,1.68);
+  for (let j=0;j<9;j++) {
+    const x=4.43+j*.34;
+    pole([x,4.54,.07],[x+.16,4.79,.07],'#d2a46a',2);
+    pole([x+.16,4.79,.07],[x+.32,4.54,.07],'#d2a46a',2);
+  }
   legs(4.68,5.34,2.51,1.61,.88);board(4.55,5.25,.88,2.75,1.8,.16,'#b98252');
   slab(4.91,5.69,1.04,1.6,1.1,.04,'#c2b08b');
   for(let i=0;i<4;i++)pole([5.1+i*.34,5.77,1.1],[5.33+i*.34,6.55,1.1],'#787f6f',1.5);
+  line('#9a3831',2,pt(5.18,6.43,1.11),pt(5.42,6.04,1.11),pt(5.85,6.21,1.11),pt(6.27,5.94,1.11));
+  for(const [u,v] of [[5.18,6.43],[6.27,5.94]])oval('#a33826',...pt(u,v,1.12),3);
   slab(6.74,5.53,1.04,.22,.22,.49,'#ffd985');light(6.85,5.65,1.47,165);
-  for(const y of [4.36,7.39])slab(5.58,y,0,.93,.74,.63,'#643f2e');
+  slab(5.58,7.39,0,.93,.74,.63,'#643f2e');
   for (let n=0;n<2+storage;n++) {
     if(n<2) chest(.54,7.32+n*1.87,0,1.19,1.64,.77,n?'#657161':'#926344');
     else {
@@ -219,6 +283,16 @@ export function cabin(canvas, stations, preview) {
   }
   if(range===2) {slab(13.4,5.17,-.5,.39,5.3,.19,iron);light(13.73,5.24,.48,75);}
   spot('range',13.45,7.6);
+  // Trail from the range steps and reflected lantern light in the snow.
+  for(let i=0;i<10;i++) {
+    const x=806+i*11+(i%2)*7,y=620+i*13;
+    oval('#9cbbc664',x,y+2,4.3,9);oval('#0717289e',x,y,4.3,8);
+  }
+  for(const [x,y] of [[877,580],[930,685]]){
+    rect('#1d232d',x-3,y-39,6,39);rect('#141f29',x-7,y-59,14,22);
+    rect('#ffc575',x-5,y-55,10,13);rect('#d1dcea',x-9,y-61,18,4);
+    glow('#ff982980',x,y-47,63);oval('#ffbf581e',x,y,46,18);
+  }
   for(const x of [28,145,977,1083])pine(x,755,185+rnd()*115,'#0d1e2c','#456077');
   for(let i=0;i<820;i++)oval('#d9efff60',rnd()*1100,rnd()*760,rnd()*1.3);
 }

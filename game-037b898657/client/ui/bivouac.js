@@ -56,7 +56,7 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now) {
       id==='miner' && n>0 && coins(),
       cost ? h('div.camp-next',{},h('small',{},'Next upgrade'),h('b',{},k.text[n+1]),
         h('p',{},nextStep[id][n]),h('small',{},'From your stash'),
-        needs.map(([i,q])=>h('div.camp-need',{},h('img',{src:icon(i),alt:''}),itemDef(i).name,
+        needs.map(([i,q])=>h('div.camp-need',{style:'--stock:'+Math.min(100,100*count(i)/q)+'%'},h('img',{src:icon(i),alt:''}),itemDef(i).name,
           h(count(i)>=q?'b.enough':'b',{},count(i)+' / '+q))),
         h('button.camp-build',{disabled:!ok,onclick:async e=>{
           e.currentTarget.disabled=true;
@@ -67,13 +67,25 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now) {
   }
   for(const k of STATIONS) {
     const [x,y]=anchors[k.id];
-    const pin=h('button.camp-pin',{style:'left:'+x/11+'%;top:'+y/7.6+'%',onclick:()=>select(k.id)},
-      h('i',{},level(k)|| (k.id==='range'?'›':'+')),k.name);
+    const pin=h('button.camp-pin',{'data-station':k.id, title:k.name,
+      'aria-label':k.name + (level(k) ? ', level '+level(k) : ''), style:'left:'+x/11+'%;top:'+y/7.6+'%',onclick:()=>select(k.id)},
+      h('i',{},level(k)|| (k.id==='range'?'›':'+')));
     stage.append(pin); pins.set(k.id,pin);
   }
   for(const [value,title] of [['range','Range'],['shelves','Storage'],['infirmary','Sick Bay'],['stove','Stove'],['bench','Bench'],['radio','Radio'],['rack','Coats'],['miner','Miner'],['record','You']])
-    menu.append(h('button',{value,onclick:()=>select(value)},title));
-  overview.append(h('div.camp-head',{},h('strong',{},'Bivouac'),h('span',{},built+' / '+max+' upgrades')),
+    menu.append(h('button',{'data-station':value,value,onclick:()=>select(value)},title));
+  const visibility=h('button.camp-visibility',{onclick:()=>{
+    state.hidePins=!state.hidePins;
+    updatePins();
+  }});
+  function updatePins() {
+    visibility.textContent=state.hidePins?'Show markers':'Hide markers';
+    for (const pin of pins.values()) pin.hidden=!!state.hidePins;
+  }
+  updatePins();
+  overview.append(h('div.camp-head',{},h('strong',{},'Bivouac'),
+    h('span',{},built+' / '+max+' upgrades'),visibility,
+    h('div.camp-meter',{'aria-hidden':'true',style:'width:'+100*built/max+'%'})),
     h('div.camp-view',{},stage),menu);
   aside.append(detail,record);
   select(state.station || 'range');
