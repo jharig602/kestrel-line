@@ -30,6 +30,9 @@ import { makeInput, buildCommand } from './input.js';
 import { makePredictor, adoptSelf, holdWeapon, predictTick, applySnapshot, sampleRemote, renderTickFor, pruneRemotes } from './predict.js';
 import { makeView } from './render/view.js';
 import { makeHud, mapSheet, figure } from './ui/hud.js';
+import { practice, rangeGuns } from './practice.js';
+import { mountTargets } from './render/targets.js';
+import { rangeMenu } from './ui/range.js';
 import { raidMenu } from './ui/raidMenu.js';
 import { closeBench, refreshBench } from './ui/gunsmith.js';
 import { makeMenu, resultScreen, goalLine } from './ui/menu.js';
@@ -44,6 +47,7 @@ const ui = document.getElementById('ui');
 const view = makeView(canvas);
 const pred = makePredictor();
 
+let training = null;
 const game = {
   mode: 'menu', status: 'connecting', map: null, role: 'pmc', extracts: [], total: 0,
   inv: null, hand: 'primary', kg: 0, action: null, box: null, searched: new Set(),
@@ -56,7 +60,7 @@ const toasts = h('div.toasts');
 const toast = (text, cls = '') => { const n = h(`div${cls ? `.${cls}` : ''}`, {}, text); toasts.append(n); setTimeout(() => n.remove(), 3600); };
 const hud = makeHud(ui);
 const bag = h('div.bagscreen'), paper = h('div'), over = h('div'), pause = h('div');
-const menu = makeMenu(ui, { ask: (op, a) => net.ask(op, a), note: toast, onDeploy: deploy, onControls: () => touch?.edit(), solo: isSolo() });
+const menu = makeMenu(ui, { ask: (op, a) => net.ask(op, a), note: toast, onDeploy: deploy, onRange: enterRange, onControls: () => touch?.edit(), solo: isSolo() });
 ui.append(bag, paper, over, pause, toasts);
 hud.show(false); bag.style.display = 'none';
 
@@ -85,7 +89,7 @@ const net = connect({
   hello: () => ({ token: localStorage.getItem(SLOT) || '', name: '' }),
   onStatus: (s) => {
     game.status = s;
-    if (s === 'reconnecting' && game.mode === 'raid') hud.say('Connection lost. Your body is still out there...', 'bad');
+    if (!training && s === 'reconnecting' && game.mode === 'raid') hud.say('Connection lost. Your body is still out there...', 'bad');
     // Without a server there is no game behind this, so say it where it cannot be missed.
     const boot = document.getElementById('boot'), why = { 'open in another tab': 'Already open in another tab. Close that one and this one carries on.', 'failed to start': 'Part of the game did not load. Reload the page to try again.' }[s];
     if (why) boot.querySelector('p').textContent = why;
@@ -98,7 +102,7 @@ const net = connect({
       localStorage.setItem(SLOT, m.p.token);
       menu.profile(m.p, m.now);
       // Reconnected, but the raid did not follow: the server restarted, or it ended without us.
-      if (game.mode === 'raid' && !game.result && pred.serverTickAt < performance.now() - 1000) {
+      if (!training && game.mode === 'raid' && !game.result && pred.serverTickAt < performance.now() - 1000) {
         clearTimeout(returning); returning = setTimeout(() => { setMode('menu'); toast('That raid is over', 'bad'); }, 800);
       }
     },
@@ -144,7 +148,77 @@ async function deploy(o) {
   if (r.err) { sound.ui('bad'); toast(r.err, 'bad'); }
 }
 
+// Practice uses the two raid clocks, input stack and renderer. Its world is
+// local, so commands and actions must never cross into the profile session.
+function enterRange(profile,chosen) {
+  if(game.mode!=='menu') return;
+  const {guns,index}=rangeGuns(profile,chosen);
+  training={profile,guns,index};
+  startPractice(index,'Paper');
+}
+
+function practiceLook() {
+  const a=training.sim.actor, w=a.weapon, e=game.inv.equip;
+  game.hand=a.hand;
+  view.setLook([a.id,'player',w.id,e.helmet?.id,e.body?.id,e.backpack?.id,null,1,
+    Object.values(w.mods || {}).filter(Boolean).map(m=>m.id)]);
+}
+
+function startPractice(index,mode) {
+  const sim=practice(training.profile,training.guns[index],mode);
+  training.targets?.dispose();
+  Object.assign(training,{index,sim});
+  Object.assign(game,{map:sim.world.map,role:'practice',total:0,extracts:[],inv:sim.inv,kg:sim.kg,
+    action:null,box:null,dead:false,result:null,buttons:0});
+  adoptSelf(pred,sim.actor.id,sim.actor.x,sim.actor.y);
+  pred.me=sim.actor; pred.health=sim.actor.health.parts;
+  pred.awaitingFirstFix=false; pred.ticksLeft=0;
+  trackReload(null); wasTrigger=false; others=[]; nearest=null;
+  // A change of target or gun doesn't require rebuilding the terrain.
+  if(view.level?.map.id==='practice') view.fx.setMap(view.level);
+  else view.load(game.map,[]);
+  training.targets=mountTargets(view.level,sim);
+  practiceLook();
+  view.snapTo(pred.me); prev.x=pred.me.x; prev.y=pred.me.y;
+  document.body.classList.add('training');
+  setMode('raid'); touch?.near(null);
+  if(input.pad) input.pad.aim=0;
+  input.cursorX=innerWidth*.8; input.cursorY=innerHeight*.46;
+  hud.say(sim.score.left!==null?'First shot starts the clock':'Targets to the right · Free reloads');
+  sound.ambience(.16); last=performance.now(); accum=0;
+}
+
+function leavePractice() {
+  training.targets.dispose(); training=null;
+  game.inv=null; game.map=null; game.buttons=0;
+  document.body.classList.remove('training');
+  trackReload(null); setMode('menu');
+}
+
+function resumePractice() {
+  input.release({keepStance:true});
+  pause.replaceChildren(); document.body.classList.add('raid');
+  last=performance.now(); accum=0; touch?.sync();
+}
+
+function practiceTap(what) {
+  if(what==='escape' || what==='bag' || what==='map') {
+    if(pause.firstChild) {
+      if(!training.sim.score.ended) resumePractice();
+      return;
+    }
+    input.release({keepStance:true});
+    document.body.classList.remove('raid');
+    pause.replaceChildren(rangeMenu(training,resumePractice,startPractice,leavePractice,touch));
+    touch?.sync();
+  } else if(!pause.firstChild) {
+    if(what==='mode') { training.sim.toggleMode(); sound.ui('tick'); }
+    if(what==='primary'||what==='secondary') { training.sim.switchTo(what); practiceLook(); }
+  }
+}
+
 function enterRaid(m) {
+  if(training) leavePractice();
   game.map = loadMap(m.map); game.role = m.role; game.total = m.total;
   game.extracts = game.map.extracts.filter((e) => m.extracts.includes(e.id));
   game.dead = false; game.result = null; game.box = null; game.action = null; game.searched.clear();
@@ -180,6 +254,7 @@ async function doing(op, args) { const r = await net.ask(op, args); if (r.err) {
 
 function tap(what, down) {
   if (what === 'debug') { if (down) game.showDebug = !game.showDebug; return; }
+  if (training) { if (down) practiceTap(what); return; }
   if (what === 'interact') {
     if (!down) { input.down.delete('use'); return; }
     if (game.mode !== 'raid' || !input.active) return;
@@ -311,6 +386,12 @@ function commandTick() {
   if (game.bagOpen || paper.firstChild || pause.firstChild) cmd.buttons &= ~(BTN.FIRE | BTN.ADS);
   if (game.bagOpen || paper.firstChild) cmd.aim = me.aim;
   game.buttons = cmd.buttons;
+  if (training) {
+    pred.freshEvents.push(...training.sim.tick(cmd));
+    hands(me,cmd);
+    if(training.sim.score.ended) practiceTap('escape');
+    return;
+  }
   if (!game.dead && !game.result) predictTick(pred, cmd, game.map);
   net.send(cmd);
   if (!game.dead) hands(me, cmd);
@@ -333,14 +414,14 @@ function hands(me, cmd) {
 }
 
 function pumpCommands(now = performance.now()) {
-  if (game.mode !== 'raid' || !net.ready || pred.awaitingFirstFix) { last = now; accum = 0; return 0; }
+  if (game.mode !== 'raid' || (training ? pause.firstChild : !net.ready) || pred.awaitingFirstFix) { last = now; accum = 0; return 0; }
   accum += Math.min((now - last) / 1000, 1); last = now;
   let steps = 0;
-  while (accum >= SIM.DT && steps < SIM.MAX_CATCHUP_TICKS) { commandTick(); accum -= SIM.DT; steps++; }
+  while (accum >= SIM.DT && steps < SIM.MAX_CATCHUP_TICKS && !(training && pause.firstChild)) { commandTick(); accum -= SIM.DT; steps++; }
   // Debt past the cap is written off: a tab hidden for a minute must not send a minute of
   // backdated input the instant it returns.
   if (accum > SIM.DT * SIM.MAX_CATCHUP_TICKS) accum = 0;
-  if (steps) net.flush();
+  if (steps && !training) net.flush();
   return steps;
 }
 setInterval(() => pumpCommands(), Math.max(1, Math.floor(1000 / SIM.HZ / 2)));
@@ -393,6 +474,7 @@ function renderOnce(now) {
     cursor.x = view.w * (.5 + .31 * Math.cos(bearing));
     cursor.y = view.h * (.5 + .31 * Math.sin(bearing));
   }
+  training?.targets.update(me);
   view.draw(me, others, cursor, dt, now);
   if (bearing != null) {
     // Project after the camera moves so the reticle stays on the shot line.
@@ -407,7 +489,7 @@ function renderOnce(now) {
   const exits = exitsNow();
   const state = {
     view, pred, me, map: game.map, cursor, now, buttons: game.buttons, near: nearest, action: game.action, kg: game.kg, fx: view.fx,
-    exits, searched: game.searched, bagOpen: game.bagOpen || !!paper.firstChild, dead: game.dead,
+    practice:training?.sim, exits, searched: game.searched, bagOpen: game.bagOpen || !!paper.firstChild || !!pause.firstChild, dead: game.dead,
     exitHere: exits.find((e) => e.z === me.z && Math.hypot(e.x - me.x, e.y - me.y) <= e.radius) || null,
     debug: game.showDebug ? `${game.fps.toFixed(0)} fps  ${Math.round(net.rtt)} ms  ${game.status}\nreconciles ${pred.stats.reconciles}  worst ${(pred.stats.worstError * 100).toFixed(1)} cm\ndraw calls ${view.gl.info.render.calls}  triangles ${view.gl.info.render.triangles}` : '',
   };
@@ -440,7 +522,7 @@ setInterval(() => { if (!document.hidden && game.status === 'connected' && perfo
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { input.release(); pumpCommands(); } else { last = lastFrame = performance.now(); accum = 0; }
 });
-window.addEventListener('beforeunload', (e) => { if (game.mode === 'raid' && !game.result) e.preventDefault(); });
+window.addEventListener('beforeunload', (e) => { if (!training && game.mode === 'raid' && !game.result) e.preventDefault(); });
 
 installDebug({ game, pred, net, view, input, menu, pumpCommands, renderOnce, sound: { life: SOUND.MARKER_LIFETIME }, carried: () => [...everyItem({ inv: game.inv })] });
 setMode('menu');

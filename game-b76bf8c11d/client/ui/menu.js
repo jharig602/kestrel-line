@@ -1,5 +1,4 @@
 import { bivouac } from './bivouac.js';
-import { openRange } from './range.js';
 import { closeBench, openBench } from './gunsmith.js';
 import { touchLayout } from '../touch.js';
 import { briefing } from './briefing.js';
@@ -26,7 +25,7 @@ const TABS = [['deploy', 'Deploy'], ['stash', 'Stash'], ['traders', 'Handlers'],
 const zoneName = (m, z) => mapDef(m).zones.find((q) => q.id === z)?.name || z;
 export const goalLine = (g) => goalText(g, (i) => itemDef(i).name, (m) => mapDef(m).name, zoneName);
 
-export function makeMenu(root, { ask, note, onDeploy, onControls, solo }) {
+export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo }) {
   const top = h('div.bar'), page = h('div.page'), dom = h('div.menuscreen', {}, top, page);
   root.append(dom);
   let p = null, clockSkew = 0;
@@ -44,7 +43,7 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, solo }) {
   const base = {
     service: want,
     builds: () => p.builds || {},
-    range: gun => openRange(p, gun),
+    range: gun => onRange(p, gun),
     magPrice: id => mk(Math.ceil(itemDef(id).price * (1.12 - loyaltyOf(p.traders.vessel) * .03))),
     ctx: () => ({ inv: p.inv, stash: p.stash }),
     move: (uid, to, n) => want('move', { uid, to, n }), quick: (uid) => want('quick', { uid }), load: (uid, ammo) => want('load', { uid, ammo }),
@@ -194,7 +193,7 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, solo }) {
       const record=h('div.record', {}, h('h3', {}, 'You'), Object.entries(SKILLS).map(([id, k]) => { const l = skillLevel(p.skills[id] || 0, id); return h('div.skill', {}, h('span', {}, k.name), h('i', {}, h('u', { style: `width:${l * 10}%` })), h('em', {}, l)); }),
           h('h3', {}, 'Record'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
           h('h3', {}, 'Name'), nameBox(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } }));
-      return bivouac(p,st,want,record,gun && (()=>openBench(base,gun.uid)));
+      return bivouac(p,st,want,record,base.range,gun && (()=>openBench(base,gun.uid)));
     },
   };
   /** The next person you have not met whose go-between you have. */

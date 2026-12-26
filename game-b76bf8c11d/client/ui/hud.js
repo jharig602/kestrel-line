@@ -85,6 +85,12 @@ export function makeHud(root) {
       const { pred, me } = s, w = me.weapon, left = pred.ticksLeft * SIM.DT;
       el.clock.textContent = clock(left); el.clock.className = left < 180 ? 'late' : '';
       el.zone.textContent = `${zoneAt(s.map, me.x, me.y, me.z)?.name || s.map.name}${me.z ? ' · upstairs' : ''}`;
+      if(s.practice) {
+        const {hits,shots,points,metres,left}=s.practice.score;
+        el.clock.className='';
+        el.clock.textContent=(left===null?'':Math.ceil(left)+'s · ')+hits+'/'+shots+' hits · '+points+' pts';
+        el.zone.textContent=s.practice.mode+(metres?' · Last hit '+metres+' m':'')+' · '+(touchLayout?'Menu':'Esc')+' for range';
+      }
       body.update(pred.health);
       const hl = pred.health, tags = [];
       if (hl) {
@@ -141,6 +147,20 @@ export function makeHud(root) {
 function places(g, s) {
   const { view, me, map } = s;
   g.textAlign = 'center'; g.font = '600 11px var(--mono, Consolas), monospace';
+  if(s.practice) {
+    g.save(); g.font='600 11px monospace';
+    for(const t of s.practice.targets) {
+      const a=t.a;
+      if(!bodyVisible(wallsOf(map,0),me.x,me.y,a.x,a.y)) continue;
+      const [x,y]=view.project(a.x,a.y,0,1.25);
+      const distance=Math.round(Math.hypot(a.x-me.x,a.y-me.y));
+      const top=y-Math.max(21,view.h*.032);
+      g.fillStyle='#081521cc';g.fillRect(x-18,top-11,36,15);
+      g.fillStyle=t.flash>s.practice.world.tick?'#ffb040':'#ffedc6';
+      g.fillText(distance+' m',x,top);
+    }
+    g.restore();
+  }
   for (const c of map.containers) {
     if (c.z !== me.z) continue;
     const d = Math.hypot(c.x - me.x, c.y - me.y);

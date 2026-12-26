@@ -1,37 +1,136 @@
+// A throwaway raid world. No connection, profile mutations, drops or raid record.
 import { makeActor } from '../shared/sim/actor.js';
-import { BTN } from '../shared/sim/commands.js';
-import { stepWeapon, spreadOf } from '../shared/sim/weapon.js';
-import { weapon, modEffects } from '../shared/items/weapons.js';
-import { capacityOf, itemDef } from '../shared/items/registry.js';
-import { SIM } from '../shared/tuning.js';
+import { makeHealth } from '../shared/sim/health.js';
+import { makeWorld, addActor, stepWorld } from '../shared/sim/world.js';
+import { compileMap } from '../shared/world/floors.js';
+import { capacityOf, itemDef, makeItem } from '../shared/items/registry.js';
+import { skillLevel } from '../shared/data/traders.js';
+import { weapon } from '../shared/items/weapons.js';
+import { everyItem, carriedWeight } from '../shared/items/inventory.js';
+import { BODY, SIM, MOVE, ACTION } from '../shared/tuning.js';
+import { EVENT } from '../shared/net/protocol.js';
+import { MAT } from '../shared/sim/materials.js';
+import { onFire, onSegment, onProjectileEvent } from '../server/combat.js';
 
-// A private actor with infinite practice refills. No connection, item writes,
-// profile events, experience, raid timer or durability changes.
-export function practice(item, random = Math.random) {
-  const gun = structuredClone(item);
-  if (gun.magazine === null) gun.magazine = { id:itemDef(gun.id).magId };
-  const capacity = capacityOf(gun), spec = weapon(gun.id);
-  Object.assign(gun, { mag:capacity, cooldown:0, reloading:0, triggerHeld:false,
-    jam:0, recoil:0, loaded:0, sinceShot:999 });
-  const actor = makeActor({ weapon:gun });
-  const fx = modEffects(gun,itemDef);
-  const score = { shots:0, hits:0, points:0 };
-  const cmd = { buttons:0 };
-  return { gun, spec, capacity, fx, score,
-    spread: ads => spreadOf(actor,{buttons:ads?BTN.ADS:0}),
-    tick({ fire, reload, ads, offsetX, offsetY, distance }) {
-      cmd.buttons = (fire?BTN.FIRE:0) | (reload?BTN.RELOAD:0) | (ads?BTN.ADS:0);
-      if (!stepWeapon(actor,cmd,SIM.DT)) return null;
-      const cone = spreadOf(actor,cmd), holes = [];
-      let best = 0;
-      for (let i=0;i<spec.pellets;i++) {
-        const scatter = () => Math.tan((random()*2-1)*cone)*distance;
-        const x = offsetX+scatter(), y = offsetY+scatter(), r = Math.hypot(x,y);
-        if (r <= .5) best = Math.max(best,10-Math.floor(r*18));
-        holes.push({ x,y });
+const start = { x:8.5, y:14.5 };
+export const targetModes = level => ['Paper', ...(level ? ['Steel'] : []), ...(level >= 2 ? ['Moving','20 s drill'] : [])];
+
+function yard(level) {
+  const w=level ? 65 : 40, h=29;
+  const rows=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>
+    x===0 || y===0 || x===w-1 || y===h-1 ? 'R' : '.'));
+  function rect(x,y,width,height,c) {
+    for(let i=y;i<y+height;i++) rows[i].fill(c,x,x+width);
+  }
+  for(const y of [2,25]) {
+    rect(2,y,w-4,2,'n');
+    for(let x=3;x<w-2;x+=5) rect(x,y,1,1,'t');
+  }
+  for(const x of [6,22,w-6]) for(const y of [6,21]) rect(x,y,3,2,'o');
+  for(const y of [9,18]) rect(10,y,1,2,'w');
+  for(const y of [10,17]) rect(26,y,2,2,'s');
+  if(level) for(const y of [7,19]) rect(44,y,2,3,'b');
+  rect(w-3,5,1,19,'#');
+  rect(2,9,1,11,'w');
+  return compileMap({id:'practice', name:'Bivouac Range', light:'dusk',
+    zones:[{id:'line',name:'Firing line',x0:4,y0:8,x1:6,y1:20,surface:'metal',z:0}],
+    floors:[rows.map(row=>row.join(''))]});
+}
+
+export function rangeGuns(profile,chosen) {
+  const guns=[...everyItem(profile)].filter(i=>itemDef(i.id).type==='weapon');
+  if(!guns.length) guns.push(makeItem('carbine-line'));
+  return { guns, index:Math.max(0,guns.findIndex(i=>i.uid===chosen?.uid)) };
+}
+
+function copyGun(item) {
+  const gun=structuredClone(item);
+  if(gun.magazine===null) gun.magazine={id:itemDef(gun.id).magId};
+  return Object.assign(gun,{mag:capacityOf(gun),cooldown:0,reloading:0,triggerHeld:false,
+    jam:0,recoil:0,loaded:0,sinceShot:999,justFired:false,swapPending:false});
+}
+
+export function practice(profile,selected,mode='Paper',seed=Date.now()) {
+  const level=profile.stations.range || 0;
+  if(!targetModes(level).includes(mode)) throw new Error('Upgrade the range first');
+  const map=yard(level), world=makeWorld({map,seed});
+  const raid={world,players:new Map(),events:[]};
+  const inv=structuredClone(profile.inv), equip=inv.equip;
+  const hand=selected.uid===equip.secondary?.uid ? 'secondary' : 'primary';
+  equip[hand]=copyGun(selected);
+  const other=hand==='primary'?'secondary':'primary';
+  if(equip[other]) equip[other]=copyGun(equip[other]);
+  const actor=addActor(world,makeActor({id:1,...start,weapon:equip[hand],health:makeHealth()}));
+  actor.hand=hand;
+  actor.loadout={body:equip.body,helmet:equip.helmet};
+  actor.bagBulk=equip.backpack ? itemDef(equip.backpack.id).bulk : 0;
+  const kg=carriedWeight(inv);
+  const stamina=1-skillLevel(profile.skills?.endurance || 0,'endurance')*.035;
+  actor.burden=(1+Math.max(0,kg-MOVE.FREE_KG)*MOVE.DRAIN_PER_KG)*stamina;
+  const timed=mode==='20 s drill', moving=timed || mode==='Moving', steel=mode!=='Paper';
+  const targets=[];
+  for(const distance of level ? [10,25,50] : [10,25]) {
+    // Stagger rows so a near plate doesn't catch every shot at a far one.
+    const offsets=distance===10 ? [-5,0,5] : distance===25 ? [-7,2.5,7] : [-2.5,4,7.5];
+    for(const offset of offsets) {
+      const a=addActor(world,makeActor({id:targets.length+2,x:start.x+distance,y:start.y+offset}));
+      targets.push({a,distance,base:a.y,flash:0});
+    }
+  }
+  const score={shots:0,hits:0,points:0,metres:0,left:timed?20:null,ended:false};
+  let firstTick=null;
+  const hooks={
+    onFire(a,cmd) {
+      if(firstTick===null) firstTick=world.tick;
+      score.shots++;
+      const from=world.projectiles.length;
+      onFire(raid,a,cmd);
+      // Pellets of a single shell share a score, even across simulation ticks.
+      const group={best:0};
+      for(let i=from;i<world.projectiles.length;i++) world.projectiles[i].group=group;
+    },
+    onSegment:onSegment(raid),onProjectileEvent:onProjectileEvent(raid),
+    onActorHit(target,p) {
+      const plate=targets.find(t=>t.a===target);
+      if(!plate) return;
+      const off=Math.abs((target.x-p.x)*p.dy-(target.y-p.y)*p.dx);
+      const points=Math.max(1,10-Math.floor(10*off/BODY.RADIUS));
+      if(!p.group.best) score.hits++;
+      score.points+=Math.max(0,points-p.group.best);
+      p.group.best=Math.max(points,p.group.best);
+      score.metres=Math.round(Math.hypot(target.x-p.shotX,target.y-p.shotY)+.45);
+      plate.flash=world.tick+6;
+      const event={x:p.x,y:p.y,z:0,dir:Math.atan2(-p.dy,-p.dx),mine:true};
+      raid.events.push({...event,kind:EVENT.HIT,blocked:steel,practice:true},
+        {...event,kind:EVENT.IMPACT,mat:steel?MAT.SHEET:MAT.PLYWOOD,strength:1});
+    },
+  };
+  return { actor,world,inv,kg,mode,targets,score,steel,
+    switchTo(slot) {
+      if(!equip[slot] || slot===actor.hand) return;
+      actor.weapon.reloading=0;
+      actor.hand=slot; actor.weapon=equip[slot];
+      actor.weapon.cooldown=Math.max(actor.weapon.cooldown,ACTION.SWITCH_TIME);
+    },
+    toggleMode() {
+      const w=actor.weapon, modes=weapon(w.id).modes;
+      w.mode=modes[(modes.indexOf(w.mode)+1)%modes.length];
+    },
+    tick(cmd) {
+      if(score.ended) return [];
+      if(moving) for(const [i,t] of targets.entries())
+        t.a.y=t.base+1.8*Math.sin(world.tick*SIM.DT*1.45+i*2);
+      raid.events.length=0;
+      stepWorld(world,a=>a===actor ? cmd : null,SIM.DT,hooks);
+      if(timed && firstTick!==null) {
+        score.left=Math.max(0,20-(world.tick-firstTick)*SIM.DT);
+        score.ended=score.left===0;
       }
-      score.shots++; score.hits += Number(best>0); score.points += best;
-      return { holes, best };
+      for(const e of raid.events) {
+        e.mine=true;
+        if(e.kind===EVENT.IMPACT) e.strength ??= 1;
+      }
+      return raid.events;
     },
   };
 }
