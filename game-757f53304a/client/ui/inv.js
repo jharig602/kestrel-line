@@ -142,6 +142,7 @@ window.addEventListener('resize', placeLid);
 function openPack(uid) { closePack(); lidOf = uid; refreshPack(); }
 /** Drawn again whenever what is under it is. It goes when the thing itself does. */
 function refreshPack() {
+  if (lid && !lid.parentNode) closePack(); // A full page reset can remove a window between draws.
   if (!lidOf || drag || moving) return;
   const at = host && locate(host.ctx(), lidOf); if (!at || !opens(at.item, at)) { closePack(); return; }
   const was = lid, d = itemDef(at.item.id);
