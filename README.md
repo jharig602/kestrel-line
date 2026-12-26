@@ -123,23 +123,23 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-8bdae79e0f/test/touch.mjs` and `node game-8bdae79e0f/test/assist.mjs` for input and aim assist checks. Run `node game-8bdae79e0f/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-8bdae79e0f/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-8bdae79e0f/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-8bdae79e0f/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-8bdae79e0f/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-8bdae79e0f/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-64d16b09a2/test/touch.mjs` and `node game-64d16b09a2/test/assist.mjs` for input and aim assist checks. Run `node game-64d16b09a2/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-64d16b09a2/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-64d16b09a2/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-64d16b09a2/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-64d16b09a2/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-64d16b09a2/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-8bdae79e0f/test/grenades.mjs` for throws in raids and practice. Run `node game-8bdae79e0f/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-64d16b09a2/test/grenades.mjs` for throws in raids and practice. Run `node game-64d16b09a2/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-8bdae79e0f/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-64d16b09a2/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
 
 ## Playing with friends
 
-On the Deploy page, one of you presses **Start a squad** and reads out the number. The others press **Join with a number**. Up to four. Everybody brings their own character, and what they earn is saved in their own browser.
+On the Deploy page, one of you presses **Start a squad** and reads out the number. The others press **Join with a number**, and a three-digit check number comes up on both screens. If the two match, press **Let them in**. Up to four. Everybody brings their own character, and what they earn is saved in their own browser.
 
 Whoever starts the squad runs the game for all of you, so they have to keep the page open. On a phone that means keeping the screen on. A free public service (PeerJS) introduces your browsers to each other, and after that they talk directly, so you can each see the other's network address. Only play with people you know. Some networks do not allow it.
 
 ## The same character on another device
 
-In the Bivouac, under **You**, press **Send it to another device** to get a number, and **Bring one here** on the other device to type it in. It is a copy, so play on one of them and send it back when you change over.
+In the Bivouac, under **You**, press **Send it to another device** to get a number, and **Bring one here** on the other device to type it in. Press **Send it** if both show the same check number. It is a copy, so play on one of them and send it back when you change over.
 
 ## Clothes
 

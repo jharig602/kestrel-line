@@ -1,0 +1,189 @@
+/**
+ * Where to stand. Questions about ground, asked by brain.js and answered from the map.
+ *
+ * Nothing here knows anything a bot could not: a `threat` is a place somebody was last seen or
+ * heard, never where they are now. Every answer keeps clear of spots another bot is already
+ * heading for, because two people in one doorway is how a squad stops looking like one.
+ */
+
+import { crossFloorSight } from '../../shared/sim/portal.js';
+import { makeRng } from '../../shared/core/rng.js';
+import { angleDelta } from '../../shared/core/mathx.js';
+import { castRay } from '../../shared/sim/grid.js';
+import { isOpaque } from '../../shared/sim/materials.js';
+import { wallsOf } from '../../shared/world/floors.js';
+import { navFor, randomPoint, clearWalk, findPath } from './nav.js';
+
+const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const sees = (raid, a, b) => crossFloorSight(raid.map.floors, a, b);
+
+/** Is another bot standing there, or on its way there? */
+function taken(raid, bot, p, room = 1.6) {
+  for (const o of raid.bots) {
+    if (o === bot || !o.actor.alive) continue;
+    if (o.actor.z === p.z && gap(o.actor, p) < room) return true;
+    if (o.path && o.goal && o.goal.z === p.z && gap(o.goal, p) < room) return true;
+  }
+  return false;
+}
+
+/** A way worth looking: down the room or out of the door, not at the wallpaper. `toward` leans it to one side. */
+export function openWay(raid, a, toward = null) {
+  const grid = wallsOf(raid.map, a.z), first = raid.rng.range(0, Math.PI / 5);
+  let best = a.aim, score = -1;
+  for (let k = 0; k < 10; k++) {
+    const way = first + k * Math.PI / 5, far = castRay(grid, a.x, a.y, Math.cos(way), Math.sin(way), 14, isOpaque).dist;
+    const s = far * raid.rng.range(0.55, 1) * (toward === null ? 1 : 1.15 + Math.cos(way - toward));
+    if (s > score) { score = s; best = way; }
+  }
+  return angleDelta(0, best);
+}
+
+/**
+ * Somewhere close the threat cannot see, and if there is one, the step beside it from which you
+ * can see them: { x, y, z, peek }. Cover you can shoot from beats cover you can only hide in.
+ */
+export function coverFrom(raid, bot, threat, range = 9) {
+  const nav = navFor(raid.map), found = [];
+  for (let k = 0; k < 18; k++) {
+    const p = randomPoint(nav, raid.rng, { near: bot.actor, range });
+    if (!p || sees(raid, p, threat) || taken(raid, bot, p)) continue;
+    found.push([gap(p, bot.actor) + (gap(p, threat) < 5 ? 6 : 0), p]);
+  }
+  found.sort((a, b) => a[0] - b[0]);
+  for (const [, p] of found.slice(0, 4)) {
+    const peek = peekFrom(raid, nav, p, threat);
+    if (peek) return { ...p, peek };
+  }
+  return found.length ? { ...found[0][1], peek: null } : null;
+}
+
+function peekFrom(raid, nav, p, threat) {
+  let best = null, score = Infinity;
+  for (let k = 0; k < 8; k++) {
+    const q = { x: p.x + Math.cos(k * Math.PI / 4) * 1.3, y: p.y + Math.sin(k * Math.PI / 4) * 1.3, z: p.z };
+    const s = gap(q, threat);
+    if (s < score && clearWalk(nav, p, q) && sees(raid, q, threat)) { score = s; best = q; }
+  }
+  return best;
+}
+
+/** A place that looks onto `at` from well to one side of the line `from` is already looking down. */
+export function flankOf(raid, bot, at, from) {
+  const nav = navFor(raid.map), front = Math.atan2(from.y - at.y, from.x - at.x);
+  let best = null, score = Infinity;
+  for (let k = 0; k < 20; k++) {
+    const p = randomPoint(nav, raid.rng, { near: at, range: 13 });
+    if (!p || gap(p, at) < 4) continue;
+    const off = Math.abs(angleDelta(front, Math.atan2(p.y - at.y, p.x - at.x)));
+    if (off < 0.9 || taken(raid, bot, p) || !sees(raid, p, at)) continue;
+    const s = gap(p, bot.actor) - off * 4;
+    if (s < score) { score = s; best = p; }
+  }
+  return best;
+}
+
+/**
+ * Somewhere to lie in wait: out of sight of the trouble, looking at a stretch of the way anybody
+ * leaving it would come. { x, y, z, watch }. It is a real place on a real route, so somebody who
+ * thinks about where they would wait can work out where it is.
+ */
+export function campFrom(raid, bot, at) {
+  const nav = navFor(raid.map), a = bot.actor, way = findPath(nav, at, a);
+  if (!way) return null;
+  let best = null, score = Infinity;
+  for (let k = 0; k < 16; k++) {
+    const p = randomPoint(nav, raid.rng, { near: a, range: 9 });
+    if (!p || gap(p, at) < 9 || taken(raid, bot, p, 3) || sees(raid, at, p)) continue;
+    // The first place along the way that this spot looks onto, from a sensible distance.
+    const watch = way.find((q) => q.z === p.z && gap(q, p) > 4 && gap(q, p) < 14 && sees(raid, p, q));
+    if (!watch) continue;
+    // A corner beats the middle of a room, and near beats far.
+    const s = gap(p, a) * 0.5 - (nav.tight[p.z * nav.w * nav.h + Math.floor(p.y) * nav.w + Math.floor(p.x)] ? 4 : 0);
+    if (s < score) { score = s; best = { ...p, watch: { x: watch.x, y: watch.y, z: watch.z } }; }
+  }
+  return best;
+}
+
+/**
+ * The nearest thing worth searching: { id, x, y, z, time }, or null. Boxes are where everybody knows
+ * they are. A body or something on the ground has to be in sight. What a player has open is theirs,
+ * and what a player was carrying is left for whoever insured it.
+ */
+export function lootFor(raid, bot, reach = Infinity) {
+  const a = bot.actor, busy = new Set();
+  for (const o of raid.bots) if (o !== bot && o.state === 'loot' && o.looting) busy.add(o.looting);
+  for (const p of raid.players.values()) if (p.open !== null) busy.add(p.open);
+  let best = null, score = Infinity;
+  // A room with armed men in it is somebody else's room.
+  const posts = raid.bots.filter((b) => b.home && b.actor.alive && b !== bot).map((b) => b.home);
+  const guarded = (q) => posts.some((h) => h.z === q.z && gap(h, q) < 13);
+  const offer = (q, d, time) => { if (d < score && d <= reach && !busy.has(q.id) && !bot.passed.has(q.id) && !guarded(q)) { score = d; best = { id: q.id, x: q.x, y: q.y, z: q.z, time }; } };
+  for (const c of raid.containers.values()) if (!c.touched && !c.locked) offer(c, gap(c, a) + Math.abs(c.z - a.z) * 14 + raid.rng.range(0, 14), c.time);
+  for (const g of raid.ground.values()) {
+    if (g.z !== a.z || g.touched || gap(g, a) > 16 || (g.corpse && raid.names.get(g.corpse)?.kind === 'player') || !sees(raid, a, g)) continue;
+    offer(g, gap(g, a) * (g.corpse ? 0.6 : 1), g.corpse ? 3 : 0.6);
+  }
+  return best;
+}
+
+/** A way out that would take a bot: no fee, no key, and open by now. Near, but not always the nearest. */
+export function wayOut(raid, bot, elapsed) {
+  let best = null, score = Infinity;
+  for (const e of raid.map.extracts) {
+    if (e.require && !(e.require.after && elapsed >= e.require.after)) continue;
+    const s = gap(e, bot.actor) + raid.rng.range(0, 25);
+    if (s < score) { score = s; best = e; }
+  }
+  return best;
+}
+
+/** The long way to a flank: a route that would rather not be looked at on the way. */
+export function quietRoute(raid, bot, goal, threat) {
+  return findPath(navFor(raid.map), bot.actor, goal, { limit: 2500, wary: (p) => (gap(p, threat) < 22 && sees(raid, p, threat) ? 2.5 : 0) });
+}
+
+/** Where somebody who is not at `at` any more could have got to. Nearest to the way they were going first. */
+export function hidingPlaces(raid, bot, at, heading, n = 2) {
+  const nav = navFor(raid.map), found = [];
+  for (let k = 0; k < 16; k++) {
+    const p = randomPoint(nav, raid.rng, { near: at, range: 10 });
+    if (!p || gap(p, at) < 2.5 || sees(raid, at, p) || taken(raid, bot, p, 3)) continue;
+    const off = heading === null ? 1 : Math.abs(angleDelta(heading, Math.atan2(p.y - at.y, p.x - at.x)));
+    found.push([off * 3 + gap(p, at) * 0.4, p]);
+  }
+  found.sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const [, p] of found) { if (out.every((q) => gap(p, q) > 4)) out.push(p); if (out.length === n) break; }
+  return out;
+}
+
+/**
+ * The rounds people walk. Three or four places near each other, in a loop.
+ *
+ * They come from the map and not from the raid, so they are the same every time: somebody who has
+ * been here before knows that somebody walks from the hall to the booths. WHO walks which, and
+ * where on it they start, is the raid's business.
+ */
+export function beatsFor(map) {
+  const nav = navFor(map);
+  if (nav.beats) return nav.beats;
+  const rng = makeRng([...map.id].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 7));
+  const stops = [];
+  for (const zone of map.zones) {
+    // Something to look at beats the middle of a floor.
+    const box = map.containers.filter((c) => c.z === (zone.z || 0) && c.x >= zone.x0 && c.x <= zone.x1 + 1 && c.y >= zone.y0 && c.y <= zone.y1 + 1);
+    const p = (box.length && randomPoint(nav, rng, { near: rng.pick(box), range: 2 })) || randomPoint(nav, rng, { zone });
+    if (p) stops.push(p);
+  }
+  nav.beats = stops.map((first) => {
+    const beat = [first], left = stops.filter((p) => p !== first);
+    while (beat.length < 4 && left.length) {
+      const from = beat.at(-1);
+      left.sort((a, b) => gap(a, from) + Math.abs(a.z - from.z) * 12 - gap(b, from) - Math.abs(b.z - from.z) * 12);
+      beat.push(left.splice(left.length > 2 ? rng.int(0, 1) : 0, 1)[0]);
+    }
+    return beat;
+  });
+  return nav.beats;
+}
