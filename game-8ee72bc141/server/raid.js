@@ -334,7 +334,7 @@ function refresh(raid, p) {
 }
 
 /** The kit handed out when nobody brought one: tests, and running as a local. */
-export function issueKit(rng, kind = 'contractor') { return makeKit(kind, rng); }
+export function issueKit(rng, kind = 'contractor', grade = 0) { return makeKit(kind, rng, null, grade); }
 
 function pickSpawn(raid) {
   const used = new Set([...raid.players.values()].map((p) => p.spawnId));
@@ -348,10 +348,10 @@ function pickSpawn(raid) {
 }
 
 /** Put somebody in the raid. `inv` null means issue a kit; see exitsFor for which ways out are theirs. */
-export function joinRaid(raid, conn, name, { inv = null, role = 'pmc', profileId = null, perks = {} } = {}) {
+export function joinRaid(raid, conn, name, { inv = null, role = 'pmc', profileId = null, perks = {}, grade = 0 } = {}) {
   const group = pickSpawn(raid);
   const [x, y, z] = spawnPointIn(raid.map, group, raid.rng);
-  const kit = inv || issueKit(raid.rng, role === 'scav' ? 'scav' : 'contractor');
+  const kit = inv || issueKit(raid.rng, role === 'scav' ? 'scav' : 'contractor', grade);
 
   const actor = addActor(raid.world, makeActor({
     id: nextActorId++, kind: 'player', team: role === 'scav' ? TEAM.SCAVENGER : TEAM.CONTRACTOR,
@@ -818,7 +818,8 @@ export function extractBlocked(raid, p, e) {
   if (!q) return null;
   const elapsed = (raid.map.durationTicks - raid.world.ticksLeft) * SIM.DT;
   if (q.after && elapsed < q.after) return `Opens in ${Math.ceil((q.after - elapsed) / 60)} min`;
-  if (q.fee && (p.perks.money ?? Infinity) < q.fee) return `Costs ${q.fee} mk`;
+  // Nobody charges their own neighbours.
+  if (q.fee && p.role !== 'scav' && (p.perks.money ?? Infinity) < q.fee) return `Costs ${q.fee} mk`;
   return null;
 }
 
@@ -884,7 +885,7 @@ function stepPlayer(raid, p) {
   if (zone !== p.zone) { p.zone = zone; p.extract = 0; }
   if (zone && !extractBlocked(raid, p, zone)) {
     p.extract += SIM.DT;
-    if (p.extract >= RAID.EXTRACT_SECONDS) finish(raid, p, 'extracted', { via: zone.id, name: zone.name, fee: zone.require?.fee || 0 });
+    if (p.extract >= RAID.EXTRACT_SECONDS) finish(raid, p, 'extracted', { via: zone.id, name: zone.name, fee: p.role === 'scav' ? 0 : zone.require?.fee || 0 });
   }
 
   if (raid.world.tick % 15 === 0) {

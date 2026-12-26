@@ -24,7 +24,8 @@ import { itemDef } from '../shared/items/registry.js';
 import { locate, everyItem } from '../shared/items/inventory.js';
 import { confirmations, reloadCues } from './combatCues.js';
 import { S2C, EVENT } from '../shared/net/protocol.js';
-import { QUESTS } from '../shared/data/quests.js';
+import { questsFor } from '../shared/data/quests.js';
+import { whose } from '../shared/data/sides.js';
 import { connect } from './net.js';
 import { installTouch, touchLayout } from './touch.js';
 import { makeInput, buildCommand } from './input.js';
@@ -383,9 +384,10 @@ function exitsNow() {
 }
 function tasksHere() {
   const out = [];
-  if (game.role !== 'pmc' || !menu.p) return out;
-  for (const q of QUESTS) {
-    const s = menu.p.quests[q.id];
+  if (!menu.p) return out;
+  const side = game.role === 'scav' ? 'scav' : 'contractor';
+  for (const q of questsFor(side)) {
+    const s = whose(menu.p, side).quests[q.id];
     if (s?.s !== 'active') continue;
     q.goals.forEach((g, i) => { if (!g.map || g.map === game.map.id) out.push({ name: q.name, text: goalLine(g), zone: g.zone, count: `${s.g[i]}/${g.n || 1}` }); });
   }

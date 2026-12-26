@@ -10,6 +10,7 @@ import { itemDef } from '../shared/items/registry.js';
 import { carriedValue, carriedWeight, everyItem } from '../shared/items/inventory.js';
 import { mapDef } from '../shared/world/maps/index.js';
 import { levelOf } from '../shared/data/traders.js';
+import { levelAs } from '../shared/data/sides.js';
 import { readJson, writeJson } from './profiles.js';
 
 const fileOf = (p) => `raids/${p.id}.json`;
@@ -25,7 +26,7 @@ function keep(p, list) { writeJson(fileOf(p), list); writeJson(`${fileOf(p)}.las
 /** The page says it is being used about every fifteen seconds. Longer gaps than this were not playing. */
 const LONGEST = 20;
 const heard = new Map(), clockFile = (p) => `clock/${p.id}.json`;
-/** played: seconds with the game open. cut: seconds in raids that never finished. now: in the one going on. */
+/** played: seconds with the game open. cut: seconds in raids that never finished, or went to nobody's endurance. now: in the one going on. */
 const clockOf = (p) => ({ played: 0, cut: 0, now: 0, ...(readJson(clockFile(p)) || {}) });
 /** Endurance is trained by the second, so it already knows about raids from before there was a log. */
 const inRaid = (p, c) => (p.skills.endurance || 0) + c.cut + c.now;
@@ -66,7 +67,7 @@ export function began(p, player, m) {
   const c = clockOf(p); if (c.now) writeJson(clockFile(p), { ...c, cut: c.cut + c.now, now: 0 });
   keep(p, [...raidsOf(p), {
     at: player.recordAt, map: m.map, role: player.role, how: 'unfinished', rules: RULES, build: BUILD, mercy: RAID.MERCY[mapDef(m.map).danger],
-    touch: !!m.touch, level: levelOf(p.xp), took: gear(player.inv), kills: [],
+    touch: !!m.touch, level: levelAs(p, player.role), took: gear(player.inv), kills: [],
   }]);
 }
 
@@ -75,7 +76,9 @@ const tickOf = (c) => (c?.ticks ? [c.ms / c.ticks, c.worst, c.lost].map((x) => M
 
 /** On the way out, whichever way that was. */
 export function ended(p, player, r) {
-  const c = clockOf(p); if (c.now) writeJson(clockFile(p), { ...c, now: 0 });
+  const c = clockOf(p), scav = player.role === 'scav';
+  // Time in a borrowed coat trains nobody's endurance, so it is kept here instead.
+  if (c.now || scav) writeJson(clockFile(p), { ...c, now: 0, cut: c.cut + (scav ? r.seconds : 0) });
   const list = raidsOf(p), row = list.find((x) => x.at === player.recordAt);
   if (!row) return;
   const s = r.stats, d = r.detail, f = player.fight, one = (x) => Math.round(x * 10) / 10;
@@ -112,4 +115,4 @@ export function ran(p, m) {
 }
 
 /** What the export button hands over. No name and no login: only how it has been going. */
-export const report = (p) => ({ game: 'kestrel-line', made: new Date().toISOString(), rules: RULES, build: BUILD, level: levelOf(p.xp), time: times(p), totals: p.stats, skills: p.skills, raids: raidsOf(p) });
+export const report = (p) => ({ game: 'kestrel-line', made: new Date().toISOString(), rules: RULES, build: BUILD, level: levelOf(p.xp), scav: { level: levelAs(p, 'scav'), rep: p.scav.rep }, sides: p.sides, time: times(p), totals: p.stats, skills: p.skills, raids: raidsOf(p) });

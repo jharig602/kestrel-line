@@ -36,12 +36,19 @@ export function statsPage(data, st, { redraw, save, copy }) {
   const t = data.totals, tile = (name, big, small) => h('div.tile', {}, h('span', {}, name), h('b', {}, big), h('em', {}, small));
   const ever = h('div.tiles', {}, tile('Time played', long(data.time.played), 'with the game open'), tile('Time in raid', long(data.time.inRaid), data.time.played ? `${pc(data.time.inRaid, data.time.played)} of it` : ''),
     tile('Raids', whole(t.raids), `${t.out} out, ${t.died} killed, ${t.missing} left behind`), tile('Kills', whole(t.kills), `best haul ${mk(t.best)}`));
+  // Two lives, and the one account they share.
+  const two = data.sides, known = two.contractor.raids + two.scav.raids, rate = (r) => pc(r.out, r.out + r.died + r.missing), each = (name, f) => h('tr', {}, h('th', { scope: 'row' }, name), [two.contractor, two.scav, t].map((r) => h('td', {}, f(r))));
+  const lives = h('div.panel', {}, h('h3', {}, 'Contractor and scavenger, since the beginning'), h('table.sides', {}, h('thead', {}, h('tr', {}, h('td', {}, ''), ['Contractor', 'Scavenger', 'Overall'].map((n) => h('th', { scope: 'col' }, n)))), h('tbody', {},
+    h('tr', {}, h('th', { scope: 'row' }, 'Level'), h('td', {}, data.level), h('td', {}, data.scav.level), h('td', {}, '-')),
+    h('tr', {}, h('th', { scope: 'row' }, 'Reputation'), h('td', {}, '-'), h('td', {}, data.scav.rep), h('td', {}, '-')),
+    each('Raids', (r) => whole(r.raids)), each('Got out', (r) => whole(r.out)), each('Survival rate', rate), each('Killed', (r) => whole(r.died)), each('Left behind', (r) => whole(r.missing)), each('Kills', (r) => whole(r.kills)), each('Best haul', (r) => mk(r.best)), each('In a row', (r) => whole(r.streak)))),
+    t.raids > known && h('p.sub', {}, `${t.raids - known} raid${t.raids - known === 1 ? ' was' : 's were'} before the game wrote down which side you were on. ${t.raids - known === 1 ? 'It counts' : 'They count'} only in Overall.`));
   if (!every.length) return h('div.stats.scroll', {}, head, h('div.lab', {}, 'Since the beginning'), ever, h('p.sub', {}, 'Every raid you go on from now on is written down here: how long you lasted, how far you walked, what you hit, what hit you, and what you found.'));
 
   // Both sides next to each other, and together. Time and loot are kept short, or it does not fit a phone.
   const cols = [['Combined', sums(here)], ...Object.entries(SIDES).map(([k, name]) => [name, sums(here.filter((r) => sideOf(r) === k))])];
   const line = (name, f) => h('tr', {}, h('th', { scope: 'row' }, name), cols.map(([, c]) => h('td', {}, c.raids ? f(c) : '-')));
-  const sides = !st.side && h('div.panel', {}, h('h3', {}, `Contractor and scavenger${st.only ? `, ${place(st.only)}` : ''}`),
+  const sides = !st.side && h('div.panel', {}, h('h3', {}, `An average raid, side by side${st.only ? `, ${place(st.only)}` : ''}`),
     h('table.sides', {}, h('thead', {}, h('tr', {}, h('td', {}, ''), cols.map(([name]) => h('th', { scope: 'col' }, name)))), h('tbody', {},
       line('Raids', (c) => whole(c.raids)), line('Got out', (c) => `${c.out} (${pc(c.out, c.raids)})`), line('Killed', (c) => whole(c.died)), line('Left behind', (c) => whole(c.missing)),
       line('Time in all', (c) => long(c.total)), line('Average time', (c) => clock(c.seconds)), line('Average steps', (c) => whole(c.steps)), line('Accuracy', (c) => (c.accuracy ? pc(c.accuracy, 1) : '-')),
@@ -72,7 +79,7 @@ export function statsPage(data, st, { redraw, save, copy }) {
       h('button', { ariaExpanded: String(open), onclick: () => { st.open = open ? null : r.at; redraw(); } }, h('b', {}, ended(r)), h('span', {}, `${place(r.map)}${r.role === 'scav' ? ', as a scavenger' : ''}`), h('span', {}, done ? clock(r.seconds) : ''), h('span', {}, done ? `${r.kills.length} kill${r.kills.length === 1 ? '' : 's'}` : ''), h('span', {}, done ? mk(r.found) : ''), h('em', {}, day(r.at))),
       open && detail(r));
   };
-  return h('div.stats.scroll', {}, head, !st.side && [h('div.lab', {}, 'Since the beginning, both sides'), ever], h('div.lab', {}, `An average ${st.side ? `${SIDES[st.side].toLowerCase()} ` : ''}raid${st.only ? `, ${place(st.only)}` : ''}`), tiles, sides, deaths, smooth, h('div.panel', {}, h('h3', {}, st.side ? `${SIDES[st.side]} raids` : 'Raids'), !some.length && h('p.sub', {}, 'None yet.'), h('div.raids', {}, [...some].reverse().slice(0, st.show).map(row)), some.length > st.show && h('button.small', { onclick: () => { st.show += 100; redraw(); } }, `Show more (${some.length - st.show} older)`)));
+  return h('div.stats.scroll', {}, head, !st.side && [h('div.lab', {}, 'Since the beginning, both sides'), ever, !st.only && lives], h('div.lab', {}, `An average ${st.side ? `${SIDES[st.side].toLowerCase()} ` : ''}raid${st.only ? `, ${place(st.only)}` : ''}`), tiles, sides, deaths, smooth, h('div.panel', {}, h('h3', {}, st.side ? `${SIDES[st.side]} raids` : 'Raids'), !some.length && h('p.sub', {}, 'None yet.'), h('div.raids', {}, [...some].reverse().slice(0, st.show).map(row)), some.length > st.show && h('button.small', { onclick: () => { st.show += 100; redraw(); } }, `Show more (${some.length - st.show} older)`)));
 }
 
 const line2 = (a, v) => h('div', {}, h('span', {}, a), h('b', {}, v));

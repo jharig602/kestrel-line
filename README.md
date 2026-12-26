@@ -29,6 +29,15 @@ All three are beside the body figure.
 - Food and water start full every raid. Thirsty, you tire sooner and calm down slower. Hungry, your aim wanders and medicine does less. Empty, you slowly lose health, but it never kills you by itself.
 - **H**, or **Heal** on a phone, eats or drinks when nothing needs treating. You can also tap food in your bag. Ridgeway sells water and rusks. Brandy steadies your hands.
 
+## Contractor and Scavenger
+
+You play one person with two lives. They share the stash, money, Bivouac and overall totals. Everything else is separate.
+
+- **Contractor**: level, skills, handlers and their jobs. Your save from before this update keeps all of it.
+- **Scavenger**: level, reputation and jobs of their own, from Maren. Switch sides at the top of Tasks and in the Bivouac under You.
+- A better scavenger level finds you better borrowed kit. Getting out alive after two minutes or more earns reputation, and reputation cuts the wait between runs from 8 minutes to as little as 3. Killing other scavengers loses it.
+- Scavengers do not pay to use an exit. A map is open to your scavenger if either of you has the level for it.
+
 ## Bivouac and shooting range
 
 Select a station in the cabin or use the buttons below it. The cabin reflects all 11 upgrades across Shelving, Sick Bay, Workbench, Listening Post and Shooting Range. The panel lists the required money and supplies. Put materials in your stash before building. **You** contains skills and profile settings.
@@ -74,6 +83,6 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-7ac70e2bd0/test/touch.mjs` and `node game-7ac70e2bd0/test/assist.mjs` for input and aim assist checks. Run `node game-7ac70e2bd0/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-7ac70e2bd0/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-7ac70e2bd0/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-7ac70e2bd0/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-7ac70e2bd0/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-7ac70e2bd0/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-8ee72bc141/test/touch.mjs` and `node game-8ee72bc141/test/assist.mjs` for input and aim assist checks. Run `node game-8ee72bc141/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-8ee72bc141/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-8ee72bc141/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-8ee72bc141/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-8ee72bc141/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-8ee72bc141/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.

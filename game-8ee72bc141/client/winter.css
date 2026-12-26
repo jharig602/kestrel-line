@@ -51,6 +51,7 @@
 .start:not(.lan):not(.scav):hover:not(:disabled){background:#ffc06b}
 .start:not(.lan):not(.scav) b:after{content:'  ›';margin-left:8px}
 .start span{margin-top:5px}
+.start:not(.lan):not(.scav) span{color:#3a2508}
 .keys{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 6px;padding-top:12px;border-top:1px solid var(--line);color:#d4d6d4}
 .keys:before{content:'Controls';grid-column:1/-1;text-transform:uppercase;letter-spacing:.15em;font:600 15px var(--title)}
 .hud .top{top:6px;filter:drop-shadow(0 1px 4px black)}

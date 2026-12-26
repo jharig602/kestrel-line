@@ -16,7 +16,8 @@ import { fitsMag, itemDef, valueOf } from '../../shared/items/registry.js';
 import { carriedWeight, carriedValue, everyItem, topUpRoom } from '../../shared/items/inventory.js';
 import { mapIds, mapDef } from '../../shared/world/maps/index.js';
 import { TRADERS, trader, knows, vouched, LOYALTY, loyaltyOf, levelOf, levelXp, SKILLS, skillLevel, FLEA_LEVEL } from '../../shared/data/traders.js';
-import { QUESTS, goalText } from '../../shared/data/quests.js';
+import { QUESTS, SCAV_QUESTS, MAREN, questsFor, goalText } from '../../shared/data/quests.js';
+import { whose, levelAs, mayGo, GRADES, gradeOf, waitFor } from '../../shared/data/sides.js';
 import { ui, audio, setVolume } from '../audio.js';
 import { KIND_NAME } from '../kinds.js';
 import { statsPage } from './stats.js';
@@ -29,7 +30,7 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo 
   const top = h('div.bar'), page = h('div.page'), dom = h('div.menuscreen', {}, top, page);
   root.append(dom);
   let p = null, clockSkew = 0;
-  const st = { tab: 'deploy', map: 'checkpoint', trader: 'vessel', task: null, flea: null, filter: '', selling: null, stats: null, look: { side: null, only: null, open: null, show: 50 } };
+  const st = { tab: 'deploy', map: 'checkpoint', trader: 'vessel', task: null, flea: null, filter: '', selling: null, side: 'contractor', stats: null, look: { side: null, only: null, open: null, show: 50 } };
 
   /** Ask, and say what went wrong. A successful ask redraws by itself: the server pushes. */
   const want = async (op, args, sound = 'move') => {
@@ -39,6 +40,15 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo 
   };
   const go = (tab) => { st.tab = tab; ui('click'); if (tab === 'flea') loadFlea(); if (tab === 'stats') loadStats(); draw(); };
   async function loadFlea() { const r = await ask('flea'); if (!r.err) { st.flea = r.data.offers; if (st.tab === 'flea') draw(); } }
+
+  /** One life or the other. Used wherever a page is about only one of them. */
+  const sidePick = () => h('div.picks.sidepick', {}, [['contractor', 'Contractor'], ['scav', 'Scavenger']].map(([id, name]) => h(`button.small${st.side === id ? '.on' : ''}`, { ariaPressed: String(st.side === id), onclick: () => { st.side = id; st.task = null; ui('click'); draw(); } },
+    name, h('em', {}, ` ${levelAs(p, id)}`), questsFor(id).some(ready) && h('i.dot'))));
+  const minutes = (n) => `${Number.isInteger(n) ? n : n.toFixed(1)} min`;
+  /** What the scavenger button says: when the next coat is ready, or what is on the rack. */
+  const coatWait = () => Math.ceil((p.scav.at - Date.now() - clockSkew) / 1000);
+  const coatLine = () => { const l = levelAs(p, 'scav'), w = coatWait(); return w > 0 ? `Level ${l} · ready in ${clock(w)}` : `Level ${l} · Free kit: ${GRADES[gradeOf(l)].toLowerCase()}. Keep what you carry out`; };
+  const levelBar = (side) => { const x = whose(p, side).xp, l = levelAs(p, side), a = levelXp(l), b = levelXp(l + 1); return h('div.xp', { title: `${Math.round(x - a)} / ${b - a} xp` }, h('u', { style: `width:${(x - a) / (b - a) * 100}%` })); };
 
   const base = {
     service: want,
@@ -108,26 +118,26 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo 
   const pages = {
     deploy() {
       setHost(base, draw);
-      const lvl = levelOf(p.xp), def = mapDef(st.map), wait = Math.max(0, p.scavAt - Date.now() - clockSkew), gun = p.inv.equip.primary || p.inv.equip.secondary;
+      const lvl = levelOf(p.xp), def = mapDef(st.map), wait = coatWait(), gun = p.inv.equip.primary || p.inv.equip.secondary;
       const ammoN = gun ? [...everyItem({ inv: p.inv })].filter((i) => i.id === gun.ammoId).reduce((n, i) => n + i.n, 0) + gun.mag : 0;
       const magId = gun && itemDef(gun.id).magId;
       const ready = magId && [...everyItem({ inv: p.inv })].some(i => fitsMag(gun,i) && i.mag);
       const warn = [magId && !ready && 'No packed spare. Open Gunsmith or buy a mag from Vessel.', !gun && 'You have no weapon.', gun && !ready && ammoN < 20 && `Only ${ammoN} rounds for that gun.`, !p.inv.equip.body && 'No body armour.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).type === 'med') && 'Nothing to stop a bleed with.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).eat?.water > 0) && 'Nothing to drink.', p.insureCost > 0 && knows(p, 'marchetti') && 'Some of this is not insured.'].filter(Boolean);
-      const tasks = QUESTS.filter((q) => p.quests[q.id]?.s === 'active' && q.goals.some((g) => !g.map || g.map === st.map));
+      const goals = (q) => whose(p, q.side).quests[q.id]?.g, tasks = [...QUESTS, ...SCAV_QUESTS].filter((q) => whose(p, q.side).quests[q.id]?.s === 'active' && q.goals.some((g, i) => (!g.map || g.map === st.map) && goals(q)[i] < (g.n || 1)));
       return h('div.deploy', {}, briefing(def),
         h('div.maps', {}, mapIds().map((id) => {
-          const m = mapDef(id), shut = lvl < m.level;
+          const m = mapDef(id), shut = !mayGo(p, 'scav', m.level);
           return h(`button.map.${id}${st.map === id ? '.on' : ''}${shut ? '.shut' : ''}`, { onclick: () => { st.map = id; ui('click'); draw(); page.querySelector('.deploy').scrollTop = 0;
             if (touchLayout) page.querySelector('.map.on')?.scrollIntoView({ block:'nearest', inline:'center' }); } }, h('b', {}, m.name), h('span', {}, shut ? `Opens at level ${m.level}` : `${'◆'.repeat(m.danger)}${'◇'.repeat(3 - m.danger)}  ${m.minutes} minutes`));
-        }), tasks.length > 0 && h('div.lab', {}, 'Tasks you can do here'), tasks.slice(0, 5).map((q) => h('div.mini', {}, h('b', {}, q.name), q.goals.map((g, i) => (!g.map || g.map === st.map) && p.quests[q.id].g[i] < (g.n || 1) && h('span', {}, `${goalLine(g)} (${p.quests[q.id].g[i]}/${g.n || 1})`))))),
+        }), tasks.length > 0 && h('div.lab', {}, 'Tasks you can do here'), tasks.slice(0, 5).map((q) => h('div.mini', {}, h('b', {}, q.name, q.side && h('small', {}, ' as a scavenger')), q.goals.map((g, i) => (!g.map || g.map === st.map) && goals(q)[i] < (g.n || 1) && h('span', {}, `${goalLine(g)} (${goals(q)[i]}/${g.n || 1})`))))),
         h('div.loadout', {}, h('div.lab', {}, 'Loadout', gun && h('button.gs-open', { onclick: () => openBench(base, gun.uid) }, 'Gunsmith'), h('span', {}, carriedWeight(p.inv).toFixed(1) + ' kg')), kitEl(p.inv)),
         h('div.go-col', {}, h('div.risk', {}, mk(carriedValue(p.inv, true)), h('span', {}, 'At risk')),
           warn.length > 0 && h('div.warns', {}, warn.map((w) => h('div', {}, w))),
           !gun && h('button.ins', { onclick: kitUp }, 'Kit up from the stash'),
           knows(p, 'marchetti') && h('button.ins', { disabled: !p.insureCost, onclick: () => want('insure', {}, 'cash') }, p.insureCost ? `Insure your kit: ${mk(p.insureCost)}` : 'Kit insured'),
-          h('button.start', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Cross the Line')),
+          h('button.start', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Cross the Line'), h('span', {}, lvl < def.level ? `Contractor level ${lvl}. Needs ${def.level}` : `Contractor, level ${lvl}`)),
           !solo && h('button.start.lan', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it')),
-          h('button.start.scav', { disabled: lvl < def.level || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Go as a local'), h('span', {}, wait > 0 ? `Ready in ${clock(Math.ceil(wait / 1000))}` : 'Borrowed kit. Risk nothing, keep what you carry out')),
+          h('button.start.scav', { disabled: !mayGo(p, 'scav', def.level) || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Go as a scavenger'), h('span', {}, coatLine())),
           h('div.keys', {}, [['WASD', 'move'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, stairs'], ['Tab', 'your bag'], ['H', 'treat wounds, eat, drink'], ['R', 'reload'], ['M', 'map']].map(([k, t]) => h('div', {}, h('kbd', {}, k), t)))));
     },
 
@@ -173,13 +183,14 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo 
 
     tasks() {
       setHost(base, draw);
-      const lvl = levelOf(p.xp), state = (q) => (p.quests[q.id]?.s === 'done' ? 'done' : p.quests[q.id] ? (ready(q) ? 'ready' : 'active') : knows(p, q.from) && lvl >= q.level && q.after.every((a) => p.quests[a]?.s === 'done') ? 'new' : 'shut');
-      const list = QUESTS.map((q) => [q, state(q)]).filter(([, s]) => s !== 'shut').sort((a, b) => ['ready', 'active', 'new', 'done'].indexOf(a[1]) - ['ready', 'active', 'new', 'done'].indexOf(b[1]));
+      const lvl = levelAs(p, st.side), jobs = questsFor(st.side), mine = whose(p, st.side).quests, met = (q) => q.side === 'scav' || knows(p, q.from), from = (q) => (q.side === 'scav' ? MAREN : trader(q.from));
+      const state = (q) => (mine[q.id]?.s === 'done' ? 'done' : mine[q.id] ? (ready(q) ? 'ready' : 'active') : met(q) && lvl >= q.level && q.after.every((a) => mine[a]?.s === 'done') ? 'new' : 'shut');
+      const list = jobs.map((q) => [q, state(q)]).filter(([, s]) => s !== 'shut').sort((a, b) => ['ready', 'active', 'new', 'done'].indexOf(a[1]) - ['ready', 'active', 'new', 'done'].indexOf(b[1]));
       const cur = list.find(([q]) => q.id === st.task) || list[0];
-      const soon = QUESTS.filter((q) => state(q) === 'shut' && knows(p, q.from) && q.after.every((a) => p.quests[a]?.s === 'done')).slice(0, 3);
-      const [q, s] = cur || [], t = q && TRADERS.find((k) => k.id === q.from), prog = q && p.quests[q.id];
-      return h('div.two.tasks', {}, h('div.col.scroll.list', {}, list.map(([k, ks]) => h(`button.tk.${ks}${k === q ? '.on' : ''}`, { onclick: () => { st.task = k.id; ui('click'); draw(); } }, h('b', {}, k.name), h('span', {}, TRADERS.find((x) => x.id === k.from).name), h('em', {}, { ready: 'Finished', active: 'In progress', new: 'New', done: '✓' }[ks]))), soon.map((k) => h('div.tk.shut', {}, h('b', {}, '???'), h('span', {}, `${TRADERS.find((x) => x.id === k.from).name}, at level ${k.level}`)))),
-        q && h('div.col.scroll.letter', { style: `--c:${t.colour}` }, h('h2', {}, q.name), h('div.sub', {}, `${t.name}, ${t.was.toLowerCase()}`), h('p.quote', {}, q.text),
+      const soon = jobs.filter((q) => state(q) === 'shut' && met(q) && q.after.every((a) => mine[a]?.s === 'done')).slice(0, 3);
+      const [q, s] = cur || [], t = q && from(q), prog = q && mine[q.id];
+      return h('div.two.tasks', {}, h('div.col.scroll.list', {}, sidePick(), list.map(([k, ks]) => h(`button.tk.${ks}${k === q ? '.on' : ''}`, { onclick: () => { st.task = k.id; ui('click'); draw(); } }, h('b', {}, k.name), h('span', {}, from(k).name), h('em', {}, { ready: 'Finished', active: 'In progress', new: 'New', done: '✓' }[ks]))), soon.map((k) => h('div.tk.shut', {}, h('b', {}, '???'), h('span', {}, `${from(k).name}, at level ${k.level}`)))),
+        q && h('div.col.scroll.letter', { style: `--c:${t.colour}` }, h('h2', {}, q.name), h('div.sub', {}, `${t.name}, ${t.was.toLowerCase()}`), h('p.quote', {}, q.text), q.side === 'scav' && s !== 'done' && h('p.hint', {}, 'What you do as a scavenger counts. Things to hand over can come from anywhere, if they were found in a raid.'),
           h('div.goals', {}, q.goals.map((g, i) => { const n = g.n || 1, have = s === 'done' ? n : prog?.g[i] || 0; return h(`div.goal${have >= n ? '.met' : ''}`, {}, h('span', {}, goalLine(g)), h('em', {}, `${have}/${n}`), g.do === 'give' && s === 'active' && have < n && h('button.small', { onclick: () => want('give', { id: q.id, i }) }, 'Hand over')); })),
           h('div.lab', {}, 'Pays'), h('div.pays', {}, h('span', {}, mk(q.reward.money)), h('span', {}, `${q.reward.xp} xp`), h('span', {}, `+${q.reward.rep} reputation`), (q.reward.items || []).map(([id, n]) => { const e = h('i', { style: `background-image:url(${icon(id)})`, title: itemDef(id).name }, n > 1 && h('b', {}, n)); return e; })),
           s === 'new' && h('button.go', { onclick: () => want('accept', { id: q.id }, 'good') }, 'Take the job'), s === 'ready' && h('button.go.hot', { onclick: () => want('finish', { id: q.id }, 'good') }, 'Report back'), s === 'done' && h('p.quote.done', {}, q.done)));
@@ -190,8 +201,13 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo 
     bivouac() {
       setHost(base, draw);
       const s=p.stats, gun=p.inv.equip.primary || p.inv.equip.secondary;
-      const record=h('div.record', {}, h('h3', {}, 'You'), Object.entries(SKILLS).map(([id, k]) => { const l = skillLevel(p.skills[id] || 0, id); return h('div.skill', {}, h('span', {}, k.name), h('i', {}, h('u', { style: `width:${l * 10}%` })), h('em', {}, l)); }),
-          h('h3', {}, 'Record'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
+      const scav=st.side==='scav', mine=p.sides[st.side], lvl=levelAs(p,st.side), rec=([a,b])=>h('div.rec',{},h('span',{},a),h('b',{},b)), rate=(r)=>{const n=r.out+r.died+r.missing;return n?`${Math.round(100*r.out/n)}%`:'-';};
+      const life=scav ? [['Reputation',p.scav.rep],['Borrowed kit',GRADES[gradeOf(lvl)]],['Wait for the next',minutes(waitFor(p.scav.rep))]] : [];
+      const record=h('div.record', {}, h('h3', {}, 'You'), sidePick(), rec(['Level',lvl]), levelBar(st.side), life.map(rec),
+          [['Raids',mine.raids],['Got out',`${mine.out} (${rate(mine)})`],['Kills',mine.kills]].map(rec),
+          scav && h('p.hint', {}, 'A better level finds you better kit. Getting out alive earns reputation, and reputation shortens the wait. Killing other scavengers loses it.'),
+          !scav && h('h3', {}, 'Skills'), !scav && Object.entries(SKILLS).map(([id, k]) => { const l = skillLevel(p.skills[id] || 0, id); return h('div.skill', {}, h('span', {}, k.name), h('i', {}, h('u', { style: `width:${l * 10}%` })), h('em', {}, l)); }),
+          h('h3', {}, 'Record, both together'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
           h('h3', {}, 'Name'), nameBox(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } }));
       return bivouac(p,st,want,record,base.range,gun && (()=>openBench(base,gun.uid)));
     },
@@ -205,15 +221,15 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo 
       h('button.go', { onclick: () => { closeModal(); st.trader = t.id; go('traders'); } }, `Meet ${t.name}`)));
     ui('good');
   }
-  const ready = (q) => p.quests[q.id]?.s === 'active' && q.goals.every((g, i) => p.quests[q.id].g[i] >= (g.n || 1));
+  const ready = (q) => { const d = whose(p, q.side).quests[q.id]; return d?.s === 'active' && q.goals.every((g, i) => d.g[i] >= (g.n || 1)); };
   const nameBox = () => { const i = h('input', { value: p.name, maxLength: 18 }); return h('div.namebox', {}, i, h('button.small', { onclick: () => want('rename', { name: i.value }) }, 'Change')); };
   const returns = () => p.returns.length > 0 && h('div.returns', {}, p.returns.map((r) => { const left = (r.at - Date.now() - clockSkew) / 1000; return h('div', {}, `${r.from}: ${r.n} item${r.n > 1 ? 's' : ''} `, h('b', {}, left > 0 ? `in ${clock(left)}` : 'waiting for you')); }));
 
   function draw() {
     if (!p || isDragging()) return;
-    const lvl = levelOf(p.xp), a = levelXp(lvl), b = levelXp(lvl + 1), done = QUESTS.some(ready);
+    const done = QUESTS.some(ready) || SCAV_QUESTS.some(ready);
     top.replaceChildren(h('div.brand', {}, 'KESTREL LINE'), h('nav', {}, TABS.map(([id, name]) => h(`button${st.tab === id ? '.on' : ''}`, { onclick: () => go(id) }, name, id === 'tasks' && done && h('i.dot')))),
-      h('div.who', {}, h('div', {}, h('b', {}, p.name), h('span', {}, `Level ${lvl}`)), h('div.xp', { title: `${p.xp - a} / ${b - a} xp` }, h('u', { style: `width:${(p.xp - a) / (b - a) * 100}%` }))), ...(touchLayout ? [h('button.edit-pad', { onclick: onControls }, 'Controls')] : []), h('div.money', {}, mk(p.money)));
+      h('div.who', {}, [['contractor', 'Contractor'], ['scav', 'Scavenger']].map(([id, name]) => h('div', {}, h('span', {}, name), h('b', {}, levelAs(p, id)), levelBar(id)))), ...(touchLayout ? [h('button.edit-pad', { onclick: onControls }, 'Controls')] : []), h('div.money', {}, mk(p.money)));
     const keep = [...page.querySelectorAll('.scroll')].map((e) => e.scrollTop);
     hideTip();
     page.replaceChildren(pages[st.tab]());
@@ -226,9 +242,8 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo 
     if (!p || dom.style.display === 'none' || st.tab !== 'deploy') return;
     const btn = page.querySelector('button.scav');
     if (!btn || !btn.disabled) return;
-    const wait = Math.ceil((p.scavAt - Date.now() - clockSkew) / 1000);
-    btn.querySelector('span').textContent = wait > 0 ? 'Ready in ' + clock(wait) : 'Borrowed kit. Risk nothing, keep what you carry out';
-    btn.disabled = wait > 0 || levelOf(p.xp) < mapDef(st.map).level;
+    btn.querySelector('span').textContent = coatLine();
+    btn.disabled = coatWait() > 0 || !mayGo(p, 'scav', mapDef(st.map).level);
   }, 500);
   setInterval(() => { if (dom.style.display !== 'none' && p && !isDragging() && !box && st.tab === 'stash' && p.returns.length) draw(); }, 1000);
 
@@ -263,7 +278,8 @@ export function resultScreen(r, before, onDone) {
   return h(`div.result.${out ? 'out' : 'dead'}`, {}, h('div.card', {}, h('h1', {}, title), h('p.why', {}, why), h('div.lines', {}, lines.map(([a, b]) => h('div', {}, h('span', {}, a), h('b', {}, b)))),
     s.kills.length > 0 && h('div.kills', {}, s.kills.map((k) => h('div', {}, h('b', {}, k.name), ` ${KIND_NAME[k.kind] || KIND_NAME.scav}, ${partName(k.part || 'thorax').toLowerCase()}, ${Math.round(k.metres)} m`))),
     s.loot?.length > 0 && h('p.sub', {}, `${out ? 'Brought out' : 'Lost with you'}: ${s.loot.slice(0, 8).map((l) => `${itemDef(l.id).name}${l.n > 1 ? ` x${l.n}` : ''}`).join(', ')}${s.loot.length > 8 ? `, and ${s.loot.length - 8} more` : ''}.`),
-    r.levelUp > 0 && h('p.lvl', {}, `Level ${r.levelUp}`),
+    r.levelUp > 0 && h('p.lvl', {}, `${r.role === 'scav' ? 'Scavenger' : 'Contractor'} level ${r.levelUp}`),
+    r.role === 'scav' && !!r.rep && h('p.sub', {}, r.rep > 0 ? `Your reputation with the others went up by ${r.rep}.` : `Your reputation with the others went down by ${-r.rep}. You killed one of them.`),
     !out && r.role !== 'scav' && h('p.sub', {}, `Everything you wore is on the ground out there. Your secure container came home${d.insured ? `, and ${d.insured} insured item${d.insured > 1 ? 's' : ''} may follow` : ''}.`),
     out && r.role === 'scav' && h('p.sub', {}, `What you carried is in your stash${d.lost ? `. ${d.lost} thing${d.lost > 1 ? 's' : ''} did not fit` : ''}.`),
     h('button.go', { onclick: onDone }, 'Back to the Bivouac')));

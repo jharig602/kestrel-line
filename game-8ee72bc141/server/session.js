@@ -17,14 +17,13 @@ import { newProfile, loadProfile, saveProfile, hasSave, perksOf } from './profil
 import * as eco from './economy.js';
 import * as quests from './quests.js';
 import * as record from './record.js';
-import { SIM } from '../shared/tuning.js';
+import { SIM, SCAVENGER } from '../shared/tuning.js';
+import { whose, levelAs, gradeOf, waitFor, mayGo, tally } from '../shared/data/sides.js';
 import { openRaid, raidWith } from './matchmaker.js';
 import { joinRaid, rejoin, leaveRaid, raidAsk } from './raid.js';
 
 const online = new Map();
 const profileOf = (id) => loadProfile(id);
-/** Minutes between free runs as a local. */
-const SCAV_WAIT = 8;
 /** Milliseconds other people get with your body before what is insured on it is sent home. */
 const PICKED_OVER = 90000;
 
@@ -60,8 +59,8 @@ function push(conn) {
     t: S2C.PROFILE,
     p: {
       token: p.id, name: p.name, money: p.money, xp: p.xp, inv: p.inv, stash: p.stash, traders: p.traders, quests: p.quests,
-      builds: p.builds || {}, stations: p.stations, skills: p.skills, insured: p.insured, stats: p.stats, last: p.last || null, mail: p.mail || [],
-      returns: p.returns.map((r) => ({ at: r.at, n: r.items.length, from: r.from })), scavAt: p.scavAt, insureCost: eco.insuranceQuote(p),
+      builds: p.builds || {}, stations: p.stations, skills: p.skills, scav: p.scav, sides: p.sides, insured: p.insured, stats: p.stats, last: p.last || null, mail: p.mail || [],
+      returns: p.returns.map((r) => ({ at: r.at, n: r.items.length, from: r.from })), insureCost: eco.insuranceQuote(p),
     },
     now: Date.now(),
   });
@@ -149,20 +148,20 @@ function deploy(conn, m) {
   if (conn.raid) return 'Already deployed';
   if (!mapIds().includes(m.map)) return 'No such place';
   const def = mapDef(m.map);
-  if (levelOf(p.xp) < def.level) return `${def.name} opens at level ${def.level}`;
-  const scav = m.role === 'scav';
-  if (scav && Date.now() < p.scavAt) return 'Nobody will lend you a coat yet';
+  const scav = m.role === 'scav', side = scav ? 'scav' : 'contractor';
+  if (!mayGo(p, side, def.level)) return `${def.name} opens at level ${def.level}`;
+  if (scav && Date.now() < p.scav.at) return 'Nobody will lend you a coat yet';
   if (!scav && !p.inv.equip.primary && !p.inv.equip.secondary) return 'Take a weapon. Any weapon';
 
   const raid = openRaid(m.map, { shared: !!m.shared, onEnd: ended, onProgress: progressed });
   conn.raid = raid;
   // The raid gets its own copy. The one in the profile is what you get back if the server dies.
   const inv = scav ? null : structuredClone(p.inv);
-  if (scav) p.scavAt = Date.now() + SCAV_WAIT * 60000;
-  const player = joinRaid(raid, conn, p.name, { inv, role: scav ? 'scav' : 'pmc', profileId: p.id, perks: perksOf(p) });
+  if (scav) p.scav.at = Date.now() + waitFor(p.scav.rep) * 60000;
+  const player = joinRaid(raid, conn, p.name, { inv, role: scav ? 'scav' : 'pmc', profileId: p.id, perks: perksOf(p, side), grade: scav ? gradeOf(levelAs(p, 'scav')) : 0 });
   player.held = [];
   player.raidRef = raid;
-  p.stats.raids++;
+  p.stats.raids++; p.sides[side].raids++;
   saveProfile(p);
   record.began(p, player, { map: m.map, touch: m.touch });
   return null;
@@ -181,7 +180,7 @@ function abandon(conn) {
 
 function progressed(player, what, info) {
   const p = loadProfile(player.profileId);
-  if (p && player.role === 'pmc' && quests.progress(p, what, info, player.held || (player.held = []))) {
+  if (p && quests.progress(p, what, info, player.held || (player.held = []), player.role === 'scav' ? 'scav' : 'contractor')) {
     player.conn.send({ t: S2C.NOTE, text: 'Task updated', soft: true });
   }
 }
@@ -194,10 +193,9 @@ function ended(player, r) {
   if (!p) return;
   const out = r.how === 'extracted';
   const scav = player.role === 'scav';
-  const before = levelOf(p.xp);
+  const side = scav ? 'scav' : 'contractor', who = whose(p, side), before = levelOf(who.xp), rep = p.scav.rep;
 
   if (out) {
-    p.stats.out++; p.stats.streak++;
     if (scav) {
       // Borrowed clothes come home with you. Whatever fits the stash is yours.
       let lost = 0;
@@ -207,12 +205,11 @@ function ended(player, r) {
       p.inv = player.inv;
       p.money = Math.max(0, p.money - (r.detail.fee || 0));
       // Still wearing it, so nothing to claim. Cover lasts one trip.
-      quests.settleHeld(p, player.held || []);
-      quests.progress(p, 'extract', { map: r.map, via: r.detail.via }, []);
     }
+    // Places you reached count now that you are back, for whichever side you went as.
+    quests.settleHeld(p, player.held || []);
+    quests.progress(p, 'extract', { map: r.map, via: r.detail.via }, [], side);
   } else {
-    p.stats[r.how === 'missing' ? 'missing' : 'died']++;
-    p.stats.streak = 0;
     if (!scav) {
       const secure = player.inv.secure;
       const left = [];
@@ -228,12 +225,15 @@ function ended(player, r) {
     }
   }
   if (!scav) p.insured = [];
-  p.xp += r.stats.xp;
-  p.stats.kills += r.stats.kills.length;
-  p.stats.best = Math.max(p.stats.best, r.stats.looted);
-  for (const [k, f] of Object.entries(TRAINING)) p.skills[k] = (p.skills[k] || 0) + f({ ...r.stats, seconds: r.seconds });
+  who.xp += r.stats.xp;
+  for (const s of [p.stats, p.sides[side]]) tally(s, r.how, r.stats.kills.length, r.stats.looted);
+  if (scav) {
+    // Coming home is what they think well of you for. Killing one of them is what they do not.
+    const own = r.stats.kills.filter((k) => k.kind === 'scav').length;
+    p.scav.rep = Math.max(0, p.scav.rep + (out && r.seconds >= SCAVENGER.STAYED ? SCAVENGER.OUT : 0) - own * SCAVENGER.BETRAYED);
+  } else for (const [k, f] of Object.entries(TRAINING)) p.skills[k] = (p.skills[k] || 0) + f({ ...r.stats, seconds: r.seconds });
 
-  p.last = { ...r, role: player.role, at: Date.now(), levelUp: levelOf(p.xp) > before ? levelOf(p.xp) : 0 };
+  p.last = { ...r, role: player.role, at: Date.now(), levelUp: levelOf(who.xp) > before ? levelOf(who.xp) : 0, rep: p.scav.rep - rep };
   saveProfile(p);
   try { record.ended(p, player, r); } catch (e) { console.error('[record]', e); }
   player.conn.send({ t: S2C.RESULT, r: p.last });

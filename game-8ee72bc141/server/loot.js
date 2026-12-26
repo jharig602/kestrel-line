@@ -6,6 +6,7 @@
  */
 
 import { ITEMS, itemDef, itemsWhere, makeItem, defaultAmmo } from '../shared/items/registry.js';
+import { SCAVENGER } from '../shared/tuning.js';
 import { addToGrid, makeInvGrid, makeInventory, stow } from '../shared/items/inventory.js';
 
 const RARITY_WEIGHT = [100, 34, 10, 2.6, 0.35];
@@ -96,15 +97,18 @@ const BOSS = {
 };
 const HOT = { '9mm': '9mm-steel', '5.45': '545-ap', '7.62': '762-ap', '12g': '12g-slug' };
 
-/** Dress somebody. The result is an ordinary inventory: it is exactly what you will find. */
-export function makeKit(kind, rng, bossId = null) {
+/**
+ * Dress somebody. The result is an ordinary inventory: it is exactly what you will find. `grade` is for a
+ * player borrowing a coat (shared/data/sides.js); everybody else gets what they always got.
+ */
+export function makeKit(kind, rng, bossId = null, grade = 0) {
   const inv = makeInventory();
   // Never the secure container: that is a player's privilege, and it would hide loot.
   const put = (it) => stow({ inv }, it, ['pockets', 'bag']);
   const boss = BOSS[bossId];
   const k = KITS[kind] || KITS.guard;
-  const pick = (t) => t[pickIndex(t.map((r) => r[1]), rng)][0];
-  const cond = () => (boss ? rng.range(0.85, 1) : rng.range(...k.cond));
+  const pick = (t) => t[pickIndex(t.map(([id, w]) => w * (id === null ? SCAVENGER.NOTHING ** grade : (1 + SCAVENGER.RARER * grade) ** ITEMS[id].rarity)), rng)][0];
+  const cond = () => (boss ? rng.range(0.85, 1) : Math.min(0.98, rng.range(...k.cond) + SCAVENGER.SOUNDER * grade));
 
   const gun = makeItem(boss ? boss.weapon : pick(k.weapon), { condition: cond(), fir: true });
   const cal = Object.keys(HOT).find((c) => defaultAmmo(gun.id).startsWith({ '9mm': '9mm', '5.45': '545', '7.62': '762', '12g': '12g' }[c]));
@@ -124,6 +128,7 @@ export function makeKit(kind, rng, bossId = null) {
   if (!boss && gun.id !== 'pistol-mk3' && rng.chance(k.side)) inv.equip.secondary = makeItem('pistol-mk3', { condition: cond(), fir: true });
   if (kind !== 'scav') put(makeItem(rng.pick(['med-tin', 'med-field', 'med-tourniquet', 'med-bandage', 'med-pills', 'med-splint']), { fir: true }));
   if (kind === 'contractor') put(makeItem('l-tags', { fir: true }));
+  for (const [from, id] of [[1, 'med-bandage'], [2, 'l-water'], [3, 'med-tin']]) if (grade >= from) put(makeItem(id, { fir: true }));
   if (rng.chance(kind === 'scav' ? 0.2 : 0.4)) put(makeItem(rng.pick(['l-water', 'l-water', 'l-rusks', 'l-tin']), { fir: true }));
   for (const [id, p] of boss ? boss.carry : []) if (rng.chance(p)) put(makeItem(id, { fir: true, n: 1 }));
   for (let i = rng.int(...k.extra); i > 0; i--) put(looseItem(rng, kind === 'scav' ? 1 : 2));

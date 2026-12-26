@@ -9,6 +9,7 @@ import { retrofit } from '../shared/items/magazines.js';
 import { makeItem, hasItem, itemDef, newUid, defaultAmmo } from '../shared/items/registry.js';
 import { quest } from '../shared/data/quests.js';
 import { makeInventory, makeInvGrid, addToGrid, stow } from '../shared/items/inventory.js';
+import { noRecord, tally } from '../shared/data/sides.js';
 import { TRADERS, STASH_ROWS, SKILLS, skillLevel } from '../shared/data/traders.js';
 
 const memoryStore = () => { const m = new Map(); return { read: (f) => m.get(f) ?? null, write: (f, text) => { m.set(f, text); } }; };
@@ -27,15 +28,18 @@ export function readJson(file) {
 export function writeJson(file, value) { store.write(file, JSON.stringify(value)); }
 
 /** What a save looks like. Raise it when mend() has to do something it cannot tell from the save itself. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** Everything a person has, with nothing in it. */
 const blank = () => ({
   inv: makeInventory(), stash: makeInvGrid(10, STASH_ROWS[0]),
   traders: Object.fromEntries(TRADERS.map((t) => [t.id, { rep: 0, spent: 0 }])),
   quests: {}, stations: {}, skills: Object.fromEntries(Object.keys(SKILLS).map((k) => [k, 0])),
-  insured: [], returns: [], mail: [], lost: [], scavAt: 0,
-  stats: { raids: 0, out: 0, died: 0, missing: 0, kills: 0, best: 0, streak: 0 },
+  insured: [], returns: [], mail: [], lost: [],
+  /** Everything a scavenger has that a contractor does not. `at` is when the next coat is ready. */
+  scav: { xp: 0, rep: 0, at: 0, quests: {} },
+  /** `stats` is every raid there has been, whoever went. `sides` is the same, one at a time. */
+  stats: noRecord(), sides: { contractor: noRecord(), scav: noRecord() },
 });
 
 export function newProfile(name) {
@@ -62,7 +66,9 @@ export function loadProfile(id) {
   // A save that will not read is not a person who does not exist. Go back to the one before it.
   const p = usable(readJson(file), id) || usable(readJson(`${file}.last`), id);
   if (!p) return null;
+  const together = !p.sides;
   mend(p);
+  if (together) divide(p);
   if (!p.magVersion) {
     const gun = p.inv.equip.primary || p.inv.equip.secondary;
     if (gun?.magazine) stow({ inv: p.inv, stash: p.stash }, makeItem(gun.magazine.id), ['pockets', 'bag', 'stash']);
@@ -72,6 +78,23 @@ export function loadProfile(id) {
   saveProfile(p);
   return p;
 }
+
+/**
+ * The first time a save from before there were two sides is opened. The contractor keeps every bit of it, as
+ * nobody can say now which part was earned in a borrowed coat. The scavenger is given what the raid log can still prove.
+ */
+function divide(p) {
+  const log = [readJson(`raids/${p.id}.json`), readJson(`raids/${p.id}.json.last`)].find(Array.isArray) || [];
+  for (const r of log) {
+    if (!r || !Array.isArray(r.kills)) continue;
+    const scav = r.role === 'scav', s = p.sides[scav ? 'scav' : 'contractor'];
+    s.raids++;
+    if (['extracted', 'killed', 'missing'].includes(r.how)) tally(s, r.how, r.kills.length, Number(r.found) || 0);
+    if (scav) { p.scav.xp += Math.max(0, Number(r.xp) || 0); if (r.how === 'extracted') p.scav.rep++; }
+  }
+  if (p.stats.raids) p.mail.push('Contractor and Scavenger now level up separately. Your contractor kept everything.');
+}
+
 const usable = (p, id) => (p && typeof p === 'object' && p.id === id && p.inv && p.stash ? p : null);
 
 /** Somebody's file is there, whether or not it can be read. */
@@ -95,17 +118,21 @@ export function mend(p) {
   const lost = [], back = list(p.lost);
 
   p.name = typeof p.name === 'string' && p.name ? p.name : 'Contractor';
-  p.money = Math.max(0, count(p.money, 0)); p.xp = Math.max(0, count(p.xp, 0)); p.scavAt = count(p.scavAt, 0); p.created = count(p.created, Date.now());
+  p.money = Math.max(0, count(p.money, 0)); p.xp = Math.max(0, count(p.xp, 0)); p.created = count(p.created, Date.now());
   for (const k of ['stations', 'skills', 'stats', 'quests', 'traders']) p[k] = { ...fresh[k], ...(p[k] && typeof p[k] === 'object' ? p[k] : {}) };
   for (const t of Object.keys(p.traders)) p.traders[t] = { rep: count(p.traders[t]?.rep, 0), spent: count(p.traders[t]?.spent, 0) };
   for (const [k, v] of Object.entries(p.skills)) p.skills[k] = count(v, 0);
   for (const [k, v] of Object.entries(p.stats)) p.stats[k] = count(v, 0);
   p.insured = list(p.insured); p.mail = list(p.mail);
+  const c = p.scav && typeof p.scav === 'object' ? p.scav : {}, sides = p.sides && typeof p.sides === 'object' ? p.sides : {};
+  p.scav = { xp: Math.max(0, count(c.xp, 0)), rep: Math.max(0, count(c.rep, 0)), at: count(c.at, count(p.scavAt, 0)), quests: c.quests && typeof c.quests === 'object' ? c.quests : {} };
+  delete p.scavAt;
+  p.sides = Object.fromEntries(Object.entries(fresh.sides).map(([k, none]) => [k, Object.fromEntries(Object.entries(none).map(([n, v]) => [n, count(sides[k]?.[n], v)]))]));
 
   // A job whose goals have changed since keeps what still means something.
-  for (const [id, st] of Object.entries(p.quests)) {
+  for (const jobs of [p.quests, p.scav.quests]) for (const [id, st] of Object.entries(jobs)) {
     const q = quest(id);
-    if (!st || !['active', 'done'].includes(st.s)) delete p.quests[id];
+    if (!st || !['active', 'done'].includes(st.s)) delete jobs[id];
     else if (q) st.g = q.goals.map((_, i) => count(list(st.g)[i], 0));
   }
 
@@ -153,9 +180,9 @@ export function mend(p) {
   return p;
 }
 
-/** What your skills and Bivouac change in a raid, as plain multipliers. */
-export function perksOf(p) {
-  const s = (k) => skillLevel(p.skills[k] || 0, k), st = p.stations;
+/** What your skills and Bivouac change in a raid, as plain multipliers. Skills are the contractor's; the Bivouac is everybody's. */
+export function perksOf(p, side = 'contractor') {
+  const s = (k) => (side === 'scav' ? 0 : skillLevel(p.skills[k] || 0, k)), st = p.stations;
   return {
     stamina: 1 - s('endurance') * 0.035,
     heal: (1 - s('medic') * 0.03) * [1, 0.85, 0.7][st.infirmary || 0],

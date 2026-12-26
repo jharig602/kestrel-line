@@ -135,7 +135,66 @@ export const QUESTS = [
     {money:85500,xp:3200,rep:2,items:[['l-whistle',1],['med-surgery',1]]},
     'A postman. I should have guessed. His name goes first.'),
 ];
-export const quest = (id) => QUESTS.find((q) => q.id === id);
+
+/** Who scavengers answer to. Not a handler: there is nothing to buy, and only a scavenger ever meets them. */
+export const MAREN = { id: 'maren', name: 'Maren', was: 'Cook at the old canteen', colour: '#b9783f' };
+const S = (...a) => ({ ...Q(...a), side: 'scav' });
+
+/** Jobs for a scavenger. Only what is done in a borrowed coat counts towards them, and they never lead to the other story. */
+export const SCAV_QUESTS = [
+  S('s1', 'maren', 'Bring the Coat Back', [], 1,
+    'That coat belonged to a brakeman. You may borrow it. You may even bleed on it, a little. But it comes home, and preferably you are in it.',
+    [{ do: 'extract', n: 1 }], { money: 6000, xp: 260, rep: 1, items: [['l-tin', 2], ['l-water', 1]] },
+    'There. One coat, one of you. You would be surprised how rarely that adds up.'),
+  S('s2', 'maren', 'Something Hot', ['s1'], 1,
+    'Forty people eat here. The army left us eleven thousand tins and the wrong key. Bring me two that will open, and matches that will light.',
+    [{ do: 'give', n: 2, item: 'l-tin' }, { do: 'give', n: 1, item: 'l-matches' }], { money: 7500, xp: 320, rep: 1, items: [['med-tin', 1], ['12g-buck', 16]] },
+    'Stew again. Nobody complains. I listen very carefully for it, and nobody does.'),
+  S('s3', 'maren', 'Finders', ['s1'], 1,
+    'They say we steal. We lived here when it was put there. Open what is shut and look inside, nine times, and do not hurry. Hurrying is what thieves do.',
+    [{ do: 'search', n: 9 }], { money: 9000, xp: 420, rep: 1, items: [['bag-day', 1]] },
+    'My mother cleaned those offices for thirty years. She knew what was in every drawer. She would have saved you the trouble.'),
+  S('s4', 'maren', 'Canteen Hours', ['s2'], 1,
+    'My old kitchen is in the freight yard. Go and stand in it for me. I want to know whether the clock over the hatch is still going.',
+    [{ do: 'visit', map: 'freight', zone: 'union' }, { do: 'extract', n: 1, map: 'freight' }], { money: 11000, xp: 520, rep: 1, items: [['shotgun-drover', 1], ['12g-buck', 16]] },
+    'Stopped at ten past nine. That is when the lorries came. We had soup on. We left it on.'),
+  S('s5', 'maren', 'No Trespassing', ['s3'], 2,
+    'The ones in matching clothes shot Anton for a lantern. He had not lit it. Two of them would be fair. I am not asking for more than fair.',
+    [{ do: 'kill', n: 2, who: 'contractor' }], { money: 16000, xp: 750, rep: 1, items: [['rig-scout', 1]] },
+    'Fair, then. I do not feel better. I did not expect to. Eat something.'),
+  S('s6', 'maren', 'Small Hands', ['s4'], 2,
+    'There are six children at the end table who all say they are not cold. Mittens. And cocoa, so that they have a reason to take them off.',
+    [{ do: 'give', n: 2, item: 'l-mittens' }, { do: 'give', n: 1, item: 'l-cocoa' }], { money: 12500, xp: 650, rep: 2, items: [['med-field', 1]] },
+    'One of them asked if you were a soldier. I said no, you were from here. I hope that is all right.'),
+  S('s7', 'maren', 'The Way We Always Went', ['s5'], 2,
+    'There is a gap in the fence at the crossing. Contractors pay to use it. You do not, you are with me. Go out that way, so that they know the coat.',
+    [{ do: 'extract', n: 1, map: 'checkpoint', via: 'smuggler-cut' }, { do: 'search', n: 4, map: 'checkpoint' }], { money: 18000, xp: 800, rep: 1, items: [['carbine-marker', 1], ['545-standard', 40]] },
+    'My brother cut that fence. For courting, not for smuggling. It was a great disappointment to the police.'),
+  S('s8', 'maren', 'Service Entrance', ['s6'], 3,
+    'The hotel owes nineteen of us our last month. Go in by the kitchen, like staff, and see the Restaurant while you are at it. Whatever is loose is wages.',
+    [{ do: 'visit', map: 'resort', zone: 'kitchen' }, { do: 'visit', map: 'resort', zone: 'restaurant' }, { do: 'search', n: 5, map: 'resort' }], { money: 28000, xp: 1200, rep: 1, items: [['rig-linesman', 1]] },
+    'Paid in full. I have crossed all nineteen off. Four of them were here to see me do it.'),
+  S('s9', 'maren', 'From a Distance', ['s7'], 3,
+    'They are bringing better guns this winter. So do not stand close to them. Four, from well back, and then come home and say nothing about it at the table.',
+    [{ do: 'kill', n: 4, who: 'contractor', far: 12 }], { money: 32000, xp: 1400, rep: 1, items: [['rifle-kestrel', 1], ['762-standard', 30]] },
+    'You said nothing about it at the table. Everybody noticed.'),
+  S('s10', 'maren', 'Night Shift', ['s8'], 4,
+    'Somebody is keeping house at the relay. We see the smoke. Look in at the Night Quarters and the Aid Station. If the beds are made, they are one of ours.',
+    [{ do: 'visit', map: 'relay', zone: 'dorm' }, { do: 'visit', map: 'relay', zone: 'aid' }], { money: 38000, xp: 1700, rep: 2, items: [['helm-breaker', 1]] },
+    'Hospital corners! That is a railway nurse, or I never met one. Leave her be. Leave her a tin, next time.'),
+  S('s11', 'maren', 'Under the Hill', ['s9', 's10'], 5,
+    'When the shelling started we took everybody into the caverns. A hundred and six. I counted them in and I have never been back to count what we left. Both caverns. Take your time.',
+    [{ do: 'visit', map: 'tunnels', zone: 'north-cave' }, { do: 'visit', map: 'tunnels', zone: 'south-cave' }], { money: 60000, xp: 2600, rep: 2, items: [['med-surgery', 1], ['med-stim', 1]] },
+    'A pram, eleven blankets and somebody\'s good shoes. Yes. That is right. Those were mine, the shoes.'),
+  S('s12', 'maren', 'A Long Table', ['s11'], 6,
+    'We are going to have a dinner. A real one, sitting down, all at once. I need coffee, and brandy for the ones who will cry. And I need you to come home five more times, because I have already laid you a place.',
+    [{ do: 'give', n: 2, item: 'l-coffee' }, { do: 'give', n: 1, item: 'l-brandy' }, { do: 'extract', n: 5 }], { money: 110000, xp: 5200, rep: 4, items: [['rig-quartermaster', 1], ['l-icon', 1]] },
+    'Everybody came. The clock over the hatch is going again, did you see? Ten past nine, and nobody had to leave.'),
+];
+
+export const quest = (id) => QUESTS.find((q) => q.id === id) || SCAV_QUESTS.find((q) => q.id === id);
+/** The jobs there are for one side. */
+export const questsFor = (side) => (side === 'scav' ? SCAV_QUESTS : QUESTS);
 
 /** Goals as a sentence, for the log. */
 export function goalText(g, itemName, mapName, zoneName) {

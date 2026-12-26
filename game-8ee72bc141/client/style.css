@@ -24,7 +24,7 @@ kbd { font: 600 11px var(--mono); background: #1f2831; border: 1px solid #3b4754
 .bar { display: flex; align-items: center; gap: 26px; padding: 0 24px; height: 58px; border-bottom: 1px solid var(--line); background: rgba(9, 12, 16, .8); flex: none; }
 .brand { font: 400 19px var(--serif); letter-spacing: .16em; white-space: nowrap; }
 .bar nav { display: flex; height: 100%; flex: 1; } .bar nav button { background: none; border: 0; border-bottom: 2px solid transparent; border-top: 2px solid transparent; border-radius: 0; padding: 0 15px; color: var(--dim); } .bar nav button:hover:not(:disabled) { color: var(--ink); background: none; border-color: transparent; } .bar nav button.on, .bar nav button.on:hover:not(:disabled) { color: var(--ink); border-bottom-color: var(--go); }
-.who div:first-child { display: flex; gap: 10px; align-items: baseline; white-space: nowrap; } .who span { color: var(--dim); } .xp { height: 3px; background: #26303a; margin-top: 3px; } .xp u { display: block; height: 100%; background: var(--go); }
+.who { display: grid; gap: 5px; } .who > div { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: baseline; white-space: nowrap; font-size: 12px; } .who span { color: var(--dim); } .who .xp { grid-column: 1 / -1; margin-top: 1px; } .xp { height: 3px; background: #26303a; margin-top: 3px; } .xp u { display: block; height: 100%; background: var(--go); }
 .money { font: 600 16px var(--mono); color: #ecd79a; white-space: nowrap; }
 .page { flex: 1; min-height: 0; padding: 20px 24px; display: flex; } .page > div { flex: 1; min-width: 0; }
 .col { min-height: 0; min-width: 0; } .two { display: grid; grid-template-columns: minmax(400px, 1fr) minmax(440px, 1.15fr); gap: 32px; min-height: 0; }
@@ -90,3 +90,5 @@ kbd { font: 600 11px var(--mono); background: #1f2831; border: 1px solid #3b4754
 .item .mag-model { position:absolute; top:0; right:1px; font:600 10px var(--title); color:#edeae3; text-shadow:0 1px 2px #080b0e; background:#101823b8; padding:0 2px }
 .item b.n { right:1px; bottom:0; padding:0 2px; background:#101823c9; border-radius:2px }
 .item:has(.mag-model) .fir { bottom:12px;left:1px }
+
+.sidepick { margin-bottom: 12px; } .sidepick em { font-style: normal; color: var(--dim); } .record .xp { margin: 4px 0 10px; } .mini small { color: var(--dim); font-weight: 400; }

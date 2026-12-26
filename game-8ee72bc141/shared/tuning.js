@@ -692,3 +692,21 @@ export const RAID = {
   /** Seconds your body stays in the raid, defenceless, after you disconnect. */
   RECONNECT_SECONDS: 90,
 };
+
+/**
+ * Being a scavenger. A better level finds you a better coat, and a better name with the others gets you the next one sooner.
+ */
+export const SCAVENGER = {
+  /** Minutes between borrowed coats for a stranger, what each point of reputation takes off, and the least it gets to. */
+  WAIT: 8,
+  SOONER: 0.5,
+  LEAST: 3,
+  /** Getting out is worth this much reputation, once you have stayed this many seconds. Killing one of your own costs. */
+  OUT: 1,
+  STAYED: 120,
+  BETRAYED: 1,
+  /** Each grade of kit: how much rarer things weigh, how much less often there is nothing at all, and how much less worn it is. */
+  RARER: 0.28,
+  NOTHING: 0.72,
+  SOUNDER: 0.05,
+};
