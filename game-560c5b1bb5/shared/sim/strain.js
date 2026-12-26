@@ -1,5 +1,5 @@
 /**
- * What a raid does to the rest of you: a racing heart, an empty stomach, a dry mouth.
+ * What a raid does to the rest of you: a racing heart, dulled hearing, an empty stomach, a dry mouth.
  *
  * Injuries are about WHERE you were hit. This is about what you have been through. Being shot at sets your
  * heart going, and hands on a racing heart are slow and clumsy until it settles. Food and water run down the
@@ -10,7 +10,7 @@
  * players get hungry.
  */
 
-import { STRAIN, NEEDS } from '../tuning.js';
+import { STRAIN, NEEDS, EARS, SOUND } from '../tuning.js';
 import { STANCE } from './actor.js';
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -35,6 +35,18 @@ export function settle(a, dt) {
     const low = a.stance !== STANCE.STAND && Math.hypot(a.vx, a.vy) < STRAIN.STILL;
     a.pulse = Math.max(0, a.pulse - STRAIN.CALM * (low ? STRAIN.CALM_LOW : 1) * (thirsty(a) ? NEEDS.DRY_CALM : 1) * dt);
   }
+}
+
+/** A gun went off `metres` away, their own being none. `loudness` is how far it carries, so a suppressor counts. */
+export function deafen(a, loudness, metres = 0) {
+  if (metres >= EARS.NEAR) return;
+  a.ears = Math.min(1, a.ears + EARS.RING * loudness / SOUND.GUNSHOT_LOUDNESS['5.45'] * (1 - metres / EARS.NEAR));
+  a.ringIn = EARS.HOLD;
+}
+/** One tick of them clearing. Nothing hurries it. */
+export function clearEars(a, dt) {
+  if (a.ringIn > 0) a.ringIn = Math.max(0, a.ringIn - dt);
+  else if (a.ears > 0) a.ears = Math.max(0, a.ears - EARS.CLEAR * dt);
 }
 
 export const thirsty = (a) => a.water < NEEDS.LOW;

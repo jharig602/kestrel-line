@@ -21,7 +21,7 @@ import { perceivedBy, visibilityOf, canTouch, SEEN } from '../shared/sim/vision.
 import { soundsFor, makeSound, strideFor, NOISE, audibility } from '../shared/sim/sound.js';
 import { makeRng, randomSeed } from '../shared/core/rng.js';
 import { makeHealth, damagePart, injuries, workOf, breathOf, BLEED } from '../shared/sim/health.js';
-import { stress, settle, needs, tension, handsOf, thirsty, hungry, worthEating, swallow } from '../shared/sim/strain.js';
+import { stress, settle, needs, deafen, clearEars, tension, handsOf, thirsty, hungry, worthEating, swallow } from '../shared/sim/strain.js';
 import { sameRegion, partName } from '../shared/items/body.js';
 import { PARTS } from '../shared/items/armour.js';
 import { weapon } from '../shared/items/weapons.js';
@@ -1028,10 +1028,12 @@ export function tickRaid(raid) {
     onDeath: onDeath(raid),
   });
 
+  const bangs = world.sounds.filter((s) => s.kind === NOISE.GUNSHOT);
   for (const a of world.actors.values()) {
     if (!a.alive) continue;
     if (a.weapon?.justFired) stress(a, STRAIN.SHOT);
-    settle(a, SIM.DT);
+    for (const s of bangs) if (s.z === a.z) deafen(a, s.loudness, s.sourceId === a.id ? 0 : Math.hypot(s.x - a.x, s.y - a.y));
+    settle(a, SIM.DT); clearEars(a, SIM.DT);
   }
 
   // Recorded AFTER the step, so tick N's frame is where everyone ended up during tick N.

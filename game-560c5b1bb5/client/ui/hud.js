@@ -8,7 +8,7 @@
 import { touchLayout } from '../touch.js';
 import { h, clock, mk } from './dom.js';
 import { icon } from './icons.js';
-import { SOUND, RAID, SIM, NEEDS } from '../../shared/tuning.js';
+import { SOUND, RAID, SIM, NEEDS, EARS } from '../../shared/tuning.js';
 import { PARTS, kindOf, partName } from '../../shared/items/body.js';
 import { troubles } from '../../shared/sim/health.js';
 import { tension, bpmOf, hungry, thirsty } from '../../shared/sim/strain.js';
@@ -118,6 +118,7 @@ export function makeHud(root) {
       if (me.winded) tags.push(['Winded', 'warn']);
       const tense = tension(me);
       if (tense > 0) tags.push(['Shaking hands', tense > 0.6 ? 'bad' : 'warn']);
+      if (me.ears > EARS.NOTICED) tags.push(['Hearing dulled', me.ears > 0.6 ? 'bad' : 'warn']);
       if (thirsty(me)) tags.push([me.water > 0 ? 'Thirsty' : 'Parched', me.water > 0 ? 'warn' : 'bad']);
       if (hungry(me)) tags.push([me.food > 0 ? 'Hungry' : 'Starving', me.food > 0 ? 'warn' : 'bad']);
       el.needs.style.display = s.practice ? 'none' : '';
@@ -214,7 +215,8 @@ function sounds(g, s) {
       continue;
     }
     // Fainter means less certain, and less certain is drawn wider.
-    const r = (9 + age * 26) * (0.7 + (1 - ev.strength) * 1.5);
+    // With dulled hearing it could be anywhere in here, so this part is to scale.
+    const r = (9 + age * 26) * (0.7 + (1 - ev.strength) * 1.5) + (ev.ears || 0) * EARS.FUZZ * Math.abs(s.view.project(ev.x + 1, ev.y, ev.z, 0.2)[0] - x);
     g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = shot ? 2.5 : 1.5; g.beginPath(); g.ellipse(x, y, r, r * 0.84, 0, 0, 7); g.stroke();
     if (ev.z !== s.me.z) { g.fillStyle = `rgba(${col},${a})`; g.font = '700 12px Consolas, monospace'; g.fillText(ev.z > s.me.z ? '▲' : '▼', x, y + 4); }
   }

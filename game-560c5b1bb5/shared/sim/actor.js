@@ -99,6 +99,9 @@ export function makeActor(opts = {}) {
     /** How fast your heart is going, 0 to 1, and the seconds before it starts to settle. Food and water, 0 to 100. */
     pulse: 0,
     calmIn: 0,
+    /** How dulled your hearing is, 0 to 1, and the seconds before they start to clear. */
+    ears: 0,
+    ringIn: 0,
     food: 100,
     water: 100,
     /** True while searching or healing: slow, no sprint, no shooting. */

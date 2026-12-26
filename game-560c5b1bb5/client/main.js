@@ -71,6 +71,7 @@ const touch = installTouch(ui, input, tap, game, paper, pause);
 for (const e of ['pointerdown', 'pointerup']) window.addEventListener(e, () => sound.wake());
 
 function setMode(mode) {
+  sound.dull(0);
   game.mode = mode;
   input.active = mode === 'raid'; input.release();
   document.body.classList.toggle('raid', mode === 'raid');
@@ -247,6 +248,7 @@ function onSnapshot(snap) {
   if (first) { view.snapTo(pred.me); prev.x = pred.me.x; prev.y = pred.me.y; }
   for (const s of snap.sounds || []) sound.hearWorld(s, pred.me, game.map);
   if (snap.tick % 4 < 2) sound.around(game.map, pred.me);
+  sound.dull(pred.me.ears);
 }
 
 // --- keys -----------------------------------------------------------------------------------

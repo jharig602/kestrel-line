@@ -16,7 +16,7 @@
  * a single sound does not shimmer, and two listeners get honestly different answers.
  */
 
-import { SOUND } from '../tuning.js';
+import { SOUND, EARS } from '../tuning.js';
 import { STANCE } from './actor.js';
 import { BTN, held } from './commands.js';
 import { traverse } from './grid.js';
@@ -157,14 +157,19 @@ function hashUnit(a, b, salt) {
  * The event as one listener perceives it: displaced by an amount that grows as the sound
  * gets fainter. A footstep right beside you is placed almost exactly; one at the limit of
  * hearing is a direction and little more.
+ *
+ * Dulled hearing adds to that, by the same amount near or far: an amount that depended on the distance would
+ * give the distance away. The client knows how dulled it is and draws the circle that much wider,
+ * so what it adds never puts the sound outside it.
  */
-export function heardAs(ev, listenerId, strength) {
+export function heardAs(ev, listenerId, strength, ears = 0) {
   const spread = SOUND.MAX_FUZZ * (1 - strength);
+  const turn = hashUnit(ev.id, listenerId, 3) * Math.PI, off = Math.sqrt((hashUnit(ev.id, listenerId, 4) + 1) / 2) * ears * EARS.FUZZ;
   return {
     id: ev.id,
     kind: ev.kind,
-    x: ev.x + hashUnit(ev.id, listenerId, 1) * spread,
-    y: ev.y + hashUnit(ev.id, listenerId, 2) * spread,
+    x: ev.x + hashUnit(ev.id, listenerId, 1) * spread + Math.cos(turn) * off,
+    y: ev.y + hashUnit(ev.id, listenerId, 2) * spread + Math.sin(turn) * off,
     z: ev.z,
     // Which gun, which surface, which shout: what the ear can actually tell.
     tag: ev.tag || 0,
@@ -177,8 +182,8 @@ export function soundsFor(map, listener, events) {
   const out = [];
   for (const ev of events) {
     if (ev.sourceId === listener.id) continue;      // you do not report your own footsteps
-    const s = audibility(map, listener, ev);
-    if (s > 0) out.push(heardAs(ev, listener.id, s));
+    const s = audibility(map, listener, ev), ears = listener.ears || 0;
+    if (s > (ev.kind === NOISE.GUNSHOT ? 0 : ears * EARS.DEAF)) out.push(heardAs(ev, listener.id, s, ears));
   }
   return out;
 }

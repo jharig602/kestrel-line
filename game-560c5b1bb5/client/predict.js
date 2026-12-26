@@ -161,7 +161,7 @@ export function applySnapshot(pred, snap, map, nowMs) {
   }
 
   for (const ev of snap.sounds || []) {
-    pred.sounds.push({ ...ev, bornAt: nowMs });
+    pred.sounds.push({ ...ev, bornAt: nowMs, ears: snap.self?.ears || 0 });
   }
   const cutoff = nowMs - SOUND.MARKER_LIFETIME * 1000;
   while (pred.sounds.length && pred.sounds[0].bornAt < cutoff) pred.sounds.shift();
@@ -206,7 +206,7 @@ function reconcileSelf(pred, authoritative, ack, map, self) {
     const m = pred.me;
     // None of these can cause a visible jump, so take them whether or not we moved apart.
     m.reserve = self.reserve; m.pain = self.pain; m.stim = self.stim; m.busy = self.busy;
-    m.pulse = self.pulse; m.food = self.food; m.water = self.water;
+    m.pulse = self.pulse; m.food = self.food; m.water = self.water; m.ears = self.ears;
     m.mobility = probe.mobility; m.noSprint = probe.noSprint; m.burden = probe.burden;
     m.stamina = probe.stamina; m.winded = probe.winded;
   }

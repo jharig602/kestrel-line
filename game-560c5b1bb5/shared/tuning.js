@@ -303,6 +303,25 @@ export const STRAIN = {
   STILL: 0.4,
 };
 
+/** Dulled hearing. `ears` runs from 0, clear, to 1. Gunfire does it, your own most of all; a suppressor spares them. */
+export const EARS = {
+  /** One rifle shot in your own hands. Quieter guns do less, and somebody else's less the further off it is, out to NEAR metres. */
+  RING: 0.045,
+  NEAR: 12,
+  /** Seconds after the last loud shot before they start to clear, and how much a second they clear then. */
+  HOLD: 2,
+  CLEAR: 0.022,
+  /** At the worst, a sound can be this many metres from where you place it. The circle on screen grows by as much. */
+  FUZZ: 6,
+  /** And anything fainter than this is not heard at all. Gunshots always are. */
+  DEAF: 0.25,
+  /** From here on the screen says so. */
+  NOTICED: 0.2,
+  /** What you hear at the worst: nothing above VEIL hertz, and this much softer. No ringing tone: the user does not want one. */
+  VEIL: 1100,
+  SOFTER: 0.5,
+};
+
 /** Food and water, each 0 to 100. Everybody sets out fed; it is staying out that costs. */
 export const NEEDS = {
   /** Gone each second. From full to nothing, water lasts about 15 minutes and food about 24. */

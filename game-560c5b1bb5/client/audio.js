@@ -11,11 +11,12 @@ import { NOISE } from '../shared/sim/sound.js';
 import { angleDelta } from '../shared/core/mathx.js';
 import { surfaceAt } from '../shared/world/floors.js';
 import { makeRng } from '../shared/core/rng.js';
+import { EARS } from '../shared/tuning.js';
 import { WEAPONS } from '../shared/items/weapons.js';
 import * as synth from './synth.js';
 import { acoustics } from './acoustics.js';
 
-let ac = null, out = null, wet = null, soft = null, noiseBuf = null, windGain = null;
+let ac = null, out = null, wet = null, soft = null, noiseBuf = null, windGain = null, veil = null, hush = null;
 export const audio = { volume: Number(localStorage.getItem('kestrel.vol') ?? 0.7) };
 
 /** Browsers only allow sound after a click, so this is called from the first one. */
@@ -28,7 +29,9 @@ export function wake() {
   // Slow enough to let the crack of a shot through whole. What is left over is rounded off, never cut.
   const round = ac.createWaveShaper(), curve = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const v = i / 512 - 2; curve[i] = Math.abs(v) < 0.6 ? v : Math.sign(v) * (0.6 + 0.38 * Math.tanh((Math.abs(v) - 0.6) / 0.38)); }
   round.curve = curve; const half = ac.createGain(); half.gain.value = 0.5; squash.connect(half); half.connect(round); round.connect(ac.destination);
-  out = ac.createGain(); out.gain.value = audio.volume; out.connect(squash);
+  out = ac.createGain(); out.gain.value = audio.volume; 
+  // What gunfire does to your ears: everything softer and duller, and slowly back. Never a tone.
+  veil = ac.createBiquadFilter(); veil.type = 'lowpass'; veil.frequency.value = 20000; veil.Q.value = 0.3; hush = ac.createGain(); out.connect(veil); veil.connect(hush); hush.connect(squash);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   // Every place there is to be, always listening. What is sent to each depends on where it is made.
@@ -82,6 +85,13 @@ export function around(map, me) {
   const here = acoustics(map, me.x, me.y, me.z);
   for (const name of Object.keys(rooms)) rooms[name].mine.gain.setTargetAtTime((here[name] || 0) * 0.8, ac.currentTime, 0.12);
 }
+/** 0 is clear, 1 is as dull as it gets. Slides there, so nobody hears a step. */
+export function dull(ears) {
+  if (!ac) return;
+  veil.frequency.setTargetAtTime(20000 * (EARS.VEIL / 20000) ** ears, ac.currentTime, 0.25);
+  hush.gain.setTargetAtTime(1 - ears * EARS.SOFTER, ac.currentTime, 0.25);
+}
+
 export function setVolume(v) { audio.volume = v; localStorage.setItem('kestrel.vol', v); if (out) out.gain.setTargetAtTime(v, ac.currentTime, 0.05); }
 export function ambience(level) { if (windGain) windGain.gain.setTargetAtTime(level, ac.currentTime, 1.2); }
 

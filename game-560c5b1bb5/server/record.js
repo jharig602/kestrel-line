@@ -5,7 +5,7 @@
  * never cost anybody their kit. Nothing in here says who they are, because it is made to be passed on.
  */
 
-import { RAID, STRAIN, NEEDS } from '../shared/tuning.js';
+import { RAID, STRAIN, NEEDS, EARS } from '../shared/tuning.js';
 import { itemDef } from '../shared/items/registry.js';
 import { carriedValue, carriedWeight, everyItem } from '../shared/items/inventory.js';
 import { mapDef } from '../shared/world/maps/index.js';
@@ -44,7 +44,7 @@ function times(p) { const c = clockOf(p), r = inRaid(p, c); return { played: Mat
 /** Four letters that change whenever the difficulty numbers do, so old raids are not averaged with new. */
 export const RULES = (() => {
   let n = 2166136261;
-  for (const c of JSON.stringify([RAID, STRAIN, NEEDS])) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
+  for (const c of JSON.stringify([RAID, STRAIN, NEEDS, EARS])) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
   return (n >>> 0).toString(16).padStart(8, '0').slice(0, 4);
 })();
 /** Which published copy this is. Nothing, when it is not one. */
