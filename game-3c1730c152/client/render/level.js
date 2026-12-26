@@ -1,3 +1,4 @@
+import { container } from './containers.js';
 /**
  * A map, built.
  *
@@ -514,48 +515,6 @@ function pillar(b, x, y) {
 function facing(at, x, y) {
   for (const [dx, dy, a] of [[0, 1, 0], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2], [0, -1, Math.PI]]) if (!isSolid(at(x + dx, y + dy))) return a;
   return 0;
-}
-
-/** Places a part in a container's own space: x across, y up, f towards you. */
-function rig(b, cx, cy, a) {
-  const s = Math.sin(a), c = Math.cos(a);
-  return (x, y, f, sx, sy, sz, col, shade) => b.box(cx + x * c + f * s, y, cy - x * s + f * c, sx, sy, sz, col, a, shade);
-}
-
-function container(b, c, a) {
-  const p = rig(b, c.x, c.y, a);
-  // Top-facing details remain readable even behind a low wall.
-  if(c.kind==='crate'||c.kind==='toolbox'||c.kind==='safe') {
-    const top=c.kind==='crate' ? .81 : c.kind==='toolbox' ? .84 : .98;
-    for(const side of [-1,1]) {
-      p(side*.32,top,-.16,.095,.022,.13,'#96978a');
-      p(side*.32,top,.16,.095,.022,.13,'#96978a');
-    }
-    p(0,top,0,.29,.025,.15,'#252d32');
-    for(const x of [-.085,0,.085])p(x,top+.025,0,.042,.008,.11,c.kind==='safe'?'#dcad54':'#d2cbaf');
-  }
-  if(c.kind==='ammobox')for(const x of [-.18,.26]) {
-    const y=x<0 ? .47 : .345;
-    p(x,y,0,.073,.027,.55,'#353732');
-    p(x,y+.028,0,.09,.018,.22,'#dcaa46');
-  }
-  switch (c.kind) {
-    case 'crate':
-      p(0, 0, 0, 0.94, 0.72, 0.8, '#5c6b46'); p(0, 0.72, 0, 0.98, 0.08, 0.84, '#6f8055'); p(-0.3, 0, 0.02, 0.08, 0.81, 0.86, '#3f4a30'); p(0.3, 0, 0.02, 0.08, 0.81, 0.86, '#3f4a30'); p(0, 0.42, 0.42, 0.3, 0.1, 0.03, '#d8cfa0', 0); break;
-    case 'medbox':
-      p(0, 0, 0, 0.8, 0.55, 0.6, '#dfe4e6'); p(0, 0.55, 0, 0.82, 0.07, 0.62, '#c3cbd0'); p(0, 0.625, 0, 0.34, 0.012, 0.1, '#2f9e6b', 0); p(0, 0.627, 0, 0.1, 0.012, 0.34, '#2f9e6b', 0); p(0, 0.18, 0.31, 0.26, 0.08, 0.02, '#2f9e6b', 0); p(0, 0.09, 0.31, 0.08, 0.26, 0.02, '#2f9e6b', 0); break;
-    case 'toolbox':
-      p(0, 0, 0, 0.88, 0.78, 0.56, '#a8402f'); for (let k = 0; k < 4; k++) p(0, 0.08 + k * 0.17, 0.285, 0.78, 0.13, 0.02, k % 2 ? '#8a3325' : '#b94a37', 0); p(0, 0.78, 0, 0.9, 0.06, 0.58, '#2c3036'); break;
-    case 'locker':
-      p(0, 0, 0, 0.92, 1.75, 0.62, '#56707c'); p(-0.23, 0.08, 0.315, 0.42, 1.6, 0.02, '#64818e', 0); p(0.23, 0.08, 0.315, 0.42, 1.6, 0.02, '#64818e', 0); for (const x of [-0.23, 0.23]) for (let k = 0; k < 3; k++) p(x, 1.35 + k * 0.07, 0.328, 0.26, 0.025, 0.01, '#2c3a42', 0); break;
-    case 'cabinet':
-      p(0, 0, 0, 0.8, 1.35, 0.66, '#9a917c'); for (let k = 0; k < 4; k++) { p(0, 0.05 + k * 0.32, 0.335, 0.72, 0.28, 0.02, '#aba28c', 0); p(0, 0.2 + k * 0.32, 0.35, 0.2, 0.03, 0.02, '#4a463c', 0); } p(0.1, 1.35, 0, 0.3, 0.1, 0.36, '#d9d2bc'); break;
-    case 'ammobox':
-      p(-0.18, 0, 0, 0.42, 0.42, 0.7, '#4d5638'); p(-0.18, 0.42, 0, 0.44, 0.05, 0.72, '#5f6a45'); p(0.26, 0, 0.05, 0.36, 0.3, 0.6, '#454d33'); p(0.26, 0.3, 0.05, 0.38, 0.04, 0.62, '#5a6442'); p(-0.18, 0.2, 0.355, 0.28, 0.08, 0.01, '#d6b24a', 0); break;
-    case 'safe':
-      p(0, 0, 0, 0.86, 0.98, 0.78, '#31363d'); p(0, 0.08, 0.395, 0.72, 0.82, 0.03, '#434a53', 0); p(0.12, 0.42, 0.42, 0.18, 0.18, 0.04, '#c9a24a', 0); p(-0.22, 0.38, 0.42, 0.05, 0.26, 0.05, '#aeb6bf', 0); break;
-    default: p(0, 0, 0, 0.8, 0.6, 0.8, '#6b5636');
-  }
 }
 
 function clutter(b, map, x, y, z, r, r2, at) {

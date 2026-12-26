@@ -213,8 +213,16 @@ function places(g, s) {
     const d = Math.hypot(c.x - me.x, c.y - me.y);
     if (d > 6.5 || s.near?.id === c.id || !bodyVisible(wallsOf(map, me.z), me.x, me.y, c.x, c.y)) continue;
     const [x, y] = view.project(c.x, c.y, c.z, 1.1), a = (1 - d / 6.5) * 0.8;
-    g.fillStyle = s.searched.has(c.id) ? `rgba(130,140,150,${a * 0.5})` : `rgba(240,214,140,${a})`;
-    g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x + 4, y); g.lineTo(x, y + 4); g.lineTo(x - 4, y); g.fill();
+    const searched = s.searched.has(c.id);
+    g.save(); g.translate(x,y); g.globalAlpha = Math.min(1,a*1.5);
+    g.lineWidth=1.5; g.lineJoin='round';
+    g.fillStyle='#111922'; g.strokeStyle=searched?'#b7c9cb':'#ffda8d';
+    g.beginPath(); g.moveTo(0,-6); g.lineTo(6,0); g.lineTo(0,6); g.lineTo(-6,0); g.closePath();
+    g.fill(); g.stroke();
+    if (searched) {
+      g.beginPath(); g.moveTo(-2.6,0); g.lineTo(-.8,1.9); g.lineTo(2.6,-1.9); g.stroke();
+    } else { g.fillStyle='#ffda8d'; g.fillRect(-1.5,-1.5,3,3); }
+    g.restore();
   }
   if (s.near) { const [x, y] = view.project(s.near.x, s.near.y, s.near.z, 0.6); g.strokeStyle = 'rgba(255,228,150,.9)'; g.lineWidth = 2; const k = 17 + Math.sin(s.now / 160) * 2; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.moveTo(x + a * k, y + b * (k - 7)); g.lineTo(x + a * k, y + b * k); g.lineTo(x + a * (k - 7), y + b * k); g.stroke(); } }
   for (const e of s.exits) { if (e.z !== me.z) continue; const [x, y] = view.project(e.x, e.y, e.z, 2.1); if (x < 0 || y < 0 || x > view.w || y > view.h) continue; g.fillStyle = e.blocked ? 'rgba(236,178,90,.85)' : 'rgba(126,232,168,.95)'; g.fillText(e.name.toUpperCase(), x, y); }
