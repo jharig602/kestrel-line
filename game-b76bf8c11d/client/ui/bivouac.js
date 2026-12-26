@@ -2,7 +2,6 @@ import { h, mk } from './dom.js';
 import { STATIONS } from '../../shared/data/traders.js';
 import { itemDef } from '../../shared/items/registry.js';
 import { cabin } from './cabin.js';
-import { openRange } from './range.js';
 import { icon } from './icons.js';
 
 const anchors = { shelves:[221,478], infirmary:[406,359], bench:[873,479], radio:[698,359], range:[782,662] };
@@ -14,7 +13,7 @@ const nextStep = {
   radio:['Set up a receiver and signal monitor.','Install an aerial and a second receiver.'],
 };
 
-export function bivouac(p, state, want, record, gunsmith) {
+export function bivouac(p, state, want, record, onRange, gunsmith) {
   const canvas=h('canvas',{'aria-label':'Cutaway of your winter shelter'});
   const stage=h('div.camp-stage',{},canvas);
   const aside=h('div.camp-info'), detail=h('div.camp-detail'), overview=h('div.camp-overview');
@@ -38,7 +37,7 @@ export function bivouac(p, state, want, record, gunsmith) {
     detail.replaceChildren(...[
       h('div.camp-label',{},n?'Level '+n:id==='range'?'Open for practice':'Not installed',bar),
       h('h2',{},k.name),
-      id==='range' && h('button.camp-enter',{onclick:()=>openRange(p)},'Enter range  ›'),
+      id==='range' && h('button.camp-enter',{onclick:()=>onRange()},'Enter range  ›'),
       id==='bench' && gunsmith && h('button.camp-enter',{onclick:gunsmith},'Open Gunsmith  ›'),
       (n || id==='range' || id==='shelves') ? h('div.camp-bonus',{},k.text.slice(id==='range'||id==='shelves'||id==='infirmary'?n:1,n+1).join(' · ')) : null,
       cost ? h('div.camp-next',{},h('small',{},'Next upgrade'),h('b',{},k.text[n+1]),

@@ -25,8 +25,9 @@ Select a station in the cabin or use the buttons below it. The cabin reflects al
 
 Choose **Bivouac → Enter range** or **Test at range** in Gunsmith. Practice uses a temporary copy of your selected gun with free refills. A loaner is available if you own no guns. No ammo, wear, XP or raid stats carry over.
 
-- Start with paper targets at 10 or 25 m. The first upgrade adds steel and 50 m. The second adds moving targets and a 20-second drill that starts on the first shot.
-- Tap or click to shoot. On a phone, drag to aim and use Fire with your other thumb. On PC, use the mouse or Space to shoot and R to reload. Toggle Focus to compare aimed and hip fire. Each shot scores up to ten points, with the best pellet counting for shotguns. Changing the gun, distance or target resets the score.
+- The range uses the raid camera, movement, stamina, cover, projectile simulation, recoil and controls. Walk east from the firing line. Target labels show your current distance. Start with paper at the 10 and 25 m rows. Upgrade once for steel and the 50 m row, then again for moving plates and the 20-second drill. The timer starts on the first shot.
+- On a phone, use your normal two sticks, aim-edge or Fire, Focus, and Reload. On PC, move with WASD, aim with the mouse, hold right click to focus, left click to shoot and press R to reload. Switch firing mode with B and switch equipped guns with 1 or 2.
+- Press **Esc** or tap **Menu** to pause, change the gun or exercise, reset the score or exit. Each shot scores up to ten points based on how close it passed to the center of a target. Only the best pellet counts for a shotgun.
 
 ## Gunsmith and magazines
 

@@ -125,6 +125,7 @@ export function makeFx(scene) {
         }
         if (!powder && !glass) stamp(scorch, e.x + Math.cos(e.dir) * .2, y0, e.y + Math.sin(e.dir) * .2, r(.34, .16));
       } else if (e.kind === EVENT.HIT) {
+        if (e.practice) return;
         if (e.onMe) { fx.shake = Math.min(1, fx.shake + 0.25 + e.damage * 0.012); fx.hurt = Math.min(1, fx.hurt + 0.3 + e.damage * 0.012); fx.hurtDirs.push({ a: e.dir, at: now }); }
         if (e.blocked || e.deflected) { for (let i = 0; i < 6; i++) { const a = e.dir + r(1, -1), s = r(4, 1); spark(e.x, y, e.y, Math.cos(a) * s, r(2.5), Math.sin(a) * s, r(0.35, 0.15), 0.04, [1, 0.86, 0.5], 2, { floor: y0 }); } return; }
         const n = Math.min(16, 5 + e.damage * 0.3), away = (e.onMe ? e.dir + Math.PI : e.dir);
