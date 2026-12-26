@@ -1,0 +1,1096 @@
+/**
+ * One live raid: the authoritative world, everyone in it, and everything lying about.
+ *
+ * Everything a client believes about the raid originates here. The jobs that look small and
+ * are not:
+ *
+ *   DRAINING INPUT   the network delivers commands in bursts and gaps. See drainCommand().
+ *   WHAT TO SEND     every snapshot, sound, tracer and dropped item goes through a vision
+ *                    query. Anything sent here is something a modified client can draw.
+ *   HANDS            looting, healing and extracting take time, can be interrupted, and are
+ *                    decided here. The client only ever asks.
+ */
+
+import { SIM, NET, RAID, SOUND, ACTION, MOVE, STRAIN, NEEDS } from '../shared/tuning.js';
+import { makeWorld, addActor, removeActor, stepWorld } from '../shared/sim/world.js';
+import { toss, stepThrows, throwView, evade } from '../shared/sim/grenades.js';
+import { makeActor, TEAM } from '../shared/sim/actor.js';
+import { sanitiseCommand, emptyCommand } from '../shared/sim/commands.js';
+import { loadMap, spawnPointIn } from '../shared/world/maps/index.js';
+import { makeSnapshot, S2C, EVENT } from '../shared/net/protocol.js';
+import { perceivedBy, visibilityOf, canTouch, SEEN } from '../shared/sim/vision.js';
+import { soundsFor, makeSound, strideFor, NOISE, audibility } from '../shared/sim/sound.js';
+import { makeRng, randomSeed } from '../shared/core/rng.js';
+import { applyMed, holdsStill, neediest, treats, usedUp, MED_FOR, URGENCY } from '../shared/sim/medicine.js';
+import { healthOf } from '../shared/data/recovery.js';
+import { makeHealth, damagePart, injuries, workOf, breathOf, BLEED } from '../shared/sim/health.js';
+import { stress, settle, needs, deafen, clearEars, tension, handsOf, thirsty, hungry, worthEating, swallow } from '../shared/sim/strain.js';
+import { sameRegion, partName } from '../shared/items/body.js';
+import { PARTS } from '../shared/items/armour.js';
+import { weapon } from '../shared/items/weapons.js';
+import { retrofit, spares, swap, service } from '../shared/items/magazines.js';
+import { itemDef, valueOf, newUid } from '../shared/items/registry.js';
+import {
+  moveItem, takeItem, everyItem, unpacked, stow, locate, consume, countCarried, carriedWeight, spill, gridFor, addToGrid,
+  sizeOf,
+} from '../shared/items/inventory.js';
+import { makeHistory, recordHistory } from './rewind.js';
+import { onFire, onActorHit, onProjectileEvent, onDeath, onSegment, recordHit } from './combat.js';
+import { fillContainer, looseItem, makeKit } from './loot.js';
+import { navFor, randomPoint } from './ai/nav.js';
+import { makeBot, driveBot, hear, onHurt, witness } from './ai/brain.js';
+
+let nextRaidId = 1;
+let nextActorId = 1;
+
+/** What the after-action report calls people. */
+const NAMES = {
+  scav: ['Dov', 'Marek', 'Pell', 'Yusk', 'Tomaz', 'Hesk', 'Brann', 'Ivo', 'Garrick', 'Senna', 'Ostap', 'Wen', 'Mirka', 'Jory', 'Pasha', 'Lenk', 'Oda', 'Rusk', 'Teodor', 'Bela', 'Karol', 'Nils', 'Vesna', 'Grigo', 'Edda', 'Milos', 'Runa', 'Stepan', 'Tova', 'Zoltan'],
+  scavTag: ['Old', 'Little', 'Lucky', 'Red', 'One-Eye', 'Quiet', 'Long', 'Mad', 'Sleepy', 'Cousin', 'Uncle', 'Limping', 'Frostbit', 'Two-Coat'],
+  contractor: ['Ferro', 'Lacquer', 'Hollis', 'Quill', 'Sable', 'Anders', 'Tack', 'Moreau', 'Rook', 'Vance', 'Isker', 'Juno', 'Cinder', 'Brandt', 'Halyard', 'Mercer', 'Stroud', 'Pike', 'Tamsin', 'Coil', 'Drummond', 'Slate', 'Orrin', 'Keel', 'Marlow', 'Thorne', 'Vesper', 'Locke', 'Garnet', 'Wick'],
+  contractorTag: ['Sgt.', 'Cpl.', 'Lt.', 'Doc', 'Chief'],
+  boss: { registrar: 'The Registrar', concierge: 'The Concierge', warden: 'The Tunnel Warden' },
+};
+
+/**
+ * Raid creation. Bare by default - an empty map with two people on it is what the netcode
+ * tests want. `populate` fills it with bots and loot, which is what players want.
+ */
+export function createRaid(mapId, seed = randomSeed(), opts = {}) {
+  const map = loadMap(mapId);
+  const world = makeWorld({ map, seed });
+  world.ticksLeft = map.durationTicks;
+
+  const raid = {
+    id: nextRaidId++,
+    mapId, seed, map, world, recordHit,
+    open: !!opts.open,
+    danger: opts.danger || 1,
+    /** connection id -> player record */
+    players: new Map(),
+    /** actor id -> whoever is driving it, so nothing has to search. */
+    drivers: new Map(),
+    rng: makeRng(seed ^ 0x9e3779b9),
+    snapAccum: 0,
+    emptyTicks: 0,
+    history: makeHistory(),
+    /** Combat events this tick, before filtering. An event is a moment, not a state. */
+    events: [],
+    bots: [], outings: [], quiet: [],
+    /** Who the dead were, for whoever is still bleeding from something they did. */
+    names: new Map(), squads: new Map(), outlaws: new Set(), nextWave: 0, nextSquad: 1,
+    /** How many locals this map is used to, and how many contractors have got away. */
+    locals: 0, left: 0,
+    containers: new Map(map.containers.map((c) => [c.id, { ...c, locked: c.kind === 'safe' ? map.key : null, grid: null, touched: false }])),
+    /** Loose items and corpses: id -> { id, x, y, z, item } or { ..., corpse } */
+    ground: new Map(),
+    /** Called with (player, result) when somebody's raid ends. */
+    onEnd: opts.onEnd || (() => {}),
+    onProgress: opts.onProgress || (() => {}),
+  };
+  raid.botLoots = (bot) => botLoots(raid, bot);
+  raid.rustle = (bot) => rustle(raid, bot);
+  raid.onHit = (target, p, record, dir) => hitTaken(raid, target, p, record, dir);
+  if (opts.populate) populate(raid);
+  return raid;
+}
+
+// ---------------------------------------------------------------------------
+// Filling the map
+// ---------------------------------------------------------------------------
+
+function spawnBot(raid, kind, at, squad, { home = null, leader = null, bossId = null } = {}) {
+  const inv = makeKit(kind, raid.rng, bossId);
+  const scav = kind !== 'contractor';
+  const actor = addActor(raid.world, makeActor({
+    id: nextActorId++, kind, team: scav ? TEAM.SCAVENGER : TEAM.CONTRACTOR,
+    name: bossId ? NAMES.boss[bossId] : nameFor(raid, scav ? 'scav' : 'contractor'),
+    x: at.x, y: at.y, z: at.z, health: makeHealth(), aim: raid.rng.next() * 6 - 3,
+  }));
+  actor.inv = inv; actor.face = faceOf(raid, actor.id);
+  actor.bossId = bossId;
+  wearKit(actor);
+  // A boss is not a bigger damage sponge everywhere - just harder to put down with one burst.
+  if (kind === 'boss') for (const p of PARTS) { const q = actor.health.parts[p]; q.max *= 1.7; q.hp = q.max; }
+  const bot = makeBot(actor, { kind, squad, home, leader, rng: raid.rng });
+  raid.bots.push(bot);
+  raid.squads.set(actor.id, squad);
+  raid.drivers.set(actor.id, bot);
+  return bot;
+}
+
+/** Names repeat between raids, never inside one: a kill list should read like six people. */
+function nameFor(raid, kind) {
+  const { rng } = raid, taken = (n) => [...raid.world.actors.values()].some((a) => a.name === n);
+  for (let k = 0; ; k++) {
+    const n = `${rng.chance(0.3) ? `${rng.pick(NAMES[`${kind}Tag`])} ` : ''}${rng.pick(NAMES[kind])}`;
+    if (k > 20 || !taken(n)) return n;
+  }
+}
+
+/** A number the client grows a person from: build, coat, hat, beard. Says nothing about them. */
+const faceOf = (raid, id) => (Math.imul(id + 1, 2654435761) ^ Math.imul(raid.seed | 0, 1597334677)) >>> 0;
+
+/** Far enough from every living player that nobody watches somebody appear. */
+function quietSpot(raid, minDist, opts = {}) {
+  const nav = navFor(raid.map);
+  for (let k = 0; k < 40; k++) {
+    // A place that is all too close to somebody will never do. Stop insisting on it.
+    const p = randomPoint(nav, raid.rng, k < 12 ? opts : {});
+    if (!p) continue;
+    const near = [...raid.players.values()].some((q) => q.actor.alive && Math.hypot(q.actor.x - p.x, q.actor.y - p.y) < minDist);
+    const taken = !raid.players.size && raid.map.spawns.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < (raid.quiet.includes(s) ? RAID.SPAWN_CLEAR : 13));
+    if (!near && !taken) return p;
+  }
+  return null;
+}
+
+function populate(raid) {
+  const { map, rng } = raid;
+  const size = (map.w * map.h) / 3200, people = Math.min(size, RAID.FULL_SIZE) + Math.max(0, size - RAID.FULL_SIZE) * RAID.BEYOND;
+  // Two ways in are kept properly clear, and pickSpawn prefers them. All of them, and there
+  // would be nowhere left for anybody to be. Never one with guards posted beside it.
+  const boss = rng.chance(0.55) ? map.posts.find((p) => p.role === 'boss') : null;
+  const guarded = (s) => (boss ? Math.min(...map.posts.map((p) => Math.hypot(p.x - s.x, p.y - s.y))) < RAID.SPAWN_CLEAR : false);
+  const ways = [...map.spawns];
+  rng.shuffle(ways);
+  raid.quiet = ways.sort((a, b) => guarded(a) - guarded(b)).slice(0, 2);
+
+  raid.locals = 5 + 2.5 * people;
+  for (let i = Math.round(raid.locals * RAID.LOCALS_START); i > 0; i--) {
+    const zone = rng.chance(0.75) ? rng.pick(map.zones) : null;
+    const at = quietSpot(raid, 0, { zone });
+    if (at) spawnBot(raid, 'scav', at, 0);
+  }
+
+  if (boss) {
+    const squad = raid.nextSquad++;
+    spawnBot(raid, 'boss', boss, squad, { home: boss, bossId: boss.id });
+    for (const g of map.posts.filter((p) => p.role === 'guard')) spawnBot(raid, 'guard', g, squad, { home: g });
+  }
+  for (let i = RAID.SQUADS_IN[map.danger]; i > 0; i--) spawnSquad(raid);
+
+  for (let i = Math.round(14 * size) + 6; i > 0; i--) {
+    const p = randomPoint(navFor(map), rng, { zone: rng.pick(map.zones) });
+    if (p) dropItem(raid, looseItem(rng, map.danger), p.x + rng.range(-0.25, 0.25), p.y + rng.range(-0.25, 0.25), p.z);
+  }
+  raid.nextWave = SIM.HZ * 40;
+}
+
+function spawnSquad(raid) {
+  // Room to breathe. Two squads and a boss's guards in one yard would settle it before you had moved.
+  const crowded = (p) => raid.bots.some((b) => b.kind !== 'scav' && Math.hypot(b.actor.x - p.x, b.actor.y - p.y) < RAID.SQUAD_APART);
+  let at = null;
+  for (let k = 0; k < 12 && (!at || crowded(at)); k++) at = quietSpot(raid, 0) || at;
+  if (!at) return;
+  const squad = raid.nextSquad++, lead = spawnBot(raid, 'contractor', at, squad);
+  lead.leaveAt = raid.rng.range(...RAID.LEAVE_AT);
+  if (raid.rng.chance(0.7)) {
+    const p = randomPoint(navFor(raid.map), raid.rng, { near: at, range: 3 }) || at;
+    spawnBot(raid, 'contractor', p, squad, { leader: lead }).leaveAt = lead.leaveAt;
+  }
+}
+
+/** How many locals ought to be about by now. */
+function localsDue(raid) {
+  const gone = Math.min(1, 1 - raid.world.ticksLeft / raid.map.durationTicks) / RAID.LOCALS_FULL;
+  // Whoever you put down mostly stays down: clearing a place has to be worth something.
+  const cleared = [...raid.players.values()].reduce((n, p) => n + p.stats.kills.filter((k) => k.kind === 'scav').length, 0);
+  const least = raid.locals * RAID.LOCALS_START;
+  return Math.round(Math.max(least, least + (raid.locals * RAID.LOCALS_END - least) * Math.min(1, gone) - cleared * 0.7));
+}
+
+/** The sound of somebody going through something. */
+function rustle(raid, bot) {
+  const c = raid.containers.get(bot.looting) || raid.ground.get(bot.looting);
+  if (c) bot.look = Math.atan2(c.y - bot.actor.y, c.x - bot.actor.x);
+  noise(raid, bot.actor, NOISE.HANDLING, SOUND.HANDLING_LOUDNESS);
+}
+
+/** Bots compete for the loot. Whatever they take is on them when you drop them. */
+function botLoots(raid, bot) {
+  const id = bot.looting, c = raid.containers.get(id) || raid.ground.get(id), a = bot.actor;
+  bot.passed.add(id);
+  if (!c || c.locked || c.touched || a.z !== c.z || Math.hypot(a.x - c.x, a.y - c.y) > 3.2) return;
+  const keep = (it) => { const ok = stow({ inv: a.inv }, it, ['pockets', 'bag']); if (!ok) bot.full = true; return ok; };
+  if (c.item) { if (keep(c.item)) raid.ground.delete(id); } else {
+    if (!c.corpse) openGrid(raid, c);
+    c.touched = true;
+    dressFrom(a, c.grid);
+    // Contractors know what things are worth. Locals take what they like the look of.
+    const all = [...c.grid.items], pick = bot.kind === 'contractor' ? all.sort((p, q) => valueOf(q.item) - valueOf(p.item)) : raid.rng.shuffle(all) || all;
+    for (const e of pick.slice(0, 2)) {
+      const it = takeItem({ loot: c.grid }, e.item.uid);
+      if (it && !keep(it)) putBack(c.grid, it);
+    }
+  }
+  wearKit(a); a.looks = null;
+}
+
+/** Wide enough first: a narrow box can grow taller for ever and still not hold a wide thing. */
+export function putBack(grid, it) {
+  if (addToGrid(grid, it)) return;
+  grid.w = Math.max(grid.w, Math.min(...sizeOf(it)));
+  while (!addToGrid(grid, it)) grid.h++;
+}
+
+/** Better armour or a much better gun than their own: they put it on and leave the old one. */
+function dressFrom(a, grid) {
+  const worth = { body: (it) => itemDef(it.id).class * (it.durability / it.maxDurability), primary: (it) => (it.durability < 40 ? 0 : itemDef(it.id).price / 1.4) };
+  worth.helmet = worth.body;
+  for (const [slot, type] of [['body', 'body'], ['helmet', 'helmet'], ['primary', 'weapon']]) {
+    const mine = a.inv.equip[slot], had = mine ? (slot === 'primary' ? itemDef(mine.id).price : worth[slot](mine)) : 0;
+    const e = grid.items.filter((q) => itemDef(q.item.id).type === type).sort((p, q) => worth[slot](q.item) - worth[slot](p.item))[0];
+    if (!e || worth[slot](e.item) <= had) continue;
+    grid.items.splice(grid.items.indexOf(e), 1);
+    a.inv.equip[slot] = e.item;
+    if (mine) putBack(grid, mine);
+    if (slot === 'primary') a.hand = 'primary';
+  }
+}
+
+/** Out through an exit, like anybody else, with everything they were carrying. */
+function depart(raid, bot) {
+  const a = bot.actor;
+  raid.names.set(a.id, { name: a.name, kind: a.kind, bossId: null });
+  removeActor(raid.world, a.id); raid.drivers.delete(a.id); raid.squads.delete(a.id);
+  raid.bots = raid.bots.filter((b) => b !== bot);
+  for (const b of raid.bots) if (b.leader === bot) b.leader = null;
+  raid.left++;
+}
+
+function noise(raid, a, kind, loud, tag = 0) {
+  raid.world.sounds.push(Object.assign(makeSound(kind, a.x, a.y, a.z, loud, a.id, raid.world.tick), { tag }));
+}
+
+function openGrid(raid, c, p = null) {
+  if (!c.grid) {
+    const have = p && new Set([...everyItem({ inv: p.inv })].map((it) => it.id));
+    c.grid = fillContainer(c, raid.rng, raid.map.danger, p?.lacks.filter((id) => !have.has(id)));
+  }
+  return c.grid;
+}
+
+function dropItem(raid, item, x, y, z) {
+  const id = `d${newUid()}`;
+  raid.ground.set(id, { id, x, y, z, item });
+  return id;
+}
+
+// ---------------------------------------------------------------------------
+// People
+// ---------------------------------------------------------------------------
+
+/** Make the actor's armour and gun be the ones in its inventory. Same objects, not copies. */
+function wearKit(actor) {
+  const e = actor.inv.equip;
+  actor.loadout = { body: e.body, helmet: e.helmet };
+  if (!actor.hand || !e[actor.hand]) actor.hand = e.primary ? 'primary' : 'secondary';
+  actor.weapon = e[actor.hand] || null;
+  actor.bagBulk = e.backpack ? itemDef(e.backpack.id).bulk : 0;
+}
+
+/** What somebody walked in with: which things, and how many of whatever comes in stacks. */
+function broughtIn(inv) {
+  const uids = new Set(), n = {};
+  for (const it of unpacked({ inv })) { uids.add(it.uid); if (itemDef(it.id).stack > 1) n[it.id] = (n[it.id] || 0) + it.n; }
+  return { uids, n };
+}
+
+/**
+ * What they are holding that they did not bring. Worked out from what is there rather than added up
+ * as it goes past, so taking a thing out of the same box ten times is still finding it once.
+ */
+function foundIn(p) {
+  const rows = new Map();
+  for (const it of unpacked({ inv: p.inv })) {
+    if (itemDef(it.id).stack <= 1 && p.own.uids.has(it.uid)) continue;
+    const r = rows.get(it.id) || { id: it.id, n: 0, worth: 0 }; rows.set(it.id, r);
+    r.n += it.n; r.worth += valueOf(it);
+  }
+  for (const r of rows.values()) if (itemDef(r.id).stack > 1) { const mine = Math.max(0, r.n - (p.own.n[r.id] || 0)); r.worth *= mine / r.n; r.n = mine; }
+  return [...rows.values()].filter((r) => r.n > 0).sort((a, b) => b.worth - a.worth);
+}
+const foundWorth = (p) => Math.round(foundIn(p).reduce((n, r) => n + r.worth, 0));
+
+/** Steps, distance and blood, for the raid log. Going up a flight is not a forty metre step. */
+function tally(p) {
+  const a = p.actor, f = p.fight, hp = PARTS.reduce((n, k) => n + a.health.parts[k].hp, 0);
+  if (f.at) {
+    const d = f.at.z === a.z ? Math.hypot(a.x - f.at.x, a.y - f.at.y) : 0;
+    if (d < 1) { p.stats.metres += d; p.stats.steps += d / strideFor(a.stance); }
+    p.stats.taken += Math.max(0, f.at.hp - hp);
+  }
+  f.at = { x: a.x, y: a.y, z: a.z, hp };
+}
+
+function refresh(raid, p) {
+  const a = p.actor;
+  const before = a.weapon;
+  wearKit(a);
+  if (before && a.weapon && a.weapon !== before) { a.weapon.cooldown = ACTION.SWITCH_TIME * handsOf(a); a.weapon.reloading = 0; }
+  if (before && before !== a.weapon) before.reloading = 0;
+  retrofit(a.weapon);
+  a.reserve = !a.weapon ? 0 : itemDef(a.weapon.id).magId
+    ? (spares(p.inv, a.weapon)[0]?.mag || 0) : countCarried(p.inv, a.weapon.ammoId);
+  p.kg = carriedWeight(p.inv);
+  if (a.alive) p.stats.looted = foundWorth(p);
+  a.looks = null;
+  p.dirty = true;
+}
+
+/** The kit handed out when nobody brought one: tests, and running as a local. */
+export function issueKit(rng, kind = 'contractor', grade = 0, finds = 0) { return makeKit(kind, rng, null, grade, finds); }
+
+function pickSpawn(raid) {
+  const used = new Set([...raid.players.values()].map((p) => p.spawnId));
+  // Bots wander, so the clear ground around a spawn at the start is not clear for long. Take
+  // any that still is, or failing that the one with the most room.
+  const room = (s) => Math.min(...raid.bots.filter((b) => b.actor.alive).map((b) => Math.hypot(b.actor.x - s.x, b.actor.y - s.y)), 99);
+  const free = raid.map.spawns.filter((s) => !used.has(s.id)), all = free.length ? free : raid.map.spawns;
+  const clear = all.filter((s) => room(s) >= RAID.SPAWN_CLEAR);
+  if (clear.length) return clear[raid.rng.int(0, clear.length - 1)];
+  return all.reduce((a, b) => (room(b) > room(a) ? b : a));
+}
+
+/** Put somebody in the raid. `inv` null means issue a kit; see exitsFor for which ways out are theirs. */
+export function joinRaid(raid, conn, name, { inv = null, role = 'pmc', profileId = null, perks = {}, grade = 0, finds = 0, body = null, lacks = [] } = {}) {
+  const group = pickSpawn(raid);
+  const [x, y, z] = spawnPointIn(raid.map, group, raid.rng);
+  const kit = inv || issueKit(raid.rng, role === 'scav' ? 'scav' : 'contractor', grade, finds);
+
+  const actor = addActor(raid.world, makeActor({
+    id: nextActorId++, kind: 'player', team: role === 'scav' ? TEAM.SCAVENGER : TEAM.CONTRACTOR,
+    name, x, y, z, health: makeHealth(),
+    // Face into the map. Spawning with your nose against a rock face is a poor welcome.
+    aim: inv ? Math.atan2(raid.map.h / 2 - y, raid.map.w / 2 - x) : 0,
+  }));
+  actor.inv = kit; actor.face = faceOf(raid, actor.id);
+  // Whatever was still wrong with them when they set out.
+  if (body) Object.assign(actor, { health: healthOf(body), food: body.food, water: body.water });
+
+  const player = {
+    conn, actor, name, role, profileId, perks, lacks, inv: kit, spawnId: group.id,
+    /** Commands received but not yet consumed by a tick. The jitter buffer. */
+    queue: [],
+    /** Repeated when the queue runs dry: a late packet should not freeze you mid-stride. */
+    last: emptyCommand(0, actor.aim),
+    /** Highest seq accepted. Duplicates below it are dropped, not renumbered. */
+    highSeq: 0,
+    heard: [], seen: [], knownGround: new Map(), knownLooks: new Set(),
+    action: null, open: null, extract: 0, zone: null, kg: 0, dirty: true, over: false, awayAt: 0,
+    stats: { kills: [], xp: 0, looted: 0, metres: 0, steps: 0, taken: 0, zones: new Set(), damage: 0, shots: 0, healed: 0, opened: 0 },
+    /** How the shooting went, for the raid log. `blows` is who hit them lately. */
+    fight: { hits: 0, hitTick: -1, hurt: 0, taken: 0, unseen: 0, off: 0, seen: false, first: null, most: 0, blows: [], runTick: -1, lastTick: -1e9, openAt: -999, shotAt: -999, foes: 0, others: 1, health: 1 },
+    startTick: raid.world.tick, cameIn: { x, y, z },
+    own: broughtIn(kit),
+    exits: exitsFor(raid.map, x, y),
+  };
+  raid.players.set(conn.id, player);
+  raid.drivers.set(actor.id, player);
+  raid.squads.set(actor.id, -actor.id);
+  raid.emptyTicks = 0;
+  refresh(raid, player);
+  if (inv === null && role !== 'scav') actor.reserve = null;
+  greet(raid, player);
+  return player;
+}
+
+/**
+ * Which ways out are yours. You have to cross the map: an exit beside your spawn would make
+ * every raid a choice about whether to have one. One exit with no strings is always open.
+ */
+export function exitsFor(map, x, y) {
+  const far = map.extracts.map((e) => [e, Math.hypot(e.x - x, e.y - y)]).sort((a, b) => b[1] - a[1]);
+  const free = far.find(([e]) => !e.require);
+  return far.filter((f) => f === free || f[1] >= far[0][1] * RAID.EXIT_MIN_SHARE).map(([e]) => e);
+}
+
+function greet(raid, p) {
+  p.conn.send({
+    t: S2C.WELCOME, you: p.actor.id, name: p.name, map: raid.mapId, role: p.role,
+    hz: SIM.HZ, snapHz: NET.SNAPSHOT_HZ, tick: raid.world.tick, seed: raid.seed,
+    from: p.spawnId, extracts: p.exits.map((e) => e.id), total: raid.map.durationTicks,
+  });
+  p.dirty = true;
+  p.knownGround.clear();
+  p.knownLooks.clear();
+}
+
+/** Somebody came back within the window. Same body, new socket. */
+export function rejoin(raid, profileId, conn) {
+  for (const [key, p] of raid.players) {
+    if (p.profileId !== profileId || p.over) continue;
+    raid.players.delete(key);
+    p.conn = conn; p.awayAt = 0; p.queue = []; p.highSeq = 0; p.last = emptyCommand(0, p.actor.aim); p.actor.lastSeq = 0;
+    raid.players.set(conn.id, p);
+    greet(raid, p);
+    return p;
+  }
+  return null;
+}
+
+/** The socket closed. A live body stays where it is for a while; see RAID.RECONNECT_SECONDS. */
+export function leaveRaid(raid, conn, { linger = false } = {}) {
+  const p = raid.players.get(conn.id);
+  if (!p) return;
+  if (linger && !p.over && p.actor.alive) {
+    p.awayAt = raid.world.tick; p.last = emptyCommand(p.actor.lastSeq, p.actor.aim); p.queue = [];
+    return;
+  }
+  if (p.actor.alive) { removeActor(raid.world, p.actor.id); raid.drivers.delete(p.actor.id); }
+  raid.players.delete(conn.id);
+}
+
+/** Accept a batch of commands off the wire. Sanitising happens HERE, at the boundary. */
+export function acceptCommands(raid, conn, cmds) {
+  const p = raid.players.get(conn.id);
+  if (!p) return;
+  for (const raw of cmds) {
+    // Clients repeat recent commands in every packet, so a duplicate is the redundancy
+    // working. Drop it: renumbering would replay old input as new movement.
+    if (raw && Number.isInteger(raw.seq) && raw.seq <= p.highSeq) continue;
+    const cmd = sanitiseCommand(raw, p.highSeq);
+    p.highSeq = cmd.seq;
+    p.queue.push(cmd);
+  }
+  // Drop the OLDEST in a flood; dropping the newest would hold the player in the past.
+  while (p.queue.length > NET.INPUT_QUEUE_MAX) p.queue.shift();
+}
+
+/**
+ * This tick's command. One per tick normally, two when the queue has grown past its target
+ * so a burst is absorbed instead of becoming permanent latency.
+ */
+function drainCommand(p) {
+  if (p.queue.length === 0) return p.last;
+  let cmd = p.queue.shift();
+  if (p.queue.length > NET.INPUT_QUEUE_TARGET) {
+    const next = p.queue.shift();
+    // A tap that lived entirely in the skipped command must still count.
+    cmd = { ...next, buttons: next.buttons | cmd.buttons };
+  }
+  p.last = cmd;
+  return cmd;
+}
+
+// ---------------------------------------------------------------------------
+// Hands: things a player asks to do
+// ---------------------------------------------------------------------------
+
+const near = (raid, a, b, reach = ACTION.REACH) => canTouch(raid.map, a, b, reach);
+
+function begin(raid, p, action) {
+  p.action = { ...action, left: action.time, time: action.time };
+  p.actor.busy = true; p.actor.pinned = !!action.pinned;
+  if (action.kind !== 'load') noise(raid, p.actor, NOISE.HANDLING, SOUND.HANDLING_LOUDNESS);
+  sendAction(p);
+}
+function stopAction(p, why = null) {
+  if (!p.action) return;
+  p.action = null;
+  p.actor.busy = p.actor.pinned = false;
+  sendAction(p);
+  if (why) p.conn.send({ t: S2C.NOTE, text: why });
+}
+function sendAction(p) {
+  const a = p.action;
+  p.conn.send({ t: 'act', a: a ? { kind: a.kind, label: a.label, time: a.time, left: a.left } : null });
+}
+
+function openBox(raid, p, id) {
+  const c = raid.containers.get(id) || raid.ground.get(id);
+  if (!c) return;
+  p.open = id;
+  const grid = c.corpse ? c.grid : openGrid(raid, c, p);
+  p.conn.send({ t: S2C.OPENED, id, name: c.name, grid });
+}
+function closeBox(p) {
+  if (p.open === null) return;
+  p.open = null;
+  p.conn.send({ t: S2C.OPENED, id: null });
+}
+/** Everyone looking into the same box sees the same thing. */
+function boxChanged(raid, id) {
+  for (const q of raid.players.values()) if (q.open === id) openBox(raid, q, id);
+}
+
+/** Shaking hands drop things. The seconds that costs, which is usually none. */
+function fumble(raid, p, what) {
+  if (!raid.rng.chance(tension(p.actor) * STRAIN.FUMBLE)) return 0;
+  p.stats.fumbles = (p.stats.fumbles || 0) + 1;
+  p.conn.send({ t: S2C.NOTE, text: `Hands shaking: fumbled the ${what}` });
+  return STRAIN.FUMBLE_SECONDS;
+}
+
+/** The cheapest thing they are carrying for whichever they are shorter of. Never anything worth keeping to sell. */
+function snack(p) {
+  const a = p.actor, short = ['water', 'food'].filter((k) => a[k] < NEEDS.SNACK).sort((x, y) => a[x] - a[y]);
+  for (const k of short) {
+    const all = [...everyItem({ inv: p.inv })].filter((i) => { const e = itemDef(i.id).eat; return e && e[k] > 0 && !e.calm; });
+    if (all.length) return all.sort((x, y) => valueOf(x) - valueOf(y))[0].uid;
+  }
+  return null;
+}
+function startEating(raid, p, uid) {
+  const at = locate({ inv: p.inv }, uid);
+  if (!at) return 'You do not have that';
+  const def = itemDef(at.item.id);
+  if (!def.eat) return 'You cannot eat that';
+  if (!worthEating(p.actor, def.eat)) return def.eat.food > 0 ? 'You are not hungry' : 'You are not thirsty';
+  begin(raid, p, { kind: 'eat', uid, time: def.time, label: def.name });
+  return null;
+}
+function finishEating(raid, p, act) {
+  const at = locate({ inv: p.inv }, act.uid);
+  if (!at) return;
+  const it = at.item, def = itemDef(it.id);
+  swallow(p.actor, def.eat);
+  // Anything found before food could be eaten has no `left`, and is full.
+  it.left = (it.left ?? def.uses ?? 1) - 1;
+  if (it.left <= 0) takeItem({ inv: p.inv }, it.uid);
+  p.stats.ate = (p.stats.ate || 0) + 1;
+  refresh(raid, p);
+}
+
+/** Pick the most urgent thing wrong that something you are carrying can fix. */
+function autoHeal(p) {
+  const h = p.actor.health;
+  const list = injuries(h).sort((a, b) => URGENCY.indexOf(a.kind) - URGENCY.indexOf(b.kind)
+    || h.parts[a.part].hp / h.parts[a.part].max - h.parts[b.part].hp / h.parts[b.part].max);
+  for (const i of list) {
+    if (i.kind === 'wounded' && h.parts[i.part].hp > h.parts[i.part].max * 0.93) continue;
+    for (const id of MED_FOR[i.kind]) {
+      for (const c of ['pockets', 'bag', 'secure']) {
+        const e = p.inv[c] && p.inv[c].items.find((q) => q.item.id === id);
+        if (e) return { uid: e.item.uid, part: i.part };
+      }
+    }
+  }
+  return null;
+}
+
+function finishHeal(raid, p, act) {
+  const at = locate({ inv: p.inv }, act.uid);
+  if (!at) return;
+  const it = at.item, def = itemDef(it.id), a = p.actor;
+  if (def.buff) { a[def.buff] = def.dur; it.left--; }
+  else {
+    const hp = applyMed(def, it, a.health, act.part, hungry(a) ? NEEDS.WEAK_MEND : 1);
+    if (hp === null) return;
+    p.stats.healed += hp;
+  }
+  if (usedUp(it)) takeItem({ inv: p.inv }, it.uid);
+  p.stats.meds = (p.stats.meds || 0) + 1;
+  refresh(raid, p);
+  // Keep going on the same limb while there is more to put back and something to do it with.
+  const more = def.pool && it.left > 0.5 && sameRegion(act.part).find((k) => !a.health.parts[k].blacked && a.health.parts[k].hp < a.health.parts[k].max - 1);
+  if (more) startHeal(raid, p, it.uid, more);
+}
+
+function startHeal(raid, p, uid, part) {
+  const at = locate({ inv: p.inv }, uid);
+  if (!at) return 'You do not have that';
+  const def = itemDef(at.item.id);
+  if (def.type !== 'med') return 'That is not medicine';
+  if (!def.buff) {
+    if (!PARTS.includes(part)) { const best = neediest(def, p.actor.health); if (!best) return 'Nothing for it to fix'; part = best; }
+    if (!treats(def, p.actor.health, part)) return 'That will not help there';
+  }
+  const pinned = holdsStill(def, p.actor.health, part);
+  begin(raid, p, { kind: 'heal', uid, part, pinned, time: def.time * (p.perks.heal || 1) * workOf(p.actor.health) * handsOf(p.actor) + fumble(raid, p, def.name.toLowerCase()), label: def.buff ? def.name : `${def.name}: ${partName(part).toLowerCase()}${pinned ? '. You cannot move. Heal again to stop' : ''}` });
+  return null;
+}
+/** Everything a player may ask for mid-raid. Returns an error string, or null. */
+export function raidAsk(raid, conn, m) {
+  const p = raid.players.get(conn.id);
+  if (!p || p.over || !p.actor.alive) return 'You are not in a raid';
+  const a = p.actor;
+  const box = p.open !== null ? raid.containers.get(p.open) || raid.ground.get(p.open) : null;
+  const ctx = { inv: p.inv, loot: box ? box.grid : null };
+
+  switch (m.op) {
+    case 'throw': {
+      if (p.action || box) return 'Hands busy';
+      const err = toss(raid.world, a, m, p.inv);
+      if (!err) refresh(raid, p);
+      return err;
+    }
+    case 'search': {
+      const c = raid.containers.get(m.id) || raid.ground.get(m.id);
+      if (!c || !near(raid, a, c)) return 'Too far away';
+      if (c.item) {                                             // a loose thing: just take it
+        const n0 = c.item.n;
+        if (!stow({ inv: p.inv }, c.item)) { if (c.item.n !== n0) refresh(raid, p); return 'No room'; }
+        raid.ground.delete(m.id);
+        noise(raid, a, NOISE.HANDLING, SOUND.HANDLING_LOUDNESS * 0.5);
+        refresh(raid, p);
+        return null;
+      }
+      if (c.locked) {
+        if (!countCarried(p.inv, c.locked)) return `Locked. Needs the ${itemDef(c.locked).name}`;
+        c.locked = null;
+      }
+      if (c.seenBy && c.seenBy.has(a.id)) { openBox(raid, p, m.id); return null; }
+      begin(raid, p, { kind: 'search', id: m.id, time: (c.time || 1.6) * (p.perks.search || 1) * workOf(a.health), label: `Searching: ${c.name}` });
+      return null;
+    }
+    case 'close': closeBox(p); return null;
+    case 'cancel': stopAction(p); return null;
+    case 'move': {
+      if (box && !near(raid, a, box, ACTION.REACH + 0.4)) { closeBox(p); return 'Too far away'; }
+      const err = moveItem(ctx, m.uid, m.to, m.n);
+      if (err) return err;
+      refresh(raid, p);
+      if (box) { box.touched = true; boxChanged(raid, p.open); }
+      return null;
+    }
+    case 'take': {                                              // shift-click: wherever it fits
+      const at = locate(ctx, m.uid);
+      if (!at || at.c !== 'loot' || !near(raid, a, box, ACTION.REACH + 0.4)) return 'Too far away';
+      const it = at.item, n0 = it.n;
+      box.grid.items.splice(box.grid.items.indexOf(at.entry), 1);
+      const fit = stow({ inv: p.inv }, it);
+      if (!fit) box.grid.items.push(at.entry);
+      if (fit || it.n !== n0) { box.touched = true; refresh(raid, p); boxChanged(raid, p.open); }
+      return fit ? null : 'No room';
+    }
+    case 'drop': {
+      const it = takeItem(ctx, m.uid);
+      if (!it) return 'Empty the backpack first';
+      dropItem(raid, it, a.x + Math.cos(a.aim) * 0.6, a.y + Math.sin(a.aim) * 0.6, a.z);
+      refresh(raid, p);
+      if (box) boxChanged(raid, p.open);
+      return null;
+    }
+    case 'heal': {
+      // Caught in the open with a leg in pieces: the same key gets you up again.
+      if (p.action) { if (p.action.pinned && !m.uid) stopAction(p, 'You stopped'); return null; }
+      if (m.uid) return startHeal(raid, p, m.uid, m.part);
+      const pick = autoHeal(p);
+      if (pick) return startHeal(raid, p, pick.uid, pick.part);
+      // Nothing to treat, or nothing to treat it with. The same key sees to the rest of you.
+      const food = snack(p);
+      return food ? startEating(raid, p, food) : 'Nothing you carry will help';
+    }
+    case 'eat': return p.action ? null : startEating(raid, p, m.uid);
+    case 'switch': {
+      if (!p.inv.equip[m.slot] || !['primary', 'secondary'].includes(m.slot) || a.hand === m.slot) return null;
+      stopAction(p);
+      a.hand = m.slot;
+      refresh(raid, p);
+      if (a.weapon) a.weapon.cooldown += fumble(raid, p, 'gun');
+      return null;
+    }
+    case 'mode': {
+      const w = a.weapon, modes = w && weapon(w.id).modes;
+      if (modes && modes.length > 1) { w.mode = modes[(modes.indexOf(w.mode) + 1) % modes.length]; p.dirty = true; }
+      return null;
+    }
+    case 'load': case 'unload': case 'eject': case 'insert': case 'fit': case 'strip': {
+      if (a.weapon?.reloading || p.action) return 'Your hands are busy';
+      const err = service({ inv: p.inv }, m);
+      if (err) return err;
+      // The inventory changes immediately, but the gun still takes time to ready.
+      if (a.weapon) a.weapon.cooldown = Math.max(a.weapon.cooldown,
+        (m.op === 'insert' ? weapon(a.weapon.id).reloadTime : ACTION.SWITCH_TIME) * handsOf(a));
+      noise(raid, a, NOISE.HANDLING, SOUND.HANDLING_LOUDNESS);
+      refresh(raid, p);
+      return null;
+    }
+    default: return 'Unknown request';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Consequences
+// ---------------------------------------------------------------------------
+
+function hitTaken(raid, target, projectile, record, dir) {
+  const shooter = raid.world.actors.get(projectile.ownerId);
+  const hitBy = raid.drivers.get(projectile.ownerId);
+  const drv = raid.drivers.get(target.id);
+  stress(target, STRAIN.HIT);
+  if (drv && drv.skill) onHurt(raid, drv, dir, shooter);
+  if (drv && drv.conn && drv.action) stopAction(drv, 'Interrupted');
+  if (hitBy && hitBy.conn && hitBy.actor !== target) {
+    hitBy.stats.damage += record.damage;
+    // One pull of the trigger is one hit, however many pellets landed.
+    if (!projectile.blast && hitBy.fight.hitTick !== raid.world.tick) { hitBy.fight.hits++; hitBy.fight.hitTick = raid.world.tick; }
+  }
+  if (drv && drv.conn && !drv.over && target.alive && shooter) {
+    const f = drv.fight, t = (raid.world.tick - drv.startTick) * SIM.DT;
+    if (raid.world.tick - f.lastTick > RAID.WARNING_QUIET * SIM.HZ) f.runTick = raid.world.tick;
+    f.lastTick = raid.world.tick;
+    f.taken++; f.hurt += record.damage; f.first ??= t;
+    f.seen = visibilityOf(raid.map, target, shooter) === SEEN.SEEN;
+    if (!f.seen) f.unseen++;
+    if (Math.hypot((shooter.x - target.x) * RAID.PICTURE, shooter.y - target.y) > RAID.PICTURE_REACH) f.off++;
+    f.blows = [...f.blows.filter((b) => b.id !== shooter.id && t - b.t < LATELY), { id: shooter.id, t }];
+  }
+  // Locals look after each other. Shoot one and every one of them knows about it.
+  if (shooter && shooter !== target && shooter.team === TEAM.SCAVENGER && target.team === TEAM.SCAVENGER && shooter.kind === 'player') raid.outlaws.add(shooter.id);
+}
+
+/** Seconds before the end that count as the same fight, in the raid log. */
+const LATELY = 20;
+const XP = { scav: 90, contractor: 210, guard: 170, boss: 900, player: 400 };
+
+/** Somebody died, one way or another. Turn them into something you can search. */
+function bury(raid, a) {
+  if (a.buried) return;
+  a.buried = true;
+  const items = a.inv ? spill(a.inv) : [];
+  const id = `c${a.id}`;
+  raid.ground.set(id, {
+    id, x: a.x, y: a.y, z: a.z, corpse: a.id, name: a.kind === 'player' ? `${a.name}` : `Body: ${a.name}`,
+    grid: gridFor(items), time: 1.4, touched: false, looks: looksOf(a),
+  });
+  a.buriedAt = raid.world.tick;
+  raid.names.set(a.id, { name: a.name, kind: a.kind, bossId: a.bossId || null });
+  if (a.killer) witness(raid, a, raid.world.actors.get(a.killer.id));
+  raid.squads.delete(a.id);
+  raid.bots = raid.bots.filter((b) => b.actor !== a);
+
+  const k = a.killer || { id: a.health.killedBy, part: a.health.causeOfDeath };
+  const who = !k.name && k.id ? raid.world.actors.get(k.id) || raid.names.get(k.id) : null;
+  const by = k.name ? k : who && { name: who.name, kind: who.kind, boss: who.bossId || null };
+  const winner = k.id ? raid.drivers.get(k.id) : null;
+  if (winner && winner.conn && winner.actor !== a && !winner.over) {
+    const xp = Math.round((XP[a.kind] || 100) * (k.part === 'head' ? 1.4 : 1));
+    winner.stats.xp += xp;
+    const kill = { kind: a.kind, boss: a.bossId || null, part: k.part, weapon: k.weaponId, metres: k.metres || 0, name: a.name, map: raid.mapId, t: (raid.world.tick - winner.startTick) * SIM.DT };
+    winner.stats.kills.push(kill);
+    raid.onProgress(winner, 'kill', kill);
+    winner.conn.send({ t: S2C.NOTE, kill: { name: a.name, kind: a.kind, part: k.part, metres: Math.round(k.metres || 0), xp } });
+  }
+  const loser = raid.drivers.get(a.id);
+  if (loser && loser.conn) {
+    finish(raid, loser, 'killed', {
+      gaveUp: !!loser.gaveUp, away: !!loser.awayAt,
+      by: by ? { name: by.name, kind: by.kind, boss: by.boss } : null,
+      weapon: k.weaponId || null, ammo: k.ammoId || null, part: k.part || null, metres: Math.round(k.metres || 0),
+      throughCover: !!k.throughCover, bled: !a.killer || !!k.bled,
+    }, id);
+  }
+}
+
+function finish(raid, p, how, detail = {}, corpseId = null) {
+  if (p.over) return;
+  p.over = true;
+  if (!detail.away) tally(p);
+  stopAction(p);
+  closeBox(p);
+  if (how === 'extracted') {
+    p.stats.xp += Math.round(220 * Math.min(1, (raid.world.tick - p.startTick) * SIM.DT / RAID.FULL_XP_SECONDS)) + Math.round(p.stats.looted / 260);
+    removeActor(raid.world, p.actor.id);
+    raid.drivers.delete(p.actor.id);
+  }
+  p.stats.xp += p.stats.opened * 14 + Math.round(p.stats.healed * 0.4) + p.stats.zones.size * 12;
+  const seconds = (raid.world.tick - p.startTick) * SIM.DT, h = p.actor.health.parts;
+  p.fight.foes = p.fight.blows.filter((b) => seconds - b.t < LATELY).length; p.fight.others = raid.players.size;
+  p.fight.health = PARTS.reduce((n, k) => n + h[k].hp, 0) / PARTS.reduce((n, k) => n + h[k].max, 0);
+  raid.onEnd(p, { how, detail, seconds, corpseId, map: raid.mapId, stats: { ...p.stats, zones: [...p.stats.zones], hits: p.fight.hits, loot: foundIn(p) } });
+}
+
+/** Why an extraction is not available right now, or null. */
+export function extractBlocked(raid, p, e) {
+  const q = e.require;
+  if (!q) return null;
+  const elapsed = (raid.map.durationTicks - raid.world.ticksLeft) * SIM.DT;
+  if (q.after && elapsed < q.after) return `Opens in ${Math.ceil((q.after - elapsed) / 60)} min`;
+  // Nobody charges their own neighbours.
+  if (q.fee && p.role !== 'scav' && (p.perks.money ?? Infinity) < q.fee) return `Costs ${q.fee} mk`;
+  return null;
+}
+
+function stepPlayer(raid, p) {
+  const a = p.actor;
+  if (p.over) return;
+  if (!a.alive) return;
+  tally(p);
+
+  if (p.awayAt && raid.world.tick - p.awayAt > RAID.RECONNECT_SECONDS * SIM.HZ) {
+    // Left behind. Whatever they were carrying is now lying in the snow.
+    damagePart(a.health, 'thorax', 999, raid.rng, { blunt: true });
+    a.alive = false;
+    return;
+  }
+
+  // Rounds that went into the magazine come out of the pockets.
+  const w = a.weapon;
+  if (w?.swapPending) {
+    delete w.swapPending;
+    const next = spares(p.inv, w)[0];
+    if (next) swap(w, locate({ inv: p.inv }, next.uid));
+    refresh(raid, p);
+  }
+  if (w && w.loaded) {
+    if (a.reserve !== null) consume([p.inv.pockets, p.inv.bag, p.inv.secure], w.ammoId, w.loaded);
+    w.loaded = 0;
+    if (a.reserve !== null) a.reserve = countCarried(p.inv, w.ammoId);
+    p.dirty = true;
+  }
+  if (w && w.reloading > 0 && !p.wasReloading) { noise(raid, a, NOISE.RELOAD, SOUND.HANDLING_LOUDNESS); w.reloading += fumble(raid, p, weapon(w.id).shellTime ? 'shell' : 'magazine'); }
+  p.wasReloading = !!(w && w.reloading > 0);
+  if (w && w.justFired) {
+    p.stats.shots++;
+    p.kg = Math.max(0, p.kg - itemDef(w.ammoId).kg);
+  }
+
+  a.burden = a.stim > 0 ? 0 : (1 + Math.max(0, p.kg - MOVE.FREE_KG) * MOVE.DRAIN_PER_KG) * (p.perks.stamina || 1) * breathOf(a.health) * (thirsty(a) ? NEEDS.DRY_BREATH : 1);
+  needs(a, SIM.DT);
+
+  const act = p.action;
+  if (act) {
+    const c = act.kind === 'search' ? raid.containers.get(act.id) || raid.ground.get(act.id) : null;
+    if (act.kind === 'search' && (!c || !near(raid, a, c, ACTION.REACH + 0.3))) stopAction(p, 'You moved away');
+    else if ((act.left -= SIM.DT) <= 0) {
+      stopAction(p);
+      if (act.kind === 'heal') finishHeal(raid, p, act);
+      else if (act.kind === 'eat') finishEating(raid, p, act);
+      else {
+        (c.seenBy ||= new Set()).add(a.id);
+        p.stats.opened++;
+        raid.onProgress(p, 'search', { kind: c.kind || 'corpse', map: raid.mapId });
+        openBox(raid, p, act.id);
+      }
+    }
+  }
+  if (p.open !== null) {
+    const c = raid.containers.get(p.open) || raid.ground.get(p.open);
+    if (!c || !near(raid, a, c, ACTION.REACH + 0.5)) closeBox(p);
+  }
+
+  const zone = p.exits.find((e) => a.z === e.z && Math.hypot(a.x - e.x, a.y - e.y) <= e.radius);
+  if (zone !== p.zone) { p.zone = zone; p.extract = 0; }
+  if (zone && !extractBlocked(raid, p, zone)) {
+    p.extract += SIM.DT;
+    if (p.extract >= RAID.EXTRACT_SECONDS) finish(raid, p, 'extracted', { via: zone.id, name: zone.name, fee: p.role === 'scav' ? 0 : zone.require?.fee || 0 });
+  }
+
+  if (raid.world.tick % 15 === 0) {
+    p.fight.most = Math.max(p.fight.most, raid.bots.filter((b) => b.target === a.id).length);
+    for (const z of raid.map.zones) {
+      if (z.z === a.z && a.x >= z.x0 && a.x <= z.x1 + 1 && a.y >= z.y0 && a.y <= z.y1 + 1 && !p.stats.zones.has(z.id)) {
+        p.stats.zones.add(z.id);
+        raid.onProgress(p, 'visit', { zone: z.id, map: raid.mapId });
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// What each player is told
+// ---------------------------------------------------------------------------
+
+/** Cap on how many combat events one snapshot may carry, so a firefight cannot flood. */
+const EVENTS_PER_SNAPSHOT = 48;
+
+/** Whether a point is inside the viewer's cone or awareness radius, with line of sight. */
+function visibleAt(raid, viewer, x, y, z) {
+  return visibilityOf(raid.map, viewer, { id: -1, x, y, z, stance: 2 }) !== SEEN.NONE;
+}
+
+/**
+ * Whether one player may see one combat event, and in what form.
+ *
+ * Damage to YOUR OWN body always reaches you: pillar 3 says a death must be legible. Your
+ * own shots always come back. Everything else has to be somewhere you can see - and a
+ * tracer is CLIPPED to the part you can see, because a line drawn all the way back to an
+ * unseen rifle would undo the fog. You learn the direction. You do not learn the window.
+ */
+function eventFor(raid, player, e) {
+  const me = player.actor;
+  const mine = e.shooterId === me.id;
+
+  if (e.kind === EVENT.HIT) {
+    if (e.targetId === me.id) return { ...e, onMe: true };
+    if (mine) return { ...e, mine: true };
+  }
+  if (e.kind === EVENT.DEATH && (e.actorId === me.id || e.killerId === me.id)) return e;
+  // Own sounds are excluded from the enemy noise indicators. Attach the
+  // audible level to the shooter's existing impact instead.
+  if (mine && e.kind === EVENT.IMPACT) {
+    return { ...e, strength: audibility(raid.map, me, { ...e, loudness: SOUND.IMPACT_LOUDNESS }) };
+  }
+  if (mine) return { ...e, mine: true };
+  if (e.kind !== EVENT.SHOT) return visibleAt(raid, me, e.x, e.y, e.z) ? e : null;
+
+  const dx = e.x2 - e.x, dy = e.y2 - e.y, d = Math.hypot(dx, dy);
+  if (d < 0.01) return null;
+  // A round that passes close is heard cracking past, wherever it came from.
+  const t = Math.max(0, Math.min(1, ((me.x - e.x) * dx + (me.y - e.y) * dy) / (d * d)));
+  const cx = e.x + dx * t, cy = e.y + dy * t;
+  if (e.z === me.z && t > 0 && Math.hypot(cx - me.x, cy - me.y) < SOUND.CRACK_RADIUS && player.heard.length < SOUND.MARKER_MAX) {
+    player.heard.push({ kind: NOISE.CRACK, x: cx, y: cy, z: e.z, strength: 0.9, tag: 0 });
+  }
+  let a = -1, b = -1;
+  for (let k = 0, n = Math.ceil(d / 1.5); k <= n; k++) {
+    if (!visibleAt(raid, me, e.x + dx * k / n, e.y + dy * k / n, e.z)) continue;
+    if (a < 0) a = k / n;
+    b = k / n;
+  }
+  if (a < 0 || b - a < 1e-6) return null;
+  return { ...e, x: e.x + dx * a, y: e.y + dy * a, x2: e.x + dx * b, y2: e.y + dy * b, first: e.first && a === 0 };
+}
+
+/** What somebody looks like: enough to draw them, nothing you could not see for yourself. */
+function looksOf(a) {
+  if (!a.looks) {
+    const e = a.inv ? a.inv.equip : {};
+    a.looks = [a.id, a.kind, a.weapon ? a.weapon.id : null, e.helmet ? e.helmet.id : null, e.body ? e.body.id : null, e.backpack ? e.backpack.id : null, a.bossId || null, a.team, Object.values(a.weapon?.mods || {}).filter(Boolean).map((m) => m.id), a.face || 0];
+  }
+  return a.looks;
+}
+
+function groundView(g) {
+  return g.item ? { id: g.id, x: g.x, y: g.y, z: g.z, item: g.item.id, n: g.item.n } : { id: g.id, x: g.x, y: g.y, z: g.z, corpse: g.corpse, name: g.name };
+}
+
+function broadcastSnapshots(raid) {
+  const slow = raid.world.tick % 4 < 2;
+  for (const p of raid.players.values()) {
+    if (p.awayAt) continue;
+    const perception = perceivedBy(raid.world, p.actor);
+    const snap = makeSnapshot(raid.world, p.actor, perception, p.heard, p.seen);
+    const effects = throwView(raid.world, p.actor);
+    if (effects) snap.gn = effects;
+    // Only the server can measure round-trip time; it owns both ends of the ping.
+    snap.r = Math.round(p.conn.rtt);
+    if (p.extract > 0 && !p.over) snap.x = Math.round(p.extract * 100);
+
+    const looks = [];
+    for (const id of perception.keys()) {
+      const a = raid.world.actors.get(id), l = a && looksOf(a);
+      if (l && !p.knownLooks.has(l)) { p.knownLooks.add(l); looks.push(l); }
+    }
+    if (looks.length) p.conn.send({ t: S2C.LOOKS, l: looks });
+    p.conn.send(snap);
+    p.heard.length = 0;
+    p.seen.length = 0;
+
+    if (p.dirty && !p.over) { p.dirty = false; p.conn.send({ t: S2C.KIT, inv: p.inv, hand: p.actor.hand, kg: p.kg }); }
+    if (slow) sendGround(raid, p);
+  }
+}
+
+/** Things on the ground, both appearing and being gone, are only learned by looking. */
+function sendGround(raid, p) {
+  const add = [], gone = [], looks = [];
+  for (const g of raid.ground.values()) {
+    if (p.knownGround.has(g.id) || Math.hypot(g.x - p.actor.x, g.y - p.actor.y) > 34) continue;
+    if (!visibleAt(raid, p.actor, g.x, g.y, g.z)) continue;
+    p.knownGround.set(g.id, g); add.push(groundView(g));
+    // They may have died long before you got here. This is how you know what they were wearing.
+    if (g.looks && !p.knownLooks.has(g.looks)) { p.knownLooks.add(g.looks); looks.push(g.looks); }
+  }
+  if (looks.length) p.conn.send({ t: S2C.LOOKS, l: looks });
+  for (const [id, g] of p.knownGround) {
+    if (!raid.ground.has(id) && visibleAt(raid, p.actor, g.x, g.y, g.z)) { p.knownGround.delete(id); gone.push(id); }
+  }
+  if (add.length || gone.length) p.conn.send({ t: S2C.GROUND, add, gone });
+}
+
+// ---------------------------------------------------------------------------
+// The tick
+// ---------------------------------------------------------------------------
+
+export function tickRaid(raid) {
+  raid.events.length = 0;
+  const { world } = raid;
+
+  stepWorld(world, (actor) => {
+    const d = raid.drivers.get(actor.id);
+    if (!d) return null;
+    if (!d.skill) return drainCommand(d);
+    if (world.thrown?.length || actor.dazzled > 0) {
+      const dodge = emptyCommand(actor.lastSeq + 1, actor.aim);
+      if (evade(world, actor, dodge)) {
+        d.target = null;
+        actor.busy = false;
+        if (d.state === 'fix') d.state = 'idle';
+        return dodge;
+      }
+    }
+    return driveBot(raid, d);
+  }, SIM.DT, {
+    onFire: (actor, cmd) => onFire(raid, actor, cmd),
+    onActorHit: onActorHit(raid),
+    onProjectileEvent: onProjectileEvent(raid),
+    onSegment: onSegment(raid),
+    onDeath: onDeath(raid),
+  });
+
+  stepThrows(raid);
+  const bangs = world.sounds.filter((s) => s.kind === NOISE.GUNSHOT);
+  for (const a of world.actors.values()) {
+    if (!a.alive) continue;
+    if (a.weapon?.justFired) stress(a, STRAIN.SHOT);
+    for (const s of bangs) if (s.z === a.z) deafen(a, s.loudness, s.sourceId === a.id ? 0 : Math.hypot(s.x - a.x, s.y - a.y));
+    settle(a, SIM.DT); clearEars(a, SIM.DT);
+  }
+
+  // Recorded AFTER the step, so tick N's frame is where everyone ended up during tick N.
+  recordHistory(raid);
+
+  for (const p of [...raid.players.values()]) stepPlayer(raid, p);
+  for (const a of [...world.actors.values()]) {
+    if (a.alive) continue;
+    if (!a.buried) bury(raid, a);
+    // What is left is the body, which is on the ground with everything it had. Nobody needs the person.
+    else if (raid.drivers.get(a.id)?.skill && world.tick - a.buriedAt > RAID.FORGET_DEAD * SIM.HZ) { removeActor(world, a.id); raid.drivers.delete(a.id); }
+  }
+
+  if (raid.events.length) {
+    for (const p of raid.players.values()) {
+      if (p.awayAt) continue;
+      for (const e of raid.events) {
+        if (p.seen.length >= EVENTS_PER_SNAPSHOT) break;
+        const ev = eventFor(raid, p, e);
+        if (ev) p.seen.push(ev);
+      }
+    }
+  }
+
+  // SOUNDS EVERY TICK, NOT EVERY SNAPSHOT. A footstep exists for one tick; resolving it
+  // only when a snapshot goes out would silently discard half of them.
+  if (world.sounds.length) {
+    const sounds = world.sounds.slice();
+    for (const p of raid.players.values()) {
+      if (p.awayAt || p.over) continue;
+      for (const s of soundsFor(raid.map, p.actor, sounds)) if (p.heard.length < SOUND.MARKER_MAX) p.heard.push(s);
+    }
+    const byId = new Map(sounds.map((s) => [s.id, s]));
+    for (const b of raid.bots) {
+      for (const s of soundsFor(raid.map, b.actor, sounds)) hear(raid, b, s, world.actors.get(byId.get(s.id).sourceId));
+    }
+  }
+
+  for (const b of raid.bots) if (b.gone && b.actor.alive) depart(raid, b);
+
+  // Locals keep drifting in, more of them as it gets later. Contractors only ever get fewer.
+  if (raid.nextWave && world.tick >= raid.nextWave && world.phase === 'running') {
+    raid.nextWave = world.tick + SIM.HZ * raid.rng.int(25, 45);
+    const short = localsDue(raid) - raid.bots.filter((b) => b.kind === 'scav').length;
+    for (let i = Math.min(RAID.LOCALS_WAVE, short); i > 0; i--) { const at = quietSpot(raid, RAID.WAVE_CLEAR); if (at) spawnBot(raid, 'scav', at, 0).deafUntil = world.tick * SIM.DT + RAID.SETTLE_IN; }
+  }
+
+  if (world.phase === 'over') for (const p of raid.players.values()) if (!p.over && p.actor.alive) finish(raid, p, 'missing');
+
+  raid.snapAccum += NET.SNAPSHOT_HZ / SIM.HZ;
+  if (raid.snapAccum >= 1) {
+    raid.snapAccum -= 1;
+    broadcastSnapshots(raid);
+  }
+
+  raid.emptyTicks = [...raid.players.values()].some((p) => !p.over) ? 0 : raid.emptyTicks + 1;
+}
+
+/** Empty long enough to tear down. Lingers so a reconnect finds the same raid. */
+export function raidExpired(raid) {
+  return raid.emptyTicks > RAID.EMPTY_LINGER * SIM.HZ;
+}
+
+// The clock that calls tickRaid lives in server/matchmaker.js - ONE loop for every raid on
+// the process, not a timer each. See the header there.
