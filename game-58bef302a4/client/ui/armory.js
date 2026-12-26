@@ -1,0 +1,96 @@
+import { fieldModel } from './fieldModels.js';
+
+// Small orthographic turntable. Rasterize only when the view changes. The
+// live raid keeps its WebGL context and doesn't need another render pass.
+export function raster(faces,w,h,yaw=.14,pitch=.26) {
+  const pixels=new Uint8ClampedArray(w*h*4), depth=new Float32Array(w*h);
+  depth.fill(-Infinity);
+  const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+  let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
+  const projected=faces.map(({pts})=>pts.map(([x,y,z])=>{
+    const u=cy*x-sy*z, back=sy*x+cy*z, v=sp*back-cp*y;
+    left=Math.min(left,u);right=Math.max(right,u);
+    top=Math.min(top,v);bottom=Math.max(bottom,v);
+    return [u,v,cp*back+sp*y,x,y];
+  }));
+  const scale=.94*Math.min(w/(right-left),h/(bottom-top),w/165);
+  for(let f=0;f<faces.length;f++) {
+    const a=projected[f], {color,grain}=faces[f];
+    for(const p of a) {
+      p[0]=(p[0]-(left+right)/2)*scale+w/2;
+      p[1]=(p[1]-(top+bottom)/2)*scale+h/2;
+      p[2]*=scale;
+    }
+    const [X,Y,Z]=a[0];
+    for(let i=2;i<a.length;i++) {
+      const b=a[i-1], c=a[i];
+      const u=b[0]-X,v=b[1]-Y,d=b[2]-Z, s=c[0]-X,t=c[1]-Y,r=c[2]-Z;
+      const det=u*t-s*v;
+      if(Math.abs(det)<.0001) continue;
+      const nx=(v*r-t*d)/det,ny=(s*d-u*r)/det,nz=1/Math.hypot(nx,ny,1);
+      const key=Math.max(0,(.58-.38*nx-.72*ny)*nz);
+      const light=.47+key*.91+.12*(1-nz);
+      const gloss=(grain?12:92)*Math.pow(Math.max(0,(.83-.18*nx-.52*ny)*nz),18);
+      const x0=Math.max(0,Math.floor(Math.min(X,b[0],c[0]))),x1=Math.min(w-1,Math.ceil(Math.max(X,b[0],c[0])));
+      const y0=Math.max(0,Math.floor(Math.min(Y,b[1],c[1]))),y1=Math.min(h-1,Math.ceil(Math.max(Y,b[1],c[1])));
+      for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) {
+        const l=((x-X)*t-(y-Y)*s)/det, m=((y-Y)*u-(x-X)*v)/det;
+        if(l<0||m<0||l+m>1) continue;
+        const z=Z+l*d+m*r, at=y*w+x;
+        if(z<depth[at]) continue;
+        depth[at]=z;
+        const tx=a[0][3]*(1-l-m)+b[3]*l+c[3]*m, ty=a[0][4]*(1-l-m)+b[4]*l+c[4]*m;
+        const hash=Math.imul(Math.floor(tx*1.7),47583)^Math.imul(Math.floor(ty*2.2),15433);
+        const fleck=((hash^(hash>>>7))&15)-7;
+        const wear=grain?Math.sin(ty*1.7+Math.sin(tx*.053)*2+tx*.09)*10:fleck===8?6:0;
+        const sheen=gloss+fleck+wear;
+        pixels[at*4]=(color>>16)*light+sheen+key*6;
+        pixels[at*4+1]=((color>>8)&255)*light+sheen;
+        pixels[at*4+2]=(color&255)*light+sheen+(1-key)*10;
+        pixels[at*4+3]=255;
+      }
+    }
+  }
+  return pixels;
+}
+
+export function drawModel(canvas,faces,yaw,pitch) {
+  const {width:w,height:h}=canvas;
+  canvas.getContext('2d').putImageData(new ImageData(raster(faces,w,h,yaw,pitch),w,h),0,0);
+}
+
+export function modelKey(item) {
+  return [item.id,item.magazine===null?'out':item.magazine?.id || '',...Object.values(item.mods||{}).filter(Boolean).map(m=>m.id).sort()].join('/');
+}
+
+export function previewGun(item) {
+  const canvas=document.createElement('canvas'), faces=fieldModel(item);
+  canvas.width=850;canvas.height=364;
+  canvas.tabIndex=0; canvas.setAttribute('aria-label','Rotate weapon with drag or arrow keys. Double click to reset.');
+  let yaw=.22,pitch=.29,drag=null,frame=0;
+  function paint() {
+    frame=0;
+    drawModel(canvas,faces,yaw,pitch);
+  }
+  function change(y,p) {
+    yaw=y; pitch=Math.min(1.45,Math.max(-1.45,p));
+    if(!frame) frame=requestAnimationFrame(paint);
+  }
+  canvas.onpointerdown=e=>{
+    if(drag || e.button!==0) return;
+    drag={x:e.clientX,y:e.clientY,yaw,pitch,id:e.pointerId};
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove=e=>{
+    if(e.pointerId!==drag?.id) return;
+    change(drag.yaw+(e.clientX-drag.x)*5/canvas.clientWidth,drag.pitch+(e.clientY-drag.y)*3/canvas.clientWidth);
+  };
+  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(drag?.id===e.pointerId) drag=null;};
+  canvas.ondblclick=()=>change(.22,.29);
+  canvas.onkeydown=e=>{
+    const delta={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];
+    if(delta) { e.preventDefault(); change(yaw+delta[0],pitch+delta[1]); }
+  };
+  paint();
+  return canvas;
+}
