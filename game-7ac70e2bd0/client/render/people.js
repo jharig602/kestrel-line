@@ -58,11 +58,14 @@ class Body extends Builder {
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), len = d.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
     return this.add(ROUND, new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, new THREE.Vector3(t, len, t)), colour);
   }
-  build() {
-    const g = super.build();
-    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4));
-    return g;
-  }
+  /** As plain numbers, which is all that can cross from one thread to another. */
+  arrays() { return { position: new Float32Array(this.p), normal: new Float32Array(this.n), color: new Float32Array(this.c), uv: new Float32Array(this.uv), skinWeight: new Float32Array(this.sw), skinIndex: new Uint16Array(this.si), index: this.p.length / 3 < 65535 ? new Uint16Array(this.i) : new Uint32Array(this.i) }; }
+}
+const WIDTH = { position: 3, normal: 3, color: 3, uv: 2, skinWeight: 4, skinIndex: 4 };
+function solid(arrays) {
+  const g = new THREE.BufferGeometry();
+  for (const [k, n] of Object.entries(WIDTH)) g.setAttribute(k, new THREE.BufferAttribute(arrays[k], n));
+  return g.setIndex(new THREE.BufferAttribute(arrays.index, 1));
 }
 const ROUND = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
 const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -131,7 +134,7 @@ const SOFT = { k: 0.07 }, SEWN = { k: 0.012 }, SKINNED = { k: 0.02, kind: 2 }, S
  * look = [id, kind, weapon, helmet, body, bag, bossId, team, mods, face] as sent by the server.
  * Everything that is not gear is rolled from `face`, so everybody sees the same stranger.
  */
-function build(look, me) {
+export function shape(look, me) {
   const kind = me ? 'me' : shownKind(look);
   const [, , gun, helm, rig, bag, boss, , mods = [], face = 0] = look;
   const r = makeRng(face), local = kind === 'scav', soldier = kind === 'contractor' || kind === 'guard' || me;
@@ -213,7 +216,7 @@ function build(look, me) {
     else if (local && r.chance(0.3)) l.slab(0.06, kn + 0.02, z0, 0.03, 0.11, 0.09, 0.012, shade(legs, 1.5), { k: 0.004 });                                // a patched knee
     const B = LEG[side]; l.into(b, (x, Y) => (Y > 0.3 ? [B, B + 1, 1 - ease(kn - 0.06, kn + 0.06, Y)] : [B + 1, B + 2, 1 - ease(0.07, 0.14, Y)]));
   }
-  return { body: b.build(), tip, tall, wide };
+  return { arrays: b.arrays(), tip, tall, wide };
 }
 
 /** What is on somebody's neck, and what is on that. */
@@ -264,19 +267,53 @@ function headInto(t, b, { r, me, local, soldier, boss, helm, hat, skin, hair, co
 }
 
 const cache = new Map();
-function geometry(look, me) {
-  const key = `${me}${look.slice(1).join()}`;
-  if (!cache.has(key)) cache.set(key, build(look, me));
-  return cache.get(key);
+const ready = (s) => ({ body: solid(s.arrays), tip: s.tip, tall: s.tall, wide: s.wide });
+
+/**
+ * Bodies are made by sculptor.js, on another thread: making one here stopped the picture for 50 ms on a fast
+ * computer, every time somebody came into view. Without a second thread they are made here after all.
+ */
+let sculptor;
+function hire() {
+  if (sculptor !== undefined) return;
+  sculptor = null;
+  if (typeof Worker !== 'function') return;
+  try { sculptor = new Worker(new URL('./sculptor.js', import.meta.url), { type: 'module' }); } catch { return; }
+  // Whoever it belongs to may be gone, or it may be a new raid. Then there is nobody waiting for it.
+  sculptor.onmessage = ({ data }) => { const w = cache.get(data.key); if (w && !w.body) Object.assign(w, ready(data)); };
+  // No second thread after all. Nobody may be left waiting for a body that is not coming.
+  sculptor.onerror = () => { sculptor.terminate(); sculptor = null; for (const [k, w] of cache) if (!w.body) cache.delete(k); };
 }
+
+/** Somebody's body, or null while it is being made. `now` waits for it. */
+function geometry(look, me, now = false) {
+  const key = `${me}${look.slice(1).join()}`, made = cache.get(key);
+  if (made?.body) return made;
+  if (now || !sculptor) { const g = made || {}; Object.assign(g, ready(shape(look, me))); cache.set(key, g); return g; }
+  if (!made) { cache.set(key, {}); sculptor.postMessage({ key, look, me }); }
+  return null;
+}
+
+/**
+ * Somebody the server says you can see is drawn at once, always. Until their own body is made they
+ * borrow one of these, which are the right KIND of person: that much has to be true from the first moment.
+ */
+const STAND_IN = {
+  scav: [0, 'scav', 'shotgun-farm', null, null, null, null, 1, [], 11], contractor: [0, 'contractor', 'carbine-line', 'helm-liner', 'rig-scout', null, null, 1, [], 12],
+  guard: [0, 'guard', 'carbine-line', 'helm-liner', 'rig-linesman', null, null, 1, [], 13],
+};
+const standIn = (look) => geometry(STAND_IN[shownKind(look)] || STAND_IN.guard, false, true);
 /** Between raids. Nobody from the last one is ever drawn again. */
 export function forgetPeople() {
-  for (const g of cache.values()) g.body.dispose();
+  for (const g of cache.values()) g.body?.dispose();
   cache.clear();
 }
 
 let mats = null;
+/** Before a raid, behind the loading screen. */
 export function initPeople(lampFor) {
+  hire();
+  for (const look of Object.values(STAND_IN)) geometry(look, false);
   // Flat and opaque: blended, the overlapping boxes of one body would add up to a flare.
   const ghost = (c) => new THREE.MeshBasicMaterial({ color: c, depthFunc: THREE.GreaterDepth, depthWrite: false });
   mats = {
@@ -306,10 +343,13 @@ export function makePerson(scene, look, { me = false } = {}) {
   };
 
   p.dress = (l) => {
-    if (p.look === l) return;
+    if (p.look === l && !p.waiting) return;
     p.look = l;
+    // Your own first body is made on the spot, before there is a picture. A change of clothes shows when it is ready.
+    let g = geometry(l || PLAIN, me, me && !p.mesh);
+    p.waiting = !g;
+    if (!g) { if (p.mesh) return; g = standIn(l || PLAIN); }
     if (p.mesh) root.remove(p.mesh, p.ghost);
-    const g = geometry(l || PLAIN, me);
     p.tip = g.tip;
     root.scale.set(SCALE * g.wide, SCALE * g.tall, SCALE * g.wide);
     const put = (mat, order) => { const m = new THREE.SkinnedMesh(g.body, mat); m.frustumCulled = false; m.renderOrder = order; m.bind(skeleton, new THREE.Matrix4()); root.add(m); return m; };
@@ -317,7 +357,7 @@ export function makePerson(scene, look, { me = false } = {}) {
     p.ghost = put(me ? mats.ghostMe : mats.ghostThem, 1);
     p.z = -1;
   };
-  p.dress(look || null);
+  p.look = undefined; p.dress(look || null);
 
   /** Bend a leg so that its ankle is `x` ahead of the hip and `y` below it, and its foot tips by `toe`. */
   const step = ([thigh, shin, foot], x, y, toe) => {
@@ -327,6 +367,7 @@ export function makePerson(scene, look, { me = false } = {}) {
 
   /** Pose for this frame. a = { x, y, z, aim, vx, vy, stance, alive, perception } */
   p.update = (a, dt, extra = {}) => {
+    if (p.waiting) p.dress(p.look);
     root.position.set(a.x, a.z * FLOOR_H, a.y);
     root.rotation.y = -a.aim;
     p.age += dt;

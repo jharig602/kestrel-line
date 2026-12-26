@@ -130,6 +130,8 @@ export function ask(conn, m) {
     record.here(p, me && !me.over ? (conn.raid.world.tick - me.startTick) / SIM.HZ : 0);
     return answer(null);
   }
+  // How smoothly the raid that just ended ran on their machine. Allowed until they are back at the menu, and after.
+  if (m.op === 'ran') { record.ran(p, m.ran); return answer(null); }
   if (m.op === 'deploy') return answer(deploy(conn, m));
   if (m.op === 'leave') { abandon(conn); return answer(null); }
   if (conn.raid) return answer(raidAsk(conn.raid, conn, m));

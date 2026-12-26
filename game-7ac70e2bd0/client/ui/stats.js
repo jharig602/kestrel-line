@@ -8,7 +8,7 @@ import { icon } from './icons.js';
 import { partName } from './inv.js';
 import { itemDef, hasItem } from '../../shared/items/registry.js';
 import { mapDef, mapIds } from '../../shared/world/maps/index.js';
-import { counted, sums, sideOf, SIDES } from '../../shared/data/raidlog.js';
+import { counted, sums, sideOf, SIDES, running, WHY } from '../../shared/data/raidlog.js';
 import { KIND_NAME } from '../kinds.js';
 
 const whole = (n) => Math.round(n || 0).toLocaleString('en-US');
@@ -62,23 +62,29 @@ export function statsPage(data, st, { redraw, save, copy }) {
     Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, c]) => h('div.skill', {}, h('span', {}, k[0].toUpperCase() + k.slice(1)), h('i', {}, h('u', { style: `width:${c / died.length * 100}%` })), h('em', {}, c))),
     h('p.sub', {}, `From ${Math.round(s.metres)} m on average. ${s.unseen} of ${died.length} by somebody you could not see.`));
 
+  const ran = running(some), smooth = ran && h('div.panel', {}, h('h3', {}, 'How smoothly it ran'),
+    h('div.lines', {}, line2('Frames a second', whole(ran.fps)), line2('At its slowest', whole(ran.low)), line2('Time under 40', `${whole(ran.slow)}%`), line2('Skips a minute', ran.skips.toFixed(1)), line2('Longest skip', `${whole(ran.worst)} ms`), line2('Late news a minute', ran.late.toFixed(1))),
+    h('p.sub', {}, `${ran.by.length ? `Skips mostly come from ${WHY[ran.by[0][0]] || 'something else'}. ` : ''}From ${ran.raids} raid${ran.raids === 1 ? '' : 's'} on this device. The saved file has the details, with the name of the graphics chip.`));
+
   const row = (r) => {
     const open = st.open === r.at, done = r.how !== 'unfinished';
     return h(`div.raid${r.how === 'extracted' ? '.out' : ''}${open ? '.open' : ''}`, {},
       h('button', { ariaExpanded: String(open), onclick: () => { st.open = open ? null : r.at; redraw(); } }, h('b', {}, ended(r)), h('span', {}, `${place(r.map)}${r.role === 'scav' ? ', as a scavenger' : ''}`), h('span', {}, done ? clock(r.seconds) : ''), h('span', {}, done ? `${r.kills.length} kill${r.kills.length === 1 ? '' : 's'}` : ''), h('span', {}, done ? mk(r.found) : ''), h('em', {}, day(r.at))),
       open && detail(r));
   };
-  return h('div.stats.scroll', {}, head, !st.side && [h('div.lab', {}, 'Since the beginning, both sides'), ever], h('div.lab', {}, `An average ${st.side ? `${SIDES[st.side].toLowerCase()} ` : ''}raid${st.only ? `, ${place(st.only)}` : ''}`), tiles, sides, deaths, h('div.panel', {}, h('h3', {}, st.side ? `${SIDES[st.side]} raids` : 'Raids'), !some.length && h('p.sub', {}, 'None yet.'), h('div.raids', {}, [...some].reverse().slice(0, st.show).map(row)), some.length > st.show && h('button.small', { onclick: () => { st.show += 100; redraw(); } }, `Show more (${some.length - st.show} older)`)));
+  return h('div.stats.scroll', {}, head, !st.side && [h('div.lab', {}, 'Since the beginning, both sides'), ever], h('div.lab', {}, `An average ${st.side ? `${SIDES[st.side].toLowerCase()} ` : ''}raid${st.only ? `, ${place(st.only)}` : ''}`), tiles, sides, deaths, smooth, h('div.panel', {}, h('h3', {}, st.side ? `${SIDES[st.side]} raids` : 'Raids'), !some.length && h('p.sub', {}, 'None yet.'), h('div.raids', {}, [...some].reverse().slice(0, st.show).map(row)), some.length > st.show && h('button.small', { onclick: () => { st.show += 100; redraw(); } }, `Show more (${some.length - st.show} older)`)));
 }
+
+const line2 = (a, v) => h('div', {}, h('span', {}, a), h('b', {}, v));
 
 function detail(r) {
   if (r.how === 'unfinished') return h('div.detail', {}, h('p', {}, 'The page was closed, or the game stopped, before this one was over.'));
   const b = r.by, gun = b && thing(b.gun);
-  const line = (a, v) => h('div', {}, h('span', {}, a), h('b', {}, v));
+  const line = line2;
   return h('div.detail', {},
     b && h('p', {}, `${b.bled ? 'Bled out after a hit' : 'Killed'} by ${KIND_NAME[b.kind] ? `a ${KIND_NAME[b.kind]}`.replace('a another', 'another') : 'somebody'} from ${b.metres} m${gun ? ` with a ${gun}` : ''}${b.part ? `, in the ${partName(b.part).toLowerCase()}` : ''}. ${b.seen ? 'You could see them.' : 'You could not see them.'}`),
     h('div.lines', {}, line('Steps', `${whole(r.steps)} (${whole(r.metres)} m)`), line('Accuracy', r.shots ? `${pc(r.hits, r.shots)} of ${r.shots} shots` : 'No shots'), line('Damage dealt', whole(r.dealt)), line('Damage taken', whole(r.taken)),
-      line('First hurt', r.firstHurt === null || r.firstHurt === undefined ? 'Never' : `after ${clock(r.firstHurt)}`), line('After you at once', r.hunted ?? 0), line('Healed', whole(r.healed)), line('Searched', r.opened ?? 0), line('Experience', `+${r.xp ?? 0}`), line('Went in with', `${thing(r.took?.gun) || 'no gun'}, ${mk(r.took?.worth || 0)}`)),
+      line('First hurt', r.firstHurt === null || r.firstHurt === undefined ? 'Never' : `after ${clock(r.firstHurt)}`), line('After you at once', r.hunted ?? 0), line('Healed', whole(r.healed)), line('Searched', r.opened ?? 0), line('Experience', `+${r.xp ?? 0}`), r.ran && line('Frames a second', `${whole(r.ran.fps)}, slowest ${whole(r.ran.low)}`), r.ran && line('Skips', r.ran.skips ? `${whole(r.ran.skips)}, longest ${whole(r.ran.worst)} ms` : 'None'), line('Went in with', `${thing(r.took?.gun) || 'no gun'}, ${mk(r.took?.worth || 0)}`)),
     r.kills.length > 0 && h('p', {}, `Your kills: ${r.kills.map((k) => `${KIND_NAME[k.kind] || 'somebody'} at ${clock(k.t || 0)} from ${k.m} m`).join(', ')}.`),
     r.loot?.length > 0 && h('div.found', {}, r.loot.filter(([id]) => thing(id)).map(([id, n]) => h('span', {}, h('i', { style: `background-image:url(${icon(id)})` }), `${thing(id)}${n > 1 ? ` x${n}` : ''}`))));
 }

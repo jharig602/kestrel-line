@@ -29,6 +29,7 @@ import { connect } from './net.js';
 import { installTouch, touchLayout } from './touch.js';
 import { makeInput, buildCommand } from './input.js';
 import { makePredictor, adoptSelf, holdWeapon, predictTick, applySnapshot, sampleRemote, renderTickFor, pruneRemotes } from './predict.js';
+import { makePace } from './pace.js';
 import { makeView } from './render/view.js';
 import { makeHud, mapSheet, figure } from './ui/hud.js';
 import { practice, rangeGuns } from './practice.js';
@@ -47,6 +48,16 @@ const canvas = document.getElementById('view');
 const ui = document.getElementById('ui');
 const view = makeView(canvas);
 const pred = makePredictor();
+/** How smoothly this raid is running. Goes into the raid log at the end of it. */
+const pace = makePace(undefined, () => ({
+  people: view.people.size, shaders: view.gl.info.programs.length, pictures: view.gl.info.memory.textures, shapes: view.gl.info.memory.geometries,
+  sharp: view.sharp, storey: pred.me.z, jumps: pred.stats.reconciles, off: pred.stats.lastError,
+}));
+/** What it is running on: the graphics chip, the size of the picture, and how much memory the page has taken. */
+const machine = () => {
+  const c = view.gl.getContext(), x = c.getExtension('WEBGL_debug_renderer_info');
+  return { gpu: String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)), w: canvas.width, h: canvas.height, cores: navigator.hardwareConcurrency || 0, mb: Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576) };
+};
 
 let training = null;
 const game = {
@@ -99,7 +110,7 @@ const net = connect({
     if (s === 'cannot save') toast('This browser is not letting the game save', 'bad');
     if (s === 'opened in another window') toast('This profile is open in another window', 'bad');
   },
-  on: {
+  on: pace.timed({
     [S2C.PROFILE]: (m) => {
       localStorage.setItem(SLOT, m.p.token);
       menu.profile(m.p, m.now);
@@ -133,6 +144,7 @@ const net = connect({
       touch?.near(nearest);
     },
     [S2C.RESULT]: (m) => {
+      const ran = pace.stop(machine()); if (ran) net.ask('ran', { ran });
       game.result = m.r; game.dead = m.r.how !== 'extracted';
       input.active = false; input.release(); closeBag(true); pause.replaceChildren(); paper.replaceChildren(); touch?.sync();
       setTimeout(() => {
@@ -142,7 +154,7 @@ const net = connect({
         over.replaceChildren(resultScreen(m.r, null, async () => { game.result = null; await net.ask('leave'); setMode('menu'); menu.go('stash'); }));
       }, game.dead ? 2600 : 500);
     },
-  },
+  }, { [S2C.GROUND]: 'things', [S2C.LOOKS]: 'things' }),
 });
 
 async function deploy(o) {
@@ -231,6 +243,7 @@ function enterRaid(m) {
   nearest = null; touch?.near(null);
   if (input.pad) input.pad.aim = pred.me.aim;
   game.joined = true;
+  pace.start();
   sound.ambience(game.map.light === 'dark' ? 0.05 : 0.16);
   const near = game.map.marks.find((k) => k.id === game.map.spawns.find((s) => s.id === m.from)?.mark);
   hud.say(`${game.map.name}, ${near ? `by the ${near.name}` : 'somewhere quiet'}. ${mapDef(m.map).minutes} minutes.`);
@@ -239,6 +252,7 @@ function enterRaid(m) {
 function onSnapshot(snap) {
   if (game.mode !== 'raid') return;
   const first = pred.awaitingFirstFix;
+  pace.heard();
   applySnapshot(pred, snap, game.map, performance.now());
   const held = game.inv?.equip[game.hand];
   if (held && snap.weapon && held.mag !== snap.weapon.mag) {
@@ -246,9 +260,11 @@ function onSnapshot(snap) {
     if (game.bagOpen) drawBag();
   }
   if (first) { view.snapTo(pred.me); prev.x = pred.me.x; prev.y = pred.me.y; }
-  for (const s of snap.sounds || []) sound.hearWorld(s, pred.me, game.map);
-  if (snap.tick % 4 < 2) sound.around(game.map, pred.me);
-  sound.dull(pred.me.ears);
+  pace.run('sound', () => {
+    for (const s of snap.sounds || []) sound.hearWorld(s, pred.me, game.map);
+    if (snap.tick % 4 < 2) sound.around(game.map, pred.me);
+    sound.dull(pred.me.ears);
+  });
 }
 
 // --- keys -----------------------------------------------------------------------------------
@@ -327,6 +343,7 @@ function closeBag(quiet = false) {
   if (game.box) { game.box = null; if (!quiet) net.ask('close'); }
 }
 function drawBag() {
+  pace.note('bag open');
   if (!game.inv || isDragging()) return;
   refreshBench(); hideTip(); wounds.update(pred.health);
   bag.replaceChildren(
@@ -409,7 +426,7 @@ function hands(me, cmd) {
     const def = weapon(w.id), quiet = modEffects(w, itemDef).loud < .6, p = view.me.muzzle();
     view.fx.flash(p, quiet ? 0.35 : 1, me.aim); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.calibre === '12g');
     view.fx.shake = Math.min(1, view.fx.shake + 0.16 + def.recoilPerShot * 4); view.me.kick = 1;
-    sound.own.shot(gunTag(def.id, quiet), game.map, pred.me);
+    pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, quiet), game.map, pred.me));
   }
   const trigger = !!(cmd.buttons & BTN.FIRE), re = w.reloading > 0, def = weapon(w.id);
   if (trigger && !wasTrigger && w.mag === 0 && !re && !w.justFired) sound.own.dry();
@@ -417,7 +434,9 @@ function hands(me, cmd) {
   wasTrigger = trigger;
 }
 
-function pumpCommands(now = performance.now()) {
+function pumpCommands(now = performance.now()) { return pace.run('hands', () => pump(now)); }
+
+function pump(now) {
   if (game.mode !== 'raid' || (training ? pause.firstChild : !net.ready) || pred.awaitingFirstFix) { last = now; accum = 0; return 0; }
   accum += Math.min((now - last) / 1000, 1); last = now;
   let steps = 0;
@@ -442,6 +461,7 @@ function renderOnce(now) {
   fpsT += dt; fpsN++; if (fpsT > 0.5) { game.fps = fpsN / fpsT; fpsT = fpsN = 0; }
   if (game.mode !== 'raid') return;
   if (pred.awaitingFirstFix) { view.scenic(now, dt); return; }
+  pace.frame(now);
   pumpCommands(now);
 
   const tick = renderTickFor(pred, now);
@@ -461,7 +481,7 @@ function renderOnce(now) {
   else if (!game.bagOpen && !paper.firstChild && !me.dead) { const [ax, ay] = view.aimPoint(input.cursorX, input.cursorY, me, others); if (Math.hypot(ax - me.x, ay - me.y) > 0.15) me.aim = Math.atan2(ay - me.y, ax - me.x); }
 
   for (const e of pred.freshEvents) {
-    view.fx.event(e, now, me);
+    view.fx.event(e, now, me); if (e.kind === EVENT.SHOT) pace.note('shooting');
     if (e.kind === EVENT.SHOT && e.first && !e.mine) for (const q of view.people.values()) if (Math.hypot(q.root.position.x - e.x, q.root.position.z - e.y) < 1.2) q.kick = 1;
   }
   if (pred.freshEvents.length) {
@@ -479,7 +499,7 @@ function renderOnce(now) {
     cursor.y = view.h * (.5 + .31 * Math.sin(bearing));
   }
   training?.targets.update(me);
-  view.draw(me, others, cursor, dt, now);
+  pace.run('draw', () => view.draw(me, others, cursor, dt, now));
   if (bearing != null) {
     // Project after the camera moves so the reticle stays on the shot line.
     const reach = me.ads ? 10 : 6;
@@ -497,7 +517,7 @@ function renderOnce(now) {
     exitHere: exits.find((e) => e.z === me.z && Math.hypot(e.x - me.x, e.y - me.y) <= e.radius) || null,
     debug: game.showDebug ? `${game.fps.toFixed(0)} fps  ${Math.round(net.rtt)} ms  ${game.status}\nreconciles ${pred.stats.reconciles}  worst ${(pred.stats.worstError * 100).toFixed(1)} cm\ndraw calls ${view.gl.info.render.calls}  triangles ${view.gl.info.render.triangles}` : '',
   };
-  hud.draw(state); hud.progress(state);
+  pace.run('screen', () => { hud.draw(state); hud.progress(state); });
 }
 
 /** Footfalls, breath and blood: what your own body does without being asked. */
@@ -527,11 +547,11 @@ for (const e of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) window.
 setInterval(() => { if (!document.hidden && game.status === 'connected' && performance.now() - used < 180000) net.ask('here'); }, 15000);
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { input.release(); pumpCommands(); } else { last = lastFrame = performance.now(); accum = 0; }
+  if (document.hidden) { input.release(); pumpCommands(); } else { last = lastFrame = performance.now(); accum = 0; pace.pause(); }
 });
 window.addEventListener('beforeunload', (e) => { if (!training && game.mode === 'raid' && !game.result) e.preventDefault(); });
 
-installDebug({ game, pred, net, view, input, menu, pumpCommands, renderOnce, sound: { life: SOUND.MARKER_LIFETIME }, carried: () => [...everyItem({ inv: game.inv })] });
+installDebug({ game, pred, net, pace, view, input, menu, pumpCommands, renderOnce, sound: { life: SOUND.MARKER_LIFETIME }, carried: () => [...everyItem({ inv: game.inv })] });
 setMode('menu');
 resize();
 requestAnimationFrame(frame);

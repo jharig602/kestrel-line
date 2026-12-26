@@ -70,6 +70,9 @@ export function began(p, player, m) {
   }]);
 }
 
+/** What the raid itself cost to run: ms a tick, the worst one, and seconds that were skipped to keep up. */
+const tickOf = (c) => (c?.ticks ? [c.ms / c.ticks, c.worst, c.lost].map((x) => Math.round(x * 100) / 100) : null);
+
 /** On the way out, whichever way that was. */
 export function ended(p, player, r) {
   const c = clockOf(p); if (c.now) writeJson(clockFile(p), { ...c, now: 0 });
@@ -86,8 +89,25 @@ export function ended(p, player, r) {
     foes: f.foes, hunted: f.most, healed: Math.round(s.healed), meds: s.meds || 0,
     // Hands and stomach: things dropped, things eaten, and how they were doing at the end.
     fumbles: s.fumbles || 0, ate: s.ate || 0, food: Math.round(player.actor.food), water: Math.round(player.actor.water),
-    opened: s.opened, zones: s.zones.length, found: s.looted, loot: s.loot.slice(0, 15).map((l) => [l.id, l.n]), xp: s.xp, others: Math.max(0, f.others - 1), health: one(f.health),
+    opened: s.opened, zones: s.zones.length, found: s.looted, loot: s.loot.slice(0, 15).map((l) => [l.id, l.n]), xp: s.xp, tick: tickOf(player.raidRef?.cost), others: Math.max(0, f.others - 1), health: one(f.health),
   });
+  keep(p, list);
+}
+
+/** The raids that keep every detail of how they ran. Older ones keep the sums, so the log does not outgrow the browser's room. */
+const DETAILED = 40;
+const number = (x) => (Number.isFinite(x) ? Math.round(Math.min(1e6, Math.max(0, x)) * 100) / 100 : 0);
+const words = (x, n) => String(x ?? '').replace(/[^\w ,.()/-]/g, '').slice(0, n);
+const costs = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 10).map(([k, v]) => [words(k, 10), number(v)]));
+
+/** How smoothly their last raid ran, as their page tells it (client/pace.js). It is only written down, never believed. */
+export function ran(p, m) {
+  const list = raidsOf(p), row = list.at(-1);
+  if (!m || typeof m !== 'object' || !row || row.how === 'unfinished' || row.ran) return;
+  row.ran = { gpu: words(m.gpu, 80), by: costs(m.by), cost: costs(m.cost), line: (Array.isArray(m.line) ? m.line : []).slice(0, 80).map(number), bad: (Array.isArray(m.bad) ? m.bad : []).filter((b) => b && typeof b === 'object').slice(0, 6)
+    .map((b) => ({ t: number(b.t), ms: number(b.ms), why: words(b.why, 10), ours: number(b.ours), people: number(b.people), also: words(b.also, 90) })) };
+  for (const k of ['fps', 'low', 'slow', 'skips', 'stopped', 'worst', 'sharp', 'sharpEnd', 'people', 'late', 'latest', 'jumps', 'jump', 'w', 'h', 'cores', 'mb']) row.ran[k] = number(m[k]);
+  for (const r of list.slice(0, -DETAILED)) if (r.ran) { delete r.ran.bad; delete r.ran.line; }
   keep(p, list);
 }
 
