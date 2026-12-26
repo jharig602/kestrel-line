@@ -1,0 +1,184 @@
+/**
+ * The tile grid: the one representation of map geometry.
+ *
+ * Everything spatial goes through this file. Movement collision, vision (M2) and
+ * ballistics (M3) all read the same Uint8Array of material ids, which is why a wall can
+ * never be solid to a player and absent to a bullet. There is no second geometry
+ * representation anywhere in this project - if you find yourself wanting one, add a
+ * material instead.
+ *
+ * Coordinates: world space is metres, one tile is one metre, tile (0,0) covers the world
+ * square from (0,0) to (1,1). Out of bounds reads as CONCRETE, so a map does not need a
+ * border wall drawn to be sealed.
+ */
+
+import { MAT, LEGEND, isSolid, isOpaque } from './materials.js';
+import { COLLIDE, RAY } from '../tuning.js';
+
+export function makeGrid(w, h, fill = MAT.OPEN) {
+  return { w, h, cells: new Uint8Array(w * h).fill(fill) };
+}
+
+/** Build a grid from an array of equal-length strings using the material LEGEND. */
+export function gridFromAscii(rows) {
+  const h = rows.length;
+  const w = Math.max(...rows.map((r) => r.length));
+  const g = makeGrid(w, h);
+  for (let y = 0; y < h; y++) {
+    const row = rows[y];
+    for (let x = 0; x < w; x++) {
+      const ch = x < row.length ? row[x] : '.';
+      const m = LEGEND[ch];
+      g.cells[y * w + x] = m === undefined ? MAT.CONCRETE : m;
+    }
+  }
+  return g;
+}
+
+/** Material id at a tile. Out of bounds is solid concrete - maps are sealed by default. */
+export function matAt(g, tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= g.w || ty >= g.h) return MAT.CONCRETE;
+  return g.cells[ty * g.w + tx];
+}
+
+/** Material id at a world position. */
+export function matAtWorld(g, x, y) {
+  return matAt(g, Math.floor(x), Math.floor(y));
+}
+
+export function solidAt(g, tx, ty) { return isSolid(matAt(g, tx, ty)); }
+export function opaqueAt(g, tx, ty) { return isOpaque(matAt(g, tx, ty)); }
+
+// ---------------------------------------------------------------------------
+// Raycasting
+// ---------------------------------------------------------------------------
+
+/**
+ * Amanatides and Woo grid traversal. Walks every tile a ray passes through, in order,
+ * calling visit(tx, ty, mat, dist, nx, ny). Return false from the visitor to stop.
+ *
+ * nx,ny is the face normal of the tile boundary that was crossed to enter the tile
+ * (0,0 for the tile the ray starts in). Ricochets (M3) need it; vision does not.
+ *
+ * The direction does not need to be normalised, but dist is only in metres if it is.
+ */
+export function traverse(g, ox, oy, dx, dy, maxDist, visit) {
+  let tx = Math.floor(ox);
+  let ty = Math.floor(oy);
+
+  if (visit(tx, ty, matAt(g, tx, ty), 0, 0, 0) === false) return;
+
+  const stepX = dx > 0 ? 1 : dx < 0 ? -1 : 0;
+  const stepY = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+
+  // Distance along the ray between successive crossings of each axis of gridlines.
+  const tDeltaX = stepX === 0 ? Infinity : Math.abs(1 / dx);
+  const tDeltaY = stepY === 0 ? Infinity : Math.abs(1 / dy);
+
+  // Distance along the ray to the first crossing of each axis.
+  let tMaxX = stepX === 0 ? Infinity
+    : (stepX > 0 ? (tx + 1 - ox) : (ox - tx)) * tDeltaX;
+  let tMaxY = stepY === 0 ? Infinity
+    : (stepY > 0 ? (ty + 1 - oy) : (oy - ty)) * tDeltaY;
+
+  for (let i = 0; i < RAY.MAX_STEPS; i++) {
+    let dist, nx = 0, ny = 0;
+    if (tMaxX < tMaxY) {
+      tx += stepX; dist = tMaxX; tMaxX += tDeltaX; nx = -stepX;
+    } else {
+      ty += stepY; dist = tMaxY; tMaxY += tDeltaY; ny = -stepY;
+    }
+    if (dist > maxDist) return;
+    if (visit(tx, ty, matAt(g, tx, ty), dist, nx, ny) === false) return;
+  }
+}
+
+/**
+ * Cast until blocks(mat) is true. Returns the hit, or a miss record at maxDist.
+ *
+ * blocks is the seam that lets sight and bullets share one traversal: pass isOpaque for
+ * a line of sight, isSolid for a physical ray. Ballistics does not use this at all - it
+ * uses traverse directly, because a bullet needs every tile, not the first one.
+ */
+export function castRay(g, ox, oy, dx, dy, maxDist = RAY.MAX_DIST, blocks = isSolid) {
+  const out = { hit: false, tx: 0, ty: 0, mat: MAT.OPEN, dist: maxDist, nx: 0, ny: 0, x: 0, y: 0 };
+  traverse(g, ox, oy, dx, dy, maxDist, (tx, ty, mat, dist, nx, ny) => {
+    if (blocks(mat)) {
+      out.hit = true; out.tx = tx; out.ty = ty; out.mat = mat;
+      out.dist = dist; out.nx = nx; out.ny = ny;
+      return false;
+    }
+    return true;
+  });
+  out.x = ox + dx * out.dist;
+  out.y = oy + dy * out.dist;
+  return out;
+}
+
+/** True when nothing opaque sits between the two points. The M2 vision primitive. */
+export function lineOfSight(g, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const d = Math.hypot(dx, dy);
+  if (d < 1e-9) return true;
+  const r = castRay(g, ax, ay, dx / d, dy / d, d, isOpaque);
+  return !r.hit;
+}
+
+// ---------------------------------------------------------------------------
+// Circle collision
+// ---------------------------------------------------------------------------
+
+/**
+ * Push a circle out of any solid tiles it overlaps and return the corrected position.
+ *
+ * Deliberately discrete rather than swept. That is only safe while one tick of movement
+ * stays well under the body radius: at MOVE.SPEED_SPRINT and SIM.DT that is 0.17m against
+ * a 0.35m radius, so there is a 2x margin. test/suites/movement.js asserts it, because
+ * the day someone adds a vehicle or a sprint buff is the day bodies start tunnelling.
+ */
+export function resolveCircle(g, x, y, r) {
+  for (let pass = 0; pass < COLLIDE.PASSES; pass++) {
+    let moved = false;
+    const minX = Math.floor(x - r), maxX = Math.floor(x + r);
+    const minY = Math.floor(y - r), maxY = Math.floor(y + r);
+
+    for (let ty = minY; ty <= maxY; ty++) {
+      for (let tx = minX; tx <= maxX; tx++) {
+        if (!solidAt(g, tx, ty)) continue;
+
+        // Closest point on the tile axis-aligned box to the circle centre.
+        const cx = x < tx ? tx : x > tx + 1 ? tx + 1 : x;
+        const cy = y < ty ? ty : y > ty + 1 ? ty + 1 : y;
+        const ddx = x - cx, ddy = y - cy;
+        const d2 = ddx * ddx + ddy * ddy;
+
+        if (d2 > r * r) continue;
+
+        if (d2 > COLLIDE.EPSILON) {
+          const d = Math.sqrt(d2);
+          const push = r - d + COLLIDE.SKIN;
+          x += (ddx / d) * push;
+          y += (ddy / d) * push;
+        } else {
+          // Centre is exactly inside the tile - eject along the shallowest axis.
+          const left = x - tx, right = tx + 1 - x;
+          const up = y - ty, down = ty + 1 - y;
+          const m = Math.min(left, right, up, down);
+          if (m === left) x = tx - r - COLLIDE.SKIN;
+          else if (m === right) x = tx + 1 + r + COLLIDE.SKIN;
+          else if (m === up) y = ty - r - COLLIDE.SKIN;
+          else y = ty + 1 + r + COLLIDE.SKIN;
+        }
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return [x, y];
+}
+
+/** True when a circle of radius r at (x,y) overlaps nothing solid. Spawn validation. */
+export function circleFits(g, x, y, r) {
+  const [nx, ny] = resolveCircle(g, x, y, r);
+  return Math.abs(nx - x) < COLLIDE.SKIN * 2 && Math.abs(ny - y) < COLLIDE.SKIN * 2;
+}

@@ -1,0 +1,95 @@
+/**
+ * Quest state. quests[id] = { s: 'active' | 'done', g: [progress per goal] }, on the profile for a contractor's jobs
+ * and in its `scav` for a scavenger's. A job is only ever moved along by the side it belongs to.
+ */
+
+import { STREAMERS } from '../shared/items/streamers.js';
+import { MAREN, GUESTS, questsFor, quest } from '../shared/data/quests.js';
+import { levelOf, knows } from '../shared/data/traders.js';
+import { whose } from '../shared/data/sides.js';
+import { regionOf } from '../shared/items/body.js';
+import { WEAPONS } from '../shared/items/weapons.js';
+import { makeItem } from '../shared/items/registry.js';
+import { addToGrid, consume, everyItem } from '../shared/items/inventory.js';
+
+/** Whoever does this job: the part of the profile with its level and its progress. */
+const doer = (p, q) => whose(p, q.side);
+export function available(p, q) {
+  const w = doer(p, q);
+  return !w.quests[q.id] && (q.side === 'scav' || knows(p, q.from)) && levelOf(w.xp) >= q.level && q.after.every((a) => w.quests[a]?.s === 'done');
+}
+export function accept(p, id) {
+  const q = quest(id);
+  if (!q || !available(p, q)) return 'Not available';
+  doer(p, q).quests[id] = { s: 'active', g: q.goals.map(() => 0) };
+  return null;
+}
+const need = (g) => g.n || 1;
+export const complete = (p, q) => { const st = doer(p, q).quests[q.id]; return st?.s === 'active' && q.goals.every((g, i) => st.g[i] >= need(g)); };
+
+/** The keepsakes they have neither handed over nor put by. */
+export function lacking(p) {
+  const g = p.scav.quests[GUESTS]?.g || [], have = new Set([...everyItem({ inv: p.inv, stash: p.stash })].filter((it) => it.fir).map((it) => it.id));
+  return STREAMERS.map(([id]) => id).filter((id, i) => !g[i] && !have.has(id));
+}
+
+/** Hand over what goal `i` asks for, or with 'all' everything you have for the job. */
+export function handOver(p, id, i) {
+  if (i === 'all') {
+    let last = 'Nothing to hand over', any = false;
+    (quest(id)?.goals || []).forEach((g, k) => { if (g.do !== 'give' || !(doer(p, quest(id)).quests[id]?.g[k] < need(g))) return; const e = handOver(p, id, k); if (e) last = e; else any = true; });
+    return any ? null : last;
+  }
+  const q = quest(id), st = q && doer(p, q).quests[id], g = q && q.goals[i];
+  if (!st || st.s !== 'active' || !g || g.do !== 'give') return 'Nothing to hand over';
+  const left = need(g) - st.g[i];
+  if (left <= 0) return null;
+  const n = consume([p.stash, p.inv.pockets, p.inv.bag, p.inv.secure], g.item, left, true);
+  if (!n) return 'You have none that were found in a raid';
+  st.g[i] += n;
+  return null;
+}
+
+export function turnIn(p, id) {
+  const q = quest(id);
+  if (!q || !complete(p, q)) return 'Not finished yet';
+  const w = doer(p, q), scav = q.side === 'scav';
+  w.quests[id].s = 'done';
+  p.money += q.reward.money || 0;
+  w.xp += q.reward.xp || 0;
+  (scav ? w : p.traders[q.from]).rep += q.reward.rep || 0;
+  const over = [];
+  for (const [item, n] of q.reward.items || []) { const it = makeItem(item, { n, mag: 0 }); if (!addToGrid(p.stash, it)) over.push(it); }
+  if (over.length) p.returns.push({ at: 0, items: over, from: scav ? MAREN.name : q.from });
+  return null;
+}
+
+const partIs = (want, part) => !want || part === want || (!!part && regionOf(part).toLowerCase().endsWith(want));
+
+/**
+ * Something happened in a raid. Counted straight away - except reaching a place, which only
+ * counts if you get out alive, so it is held until extraction.
+ */
+export function progress(p, what, info, held, side = 'contractor') {
+  let changed = false;
+  for (const q of questsFor(side)) {
+    const st = whose(p, side).quests[q.id];
+    if (!st || st.s !== 'active') continue;
+    q.goals.forEach((g, i) => {
+      if (g.do !== what || st.g[i] >= need(g) || (g.map && g.map !== info.map)) return;
+      if (what === 'kill') {
+        const who = info.kind === 'guard' ? 'scav' : info.kind;
+        if ((g.who && g.who !== who) || !partIs(g.part, info.part) || (g.far && info.metres < g.far)) return;
+        if (g.weapon && WEAPONS[info.weapon]?.calibre !== g.weapon) return;
+      }
+      if (what === 'visit') { if (g.zone === info.zone) held.push([q.id, i]); return; }
+      if (what === 'extract' && g.via && g.via !== info.via) return;
+      st.g[i]++;
+      changed = true;
+    });
+  }
+  return changed;
+}
+export function settleHeld(p, held) {
+  for (const [id, i] of held) { const q = quest(id), st = doer(p, q).quests[id]; if (st?.s === 'active') st.g[i] = need(q.goals[i]); }
+}
