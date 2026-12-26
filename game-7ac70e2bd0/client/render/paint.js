@@ -188,6 +188,52 @@ export function paintFloor(map, z, exits) {
     g.restore();
   }
 
+  // Small contact shadows, settled powder and scuffed approaches. Bake
+  // these into the existing floor marks once, not into the frame loop.
+  const wear=makeRng(3381+map.w*3+map.h*7+z);
+  g.save(); g.scale(P,P);
+  for (const c of map.containers) {
+    if(c.z!==z) continue;
+    const spot=g.createRadialGradient(c.x,c.y,.22,c.x,c.y,1.12);
+    spot.addColorStop(0,'#091224b0');spot.addColorStop(.5,'#131e2e58');spot.addColorStop(1,'#10182700');
+    g.fillStyle=spot;g.fillRect(c.x-1.15,c.y-1.15,2.3,2.3);
+    for(let k=0;k<24;k++) {
+      const a=wear.next()*Math.PI*2,r=.5+wear.next()*.88;
+      const x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;
+      if(wall(Math.floor(x),Math.floor(y))!==MAT.OPEN) continue;
+      g.fillStyle=k%3?'#392e2342':'#d7c59b7a';
+      g.fillRect(x,y,.03+wear.next()*.09,.04);
+    }
+  }
+  for(let y=1;y<f.h-1;y++)for(let x=1;x<f.w-1;x++) {
+    if(wall(x,y)!==MAT.OPEN) continue;
+    const snow=at(x,y)==='snow', road=at(x,y)==='road';
+    if(!snow && !road) continue;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      if(!isSolid(wall(x+dx,y+dy))) continue;
+      g.save();g.translate(x+.5+dx*.46,y+.5+dy*.46);g.rotate(Math.atan2(dy,dx));
+      for(let i=0;i<6;i++) {
+        g.fillStyle=snow?(i%2?'#bfcee954':'#6a80a448'):'#241e1c49';
+        g.beginPath();g.ellipse(-wear.next()*.21,wear.next()-.5,.03+wear.next()*.12,.08+wear.next()*.21,0,0,Math.PI*2);g.fill();
+      }
+      g.restore();break;
+    }
+  }
+  for(const q of map.zones) {
+    if((q.z||0)!==z || q.surface!=='road' || map.light==='dark')continue;
+    const vertical=q.y1-q.y0>q.x1-q.x0, length=vertical?q.y1-q.y0:q.x1-q.x0;
+    if(length<12)continue;
+    g.save();g.translate(vertical?(q.x0+q.x1+1)/2:q.x0,vertical?q.y0:(q.y0+q.y1+1)/2);
+    if(vertical)g.rotate(Math.PI/2);
+    for(let i=0;i<length;i+=.24)for(const offset of [-.88,.88]) {
+      const v=offset+.28*Math.sin(i*.31);
+      g.fillStyle='#161e2538';g.fillRect(i,v-.14,.25,.28);
+      g.fillStyle='#1a212d4f';g.fillRect(i,v-.13,.085,.26);
+    }
+    g.restore();
+  }
+  g.restore();
+
   // Exits are marked on the ground, the way somebody would actually mark them.
   for (const e of exits) {
     if (e.z !== z) continue;

@@ -10,9 +10,9 @@ import { THREE } from './surface.js';
 
 const LOOK = {
   /** Contact shade: reach in metres, and strength. */
-  reach: 0.85, shade: 1.15,
+  reach: 0.72, shade: 1.22,
   bloom: 0.085, over: 1.05,
-  exposure: 1.45, vignette: 0.34, grain: 0.022, colour: 1.1,
+  exposure: 1.45, vignette: 0.26, grain: 0.014, colour: 1.1,
 };
 const VERT = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const LEVELS = 5;

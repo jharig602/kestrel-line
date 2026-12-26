@@ -33,7 +33,7 @@ const SLOT_FOR = { weapon: ['primary', 'secondary'], helmet: ['helmet'], body: [
 export function itemTile(item, r = 0, extra = {}) {
   const d = itemDef(item.id), [w, hh] = sizeOf(item, r);
   const el = h('div.item', { style: `width:${w * CELL}px;height:${hh * CELL}px;--rare:${RARITY_COLOUR[d.rarity]}` });
-  const img = h('div.pic', { style: `width:${d.w * CELL}px;height:${d.h * CELL}px;background-image:url(${icon(item.id)});${r ? `transform:translate(${w * CELL / 2 - d.w * CELL / 2}px,${hh * CELL / 2 - d.h * CELL / 2}px) rotate(90deg)` : ''}` });
+  const img = h('div.pic', { style: `width:${d.w * CELL}px;height:${d.h * CELL}px;background-image:url(${icon(item.id,item)});${r ? `transform:translate(${w * CELL / 2 - d.w * CELL / 2}px,${hh * CELL / 2 - d.h * CELL / 2}px) rotate(90deg)` : ''}` });
   el.append(img);
   if (d.stack > 1) el.append(h('b.n', {}, item.n));
   if (d.type === 'weapon') el.append(h('b.n', {}, item.magazine === null ? 'NO MAG' : `${item.mag}/${capacityOf(item)}`));

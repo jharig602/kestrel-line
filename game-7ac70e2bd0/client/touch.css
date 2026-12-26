@@ -373,3 +373,10 @@
 .range-options select { min-width:0;padding:7px;background:#142331;border:1px solid #586776;color:#fff;border-radius:3px;font:14px system-ui }
 .range-options button,.range-options select { min-height:40px }
 .range-options .range-actions button { padding:6px 14px;font-size:15px }
+
+.gs-summary .turntable { width:100%;min-height:0;flex:1 1 52%;max-height:52%;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center }
+.gs-summary .turntable canvas { align-self:center;max-height:100%;touch-action:none;cursor:grab;user-select:none }
+.gs-summary .turntable canvas:active { cursor:grabbing }
+.gs-summary .turntable small { color:#a0b4bf;font-size:11px;letter-spacing:.12em }
+.gs-summary { background-color:#182431;background-image:radial-gradient(ellipse at 48% 30%,#a3c3da1c,transparent 70%),linear-gradient(#98bada0c 1px,transparent 1px),linear-gradient(90deg,#98bada0c 1px,transparent 1px);background-size:auto,22px 22px,22px 22px }
+.gs-summary .gs-meter,.gs-summary button { flex-shrink:0 }

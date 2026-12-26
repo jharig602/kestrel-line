@@ -43,10 +43,25 @@ assert.deepEqual(readLayout('{"size":300,"opacity":0,"mirror":"no","points":{"tc
 
 const ids = Object.keys(WEAPONS);
 assert.equal(new Set(ids.map(id => GUNS[id].mix.join())).size, ids.length);
-for (const rate of [44100, 48000]) for (const id of ids) for (const render of [shot, hushed]) {
-  const samples = render(rate, makeRng(71), id);
-  let energy = 0, peak = 0;
-  for (const x of samples) { energy += x * x; peak = Math.max(peak, Math.abs(x)); }
-  assert.ok(peak <= 1 && Math.sqrt(energy / samples.length) > .002, id);
+// Same seed, per model, so a different take cannot disguise a shared sound.
+function similarity(a,b) {
+  let xy=0, xx=0, yy=0;
+  for (let i=0;i<Math.min(a.length,b.length);i++) {
+    xy+=a[i]*b[i]; xx+=a[i]*a[i]; yy+=b[i]*b[i];
+  }
+  return Math.abs(xy / Math.sqrt(xx*yy));
+}
+for (const rate of [44100, 48000]) for (const render of [shot,hushed]) {
+  const previous = new Map();
+  for (const id of ids) {
+    const samples = render(rate, makeRng(71), id);
+    let energy = 0, peak = 0;
+    for (const x of samples) { energy += x * x; peak = Math.max(peak, Math.abs(x)); }
+    assert.ok(peak <= 1 && Math.sqrt(energy / samples.length) > .002, id);
+    for (const [other,sound] of previous) {
+      assert(similarity(samples,sound)<.95,render.name+' sounds alike: '+id+' / '+other);
+    }
+    previous.set(id,samples);
+  }
 }
 console.log('Passed hit priorities, impact audio, reload timing, layout validation and 60 audio renders.');

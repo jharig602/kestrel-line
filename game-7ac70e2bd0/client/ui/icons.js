@@ -1,31 +1,15 @@
+import { gearArt } from './gearArt.js';
 /** Item pictures, drawn rather than stored. One small canvas per item, made once. */
 
 import { itemDef, RARITY } from '../../shared/items/registry.js';
 
+import { drawModel, modelKey } from './armory.js';
+import { fieldModel, finishes } from './fieldModels.js';
 import { touchLayout } from '../touch.js';
 export const CELL = touchLayout ? Math.max(30, Math.min(40, Math.floor(Math.max(innerWidth, innerHeight) / 20))) : 42;
 const cache = new Map();
 export const RARITY_COLOUR = ['#8b98a6', '#62b583', '#5c9be6', '#bd7ff0', '#ffb23e'];
 export { RARITY };
-
-const GUNS = {
-  'smg-pipit':[.62,'#a0aea9','#507461',.21,0], 'carbine-rime':[.87,'#8a949a','#dbbd84',.13,0],
-  'shotgun-bell':[.9,'#c19958','#985034',0,0], 'rifle-signal':[.96,'#a1a6ac','#a4452e',.12,0],
-  'carbine-switch':[.79,'#929597','#7e8555',.39,0],
-  'pistol-mk3': [0.5, '#8b939c', '#4b4039', 0, 1], 'smg-rattle': [0.66, '#847c70', '#5a4a3a', 0.34, 0], 'smg-cutter': [0.68, '#8b939c', '#454c54', 0.32, 0],
-  'carbine-line': [0.82, '#8b939c', '#8a5f3c', 0.2, 0], 'carbine-marker': [0.84, '#7f8891', '#56624a', 0.3, 0], 'rifle-kestrel': [0.92, '#8b939c', '#9a6b42', 0.18, 0],
-  'rifle-drift': [0.86, '#7f8891', '#8a5f3c', 0.36, 0], 'rifle-registrar': [0.93, '#d0b060', '#6b3a30', 0.18, 0], 'shotgun-farm': [0.84, '#8f867a', '#96683c', 0, 0], 'shotgun-drover': [0.88, '#8b939c', '#6b5138', 0, 0],
-};
-
-function gun(g, W, H, [len, metal, wood, mag, pistol]) {
-  const y = H * 0.44, x0 = W * (0.5 - len / 2), L = W * len, t = Math.max(4, Math.min(H * 0.15, 11));
-  g.fillStyle = wood;
-  if (pistol) { g.fillRect(x0 + L * 0.05, y, L * 0.24, H * 0.42); g.fillStyle = metal; g.fillRect(x0, y - t * 0.7, L, t * 1.5); return; }
-  g.beginPath(); g.moveTo(x0, y - t * 0.3); g.lineTo(x0 + L * 0.25, y - t * 0.6); g.lineTo(x0 + L * 0.25, y + t * 0.6); g.lineTo(x0, y + t * 1.8); g.fill();
-  g.fillRect(x0 + L * 0.27, y + t * 0.4, L * 0.06, t * 2.1); g.fillRect(x0 + L * 0.5, y - t * 0.1, L * 0.24, t * 0.95);
-  g.fillStyle = metal; g.fillRect(x0 + L * 0.24, y - t * 0.7, L * 0.3, t * 1.4); g.fillRect(x0 + L * 0.5, y - t * 0.45, L * 0.5, t * 0.45); g.fillRect(x0 + L * 0.93, y - t * 0.95, L * 0.02, t * 0.6);
-  if (mag) { g.save(); g.translate(x0 + L * 0.42, y + t * 0.6); g.rotate(-0.16); g.fillRect(0, 0, L * 0.075, H * mag); g.restore(); }
-}
 
 const box = (g, x, y, w, h, c, r = 2) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
@@ -117,7 +101,7 @@ const LOOT = {
 const TYPE = {
   magazine: (g,w,h,d) => {
     const xl=d.extended, y=xl?30:25, width=d.gunId.startsWith('pistol')?12:17;
-    const band=GUNS[d.gunId][2];
+    const band='#'+finishes[d.gunId][1].toString(16).padStart(6,'0');
     g.save();g.translate(17,4);g.rotate(-.23);
     const x=-width/2;
     box(g,x+1,0,width-2,4,'#d4a55e');box(g,x,3,width,y-2,'#222c35');
@@ -170,15 +154,7 @@ const TYPE = {
     }
     const s = Math.min(w, h); const k = d.id === 'med-field' || d.id === 'med-surgery' ? '#eef2f0' : '#2f9e6b'; box(g, w / 2 - s * 0.055, h * 0.52 - s * 0.19, s * 0.11, s * 0.38, k, 0); box(g, w / 2 - s * 0.19, h * 0.52 - s * 0.055, s * 0.38, s * 0.11, k, 0);
   },
-  body: (g, w, h, d) => {
-    const c = { 'rig-canvas': '#9a865a', 'rig-scout': '#667652', 'rig-linesman': '#4d6070', 'rig-quartermaster': '#434b55', 'rig-revetment': '#343a42' }[d.id];
-    g.fillStyle = c; g.beginPath(); g.moveTo(w * 0.22, h * 0.1); g.lineTo(w * 0.38, h * 0.1); g.quadraticCurveTo(w * 0.5, h * 0.26, w * 0.62, h * 0.1); g.lineTo(w * 0.78, h * 0.1); g.lineTo(w * 0.8, h * 0.36); g.lineTo(w * 0.86, h * 0.46); g.lineTo(w * 0.84, h * 0.88); g.lineTo(w * 0.16, h * 0.88); g.lineTo(w * 0.14, h * 0.46); g.lineTo(w * 0.2, h * 0.36); g.fill();
-    for (let i = 0; i < 3; i++) box(g, w * (0.21 + i * 0.205), h * 0.56, w * 0.17, h * 0.22, 'rgba(0,0,0,.28)', 3);
-    if (d.id !== 'rig-canvas') box(g, w * 0.32, h * 0.3, w * 0.36, h * 0.2, 'rgba(255,255,255,.1)', 2);
-    if (d.id === 'rig-revetment') { box(g, w * 0.04, h * 0.16, w * 0.17, h * 0.28, c, 6); box(g, w * 0.79, h * 0.16, w * 0.17, h * 0.28, c, 6); }
-  },
-  helmet: (g, w, h, d) => { const c = { 'helm-liner': '#877c64', 'helm-signals': '#667652', 'helm-breaker': '#434b55' }[d.id]; g.fillStyle = c; g.beginPath(); g.arc(w / 2, h * 0.56, w * 0.34, Math.PI, 0); g.lineTo(w * 0.86, h * 0.68); g.lineTo(w * 0.14, h * 0.68); g.fill(); if (d.id === 'helm-breaker') box(g, w * 0.24, h * 0.56, w * 0.52, h * 0.22, 'rgba(120,200,230,.5)', 4); else line(g, [[w * 0.22, h * 0.68], [w * 0.42, h * 0.88], [w * 0.6, h * 0.86], [w * 0.78, h * 0.68]], '#30353b', 3); },
-  backpack: (g, w, h, d) => { const c = { 'bag-sling': '#8d7a59', 'bag-day': '#5d6b56', 'bag-line': '#52616f', 'bag-freight': '#7a6245' }[d.id]; box(g, w * 0.16, h * 0.16, w * 0.68, h * 0.72, c, 10); box(g, w * 0.16, h * 0.16, w * 0.68, h * 0.24, 'rgba(0,0,0,.22)', 10); box(g, w * 0.26, h * 0.54, w * 0.48, h * 0.24, 'rgba(0,0,0,.24)', 5); box(g, w * 0.46, h * 0.34, w * 0.08, h * 0.14, '#d8b24a', 1); if (d.id === 'bag-freight') { box(g, w * 0.07, h * 0.08, w * 0.05, h * 0.84, '#a9b3bd'); box(g, w * 0.88, h * 0.08, w * 0.05, h * 0.84, '#a9b3bd'); } },
+  body:gearArt, helmet:gearArt, backpack:gearArt,
   mod: (g, w, h, d) => {
     if (d.id==='mod-prism') {
       box(g,9,24,23,6,'#353c47');box(g,6,13,30,13,'#657787');
@@ -222,16 +198,24 @@ const TYPE = {
   },
 };
 
-export function icon(id) {
-  if (cache.has(id)) return cache.get(id);
+export function icon(id, item) {
+  const key=item && itemDef(id).type==='weapon' ? modelKey(item) : id;
+  if (cache.has(key)) return cache.get(key);
   const d = itemDef(id), k = 2, W = d.w * CELL, H = d.h * CELL, c = document.createElement('canvas');
   c.width = W * k; c.height = H * k;
+  if (d.type==='weapon') {
+    drawModel(c,fieldModel(item || {id}),.08,.23);
+    const url=c.toDataURL();
+    if(cache.size>220) cache.delete(cache.keys().next().value);
+    cache.set(key,url);
+    return url;
+  }
   const g = c.getContext('2d'); g.scale(k, k);
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
   // Keep every brush stroke inside the same 42-unit grid on small screens.
   const w=d.w*42, h=d.h*42;
   g.save(); g.scale(W/w,H/h);
-  if (d.type === 'weapon') gun(g, w, h, GUNS[id] || GUNS['carbine-line']); else (LOOT[id] || TYPE[d.type] || ((q, w, h) => box(q, w * 0.2, h * 0.2, w * 0.6, h * 0.6, '#777')))(g, w, h, d);
+  (LOOT[id] || TYPE[d.type] || ((q, w, h) => box(q, w * 0.2, h * 0.2, w * 0.6, h * 0.6, '#777')))(g, w, h, d);
   g.restore();
   finishIcon(g, W, H, d.type);
   const url = c.toDataURL();
@@ -250,79 +234,18 @@ function finishIcon(g, w, h, type) {
     shade.addColorStop(.76,'#0b0f1d29'); shade.addColorStop(1,'#080f2266');
   } else for (const [f,c] of [[0,'#fff6cc55'],[.34,'#fffde321'],[.5,'#18191a40'],[.62,'#10121470'],[1,'#04060999']]) shade.addColorStop(f,c);
   g.fillStyle=shade; g.fillRect(0,0,w,h);
-  if (type==='helmet') {
-    const shine = g.createRadialGradient(w*.34,h*.31,1,w*.42,h*.4,w*.42);
-    shine.addColorStop(0,'#ffe5ab5e');shine.addColorStop(1,'#06080caa');
-    g.fillStyle=shine;g.fillRect(0,0,w,h);
-    box(g,0,h*.59,w,3,'#27231d',0);box(g,w*.55,h*.58,10,4,'#c47732',0);
-  } else if (type==='weapon') {
-    for (let j=0;j<6;j++) box(g,w*(.53+j*.022),h*.435,1.1,h*.08,'#1a1c1fbb',0);
-    box(g,0,h*.39,w,1,'#f5eecc94',0);box(g,w*.31,h*.43,w*.12,2.4,'#212327',1);
-    for(let j=0;j<3;j++) box(g,w*.26,h*(.43+j*.04),w*.03,.8,'#362618a8',0);
-    box(g,w*.47,h*.48,2,2,'#e2d1b2',1);
-  } else if (gear) {
-    for (const x of [.29,.71]) {
-      box(g,w*x-4,0,8,h,'#272414a0',0);box(g,w*x-2,0,4,h,'#c4af8061',0);
-      box(g,w*x-5,h*.47,10,8,'#302c22',2);box(g,w*x-3,h*.47+1,6,3,'#a49672',1);
-    }
-    for(let j=0;j<12;j++) box(g,w*(.20+j*.05),h*.75,w*.025,1,'#e9ca975a',0);
+  // Fine woven grain on cloth and narrow edge reflections on loose kit.
+  if (gear) {
+    g.fillStyle='#fff2c210';
+    for(let y=0;y<h;y+=2) g.fillRect(0,y,w,.6);
+  } else {
+    const edge=g.createLinearGradient(0,0,w,h);
+    for(const [v,c] of [[0,'#fff6cf50'],[.37,'#ffffff06'],[.57,'#18212b26'],[.66,'#fff4df12'],[1,'#07132464']])edge.addColorStop(v,c);
+    g.fillStyle=edge;g.fillRect(0,0,w,h);
   }
   for(let j=0;j<w*h*(gear ? .25 : .08);j++){
     g.fillStyle=j%2?'#fff6c929':'#04091533';
     g.fillRect((j*71.61)%w,(j*j*13.18)%h,1,.7);
   }
   g.restore();
-}
-
-// A broadside view for the workbench. Keep the inventory palette and show
-// the actual fitted parts, including an empty magazine well.
-export function previewGun(item) {
-  const c = document.createElement('canvas'); c.width = 680; c.height = 270;
-  const g = c.getContext('2d'), [len, metal, wood, mag, pistol] = GUNS[item.id];
-  const L = pistol ? 300 : 585 * len, x = (650 - L) / 2, y = 116;
-  const dark = '#18202a', steel = '#4a5965';
-  g.translate(x,y); g.scale(L/480, pistol ? 1.3 : 1);
-  if (!pistol) {
-    box(g, 8,-15,135,42,wood,5); box(g,0,-17,14,68,dark);
-    box(g,15,15,46,28,wood); box(g,42,-22,83,10,wood);
-    box(g,115,-13,48,28,steel); box(g,267,-15,205,13,steel);
-    box(g,255,-19,122,37,wood,5);
-    for(let i=0;i<7;i++) box(g,270+i*14,-13,7,18,dark);
-    box(g,405,-30,9,22,steel); box(g,455,-19,25,20,metal);
-  }
-  const left = pistol ? 28 : 137, right = pistol ? 474 : 264;
-  box(g,left,-26,right-left,49,steel,4); box(g,left,-26,right-left,27,metal,4);
-  box(g,left+5,-24,right-left-10,3,'#bbc3c4');
-  box(g,right-65,-17,48,12,dark);
-  box(g,left+39,20,48,28,dark,9); box(g,left+45,21,35,19,'#404a4c',8);
-  g.save();g.translate(left+18,15);g.rotate(.25);
-  box(g,-5,0,pistol?66:30,68,wood,6);
-  for(let i=0;i<5;i++)box(g,0,14+9*i,pistol?50:21,3,dark);
-  g.restore();
-  if (mag && item.magazine !== null) {
-    g.save(); g.translate(230,22); g.rotate(-.15);
-    const height = 26 + mag * 158 + (item.magazine?.id.startsWith('long-') ? 28 : 0);
-    box(g,-15,0,34,height,steel); box(g,-18,height-4,40,7,metal);
-    for (let i=0;i<3;i++) box(g,-10+i*9,5,4,height-15,dark);
-    g.restore();
-  }
-  if (item.mods?.stock) {
-    box(g,0,-20,18,71,dark); box(g,18,-20,98,24,item.mods.stock.id==='mod-wire'?'#5a6267':'#55604a');
-    for (let i=0;i<5;i++) box(g,24+i*14,-16,7,14,dark);
-  }
-  if (item.mods?.grip) box(g,313,17,24,item.mods.grip.id==='mod-grip'?48:23,dark);
-  if (item.mods?.laser) { box(g,355,15,58,17,dark); box(g,410,16,8,14,'#ff583c'); }
-  if (item.mods?.optic) {
-    const scope = item.mods.optic.id !== 'mod-reflex';
-    box(g,167,-36,68,12,dark);
-    box(g,scope?130:182,-64,scope?145:42,30,steel,5);
-    if (scope) { box(g,128,-70,25,40,dark); box(g,253,-71,28,42,dark); }
-    else box(g,189,-58,28,18,'#a45345');
-  }
-  if(item.mods?.muzzle) {
-    const can = item.mods.muzzle.id !== 'mod-brake';
-    box(g,472,-24,can?82:34,30,can?'#44505a':metal,4);
-    for(let j=0;j<3;j++) box(g,478+j*9,-21,4,24,dark);
-  }
-  return c;
 }

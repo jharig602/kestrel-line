@@ -1,5 +1,6 @@
 import { h } from './dom.js';
-import { icon, previewGun } from './icons.js';
+import { icon } from './icons.js';
+import { modelKey, previewGun } from './armory.js';
 import { itemDef, fitsMag, capacityOf, fitsPart, itemsWhere } from '../../shared/items/registry.js';
 import { AMMO } from '../../shared/items/ammo.js';
 import { weapon, modEffects } from '../../shared/items/weapons.js';
@@ -20,7 +21,7 @@ const line = (item, title, sub, ...actions) => h('div.gs-row', {}, picture(item.
 export function openBench(host, uid) {
   closeBench();
   let tab = 'Ammo', waiting = false, message = '', parent = null;
-  let confirmSlot = -1;
+  let confirmSlot = -1, shown, model;
   const root = h('div.gs-wrap', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gunsmith',
     onclick: e => { if (e.target === root) closeBench(); } });
   const card = h('div.gs-card');
@@ -51,7 +52,11 @@ export function openBench(host, uid) {
     const nav = h('div.gs-tabs', {}, tabs.map(t => h('button', { 'aria-pressed': String(t === tab),
       onclick: () => select(uid, t) }, t)));
     const list = h('div.gs-list');
-    const summary = h('div.gs-summary', {}, gun ? previewGun(item) : picture(item.id),
+    if (gun && shown!==modelKey(item)) {
+      shown=modelKey(item);
+      model=previewGun(item);
+    }
+    const summary = h('div.gs-summary', {}, gun ? h('div.turntable',{},model,h('small',{},'Drag to rotate')) : picture(item.id),
       h('div.gs-count', {}, h('b', {}, !seated ? 'No mag' : item.mag), seated && ' / ' + capacity,
         h('small', {}, item.mag ? itemDef(item.ammoId).name : spec.calibre + ' · Empty')),
       h('div.gs-meter', {}, Array.from({ length: capacity }, (_, i) => h(i < item.mag ? 'i.filled' : 'i'))));
@@ -140,5 +145,5 @@ export function openBench(host, uid) {
 window.addEventListener('keydown', e => {
   if (!active) return;
   if (e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); closeBench(); }
-  e.stopImmediatePropagation();
+  if (e.target.tagName !== 'CANVAS' || !e.key.startsWith('Arrow')) e.stopImmediatePropagation();
 }, true);
