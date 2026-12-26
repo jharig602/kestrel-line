@@ -11,6 +11,7 @@
  */
 
 import { THREE, FLOOR_H, Builder, surface, matte, matrixAt } from './surface.js';
+import { materials } from './cloth.js';
 import { Clay } from './sculpt.js';
 import { STANCE } from '../../shared/sim/actor.js';
 import { shownKind } from '../kinds.js';
@@ -142,7 +143,7 @@ const WEBBING = ['#5a6038', '#8a7650', '#3c4042', '#6b5a3c', '#77807e', '#2f3a2c
 const SOFT = { k: 0.07 }, SEWN = { k: 0.012 }, SKINNED = { k: 0.02, kind: 2 }, STUFF = { k: 0.02 }, HARD = { k: 0.01, kind: 1 };
 
 /**
- * look = [id, kind, weapon, helmet, body, bag, bossId, team, mods, face] as sent by the server.
+ * look = [id, kind, weapon, helmet, body, bag, bossId, team, mods, face, wear] as sent by the server.
  * Everything that is not gear is rolled from `face`, so everybody sees the same stranger.
  */
 export function shape(look, me) {
@@ -153,7 +154,7 @@ export function shape(look, me) {
   const uniform = wear ? [dyed, dyedLegs, shade(dyed, 0.68), shade(dyed, 1.24)] : kind === 'guard' ? GUARD : me ? ['#4a665d', '#3a4d46', '#2d3d38', '#5d7a6e'] : r.pick(UNIFORM);
   const coat = me || wear ? uniform[0] : boss ? BOSS[boss][0] : local ? worn(r.pick(COATS), r) : worn(uniform[0], r);
   const legs = me || wear ? uniform[1] : boss ? BOSS[boss][1] : local ? r.pick(TROUSERS) : uniform[1];
-  const trim = r.pick(TRIM.filter((c) => c !== coat)), hat = worn(r.pick(HATS), r), skin = me ? SKIN[1] : r.pick(SKIN), hair = r.pick(HAIR);
+  const trim = wear ? materials(jacket).tab : r.pick(TRIM.filter((c) => c !== coat)), hat = worn(r.pick(HATS), r), skin = me ? SKIN[1] : r.pick(SKIN), hair = r.pick(HAIR);
   const cut = boss ? 'long' : local ? r.pick(['parka', 'puffer', 'anorak', 'jumper', 'overalls', 'long']) : jacket === 'coat-parka' ? 'parka' : 'plain';
   const tall = me || boss ? 1 : r.range(0.94, 1.06), wide = me || boss ? 1.02 : r.range(0.95, 1.1) + (cut === 'puffer' ? 0.03 : 0);
   const b = new Body(), t = new Clay();
@@ -168,7 +169,17 @@ export function shape(look, me) {
   if (cut === 'anorak') { t.slab(0.002, 1.24, 0, 0.29, 0.17, 0.405, 0.07, trim, SEWN); t.slab(0.13, 1.02, 0, 0.06, 0.13, 0.24, 0.025, deep, SEWN); t.ring(-0.03, 1.4, 0, 0.09, 0.1, 0.035, coat, STUFF); t.ring(0, 0.85, 0, 0.122, 0.165, 0.02, deep, SEWN); }
   if (cut === 'jumper') { for (const y of [1.0, 1.1, 1.2]) t.ring(0, y, 0, 0.128 + (y - 1) * 0.1, 0.168 + (y - 1) * 0.16, 0.024, trim, SEWN); t.ring(0, 1.4, 0, 0.062, 0.068, 0.03, coat, STUFF); t.ring(0, 0.88, 0, 0.12, 0.163, 0.024, deep, SEWN); }
   if (cut === 'overalls') { t.slab(0.02, 1.02, 0, 0.27, 0.36, 0.33, 0.08, legs, SEWN); for (const z of [-0.09, 0.09]) t.tube([0.125, 1.18, z], [-0.02, 1.415, z * 1.1], 0.019, 0.019, legs, SEWN); t.slab(0.155, 1.09, 0, 0.03, 0.11, 0.15, 0.012, shade(legs, 0.8), SEWN); }
-  if (cut === 'plain') { t.slab(0, 0.91, 0, 0.268, 0.16, 0.355, 0.07, coat, STUFF); t.ring(0, 1.4, 0, 0.065, 0.075, 0.028, deep, STUFF); for (let k = 0; k < 11; k++) { const a = r.range(0, 6.28); t.ball(Math.cos(a) * 0.12, r.range(0.9, 1.33), Math.sin(a) * 0.165, r.range(0.03, 0.06), r.range(0.025, 0.05), r.range(0.035, 0.07), uniform[2 + (k & 1)], { k: 0.004 }); } }
+  if (cut === 'plain') { t.slab(0, 0.91, 0, 0.268, 0.16, 0.355, 0.07, coat, STUFF); t.ring(0, 1.4, 0, 0.065, 0.075, 0.028, deep, STUFF); if (!wear) for (let k = 0; k < 11; k++) { const a = r.range(0, 6.28); t.ball(Math.cos(a) * 0.12, r.range(0.9, 1.33), Math.sin(a) * 0.165, r.range(0.03, 0.06), r.range(0.025, 0.05), r.range(0.035, 0.07), uniform[2 + (k & 1)], { k: 0.004 }); } }
+  // Raised seams and a rolled collar stay visible behind the weapon.
+  const shell = wear && materials(jacket), pockets = wear && materials(trousers), sole = wear && materials(boots);
+  if (wear && !rig) {
+    t.slab(.137,1.158,0,.022,.35,.025,.008,shell.panel,SEWN);
+    for (const z of [-.088,.088]) t.slab(.118,1.21,z,.042,.103,.115,.016,coat,SEWN);
+  }
+  if (jacket === 'coat-parka') {
+    t.ball(-.105,1.36,0,.092,.088,.165,coat,STUFF);
+    t.ring(-.056,1.426,0,.116,.156,.039,shell.tab,SEWN);
+  }
   // The tailor's own. A pale panel with a cross on a medic, shoulder yokes and a tool belt on a rigger.
   if (jacket === 'coat-smock') { t.slab(0, 0.83, 0, 0.29, 0.26, 0.385, 0.09, coat, { k: 0.04 }); if (!rig) { t.slab(0.15, 1.2, -0.08, 0.02, 0.09, 0.03, 0.006, '#e6e0d0', SEWN); t.slab(0.15, 1.2, -0.08, 0.02, 0.03, 0.09, 0.006, '#e6e0d0', SEWN); } }
   if (jacket === 'coat-rigger') { t.slab(0, 1.31, 0, 0.25, 0.09, 0.4, 0.04, deep, SEWN); for (const z of [-0.15, 0.15]) t.slab(0.05, 0.9, z, 0.13, 0.11, 0.06, 0.018, '#6b5a3c', SEWN); }
@@ -212,7 +223,7 @@ export function shape(look, me) {
     if (local && r.chance(0.4)) b.bar([x - d / 2 - 0.05, 1.06 - h / 4, 0.05], [x - d / 2 - 0.05, 1.17 - h / 4, 0.05], 0.09, '#c4bfae');
   }
 
-  headInto(t, b, { r, me, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: cut === 'parka' && !helm && r.chance(0.5) });
+  headInto(t, b, { r, me, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: !wear && cut === 'parka' && !helm && r.chance(0.5) });
   t.into(b, (x, y) => (y > 1.43 ? [CHEST, HEAD, ease(1.43, 1.49, y)] : [HIPS, CHEST, ease(0.9, 1.1, y)]));
 
   // --- arms, holding whatever they hold ---
@@ -220,14 +231,32 @@ export function shape(look, me) {
   b.bone = GUNS;
   const tip = gun ? gunInto(b, gun, mods, y, gz) : 0;
   const short = gun === 'pistol-mk3', near = short ? 0.33 : 0.33, far = short ? 0.35 : gun ? Math.min(0.72, 0.58 + (GUN[gun]?.len || 0.6) * 0.12) : 0.4;
-  const sleeve = cut === 'overalls' ? trim : coat, bare = soldier && !me && r.chance(0.22), fat = cut === 'puffer' ? 0.02 : cut === 'parka' ? 0.01 : 0, glove = me || soldier ? '#2a2d30' : r.chance(0.5) ? r.pick(HATS) : skin, held = glove === skin ? SKINNED : STUFF;
+  const sleeve = cut === 'overalls' ? trim : coat, bare = !wear && soldier && !me && r.chance(0.22), fat = cut === 'puffer' ? 0.02 : cut === 'parka' ? 0.01 : 0, glove = me || soldier ? '#2a2d30' : r.chance(0.5) ? r.pick(HATS) : skin, held = glove === skin ? SKINNED : STUFF;
   const arm = (S, E, H, s) => {
     const mid = [E[0] + (H[0] - E[0]) * 0.72, E[1] + (H[1] - E[1]) * 0.72, E[2] + (H[2] - E[2]) * 0.72];
     a.tube(S, E, 0.071 + fat, 0.054 + fat, sleeve, SOFT); a.tube(E, mid, 0.053 + fat, 0.041 + fat, bare ? skin : sleeve, bare ? SKINNED : { k: 0.03 });
     if (cut === 'puffer') for (const q of [0.25, 0.55, 0.85]) a.ball(S[0] + (E[0] - S[0]) * q, S[1] + (E[1] - S[1]) * q, S[2] + (E[2] - S[2]) * q, 0.092, 0.075, 0.092, sleeve, { k: 0.008 });
     a.ball(mid[0], mid[1], mid[2], 0.05 + fat, 0.05 + fat, 0.05 + fat, bare ? glove : shade(sleeve, 0.74), SEWN); a.tube(mid, H, 0.034, 0.036, glove, held);
     a.slab(H[0] + 0.02, H[1] + 0.005, H[2], 0.09, 0.068, 0.062, 0.028, glove, held); a.tube([H[0], H[1] + 0.01, H[2]], [H[0] + 0.05, H[1] + 0.045, H[2] - s * 0.03], 0.015, 0.013, glove, SEWN);
-    if (soldier) { a.ball(S[0], S[1] + 0.012, S[2] + s * 0.018, 0.088, 0.075, 0.072, uniform[2], { k: 0.008 }); if (!bare) a.ball(E[0] - 0.01, E[1] - 0.01, E[2] + s * 0.012, 0.062, 0.062, 0.05, shade(uniform[2], 0.75), SEWN); }
+    // Shoulder signals are on the arms, outside even a heavy plate carrier.
+    if (wear) {
+      const z = S[2] + s*.044, x = S[0];
+      a.ball(x,1.338,z,.093,.079,.076,shell.panel,SEWN);
+      if (jacket === 'coat-smock') {
+        a.slab(x,1.398,z,.157,.042,.137,.018,shell.panel,SEWN);
+        a.slab(x,1.421,z,.124,.022,.043,.008,shell.tab,SEWN);
+        a.slab(x,1.421,z,.043,.022,.117,.008,shell.tab,SEWN);
+        const band=mid.map((v,i)=>(v+E[i])/2);
+        a.ball(...band,.063,.061,.062,shell.tab,SEWN);
+        a.ball(...E,.077,.084,.071,coat,SEWN);
+      } else if (jacket === 'coat-rigger') {
+        for (const dx of [-.044,.035]) a.slab(x+dx,1.396,z,.045,.045,.147,.012,shell.tab,SEWN);
+        a.ball(...E,.08,.086,.079,shell.panel,SEWN);
+      } else if (jacket === 'coat-parka') {
+        a.ball(x,1.347,z,.11,.091,.098,coat,STUFF);
+        a.ball(...mid,.068,.061,.061,shell.tab,SEWN);
+      }
+    } else if (soldier) { a.ball(S[0], S[1] + 0.012, S[2] + s * 0.018, 0.088, 0.075, 0.072, uniform[2], { k: 0.008 }); if (!bare) a.ball(E[0] - 0.01, E[1] - 0.01, E[2] + s * 0.012, 0.062, 0.062, 0.05, shade(uniform[2], 0.75), SEWN); }
   };
   arm([-0.005, 1.325, 0.196], [0.08, 1.085, 0.275], [near, y - 0.055, gz + 0.005], 1);
   arm([0.005, 1.325, -0.196], [0.27, 1.105, -0.235], [far, y - 0.05, gz - (short ? 0.035 : 0.012)], -1);
@@ -235,16 +264,51 @@ export function shape(look, me) {
 
   // --- a leg, twice ---
   const roomy = { 'legs-carpenter': 1, 'legs-cargo': 2, 'legs-freight': 3 }[trousers] || 0;
-  const boot = boots === 'feet-felt' ? '#6f675a' : boots === 'feet-mountain' ? '#6a4526' : me ? '#2a2522' : r.pick(['#26221f', '#4a3526', '#34373b', local ? '#94602f' : '#302c25']), high = local ? r.chance(0.4) : boots === 'feet-mountain' || boots === 'feet-felt', baggy = local ? r.range(0, 0.012) : 0.008 + roomy * 0.004, pads = soldier, patch = uniform[2];
+  const boot = wear ? sole.panel : me ? '#2a2522' : r.pick(['#26221f', '#4a3526', '#34373b', local ? '#94602f' : '#302c25']), high = local ? r.chance(0.4) : boots === 'feet-mountain' || boots === 'feet-felt', baggy = local ? r.range(0, 0.012) : 0.008 + roomy * 0.004, pads = soldier, patch = uniform[2];
   for (const [side, z0] of [[0, HIP_Z], [1, -HIP_Z]]) {
     const l = new Clay(), s = side ? -1 : 1, kn = HIP_Y - THIGH;
     l.tube([0, HIP_Y - 0.01, z0], [0.012, kn, z0], 0.09 + baggy, 0.064 + baggy, legs, SOFT); l.ball(-0.02, HIP_Y - 0.03, z0, 0.105, 0.1, 0.09, legs, SOFT); l.tube([0.012, kn, z0], [-0.008, 0.16, z0], 0.063 + baggy, 0.05 + baggy, legs, { k: 0.04 }); l.ball(-0.022, kn - 0.13, z0, 0.058, 0.11, 0.055, legs, SOFT);
     l.ball(0, 0.2, z0, 0.066 + baggy, 0.04, 0.064 + baggy, legs, STUFF);                                                                               // cloth bunched over the boot
     l.tube([-0.008, high ? 0.3 : 0.17, z0], [0, 0.07, z0], high ? 0.066 : 0.053, 0.05, boot, SEWN); l.slab(0.045, 0.06, z0 + s * 0.006, 0.25, 0.1, 0.092, 0.04, boot, STUFF); l.slab(0.045, 0.015, z0 + s * 0.006, 0.262, 0.034, 0.1, 0.014, '#15130f', { k: 0.004 });
-    // Pockets you can see: one on the thigh, then a second, then one on the shin as well.
-    for (let q = 0; q < roomy; q++) { const y = [HIP_Y - 0.2, HIP_Y - 0.33, 0.33][q]; l.slab(0, y, z0 + s * (q === 2 ? 0.062 : 0.092), 0.14, q === 2 ? 0.13 : 0.115, 0.055, 0.016, shade(legs, 0.86), SEWN); l.slab(0, y + 0.045, z0 + s * (q === 2 ? 0.07 : 0.1), 0.145, 0.03, 0.055, 0.008, shade(legs, 0.68), SEWN); }
-    if (boots === 'feet-felt') l.ball(0.03, 0.09, z0, 0.12, 0.085, 0.072, boot, STUFF);
-    if (pads) { l.slab(0.066, kn + 0.0, z0, 0.045, 0.13, 0.1, 0.02, '#2b2f28', HARD); l.slab(0, HIP_Y - 0.21, z0 + s * 0.078, 0.13, 0.15, 0.04, 0.014, patch, SEWN); if (!side && (me || r.chance(0.5))) { l.slab(0.0, HIP_Y - 0.14, z0 + s * 0.1, 0.09, 0.17, 0.045, 0.014, '#23262a', HARD); } if (!me) for (let k = 0; k < 4; k++) l.ball(r.range(-0.05, 0.07), r.range(0.3, 0.8), z0 + r.range(-0.06, 0.06), 0.045, 0.05, 0.045, uniform[2 + (k & 1)], { k: 0.004 }); }
+    // Fit each detail to the same limb as the underlying cloth. No extra meshes or draw calls.
+    if (wear) {
+      const outer = z0 + s*.103;
+      if (roomy === 1) {
+        // A flat tool roll on one leg and a webbing loop on the other.
+        if (side) {
+          l.slab(0,.65,outer,.105,.195,.052,.017,pockets.panel,SEWN);
+          l.slab(0,.72,outer+s*.027,.066,.055,.024,.009,pockets.tab,SEWN);
+        } else {
+          l.tube([-.06,.73,outer],[.055,.61,outer],.027,.026,pockets.panel,SEWN);
+          l.slab(0,.676,outer+s*.022,.058,.079,.022,.009,pockets.tab,SEWN);
+        }
+        l.slab(.071,kn,z0,.047,.175,.135,.021,pockets.panel,SEWN);
+      }
+      if (roomy >= 2) {
+        const freight = roomy === 3, depth = freight ? .106 : .076;
+        l.slab(0,.65,outer,.169,.178,depth,.024,legs,SEWN);
+        l.slab(0,.714,outer+s*.012,.184,.058,depth,.014,pockets.panel,SEWN);
+        if (!freight) {
+          l.slab(.082,kn,z0,.061,.151,.121,.025,'#232929',HARD);
+          l.slab(0,.65,outer+s*.04,.114,.032,.016,.006,pockets.tab,SEWN);
+        } else {
+          l.slab(.006,.735,outer+s*.02,.052,.042,.104,.01,pockets.tab,SEWN);
+          l.slab(.006,.396,z0+s*.079,.12,.135,.085,.021,pockets.panel,SEWN);
+          l.slab(.079,.46,z0,.054,.145,.115,.024,pockets.panel,SEWN);
+          l.ring(0,.356,z0,.077,.08,.017,pockets.tab,SEWN);
+        }
+      }
+      if (boots === 'feet-felt') {
+        l.ball(.032,.095,z0,.128,.088,.078,boot,STUFF);
+        l.ring(0,.25,z0,.063,.067,.027,sole.tab,SEWN);
+        l.slab(.089,.15,z0,.055,.041,.147,.014,'#36383b',SEWN);
+      } else if (boots === 'feet-mountain') {
+        l.slab(.145,.078,z0,.074,.08,.121,.023,'#202323',SEWN);
+        l.slab(.069,.137,z0,.097,.03,.069,.011,sole.tab,SEWN);
+        l.slab(-.067,.154,z0,.045,.157,.074,.015,sole.tab,SEWN);
+        l.slab(.042,.026,z0,.277,.043,.132,.011,'#1e2023',HARD);
+      }
+    } else if (pads) { l.slab(0.066, kn + 0.0, z0, 0.045, 0.13, 0.1, 0.02, '#2b2f28', HARD); l.slab(0, HIP_Y - 0.21, z0 + s * 0.078, 0.13, 0.15, 0.04, 0.014, patch, SEWN); if (!side && (me || r.chance(0.5))) { l.slab(0.0, HIP_Y - 0.14, z0 + s * 0.1, 0.09, 0.17, 0.045, 0.014, '#23262a', HARD); } if (!me) for (let k = 0; k < 4; k++) l.ball(r.range(-0.05, 0.07), r.range(0.3, 0.8), z0 + r.range(-0.06, 0.06), 0.045, 0.05, 0.045, uniform[2 + (k & 1)], { k: 0.004 }); }
     else if (local && r.chance(0.3)) l.slab(0.06, kn + 0.02, z0, 0.03, 0.11, 0.09, 0.012, shade(legs, 1.5), { k: 0.004 });                                // a patched knee
     const B = LEG[side]; l.into(b, (x, Y) => (Y > 0.3 ? [B, B + 1, 1 - ease(kn - 0.06, kn + 0.06, Y)] : [B + 1, B + 2, 1 - ease(0.07, 0.14, Y)]));
   }

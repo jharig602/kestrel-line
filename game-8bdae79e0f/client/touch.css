@@ -40,7 +40,9 @@
 .touch .col>.lab { flex-wrap:wrap }
 /* The stash gets the ten columns it has, and its scroll bar. The other two share what is left. */
 .touch .trade { grid-template-columns: minmax(88px,.5fr) minmax(120px,1fr) var(--stash) }
-.touch .trade.sewing { grid-template-columns: minmax(88px,.3fr) minmax(0,1fr) }
+@media(min-width:701px){.touch .trade.sewing { grid-template-columns:clamp(110px,15vw,190px) minmax(0,1fr) }}
+.touch .trade.sewing > .tailor {padding:0; max-height:none}
+.touch .trade.sewing .faces {padding:0}
 .touch .offer { gap:4px;grid-template-columns:34px 1fr auto;font-size:12px;padding:3px }
 .touch .offer em { font-size:11px }
 .touch .two { grid-template-columns:minmax(0,1fr) minmax(var(--stash),1.2fr) }
@@ -80,7 +82,7 @@
 @media(max-width:600px) {
   .touch .bar nav button { padding:0 5px;font-size:12.5px }
   .touch .bar { flex-wrap:wrap;height:auto;justify-content:flex-end;gap:0 6px;padding:2px 6px 0 } .touch .bar .money { margin-right:auto } .touch .bar nav { order:3;flex:1 0 100%;height:42px }
-  .touch .trade,.touch .two,.touch .two.tasks,.touch .biv { display:flex;flex-direction:column;overflow:auto }
+  .touch .trade:not(.sewing),.touch .two,.touch .two.tasks,.touch .biv { display:flex;flex-direction:column;overflow:auto }
   .touch .trade>*,.touch .two>* { flex:none;max-height:62dvh }
   .touch .two .list { max-height:30dvh }
   .touch .deploy .go-col .risk { width:100%;display:flex }

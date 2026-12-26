@@ -1,20 +1,69 @@
-/** The tailor's counter. Plain on purpose: what is for sale and what it does. How it all looks is somebody else's to draw. */
 import { h, mk } from './dom.js';
-import { CLOTHES, DYES, WEAR_SLOTS, TAILOR, owns } from '../../shared/data/clothing.js';
+import { CLOTHES, DYES, WEAR_SLOTS, TAILOR, owns, garment, wornLook } from '../../shared/data/clothing.js';
 import { levelOf } from '../../shared/data/traders.js';
+import { clothingArt, dressed } from './clothingArt.js';
 
-export function tailorPage(p, want) {
-  const lvl = levelOf(p.xp), w = p.wardrobe;
-  const buy = (c) => h('button.small', { disabled: p.money < c.price || lvl < (c.level || 1), onclick: () => want('clothes', { id: c.id }, 'cash') }, lvl < (c.level || 1) ? `Level ${c.level}` : mk(c.price));
-  const piece = (c) => {
-    const on = w.on[c.slot] === c.id, mine = owns(p, c);
-    return h(`div.garment${on ? '.on' : ''}`, { 'data-wear': c.id }, h('b', {}, c.name), h('span', {}, c.text), on ? h('em', {}, 'Wearing') : mine ? h('button.small', { onclick: () => want('wear', { id: c.id }, 'move') }, 'Wear') : buy(c));
-  };
-  const dye = (d) => {
-    const mine = owns(p, d), part = (k, name) => (w.dye[k] === d.id ? h('em', {}, `${name} ✓`) : h('button.small', { onclick: () => want('wear', { id: d.id, on: k }, 'move') }, name));
-    return h('div.garment.dye', {}, h('i', { style: `background:${d.colour || '#4a665d'}` }), h('b', {}, d.name), mine ? h('span.parts', {}, part('coat', 'Jacket'), part('legs', 'Trousers')) : buy(d));
-  };
-  return h('div.col.scroll.tailor', {}, h('p.quote', {}, TAILOR.line), h('p.hint', {}, 'Paid for once and yours for good. You cannot lose clothes, and nobody can take them off you. Scavengers wear what they are lent.'),
-    WEAR_SLOTS.map(([slot, name]) => [h('div.lab', {}, name), h('div.garments', {}, CLOTHES.filter((c) => c.slot === slot).map(piece))]),
-    h('div.lab', {}, 'Colours'), h('div.garments', {}, DYES.map(dye)));
+function canvas(width,height,label,draw) {
+  const el=h('canvas',{width,height,role:'img','aria-label':label});
+  draw(el.getContext('2d'),width,height);
+  return el;
+}
+
+// A fitting is local to this menu. Only the two explicit action buttons send shop requests.
+export function tailorPage(p, want, fitting = {}) {
+  const w=p.wardrobe, level=levelOf(p.xp);
+  const page=h('section.col.tailor',{'aria-label':"Odile’s tailor shop"});
+  function show(keepPosition = false) {
+    const scroll = keepPosition ? page.querySelector('.fit-stock')?.scrollTop : 0;
+    const slot=fitting.slot || 'legs';
+    const on={...w.on,...fitting.on}, dye={...w.dye,...fitting.dye};
+    const look=wornLook({wardrobe:{on,dye}});
+    const picked=garment(on[slot]), color=DYES.find(d=>d.id===dye[slot]);
+    const changed=WEAR_SLOTS.some(([k])=>on[k]!==w.on[k] || dye[k]!==w.dye[k]);
+    const tab=([k,name])=>h('button',{onclick:()=>{fitting.slot=k;show();},'aria-pressed':String(k===slot)},name);
+    function select(c) {
+      const set=c.slot?'on':'dye';
+      (fitting[set] ??= {})[slot]=c.id;
+      show(true);
+    }
+    function action(c) {
+      const mine=owns(p,c), locked=level<(c.level||1);
+      const wearing=(c.slot?w.on:w.dye)[slot]===c.id;
+      const text=wearing ? (c.slot?'Wearing':'Applied') : mine ? (c.slot?'Wear':'Apply dye') :
+        locked ? 'Level '+c.level : (c.slot?'Buy · ':'Buy dye · ')+mk(c.price);
+      const click=()=>mine ? want('wear',c.slot?{id:c.id}:{id:c.id,on:slot},'move') : want('clothes',{id:c.id},'cash');
+      return h('button.fit-action'+(wearing?'.worn':''),{disabled:wearing || locked || (!mine && p.money<c.price),
+        title:!mine && p.money<c.price?'Not enough money':text,'aria-label':text+' · '+c.name,onclick:click},text);
+    }
+    function card(c) {
+      const equipped=w.on[slot]===c.id, label=equipped?'Wearing':owns(p,c)?'Owned':mk(c.price);
+      const key=c.name.replace(' Trousers','').replace(' Jacket','').replace(' Boots','');
+      return h('button.garment',{'data-wear':c.id,'aria-pressed':String(c.id===picked.id),
+        'aria-label':[c.name,c.text,label].join(', '),onclick:()=>select(c)},
+        canvas(208,208,c.name,(g,a,b)=>clothingArt(g,a,b,c.id,look[slot==='coat'?0:1])),
+        h('b',{},key),h('small'+(equipped?'.worn':''),{},label));
+    }
+    function swatch(d) {
+      return h('button.fabric-sample',{'aria-pressed':String(color.id===d.id),'aria-label':d.name,
+        title:d.name,onclick:()=>select(d),style:'--cloth:'+(d.colour || (slot==='coat'?'#4a665d':'#3a4d46'))},
+        h('i',{},w.dye[slot]===d.id?'✓':''));
+    }
+    const model=canvas(360,720,WEAR_SLOTS.map(([k])=>garment(on[k]).name).join(', '), (g,a,b)=>dressed(g,look,a,b));
+    const reset=()=>{delete fitting.on;delete fitting.dye;show(true);};
+    page.replaceChildren(
+      h('div.fit-model',{},h('b',{},changed?'Trying on':'Equipped'),model,
+        h('button.fit-reset',{disabled:!changed,onclick:reset},'Reset preview')),
+      h('div.fit-stock.scroll',{},
+        h('header',{},h('h2',{},"Odile’s workshop"),h('span',{},'Contractor · Level '+level)),
+        h('p.quote',{},TAILOR.line),
+        h('div.fit-tabs',{},WEAR_SLOTS.map(tab)),
+        h('div.garments',{},CLOTHES.filter(c=>c.slot===slot).map(card)),
+        h('div.fit-order',{},h('div',{},h('b',{},picked.name),h('span',{},picked.text)),action(picked)),
+        color && h('div.fit-colors',{},h('div.fit-swatches',{},DYES.map(swatch)),
+          h('div.fit-order',{},h('div',{},h('b',{},color.name),h('span',{},slot==='coat'?'Jacket dye':'Trouser dye')),action(color))),
+        h('p.fit-info',{},'Contractor only. Purchases are permanent. Select Wear or Apply dye to equip them.')));
+    if (scroll) page.querySelector('.fit-stock').scrollTop=scroll;
+  }
+  show();
+  return page;
 }
