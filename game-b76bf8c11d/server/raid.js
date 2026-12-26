@@ -18,13 +18,14 @@ import { sanitiseCommand, emptyCommand } from '../shared/sim/commands.js';
 import { loadMap, spawnPointIn } from '../shared/world/maps/index.js';
 import { makeSnapshot, S2C, EVENT } from '../shared/net/protocol.js';
 import { perceivedBy, visibilityOf, canTouch, SEEN } from '../shared/sim/vision.js';
-import { soundsFor, makeSound, strideFor, NOISE } from '../shared/sim/sound.js';
+import { soundsFor, makeSound, strideFor, NOISE, audibility } from '../shared/sim/sound.js';
 import { makeRng, randomSeed } from '../shared/core/rng.js';
 import { makeHealth, damagePart, injuries, workOf, breathOf, BLEED } from '../shared/sim/health.js';
 import { sameRegion, partName } from '../shared/items/body.js';
 import { PARTS } from '../shared/items/armour.js';
 import { weapon } from '../shared/items/weapons.js';
-import { itemDef, makeItem, valueOf, newUid } from '../shared/items/registry.js';
+import { retrofit, spares, swap, service } from '../shared/items/magazines.js';
+import { itemDef, valueOf, newUid } from '../shared/items/registry.js';
 import {
   moveItem, takeItem, everyItem, stow, locate, consume, countCarried, carriedWeight, spill, gridFor, addToGrid,
   sizeOf,
@@ -321,7 +322,10 @@ function refresh(raid, p) {
   const before = a.weapon;
   wearKit(a);
   if (before && a.weapon && a.weapon !== before) { a.weapon.cooldown = ACTION.SWITCH_TIME; a.weapon.reloading = 0; }
-  a.reserve = a.weapon ? countCarried(p.inv, a.weapon.ammoId) : 0;
+  if (before && before !== a.weapon) before.reloading = 0;
+  retrofit(a.weapon);
+  a.reserve = !a.weapon ? 0 : itemDef(a.weapon.id).magId
+    ? (spares(p.inv, a.weapon)[0]?.mag || 0) : countCarried(p.inv, a.weapon.ammoId);
   p.kg = carriedWeight(p.inv);
   if (a.alive) p.stats.looted = foundWorth(p);
   a.looks = null;
@@ -658,29 +662,19 @@ export function raidAsk(raid, conn, m) {
       if (modes && modes.length > 1) { w.mode = modes[(modes.indexOf(w.mode) + 1) % modes.length]; p.dirty = true; }
       return null;
     }
-    case 'load': {
-      const at = locate(ctx, m.uid), r = itemDefSafe(m.ammo);
-      if (!at || !at.item.ammoId || !r || r.type !== 'ammo' || !countCarried(p.inv, m.ammo)) return 'You are not carrying that';
-      if (!sameCalibre(at.item.id, m.ammo)) return 'Wrong calibre';
-      loadAmmo(p.inv, at.item, m.ammo);
+    case 'load': case 'unload': case 'eject': case 'insert': case 'fit': case 'strip': {
+      if (a.weapon?.reloading || p.action) return 'Your hands are busy';
+      const err = service({ inv: p.inv }, m);
+      if (err) return err;
+      // The inventory changes immediately, but the gun still takes time to ready.
+      if (a.weapon) a.weapon.cooldown = Math.max(a.weapon.cooldown,
+        m.op === 'insert' ? weapon(a.weapon.id).reloadTime : ACTION.SWITCH_TIME);
+      noise(raid, a, NOISE.HANDLING, SOUND.HANDLING_LOUDNESS);
       refresh(raid, p);
       return null;
     }
     default: return 'Unknown request';
   }
-}
-
-function itemDefSafe(id) { try { return itemDef(id); } catch { return null; } }
-export function sameCalibre(weaponId, ammoId) {
-  return { '9mm': '9mm', '5.45': '545', '7.62': '762', '12g': '12g' }[weapon(weaponId).calibre] === ammoId.split('-')[0];
-}
-/** Change what is loaded. The rounds that were in it go back in your pockets. */
-export function loadAmmo(inv, w, ammoId, extra = []) {
-  if (w.mag > 0) {
-    const back = makeItem(w.ammoId, { n: w.mag });
-    if (stow({ inv }, back) || extra.some((g) => addToGrid(g, back))) w.mag = 0;
-  }
-  if (w.mag === 0) w.ammoId = ammoId;
 }
 
 // ---------------------------------------------------------------------------
@@ -798,6 +792,12 @@ function stepPlayer(raid, p) {
 
   // Rounds that went into the magazine come out of the pockets.
   const w = a.weapon;
+  if (w?.swapPending) {
+    delete w.swapPending;
+    const next = spares(p.inv, w)[0];
+    if (next) swap(w, locate({ inv: p.inv }, next.uid));
+    refresh(raid, p);
+  }
   if (w && w.loaded) {
     if (a.reserve !== null) consume([p.inv.pockets, p.inv.bag, p.inv.secure], w.ammoId, w.loaded);
     w.loaded = 0;
@@ -806,7 +806,10 @@ function stepPlayer(raid, p) {
   }
   if (w && w.reloading > 0 && !p.wasReloading) { noise(raid, a, NOISE.RELOAD, SOUND.HANDLING_LOUDNESS); }
   p.wasReloading = !!(w && w.reloading > 0);
-  if (w && w.justFired) p.stats.shots++;
+  if (w && w.justFired) {
+    p.stats.shots++;
+    p.kg = Math.max(0, p.kg - itemDef(w.ammoId).kg);
+  }
 
   a.burden = a.stim > 0 ? 0 : (1 + Math.max(0, p.kg - MOVE.FREE_KG) * MOVE.DRAIN_PER_KG) * (p.perks.stamina || 1) * breathOf(a.health);
 
@@ -877,6 +880,11 @@ function eventFor(raid, player, e) {
     if (mine) return { ...e, mine: true };
   }
   if (e.kind === EVENT.DEATH && (e.actorId === me.id || e.killerId === me.id)) return e;
+  // Own sounds are excluded from the enemy noise indicators. Attach the
+  // audible level to the shooter's existing impact instead.
+  if (mine && e.kind === EVENT.IMPACT) {
+    return { ...e, strength: audibility(raid.map, me, { ...e, loudness: SOUND.IMPACT_LOUDNESS }) };
+  }
   if (mine) return { ...e, mine: true };
   if (e.kind !== EVENT.SHOT) return visibleAt(raid, me, e.x, e.y, e.z) ? e : null;
 

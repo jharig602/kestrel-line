@@ -14,6 +14,7 @@ import { h, mk } from './dom.js';
 import { icon, CELL, RARITY_COLOUR, RARITY } from './icons.js';
 import { itemDef, valueOf, weightOf } from '../../shared/items/registry.js';
 import { sizeOf, canPlace, entryAt, allowedIn, locate, EQUIP_SLOTS } from '../../shared/items/inventory.js';
+import { openBench } from './gunsmith.js';
 import { weapon, modEffects } from '../../shared/items/weapons.js';
 import { ARMOUR_ITEMS } from '../../shared/items/armour.js';
 import { partName } from '../../shared/items/body.js';
@@ -35,7 +36,8 @@ export function itemTile(item, r = 0, extra = {}) {
   const img = h('div.pic', { style: `width:${d.w * CELL}px;height:${d.h * CELL}px;background-image:url(${icon(item.id)});${r ? `transform:translate(${w * CELL / 2 - d.w * CELL / 2}px,${hh * CELL / 2 - d.h * CELL / 2}px) rotate(90deg)` : ''}` });
   el.append(img);
   if (d.stack > 1) el.append(h('b.n', {}, item.n));
-  if (d.type === 'weapon') el.append(h('b.n', {}, `${item.mag}/${weapon(item.id).magSize}`));
+  if (d.type === 'weapon') el.append(h('b.n', {}, item.magazine === null ? 'NO MAG' : `${item.mag}/${weapon(item.id).magSize}`));
+  if (d.type === 'magazine') el.append(h('b.n', {}, `${item.mag || 0}/${d.capacity}`));
   if (item.left !== undefined && (d.pool || d.uses > 1)) el.append(h('b.n', {}, Math.ceil(item.left)));
   if (item.maxDurability) { const spec = ARMOUR_ITEMS[item.id]?.maxDurability || 100, f = item.durability / spec; el.append(h('i.dura', { style: `width:${Math.round(f * 100)}%;background:${f > 0.6 ? '#62b583' : f > 0.3 ? '#e0b04a' : '#d9604a'}` })); }
   if (item.fir) el.append(h('i.fir', { title: 'Found in raid' }, '✓'));
@@ -135,6 +137,7 @@ function aim() {
   if (slot) {
     const on = host.ctx().inv.equip[slot.dataset.slot];
     if (on && d.type === 'mod' && itemDef(on.id).type === 'weapon') { const ok = !on.mods?.[d.slot]; slot.classList.add(ok ? 'can' : 'cannot'); if (ok) drag.to = { c: 'mod', uid: on.uid }; return; }
+    if (on && d.type === 'magazine' && itemDef(on.id).magId === d.id) { slot.classList.add('can'); drag.to = { insert: on.uid }; return; }
     if (on && d.type === 'ammo' && itemDef(on.id).type === 'weapon') { slot.classList.add('can'); drag.to = { load: on.uid }; return; }
     const ok = SLOT_FOR[d.type]?.includes(slot.dataset.slot);
     slot.classList.add(ok ? 'can' : 'cannot'); if (ok) drag.to = { c: 'equip', slot: slot.dataset.slot };
@@ -151,7 +154,8 @@ function aim() {
   if (on && on.item !== item) {
     const od = itemDef(on.item.id);
     if (d.type === 'mod' && od.type === 'weapon' && !on.item.mods?.[d.slot]) { ok = true; drag.to = { c: 'mod', uid: on.item.uid }; }
-    else if (d.type === 'ammo' && od.type === 'weapon') { ok = true; drag.to = { load: on.item.uid }; }
+    else if (d.type === 'magazine' && od.magId === d.id) { ok = true; drag.to = { insert: on.item.uid }; }
+    else if (d.type === 'ammo' && ['weapon','magazine'].includes(od.type)) { ok = true; drag.to = { load: on.item.uid }; }
     else if (on.item.id === item.id && !!on.item.fir === !!item.fir && on.item.n < d.stack) { ok = true; drag.to = { c: g.dataset.c, x: cx, y: cy, r }; }
     if (ok) { mark(g, on.x, on.y, ...sizeOf(on.item, on.r), true); return; }
   }
@@ -182,7 +186,9 @@ window.addEventListener('pointerup', e => {
   const to = d.to;
   if (!to) { redraw?.(); return; }
   ui('move');
-  if (to.load) host.load(to.load, d.item.id);
+  if ((to.load || to.insert) && locate(host.ctx(), d.item.uid)?.c === 'loot') { host.quick(d.item.uid); return; }
+  if (to.insert) host.service('insert', { uid: to.insert, part: d.item.uid });
+  else if (to.load) host.load(to.load, d.item.id);
   else if (to.heal) host.use?.(d.item.uid, to.heal);
   else if (to.sell) host.sell?.(d.item.uid);
   else if (to.ground) host.drop(d.item.uid);
@@ -208,6 +214,10 @@ function openMenu(e, item) {
   if (touchLayout && at?.entry && itemDef(item.id).w !== itemDef(item.id).h) {
     const {x, y, r} = at.entry;
     rows.unshift(['Rotate', () => host.move(item.uid, { c: at.c, x, y, r: r ? 0 : 1 })]);
+  }
+  const type = itemDef(item.id).type;
+  if (at && at.c !== 'loot' && host.service && ['weapon','magazine'].includes(type)) {
+    rows.unshift([type === 'weapon' ? 'Gunsmith' : 'Manage magazine', () => openBench(host, item.uid)]);
   }
   if (!rows.length && !touchLayout) return;
   // A finger cannot hover, so what a mouse is told by the tooltip is said here.
@@ -236,10 +246,12 @@ export function describe(item) {
   const d = itemDef(item.id), out = [h('div.t', { style: `color:${RARITY_COLOUR[d.rarity]}` }, d.name), h('div.sub', {}, `${RARITY[d.rarity]} · ${weightOf(item).toFixed(2)} kg · worth ${mk(valueOf(item))}`)];
   if (d.type === 'weapon') {
     const w = weapon(item.id), fx = modEffects(item, itemDef);
-    out.push(h('div.sub', {}, `${w.calibre} · ${w.modes.map((m) => (m === 'auto' ? 'automatic' : 'single')).join(' / ')} · loaded with ${itemDef(item.ammoId || d.id).name}`),
+    out.push(h('div.sub', {}, `${w.calibre} · ${w.modes.map((m) => (m === 'auto' ? 'automatic' : 'single')).join(' / ')} · ${item.magazine === null ? 'No magazine' : item.mag ? itemDef(item.ammoId).name : 'Empty'}`),
       bar('Accuracy', 1 - w.spread * fx.spread * fx.ads / 0.075, `${(w.spread * fx.spread * fx.ads * 57.3).toFixed(1)}°`), bar('Fire rate', w.rpm / 900, `${w.rpm} rpm`),
       bar('Recoil', w.recoilPerShot * fx.recoil / 0.09, w.recoilPerShot * fx.recoil < 0.018 ? 'low' : w.recoilPerShot * fx.recoil < 0.032 ? 'medium' : 'high'), bar('Handling', w.ergonomics, ''),
       bar('Condition', item.durability / 100, `${Math.round(item.durability)}/${Math.round(item.maxDurability)}`));
+  } else if (d.type === 'magazine') {
+    out.push(h('div.sub', {}, (item.mag || 0) + '/' + d.capacity + ' · ' + (item.mag ? itemDef(item.ammoId).name : 'Empty')));
   } else if (d.type === 'ammo') { const a = ammo(item.id); out.push(bar('Damage', a.damage / 100, a.damage), bar('Penetration', a.pen / 62, a.pen), a.pen >= 16 && h('div.sub', {}, `Reliably beats class ${Math.floor((a.pen - 6) / 10)}`)); }
   else if (ARMOUR_ITEMS[item.id]) { const a = ARMOUR_ITEMS[item.id]; out.push(bar('Class', a.class / 6, a.class), bar('Condition', item.durability / a.maxDurability, `${Math.round(item.durability)}/${Math.round(item.maxDurability)}`), h('div.sub', {}, `Covers ${a.covers.map((c) => partName(c).toLowerCase()).join(', ')}`)); }
   else if (d.type === 'backpack') out.push(h('div.sub', {}, `Holds ${d.grid[0]} x ${d.grid[1]}`));

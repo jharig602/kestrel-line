@@ -85,13 +85,16 @@ export function makeFx(scene) {
   });
 
   const fx = {
-    shake: 0, hurt: 0, hurtDirs: [], hitMark: 0, killMark: 0,
+    shake: 0, hurt: 0, hurtDirs: [], hitMark: 0, marker: null, freshMark: false,
+    confirm(marker) { fx.marker = marker; fx.hitMark = 1; fx.freshMark = true; },
 
-    setMap(level) { snow.visible = level.mood.snow > 0; for (const s of mist) s.visible = snow.visible; uLamp.value = level.floors[0].lamp.value; blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; vents = level.vents || []; parts.length = tracers.length = 0; fx.hurt = 0; fx.hurtDirs = []; },
+    setMap(level) { snow.visible = level.mood.snow > 0; for (const s of mist) s.visible = snow.visible; uLamp.value = level.floors[0].lamp.value; blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; vents = level.vents || []; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
+      flashes.forEach((f, i) => { f.t = f.s.material.opacity = U.uFlash.value[i].z = 0; f.fresh = false; });
+    },
 
     flash(p, power = 1, dir = null) {
       const f = flashes[nextFlash]; nextFlash = (nextFlash + 1) % FLASHES;
-      f.t = 0.055; f.power = power; f.s.position.copy(p); f.s.scale.setScalar(r(0.95, 0.6) * power); f.s.material.rotation = r(6.28);
+      f.fresh = true; f.t = 0.055; f.power = power; f.s.position.copy(p); f.s.scale.setScalar(r(0.95, 0.6) * power); f.s.material.rotation = r(6.28);
       if (dir !== null) for (let i = 0; i < 3; i++) spark(p.x, p.y, p.z, Math.cos(dir) * r(2.2, 0.5), r(0.7, 0.1), Math.sin(dir) * r(2.2, 0.5), r(0.9, 0.45), 0.2, [0.6, 0.6, 0.62], 0.18, { g: -0.4, drag: 3, grow: 0.8 });
       if (dir !== null) for (let i = 0; i < 4 * power; i++) { const a = dir + r(0.35, -0.35), s = r(11, 5); spark(p.x, p.y, p.z, Math.cos(a) * s, r(1.4, -0.6), Math.sin(a) * s, r(0.12, 0.05), 0.035, [1, 0.8, 0.42], 2, { g: 4 }); }
     },
@@ -107,15 +110,23 @@ export function makeFx(scene) {
         if (e.first && !e.mine) { const a = Math.atan2(e.y2 - e.y, e.x2 - e.x); fx.flash(V.set(e.x, y, e.y), 1, a); }
       } else if (e.kind === EVENT.IMPACT) {
         const [c, soft] = DUST[e.mat] || [[0.62, 0.64, 0.68], 0.25];
-        const hard = !DUST[e.mat];
-        for (let i = 0; i < 7; i++) { const a = e.dir + r(1.1, -1.1), s = r(4.5, 1); spark(e.x, y, e.y, Math.cos(a) * s, r(2.8, -0.5), Math.sin(a) * s, r(0.5, 0.2), r(0.06, 0.03), hard && i < 4 ? [1, 0.8, 0.4] : c, 2, { floor: y0 }); }
-        for (let i = 0; i < 2; i++) spark(e.x, y, e.y, Math.cos(e.dir) * r(1, 0.2), r(0.5), Math.sin(e.dir) * r(1, 0.2), r(0.9, 0.4), 0.25, c, 0.22 + soft * 0.2, { g: 0.2, drag: 3, grow: 0.8 });
-        stamp(scorch, e.x + Math.cos(e.dir) * 0.2, y0, e.y + Math.sin(e.dir) * 0.2, r(0.34, 0.16));
+        const metal = e.mat === MAT.SHEET || e.mat === MAT.FENCE;
+        const glass = e.mat === MAT.GLASS, powder = e.mat === MAT.SNOWBANK;
+        for (let i = 0; i < (powder ? 3 : 7); i++) {
+          const a = e.dir + r(1.1, -1.1), speed = metal ? r(9, 3) : r(4.5, 1);
+          const chip = metal ? (i % 2 ? [1, .62, .22] : [1, .94, .63]) : glass && i % 2 ? [1, 1, 1] : c;
+          spark(e.x, y, e.y, Math.cos(a) * speed, r(2.8, -.5), Math.sin(a) * speed,
+            metal ? r(.29, .12) : r(.5, .2), glass ? r(.09, .04) : r(.06, .03), chip, 2, { floor: y0 });
+        }
+        for (let i = 0; i < (powder ? 5 : glass || metal ? 1 : 2); i++) {
+          const a = e.dir + r(.6, -.6);
+          spark(e.x, y, e.y, Math.cos(a) * r(1.7, .2), r(.6), Math.sin(a) * r(1.7, .2),
+            r(.9, .4), powder ? .42 : .25, c, .22 + soft * .2, { g: .2, drag: 3, grow: powder ? 1.35 : .8 });
+        }
+        if (!powder && !glass) stamp(scorch, e.x + Math.cos(e.dir) * .2, y0, e.y + Math.sin(e.dir) * .2, r(.34, .16));
       } else if (e.kind === EVENT.HIT) {
-        if (e.mine) fx.hitMark = 1;
-        if (e.mine && e.killed) fx.killMark = 1;
         if (e.onMe) { fx.shake = Math.min(1, fx.shake + 0.25 + e.damage * 0.012); fx.hurt = Math.min(1, fx.hurt + 0.3 + e.damage * 0.012); fx.hurtDirs.push({ a: e.dir, at: now }); }
-        if (e.blocked) { for (let i = 0; i < 6; i++) { const a = e.dir + r(1, -1), s = r(4, 1); spark(e.x, y, e.y, Math.cos(a) * s, r(2.5), Math.sin(a) * s, r(0.35, 0.15), 0.04, [1, 0.86, 0.5], 2, { floor: y0 }); } return; }
+        if (e.blocked || e.deflected) { for (let i = 0; i < 6; i++) { const a = e.dir + r(1, -1), s = r(4, 1); spark(e.x, y, e.y, Math.cos(a) * s, r(2.5), Math.sin(a) * s, r(0.35, 0.15), 0.04, [1, 0.86, 0.5], 2, { floor: y0 }); } return; }
         const n = Math.min(16, 5 + e.damage * 0.3), away = (e.onMe ? e.dir + Math.PI : e.dir);
         for (let i = 0; i < n; i++) { const a = away + r(0.8, -0.8), s = r(3.8, 0.6); spark(e.x, y, e.y, Math.cos(a) * s, r(2.2, -0.2), Math.sin(a) * s, r(0.55, 0.25), r(0.075, 0.03), [0.5, 0.04, 0.03], 2, { floor: y0 }); }
         for (let i = 0; i < 2 + e.damage / 18; i++) { const d = r(1.3); stamp(blood, e.x + Math.cos(away) * d + r(0.3, -0.3), y0, e.y + Math.sin(away) * d + r(0.3, -0.3), r(0.6, 0.18)); }
@@ -138,7 +149,8 @@ export function makeFx(scene) {
     update(dt, focus, viewH) {
       uScale.value = viewH * 1.62; uC.value.copy(focus);
       fx.shake = Math.max(0, fx.shake - dt * 2.6); fx.hurt = Math.max(0, fx.hurt - dt * 0.8);
-      fx.hitMark = Math.max(0, fx.hitMark - dt * 5); fx.killMark = Math.max(0, fx.killMark - dt * 1.8);
+      if (!fx.freshMark) fx.hitMark = Math.max(0, fx.hitMark - dt / (fx.marker === 'kill' ? .46 : .28));
+      fx.freshMark = false;
 
       // Somebody has a stove going. It drifts off down the wind, over the roofs.
       if (vents.length && (smoke -= dt) < 0) { smoke = 0.09; const [x, y, z, lid] = vents[Math.floor(Math.random() * vents.length)]; if (lid.value > 0.5 && hashOf(x, z) > 0.45 && Math.hypot(x - focus.x, z - focus.z) < 34) spark(x, y, z, 0.35, r(0.75, 0.5), r(0.1, -0.1), r(4.5, 3), 0.2, [0.62, 0.64, 0.68], 0.16, { g: -0.12, drag: 0.35, grow: 0.42 }); }
@@ -171,9 +183,12 @@ export function makeFx(scene) {
       line.count = c; line.instanceMatrix.needsUpdate = true; if (line.instanceColor) line.instanceColor.needsUpdate = true;
 
       flashes.forEach((f, i) => {
-        f.t = Math.max(0, f.t - dt);
-        const k = f.t > 0 ? 1 : 0; f.s.material.opacity = k;
-        U.uFlash.value[i].set(f.s.position.x, f.s.position.z, U.uFlash.value[i].z * 0.55 + k * 0.95 * (f.power || 0), 0);
+        // Even a frame longer than the flash must display the initial burst.
+        if (!f.fresh) f.t = Math.max(0, f.t - dt);
+        f.fresh = false;
+        const k = f.t / .055;
+        f.s.material.opacity = k * Math.min(1, f.power || 0);
+        U.uFlash.value[i].set(f.s.position.x, f.s.position.z, Math.max(U.uFlash.value[i].z * Math.exp(-dt * 27), k * .95 * (f.power || 0)), 0);
         if (!k && U.uFlash.value[i].z < 0.01) U.uFlash.value[i].z = 0;
       });
     },

@@ -53,7 +53,7 @@ for(const [id,w] of Object.entries(WEAPONS)){
  const cmd=emptyCommand(); cmd.buttons=BTN.FIRE;
  assert.equal(stepWeapon(a,cmd,1/30),1,id);
  assert.equal(a.weapon.mag,w.magSize-1);
- a.reserve=1;cmd.buttons=BTN.RELOAD;
+ a.reserve=itemDef(id).magId ? w.magSize : 1;cmd.buttons=BTN.RELOAD;
  for(let i=0;i<165;i++)stepWeapon(a,cmd,1/30);
  assert.equal(a.weapon.mag,w.magSize,id);
  if(id!=='rifle-registrar'){

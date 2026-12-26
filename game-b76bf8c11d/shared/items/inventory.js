@@ -330,6 +330,9 @@ export function spill(inv) {
 export function gridFor(items, w = 8) {
   const g = makeInvGrid(w, 4);
   const big = [...items].sort((a, b) => { const [aw, ah] = sizeOf(a), [bw, bh] = sizeOf(b); return bw * bh - aw * ah; });
-  for (const it of big) while (!addToGrid(g, it)) g.h++;
+  for (const it of big) {
+    g.w = Math.max(g.w, Math.min(...sizeOf(it)));
+    while (!addToGrid(g, it)) g.h++;
+  }
   return g;
 }

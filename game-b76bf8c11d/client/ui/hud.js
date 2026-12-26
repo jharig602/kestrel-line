@@ -106,8 +106,8 @@ export function makeHud(root) {
         const def = weapon(w.id);
         el.gun.textContent = itemDef(w.id).name;
         el.mag.textContent = w.mag; el.mag.className = `mag${w.mag <= def.magSize * 0.25 ? ' low' : ''}`;
-        el.res.textContent = me.reserve === null ? ' / ∞' : ` / ${me.reserve}`;
-        el.mode.textContent = w.jam > 0 ? 'STOPPAGE' : w.reloading > 0 ? 'reloading' : w.mag === 0 ? (me.reserve === 0 ? 'no ammunition' : touchLayout ? 'Reload' : 'R to reload') : `${def.modes.length > 1 ? (w.mode === 'auto' ? 'automatic' : 'single') : def.modes[0] === 'auto' ? 'automatic' : 'single'} · ${itemDef(w.ammoId).name}`;
+        el.res.textContent = me.reserve === null ? ' / ∞' : w.magazine !== undefined ? ` · NEXT ${me.reserve}` : ` / ${me.reserve}`;
+        el.mode.textContent = w.jam > 0 ? 'STOPPAGE' : w.reloading > 0 ? 'reloading' : w.mag === 0 ? (me.reserve === 0 ? (w.magazine !== undefined ? 'Pack a mag in Bag' : 'no ammunition') : touchLayout ? 'Reload' : 'R to reload') : `${def.modes.length > 1 ? (w.mode === 'auto' ? 'automatic' : 'single') : def.modes[0] === 'auto' ? 'automatic' : 'single'} · ${itemDef(w.ammoId).name}`;
         el.mode.classList.toggle('bad', w.jam > 0 || w.mag === 0);
         const url = `url(${icon(w.id)})`; if (el.pic.dataset.u !== w.id) { el.pic.dataset.u = w.id; el.pic.style.backgroundImage = url; }
       } else { el.gun.textContent = 'Unarmed'; el.mag.textContent = ''; el.res.textContent = ''; el.mode.textContent = ''; el.pic.style.backgroundImage = ''; el.pic.dataset.u = ''; }
@@ -199,7 +199,28 @@ function crosshair(g, s) {
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.beginPath(); g.moveTo(x + a * (r + 2), y + b * (r + 2)); g.lineTo(x + a * (r + 9), y + b * (r + 9)); g.stroke(); }
   g.fillStyle = 'rgba(235,244,240,.9)'; g.fillRect(x - 1, y - 1, 2, 2);
   if (me.weapon?.reloading > 0) { const def = weapon(me.weapon.id), T = def.shellTime || def.reloadTime; g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 20, -1.57, -1.57 + 6.28 * (1 - me.weapon.reloading / T)); g.stroke(); }
-  if (fx.hitMark > 0) { g.strokeStyle = fx.killMark > 0.2 ? `rgba(255,80,60,${fx.hitMark})` : `rgba(255,255,255,${fx.hitMark})`; g.lineWidth = 2.4; for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.beginPath(); g.moveTo(x + a * 7, y + b * 7); g.lineTo(x + a * 14, y + b * 14); g.stroke(); } }
+  if (fx.hitMark > 0) {
+    const kill = fx.marker === 'kill', armor = fx.marker === 'armor';
+    g.save(); g.translate(x, y);
+    g.globalAlpha = Math.min(1, fx.hitMark * 1.65);
+    g.lineWidth = 2.5; g.lineJoin = 'round';
+    g.strokeStyle = armor ? '#ffca69' : kill ? '#ff624d' : '#fff';
+    g.beginPath();
+    if (armor) {
+      // Keep the shield clear of the target and the spread ring.
+      g.translate(0, -Math.max(24, Math.min(39, r + 13)));
+      g.moveTo(0, -8); g.lineTo(8, -5); g.quadraticCurveTo(8, 5, 0, 10);
+      g.quadraticCurveTo(-8, 5, -8, -5); g.closePath();
+      g.fillStyle = 'rgba(25,19,11,.72)'; g.fill();
+    } else {
+      const out = 14 + 4 * fx.hitMark;
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        g.moveTo(a * 7, b * 7); g.lineTo(a * out, b * out);
+        if (kill) { g.moveTo(a * (out + 3), b * (out + 3)); g.lineTo(a * (out + 6), b * (out + 6)); }
+      }
+    }
+    g.stroke(); g.restore();
+  }
   g.shadowBlur = 0;
 }
 

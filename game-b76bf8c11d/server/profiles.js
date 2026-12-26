@@ -5,6 +5,7 @@
  * a server crash mid-raid costs you nothing. Dying costs you everything; crashing does not.
  */
 
+import { retrofit } from '../shared/items/magazines.js';
 import { makeItem, hasItem, itemDef, newUid, defaultAmmo } from '../shared/items/registry.js';
 import { quest } from '../shared/data/quests.js';
 import { makeInventory, makeInvGrid, addToGrid, stow } from '../shared/items/inventory.js';
@@ -43,7 +44,9 @@ export function newProfile(name) {
   const gun = makeItem('carbine-line', { condition: 0.9 });
   p.inv.equip.primary = gun;
   for (const id of ['rig-canvas', 'helm-liner', 'bag-sling']) stow(ctx, makeItem(id, { condition: 0.95 }));
-  for (const [id, n] of [['545-standard', 60], ['med-tin', 1], ['med-bandage', 1], ['med-tourniquet', 1]]) stow(ctx, makeItem(id, { n }));
+  p.magVersion = 1;
+  for (let i = 0; i < 2; i++) stow(ctx, makeItem(gun.magazine.id, { mag: 20 }));
+  for (const [id, n] of [['545-standard', 20], ['med-tin', 1], ['med-bandage', 1], ['med-tourniquet', 1]]) stow(ctx, makeItem(id, { n }));
   for (const [id, n] of [['pistol-mk3', 1], ['9mm-ball', 50], ['545-standard', 60], ['545-standard', 60], ['smg-rattle', 1], ['9mm-ball', 60], ['rig-canvas', 1], ['med-tin', 1], ['med-bandage', 1], ['med-splint', 1], ['bag-sling', 1]]) {
     addToGrid(p.stash, makeItem(id, { n, condition: 0.8 }));
   }
@@ -60,6 +63,11 @@ export function loadProfile(id) {
   const p = usable(readJson(file), id) || usable(readJson(`${file}.last`), id);
   if (!p) return null;
   mend(p);
+  if (!p.magVersion) {
+    const gun = p.inv.equip.primary || p.inv.equip.secondary;
+    if (gun?.magazine) stow({ inv: p.inv, stash: p.stash }, makeItem(gun.magazine.id), ['pockets', 'bag', 'stash']);
+    p.magVersion = 1;
+  }
   loaded.set(id, p);
   saveProfile(p);
   return p;
@@ -107,7 +115,15 @@ export function mend(p) {
     if (!hasItem(it.id)) { lost.push(it); return null; }
     it.uid ||= newUid(); it.n = Math.max(1, count(it.n, 1));
     const d = itemDef(it.id);
+    if (d.type === 'magazine') {
+      it.n = 1;
+      if (!hasItem(it.ammoId) || itemDef(it.ammoId).type !== 'ammo') { it.mag = 0; it.ammoId = defaultAmmo(d.gunId); }
+      it.mag = Math.min(d.capacity, Math.max(0, Math.floor(count(it.mag, 0))));
+    }
     if (d.type === 'weapon') {
+      retrofit(it);
+      it.mods ||= {};
+      if (it.magazine === null) it.mag = 0;
       if (!hasItem(it.ammoId) || itemDef(it.ammoId).type !== 'ammo') { it.ammoId = defaultAmmo(it.id); it.mag = 0; }
       it.mag = Math.max(0, count(it.mag, 0)); it.reloading = 0; it.jam = 0;
       for (const [slot, m] of Object.entries(it.mods || {})) if (m && !hasItem(m.id)) { lost.push(m); it.mods[slot] = null; }

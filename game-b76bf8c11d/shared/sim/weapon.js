@@ -56,6 +56,14 @@ export function stepWeapon(actor, cmd, dt) {
   if (w.reloading > 0) {
     w.reloading = Math.max(0, w.reloading - dt);
     if (w.reloading === 0) {
+      if (w.magazine !== undefined && actor.reserve !== null) {
+        // The server exchanges the actual items after the tick. Prediction
+        // only needs the next count until the matching kit update arrives.
+        if (actor.inv) w.swapPending = true;
+        else w.mag = actor.reserve;
+        w.triggerHeld = held(cmd, BTN.FIRE);
+        return 0;
+      }
       const room = def.magSize - w.mag;
       const n = Math.min(def.shellTime ? 1 : room, room, actor.reserve ?? room);
       w.mag += n;
