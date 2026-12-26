@@ -1,0 +1,84 @@
+import { h } from './dom.js';
+import { mapDef } from '../../shared/world/maps/index.js';
+import { quest, questsFor, goalText } from '../../shared/data/quests.js';
+import { itemDef } from '../../shared/items/registry.js';
+import { knows } from '../../shared/data/traders.js';
+import { whose } from '../../shared/data/sides.js';
+import { routes, routeAccess } from '../../shared/data/routes.js';
+
+const roles = { contractor: 'Contractor', scav: 'Scavenger' };
+const unlocks = new Map(Object.entries(routes).flatMap(([map,jobs]) =>
+  Object.values(jobs).map(id => [id,mapDef(map).name])));
+
+function here(q, goal, map) {
+  if (goal.map) return goal.map === map.id;
+  // A delivery attached to a particular location belongs with that job.
+  if (goal.do === 'give' && q.goals.some(g => g.map)) return q.goals.some(g => g.map === map.id);
+  return true;
+}
+
+export function tasksForMap(p, map) {
+  const access = routeAccess(p,map), active = [], available = [];
+  for (const side of Object.keys(roles)) {
+    if (!access[side].open) continue;
+    const jobs = whose(p,side).quests;
+    for (const q of questsFor(side)) {
+      const state = jobs[q.id];
+      if (state?.s === 'done') continue;
+      if (!state && (access[side].level < q.level || (side === 'contractor' && !knows(p,q.from))
+        || !q.after.every(id => jobs[id]?.s === 'done'))) continue;
+      const goals = [];
+      q.goals.forEach((goal,i) => {
+        const have = state?.g[i] || 0, need = goal.n || 1;
+        if (have < need && here(q,goal,map)) goals.push({goal,have,need});
+      });
+      if (goals.length) (state ? active : available).push({q,side,goals});
+    }
+  }
+  const priority = a => unlocks.has(a.q.id) ? 0 : a.goals.some(g => g.goal.map) ? 1 : 2;
+  const sort = (a,b) => priority(a)-priority(b);
+  return {map, access, active:active.sort(sort), available:available.sort(sort)};
+}
+
+function objective(g) {
+  if (g.do==='give') return 'Find '+itemDef(g.item).name;
+  // The heading already identifies the selected map.
+  return goalText(g, id=>itemDef(id).name, id=>mapDef(id).name,
+    (id,z)=>mapDef(id).zones.find(zone=>zone.id===z)?.name || z, false);
+}
+
+export function mapTasks(p, route, open) {
+  const {map, access, active, available} = route;
+  const role = side => h('span.job-role.'+side,{},roles[side]);
+  const locked = Object.keys(roles).filter(side=>!access[side].open);
+  const gate = side => {
+    const {level,task,step} = access[side];
+    const status = step && whose(p,side).quests[step.id];
+    const ready = status && step.goals.every((g,i)=>status.g[i]>=(g.n||1));
+    const required = quest(routes[map.id][side]);
+    const verb = ready ? 'Report back' : status ? 'Continue' : 'Take';
+    return h('button.route-job.gate', {disabled:!step || (!status && level<step.level),onclick:()=>open(step)},
+      h('span.job-line',{},role(side), h('strong',{},level>=map.level?'Level met ✓':'Level '+level+' / '+map.level)),
+      h('span.job-title',{},required.name, whose(p,side).quests[required.id]?.s==='done' && ' ✓'),
+      h('span.job-note',{},!task ? 'Job complete' :
+        level<step.level && !status ? step.name+' at level '+step.level : verb+' · '+step.name+' ›'));
+  };
+  const row = ({q,side,goals},isNew) => h('button.route-job',{onclick:()=>open(q)},
+    h('span.job-line',{},role(side),h('strong',{},isNew?'New job ›':unlocks.has(q.id)?'Route task ›':'Details ›')),
+    h('span.job-title',{},q.name),
+    goals.slice(0,3).map(({goal,have,need})=>h('span.job-goal',{},h('span',{},objective(goal)),h('em',{},have+'/'+need))),
+    goals.length>3 && h('span.job-note',{},'+'+(goals.length-3)+' more objectives ›'),
+    unlocks.has(q.id) && h('span.job-note',{},'Opens the way to '+unlocks.get(q.id)));
+  const more = [...active,...available];
+  const shown = Math.min(2,more.length);
+  const cards = more.map((item,i)=>row(item,i>=active.length));
+  return h('section.route-work',{'aria-label':'Tasks for '+map.name},
+    locked.length>0 && h('div.route-label',{},map.name+' · Level '+map.level, h('span',{},'Route locked')),
+    locked.length>0 && h('div.job-grid',{},locked.map(gate)),
+    !access.scav.open && h('p.route-help',{},'Complete the earlier routes and report back. Scavengers can also use any route your contractor opens.'),
+    access.scav.open && h('div.route-label',{},active.length?'Tasks you can do here':'Available tasks',h('span',{},active.length+' active')),
+    cards.length ? h('div.job-grid',{},cards.slice(0,shown)) :
+      access.scav.open && h('button.route-empty',{onclick:()=>open(null)},'No objectives here · View all tasks ›'),
+    cards.length>shown && h('details.more-jobs',{},h('summary',{},(cards.length-shown)+' more tasks'),
+      h('div.job-grid',{},cards.slice(shown))));
+}
