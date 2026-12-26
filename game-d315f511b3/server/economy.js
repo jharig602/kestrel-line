@@ -1,0 +1,269 @@
+/**
+ * Money: traders, repairs, insurance and the flea market.
+ *
+ * Every function here checks, then changes, then returns null - or returns a sentence and
+ * changes nothing. The client is never trusted with a price; it sends what it wants, not
+ * what it thinks it costs.
+ */
+
+import { itemDef, hasItem, itemsWhere, makeItem, valueOf } from '../shared/items/registry.js';
+import { mined } from '../shared/data/miner.js';
+import { addToGrid, locate, takeItem, consume, findSpot, everyItem } from '../shared/items/inventory.js';
+import { trader, offerFor, knows, loyaltyOf, levelOf, STATIONS, STASH_ROWS, FLEA_LEVEL } from '../shared/data/traders.js';
+import { packed, canteenPrice } from '../shared/data/haul.js';
+import { CURRENCIES, purse, rateOf } from '../shared/data/money.js';
+import { ARMOUR_ITEMS } from '../shared/items/armour.js';
+import { readJson, writeJson, saveProfile } from './profiles.js';
+
+const STRANGER = 'They do not know you yet', NO_MARCHETTI = 'You do not know anybody who does that yet';
+
+/** What a trader pays, or null for something they do not want. */
+export function sellPrice(profile, t, it) {
+  return offerFor(t, loyaltyOf(profile.traders[t.id]), it);
+}
+export function buyPrice(profile, t, id, n = 1) {
+  return Math.ceil(itemDef(id).price * n * (1.12 - loyaltyOf(profile.traders[t.id]) * 0.03));
+}
+const ctxOf = (p) => ({ inv: p.inv, stash: p.stash });
+
+export function buy(profile, traderId, id, n) {
+  const t = trader(traderId);
+  if (!t || !knows(profile, t.id)) return STRANGER;
+  const row = t.stock.find((r) => r.includes(id));
+  if (!row || typeof id !== 'string') return 'They do not sell that';
+  if (loyaltyOf(profile.traders[t.id]) < row[0]) return `Needs loyalty ${row[0]} with ${t.name}`;
+  const d = itemDef(id);
+  n = Math.max(1, Math.min(d.stack, Math.floor(n) || 1));
+  const cost = buyPrice(profile, t, id, n);
+  if (profile.money < cost) return 'You cannot afford that';
+  if (!addToGrid(profile.stash, makeItem(id, { n, mag: 0 }))) return 'No room in your stash';
+  profile.money -= cost;
+  profile.traders[t.id].spent += cost;
+  return null;
+}
+
+/** Settle what a scavenger brought home: these stay, those go to the canteen. All of it or none, and what is in neither list goes on waiting. */
+export function settleHaul(p, keep, sell) {
+  const has = (l, it) => Array.isArray(l) && l.includes(it.uid), kept = p.haul.filter((it) => has(keep, it) && !has(sell, it)), sold = p.haul.filter((it) => has(sell, it) && !has(keep, it));
+  if (!kept.length && !sold.length) return 'That is already settled';
+  const { stash, over } = packed(p.stash, kept);
+  if (over.length) return 'Your stash has no room for all of that';
+  p.stash.items = stash.items; p.money += sold.reduce((n, it) => n + canteenPrice(it), 0);
+  p.haul = p.haul.filter((it) => !kept.includes(it) && !sold.includes(it));
+  return null;
+}
+
+/** All they have of one other kind of money, on them and in the stash, into marks. */
+export function exchange(p, id) {
+  const had = CURRENCIES.includes(id) && purse(p).find((c) => c.id === id);
+  if (!had) return 'Nobody changes that';
+  if (!had.n) return 'You have none of that';
+  const grids = [p.stash, p.inv.pockets, p.inv.bag, p.inv.secure];
+  p.money += Math.round(consume(grids, id, had.n) * rateOf(id));
+  return null;
+}
+
+export const KEYS_ON = 'Take the keys off it first';
+export function sell(profile, traderId, uid) {
+  const t = trader(traderId);
+  if (!t || !knows(profile, t.id)) return STRANGER;
+  const at = locate(ctxOf(profile), uid);
+  if (!at) return 'That is no longer there';
+  if (at.item.keys?.length) return KEYS_ON;
+  const price = sellPrice(profile, t, at.item);
+  if (price === null) return `${t.name} does not buy that`;
+  if (!takeItem(ctxOf(profile), uid)) return 'Empty the backpack first';
+  profile.money += price;
+  profile.traders[t.id].spent += Math.round(price * 0.5);
+  return null;
+}
+
+/**
+ * Repairs put durability back and take maximum away, every time. A kit takes far less away
+ * than Marchetti does, but a kit has to be found.
+ */
+export function repairQuote(profile, it, kit) {
+  if (!it.maxDurability) return null;
+  const bench = profile.stations.bench || 0;
+  const missing = it.maxDurability - it.durability;
+  const spec = ARMOUR_ITEMS[it.id] ? ARMOUR_ITEMS[it.id].maxDurability : 100;
+  const wear = missing * (kit ? 0.07 : 0.22) * (bench >= 2 ? 0.6 : 1);
+  return { cost: kit ? 0 : Math.ceil(itemDef(it.id).price * 0.42 * (missing / spec) * (bench >= 1 ? 0.8 : 1)), max: it.maxDurability - wear, missing };
+}
+export function repair(profile, uid, kit) {
+  const at = locate(ctxOf(profile), uid);
+  const q = at && repairQuote(profile, at.item, kit);
+  if (!q) return 'That cannot be repaired';
+  if (q.missing < 0.5) return 'Nothing wrong with it';
+  if (kit) { if (!consume([profile.stash, profile.inv.pockets, profile.inv.bag], 'l-repairkit', 1)) return 'You need an Armourer Roll'; }
+  else if (!knows(profile, 'marchetti')) return NO_MARCHETTI;
+  else if (profile.money < q.cost) return 'You cannot afford that';
+  else { profile.money -= q.cost; profile.traders.marchetti.spent += q.cost; }
+  at.item.maxDurability = q.max;
+  at.item.durability = q.max;
+  return null;
+}
+
+// --- insurance ------------------------------------------------------------------------
+
+export const INSURANCE = { rate: 0.09, minutes: 15 };
+const insurable = (it) => ['weapon', 'helmet', 'body', 'backpack'].includes(itemDef(it.id).type);
+
+export function insuranceQuote(profile) {
+  let cost = 0;
+  for (const it of everyItem({ inv: { ...profile.inv, secure: null } })) if (insurable(it) && !profile.insured.includes(it.uid)) cost += valueOf(it) * INSURANCE.rate;
+  return Math.ceil(cost);
+}
+export function insure(profile) {
+  if (!knows(profile, 'marchetti')) return NO_MARCHETTI;
+  const cost = insuranceQuote(profile);
+  if (!cost) return 'Everything you are wearing is already covered';
+  if (profile.money < cost) return 'You cannot afford that';
+  profile.money -= cost;
+  profile.traders.marchetti.spent += cost;
+  for (const it of everyItem({ inv: { ...profile.inv, secure: null } })) if (insurable(it) && !profile.insured.includes(it.uid)) profile.insured.push(it.uid);
+  return null;
+}
+/** Whatever was insured and is still lying on your body when the raid closes comes back. */
+export function claim(profile, items, at = Date.now()) {
+  const back = items.filter((it) => profile.insured.includes(it.uid));
+  if (!back.length) return;
+  const wait = INSURANCE.minutes * 60000 * ((profile.stations.radio || 0) >= 2 ? 0.5 : 1);
+  profile.returns.push({ at: at + wait, items: back.map((it) => ({ ...it, fir: false })), from: 'Marchetti' });
+}
+/** Hand over anything that is due and fits. */
+export function collect(profile, now = Date.now()) {
+  let got = 0;
+  for (const r of profile.returns) {
+    if (r.at > now) continue;
+    r.items = r.items.filter((it) => { if (addToGrid(profile.stash, it)) { got++; return false; } return true; });
+  }
+  profile.returns = profile.returns.filter((r) => r.items.length);
+  return got;
+}
+
+// --- the Bivouac ------------------------------------------------------------------------
+
+/** Take the finished coins out of the miner, as many as there is room for. */
+export function takeCoins(profile, now = Date.now()) {
+  const m = profile.miner = settleMiner(profile, now);
+  let got = 0;
+  while (got < m.ready && addToGrid(profile.stash, makeItem('l-eth'))) got++;
+  m.done = Math.max(0, m.done - got);
+  return got ? null : m.ready ? 'No room in your stash' : 'Nothing finished yet';
+}
+const settleMiner = (p, now) => { const { at, done, ready } = mined(p.miner, p.stations.miner, now); return { at, done, ready }; };
+
+export function upgrade(profile, id) {
+  const s = STATIONS.find((q) => q.id === id);
+  const lvl = s && (profile.stations[id] || 0);
+  if (!s || !s.cost[lvl]) return 'Already as good as it gets';
+  const [money, needs] = s.cost[lvl];
+  if (profile.money < money) return 'You cannot afford that';
+  const have = (item) => profile.stash.items.reduce((n, e) => n + (e.item.id === item ? e.item.n : 0), 0);
+  for (const [item, n] of Object.entries(needs)) if (have(item) < n) return `Needs ${n} x ${itemDef(item).name} in your stash`;
+  for (const [item, n] of Object.entries(needs)) consume([profile.stash], item, n);
+  if (id === 'miner') profile.miner = settleMiner(profile, Date.now());      // up to now it ran at the old speed
+  profile.money -= money;
+  profile.stations[id] = lvl + 1;
+  if (id === 'shelves') profile.stash.h = Math.max(profile.stash.h, STASH_ROWS[lvl + 1]);
+  return null;
+}
+
+// --- the flea market --------------------------------------------------------------------
+
+/**
+ * One market shared by everyone on this server. Generated sellers keep it stocked; prices
+ * wander, and every purchase nudges its item upward, so buying a thing out has a cost.
+ */
+const market = { drift: {}, offers: [], next: 1, at: 0 };
+const NAMES = ['pallasite', 'grey_ivo', 'sevenboots', 'mrs.halloran', 'quietpaul', 'depot_rat', 'ninth_day', 'kettle', 'widow_lane', 'stamps4u'];
+const FEE = 0.06;
+export const fleaTradable = (d) => !['doc', 'cash', 'money'].includes(d.type) && d.rarity < 4;
+
+export function loadMarket() {
+  const m = readJson('market.json');
+  if (!m || !Array.isArray(m.offers)) return;
+  // Something listed by a newer copy of the game waits in `held` until this one knows what it is.
+  const all = [...m.offers, ...(Array.isArray(m.held) ? m.held : [])].filter((o) => o?.item), known = (o) => hasItem(o.item.id);
+  Object.assign(market, { drift: m.drift || {}, next: Number(m.next) || 1, at: Number(m.at) || 0, offers: all.filter(known), held: all.filter((o) => !known(o)) });
+}
+export function saveMarket() { writeJson('market.json', market); }
+
+export function marketPrice(id) { return Math.round(itemDef(id).price * (market.drift[id] || 1) * 1.08); }
+
+/** Move time along: prices drift, old offers go, new ones appear, player offers may sell. */
+export function tickMarket(now = Date.now(), rnd = Math.random, profileOf = () => null) {
+  if (now - market.at < 60000 && market.offers.length > 20) return;
+  market.at = now;
+  for (const d of itemsWhere(fleaTradable)) {
+    const k = market.drift[d.id] || 1;
+    market.drift[d.id] = Math.max(0.6, Math.min(1.7, k + (1 - k) * 0.05 + (rnd() - 0.5) * 0.06));
+  }
+  const paid = new Set();
+  for (const o of market.offers) {
+    if (!o.owner) continue;
+    // Real people price things oddly. A bargain goes at once; greed sits there.
+    const ratio = o.price / (marketPrice(o.item.id) * (o.item.n || 1) * Math.max(0.3, valueOf(o.item) / (itemDef(o.item.id).price * o.item.n)));
+    if (rnd() < Math.max(0, Math.min(0.9, 0.85 - (ratio - 0.8) * 1.5))) {
+      const seller = profileOf(o.owner);
+      if (seller) { seller.money += o.price; (seller.mail ||= []).push(`${itemDef(o.item.id).name} sold for ${o.price.toLocaleString('en')} mk`); paid.add(seller); }
+      o.gone = true;
+    } else if (now > o.until) {
+      const seller = profileOf(o.owner);
+      if (seller) { seller.returns.push({ at: 0, items: [o.item], from: 'Flea market' }); paid.add(seller); }
+      o.gone = true;
+    }
+  }
+  market.offers = market.offers.filter((o) => !o.gone && (o.owner || o.until > now));
+  // They may not be playing just now, and nothing else would write this down for them.
+  if (paid.size) { for (const q of paid) saveProfile(q); saveMarket(); }
+  const pool = itemsWhere(fleaTradable);
+  while (market.offers.filter((o) => !o.owner).length < 46) {
+    const d = pool[Math.floor(rnd() * pool.length)];
+    if (rnd() < d.rarity * 0.2) continue;
+    const n = d.stack > 1 ? Math.max(5, Math.round(d.stack * (0.3 + rnd() * 0.7))) : 1;
+    const item = makeItem(d.id, { n, condition: 0.55 + rnd() * 0.45, mag: 0, fir: true });
+    market.offers.push({ id: market.next++, item, price: Math.max(1, Math.round(valueOf(item) * (market.drift[d.id] || 1) * (0.98 + rnd() * 0.35))), who: NAMES[Math.floor(rnd() * NAMES.length)], until: now + 6e5 + rnd() * 24e5 });
+  }
+}
+export function fleaView(profile) {
+  return market.offers.map((o) => ({ id: o.id, item: o.item, price: o.price, who: o.who, mine: o.owner === profile.id })).sort((a, b) => itemDef(a.item.id).name.localeCompare(itemDef(b.item.id).name) || a.price - b.price);
+}
+const locked = (p) => (levelOf(p.xp) < FLEA_LEVEL ? `The flea market opens at level ${FLEA_LEVEL}` : null);
+
+export function fleaBuy(profile, offerId, profileOf = () => null) {
+  if (locked(profile)) return locked(profile);
+  const o = market.offers.find((q) => q.id === offerId);
+  if (!o) return 'Somebody got there first';
+  if (o.owner === profile.id) { profile.returns.push({ at: 0, items: [o.item], from: 'Flea market' }); collect(profile); }
+  else {
+    if (profile.money < o.price) return 'You cannot afford that';
+    if (!findSpot(profile.stash, o.item)) return 'No room in your stash';
+    profile.money -= o.price;
+    // Bought goods lose their provenance, or quests could be finished from a sofa.
+    addToGrid(profile.stash, { ...o.item, fir: false });
+    market.drift[o.item.id] = Math.min(1.7, (market.drift[o.item.id] || 1) * 1.02);
+    const seller = o.owner && profileOf(o.owner);
+    if (seller) { seller.money += o.price; (seller.mail ||= []).push(`${itemDef(o.item.id).name} sold for ${o.price.toLocaleString('en')} mk`); saveProfile(seller); }
+  }
+  market.offers = market.offers.filter((q) => q !== o);
+  return null;
+}
+export function fleaFee(price) { return Math.ceil(price * FEE); }
+export function fleaList(profile, uid, price) {
+  if (locked(profile)) return locked(profile);
+  const at = locate({ stash: profile.stash }, uid);
+  if (!at) return 'List things from your stash';
+  if (at.item.keys?.length) return KEYS_ON;
+  if (!at.item.fir) return 'Only things found in a raid can be listed';
+  if (!fleaTradable(itemDef(at.item.id))) return 'Nobody will touch that';
+  price = Math.floor(price);
+  if (!(price > 0 && price < 1e8)) return 'Name a sensible price';
+  if (market.offers.filter((o) => o.owner === profile.id).length >= 6) return 'Six offers at a time';
+  if (profile.money < fleaFee(price)) return 'You cannot cover the listing fee';
+  profile.money -= fleaFee(price);
+  takeItem({ stash: profile.stash }, uid);
+  market.offers.push({ id: market.next++, item: at.item, price, who: profile.name, owner: profile.id, until: Date.now() + 36e5 });
+  return null;
+}
