@@ -33,9 +33,16 @@ Buy grenades from Vessel at level one or look for them in crates. Bring them int
 
 - The loading screen shows your level, health, gear, tasks, skills and the map. A star marks where a task is. The raid does not start until it is done. When it says Ready, press any key or tap to go in sooner.
 
+## Money, wallets and keys
+
+- Banknotes turn up in lockers, cabinets and safes, on the ground and on people. They become your money when you get home. If you die, only what is in the secure container does.
+- A Hide Wallet holds up to 50,000 and a Key Ring up to 8 keys. What you pick up goes into them by itself, and keys open doors from the ring. Right-click to take things out.
+- A few things are very rare and worth a great deal: Ethereum, Bearer Bonds, the Seal of the Old Border, the Glass Winter Egg, the Bronze Kestrel and the Halloran Violin. Safes and bosses are the best places to look.
+
 ## Wounds and medicine
 
 - A contractor's wounds, hunger and thirst come home with them and mend with time, also while the game is closed. Sick Bay speeds wounds. The Stove speeds food and water. A scavenger always starts fresh.
+- You start the next raid as you left the last one, also after dying. Anything that was at 0 starts at 1.
 - On Deploy, select the health bar to see your body and use medicine or food you own. Treating yourself trains First Aid. Ridgeway will fix everything for less money, but it trains nothing.
 - Health kits have five levels. Better ones heal more, faster, and last longer.
 - A destroyed limb needs a Bothy Kit, Ridgeway Surgical Roll or Hard Weather Kit. You cannot move while you use one. Press **H** or **Heal** again to stop.
@@ -60,7 +67,7 @@ You play one person with two lives. They share the stash, money, Bivouac and ove
 
 ## Bivouac and shooting range
 
-Select a station in the cabin or use the buttons below it. The cabin reflects all 13 upgrades across Shelving, Sick Bay, Stove, Workbench, Listening Post and Shooting Range. The panel lists the required money and supplies. Put materials in your stash before building. **You** contains skills and profile settings.
+Select a station in the cabin or use the buttons below it. The cabin reflects all 19 upgrades across Shelving, Sick Bay, Stove, Workbench, Listening Post, Coat Rack, Ethereum Miner and Shooting Range. The Coat Rack gives your scavenger better kit, finds already in the pockets and a shorter wait. The Ethereum Miner makes coins while you are away, until it is full; collect them to the stash and sell them. The panel lists the required money and supplies. Put materials in your stash before building. **You** contains skills and profile settings.
 
 Choose **Bivouac → Enter range** or **Test at range** in Gunsmith. Practice uses a temporary copy of your selected gun with free refills. A loaner is available if you own no guns. No ammo, wear, XP or raid stats carry over.
 
@@ -104,8 +111,8 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-8777c5492f/test/touch.mjs` and `node game-8777c5492f/test/assist.mjs` for input and aim assist checks. Run `node game-8777c5492f/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-8777c5492f/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-8777c5492f/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-8777c5492f/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-8777c5492f/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-8777c5492f/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-3d2dd68305/test/touch.mjs` and `node game-3d2dd68305/test/assist.mjs` for input and aim assist checks. Run `node game-3d2dd68305/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-3d2dd68305/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-3d2dd68305/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-3d2dd68305/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-3d2dd68305/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-3d2dd68305/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-8777c5492f/test/grenades.mjs` for throws in raids and practice. Run `node game-8777c5492f/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-3d2dd68305/test/grenades.mjs` for throws in raids and practice. Run `node game-3d2dd68305/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.

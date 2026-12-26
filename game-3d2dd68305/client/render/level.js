@@ -1,0 +1,574 @@
+/**
+ * A map, built.
+ *
+ * Reads the same compiled floors the simulation runs on, so what is drawn solid IS solid.
+ * Walls are cut at head height and there are no roofs: the camera looks into every room,
+ * and the fog - not the architecture - is what keeps secrets.
+ */
+
+import { THREE, U, FLOOR_H, WALL_H, Builder, surface, matte, matrixAt, readyMaterials } from './surface.js';
+import { LAYER } from './materials.js';
+import { paintFloor, fenceTexture, detailTexture, cloudTexture } from './paint.js';
+import { landmark, MARK_LIGHT } from './marks.js';
+import { buildings, roof } from './roofs.js';
+import { dress, crate, drums, table } from './rooms.js';
+import { Wild, undergrowth, drifts, banked, roll } from './wild.js';
+import { MAT, isSolid, isOpaque } from '../../shared/sim/materials.js';
+import { DECK } from '../../shared/sim/deck.js';
+import { lineOfSight } from '../../shared/sim/grid.js';
+import { surfaceAt, SURFACES } from '../../shared/world/floors.js';
+import { makeRng } from '../../shared/core/rng.js';
+
+const WALLS = [MAT.CONCRETE, MAT.BRICK, MAT.ROCK, MAT.SHEET, MAT.PLYWOOD];
+const LAMP_PX = 5;
+const WALL_LAYER = { [MAT.CONCRETE]: LAYER.concrete, [MAT.BRICK]: LAYER.brick, [MAT.ROCK]: LAYER.cliff, [MAT.SHEET]: LAYER.sheet, [MAT.PLYWOOD]: LAYER.plywood };
+let shared = null;
+
+const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+/** How each time of day looks. */
+export const MOOD = {
+  dusk: { sky: 0x97bce2, ground: 0x605970, fill: 0.49, hemi: 1.08, sun: 0xffcca0, sunI: 1.53, from: [-23, 14, 11], back: 0x1a212c, lamp: 0.95, torch: 0.42, snow: 1, haze: [0.36, 0.40, 0.50, 0.95] },
+  night: { sky: 0x83a2ce, ground: 0x4d5062, fill: 0.71, hemi: 0.84, sun: 0xbccbea, sunI: 1.7, from: [18, 18, 8], back: 0x0d131d, lamp: 1.18, torch: 0.55, snow: 1, haze: [0.18, 0.22, 0.31, 1.0] },
+  dark: { sky: 0x5f6f86, ground: 0x3a3632, fill: 0.4, hemi: 0.5, sun: 0x8fa4c8, sunI: 0.22, from: [6, 26, 8], back: 0x050608, lamp: 1, torch: 1.05, snow: 0, haze: [0.075, 0.075, 0.08, 0.4] },
+};
+
+/** `exits` are the ways out that are yours this raid: only those are lit and painted. */
+export function buildLevel(map, exits = map.extracts) {
+  readyMaterials();
+  shared ||= { fence: fenceTexture(), detail: detailTexture(), cloud: cloudTexture() };
+  U.uCloud.value = shared.cloud;
+  U.uDetail.value = shared.detail;
+  U.uSize.value.set(map.w, map.h);
+
+  const root = new THREE.Group();
+  const disposables = [];
+  const level = { map, root, floors: [], lanterns: [], mood: MOOD[map.light] || MOOD.dusk };
+
+  map.floors.forEach((f, z) => {
+    const lanterns = placeLanterns(map, z, exits);
+    const lamp = { value: bakeLight(map, z, lanterns, level.mood) };
+    const dim = { value: 1 };
+    const opts = { lamp, dim };
+    const group = new THREE.Group();
+    const edge = new THREE.Group();          // railings: visible from below even when the floor is not
+    group.position.y = edge.position.y = z * FLOOR_H;
+    root.add(group, edge);
+    disposables.push(lamp.value);
+
+    const mesh = (b, mat, { cast = true, receive = true, into = group } = {}) => {
+      if (b.empty) return null;
+      const m = new THREE.Mesh(b.build(), mat);
+      m.castShadow = cast; m.receiveShadow = receive;
+      m.matrixAutoUpdate = false;
+      into.add(m);
+      disposables.push(m.geometry, mat);
+      return m;
+    };
+    const skin = (o = {}, s = {}) => surface(matte(o), { ...opts, ...s });
+
+    const tex = paintFloor(map, z, exits), ground = groundMaps(map, z);
+    disposables.push(tex, ground.base.value, ground.snow.value);
+    mesh(deckGeometry(map, z), skin({ map: tex }, { ground, glint: z === 0 && map.light !== 'dark' }), { cast: z > 0 });
+
+    for (const id of WALLS) {
+      const [faces, caps, tops] = wallGeometry(map, z, id);
+      mesh(tops, skin({}, { layer: LAYER.sheet }));
+      mesh(faces, skin({}, { layer: WALL_LAYER[id] }));
+      mesh(caps, skin({}, id === MAT.ROCK && map.light !== 'dark' ? { glint: true } : { grime: true }));
+    }
+    const props = new Builder(), glass = new Builder(), fence = new Builder(), rails = new Builder(), snow = new Builder(), wild = new Wild(), outdoors = map.light !== 'dark';
+    furnish(map, z, { props, glass, fence, wild });
+    drifts(map, z, snow, outdoors ? '#cbd7e3' : '#5a5f69');
+    if (z === 0) {
+      const land = new Builder(); beyondTheMap(map, land, wild); mesh(land, skin({}, { glint: outdoors }), { cast: false });
+      if (outdoors) { undergrowth(map, wild); banked(map, snow); }
+    }
+    mesh(snow, skin({}, { glint: outdoors })); wild.build(group, opts, disposables);
+    for (const l of lanterns) lantern(props, l);
+    mesh(props, skin({}, { grime: true }));
+    if (outdoors) { const roof = new THREE.Mesh(roofGeometry(map, z), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); roof.castShadow = true; group.add(roof); disposables.push(roof.geometry, roof.material); }
+    mesh(glass, skin({ transparent: true, opacity: 0.3, depthWrite: false }), { cast: false });
+    mesh(fence, skin({ map: shared.fence, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide }), { cast: false });
+    const glowing = halos(lanterns); group.add(glowing); disposables.push(glowing.geometry, glowing.material);
+    if (z > 0) { railings(map, z, rails); mesh(rails, skin({}, { grime: true }), { into: edge }); }
+
+    level.floors.push({ group, edge, dim, lamp, lanterns });
+    level.lanterns.push(...lanterns);
+  });
+
+  // Roofs. One shutter each: 1 is on, 0 is lifted off because you are under it.
+  const plan = map.light === 'dark' ? { list: [], which: null } : buildings(map); level.vents = [];
+  const roofs = plan.list.map((q) => {
+    const { skin, bits, vents, steel } = roof(map, q, plan.which), lid = { value: 1 }, lamp = level.floors[0].lamp, group = new THREE.Group();
+    level.vents.push(...vents.map((v) => [...v, lid]));
+    for (const [b, o] of [[skin, { roof: steel ? 2 : 1 }], [bits, { grime: true, roof: 3 }]]) { const m = new THREE.Mesh(b.build(), surface(matte(), { lamp, lid, ...o })); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); disposables.push(m.geometry, m.material); }
+    root.add(group); return { id: q.id, lid, group };
+  });
+  /** Lift the roof you are under, and put the others back. */
+  level.shelter = (x, y, dt) => {
+    const under = plan.which ? plan.which[Math.floor(y) * map.w + Math.floor(x)] : 0;
+    for (const r of roofs) { const to = r.id === under ? 0 : 1; r.lid.value += Math.max(-dt * 4, Math.min(dt * 4, to - r.lid.value)); r.group.visible = r.lid.value > 0.01; }
+    for (const f of level.floors) f.edge.visible = under > 0;
+    return map.light === 'dark' || under > 0;
+  };
+
+  // Whatever is past the edge of the map is more of the same.
+  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: level.mood.back }));
+  beyond.rotation.x = -Math.PI / 2; beyond.position.set(map.w / 2, -0.4, map.h / 2);
+  root.add(beyond);
+  disposables.push(beyond.geometry, beyond.material);
+
+  /** Show what somebody standing on floor z should see. */
+  level.standOn = (z) => {
+    level.floors.forEach((f, k) => { f.group.visible = k <= z; f.dim.value = k < z ? 0.62 : 1; });
+  };
+  level.dispose = () => { for (const d of disposables) d.dispose(); };
+  level.standOn(0);
+  return level;
+}
+
+// ---------------------------------------------------------------------------
+// Light
+// ---------------------------------------------------------------------------
+
+/** Lanterns stand on the floor against walls, one per few metres of room. Some are dead. */
+function placeLanterns(map, z, exits) {
+  const f = map.floors[z], rng = makeRng(map.w * 31 + map.h * 7 + z), out = [];
+  const open = (x, y) => x > 0 && y > 0 && x < f.w && y < f.h && !isSolid(f.walls.cells[y * f.w + x]);
+  const add = (x, y, colour, r, power) => out.push({ x, y, z, colour, r, power });
+
+  for (const m of map.marks) {
+    if ((m.z || 0) !== z) continue;
+    const [colour, r, power, up] = MARK_LIGHT[m.kind];
+    // The glow comes from the side you can see, in front of the thing and not inside it.
+    out.push({ x: m.x + m.w / 2, y: m.y + m.h + 0.3, z, colour, r, power, up, mark: true });
+  }
+  for (const q of map.zones) {
+    if ((q.z || 0) !== z || !q.surface || !q.name) continue;
+    const outdoors = q.surface === 'road' && map.light !== 'dark';
+    const step = outdoors ? 13 : 7;
+    for (let y = q.y0 + 1; y <= q.y1; y += step) for (let x = q.x0 + 1; x <= q.x1; x += step) {
+      if (rng.chance(0.16)) continue;
+      let best = null, score = -1;
+      for (let k = 0; k < 26; k++) {
+        const tx = rng.int(x, Math.min(q.x1, x + step - 1)), ty = rng.int(y, Math.min(q.y1, y + step - 1));
+        if (!open(tx, ty) || f.deck[ty * f.w + tx] !== DECK.SOLID) continue;
+        const walls = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !open(tx + a, ty + b));
+        const s = (walls.length === 1 || walls.length === 2 ? 2 : 0) + rng.next();
+        if (s > score && !out.some((o) => Math.hypot(o.x - tx, o.y - ty) < 4)) { score = s; best = [tx, ty, walls[0]]; }
+      }
+      if (!best) continue;
+      const [ox, oy] = best[2] || [0, 0];
+      const cold = q.surface === 'tile' || q.surface === 'metal';
+      add(best[0] + 0.5 + ox * 0.32, best[1] + 0.5 + oy * 0.32, cold ? [0.86, 0.95, 1] : [1, 0.66, 0.34], outdoors ? 9.5 : 8, rng.range(0.7, 1));
+    }
+  }
+  if (map.id === 'checkpoint' && z === 0) {
+    for (const [x,y] of [[63.4,35.6],[54.5,40.4],[42.5,17.5],[29.5,12.5]]) {
+      if (open(Math.floor(x), Math.floor(y))) out.push({x,y,z,colour:[1,.51,.17],r:7,power:1.18,up:2.25,service:true});
+    }
+  }
+  for (const e of exits) if (e.z === z) add(e.x, e.y, e.require ? [1, 0.62, 0.2] : [0.32, 1, 0.55], 6, 0.8);
+  return out;
+}
+
+/** What each tile is made of, and how much snow is on it. Under snow it is the frozen ground. */
+function groundMaps(map, z) {
+  const f = map.floors[z], n = f.w * f.h, base = new Uint8Array(n), snow = new Uint8Array(n);
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+    const i = y * f.w + x, s = SURFACES[f.surface[i]];
+    let k = s;
+    if (s === 'snow') { snow[i] = 255; k = 'rock'; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const q = f.surface[(y + dy) * f.w + x + dx]; if (x + dx >= 0 && x + dx < f.w && SURFACES[q] === 'road') k = 'road'; } }
+    // It drifts in along the edges of the road, against anything standing there.
+    else if (s === 'road' && map.light !== 'dark') snow[i] = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const m = f.walls.cells[(y + dy) * f.w + x + dx]; return m && m !== MAT.VOID && m !== MAT.FENCE; }) ? 105 : 40;
+    base[i] = LAYER[k];
+  }
+  const tex = (d, filter) => { const t = new THREE.DataTexture(d, f.w, f.h, THREE.RedFormat); t.magFilter = t.minFilter = filter; t.needsUpdate = true; return { value: t }; };
+  return { base: tex(base, THREE.NearestFilter), snow: tex(snow, THREE.LinearFilter) };
+}
+
+/** Nobody sees a roof, but the sun does: indoors, daylight comes in by the windows and the doors. */
+function roofGeometry(map, z) {
+  const f = map.floors[z], b = new Builder(), y0 = WALL_H + 0.02, white = [1, 1, 1], uv = [[0, 0], [0, 0], [0, 0], [0, 0]];
+  const under = (x, y) => x < f.w && !['snow', 'road', 'rock'].includes(SURFACES[f.surface[y * f.w + x]]);
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+    if (!under(x, y)) continue;
+    let x1 = x; while (under(x1 + 1, y)) x1++;
+    b.quad([x, y0, y + 1], [x1 + 1, y0, y + 1], [x1 + 1, y0, y], [x, y0, y], [0, 1, 0], uv, white); x = x1;
+  }
+  return b.build();
+}
+
+/** Light per hand's width, with walls in the way. Alpha marks indoors, which stops snow. */
+function bakeLight(map, z, lanterns, mood) {
+  const f = map.floors[z], P = LAMP_PX, W = f.w * P, H = f.h * P;
+  const acc = new Float32Array(W * H * 3);
+  const g = f.walls;
+  for (const l of lanterns) {
+    const x0 = Math.max(0, Math.floor((l.x - l.r) * P)), x1 = Math.min(W - 1, Math.ceil((l.x + l.r) * P));
+    const y0 = Math.max(0, Math.floor((l.y - l.r) * P)), y1 = Math.min(H - 1, Math.ceil((l.y + l.r) * P));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const wx = (x + 0.5) / P, wy = (y + 0.5) / P, d = Math.hypot(wx - l.x, wy - l.y);
+      if (d >= l.r || isOpaque(g.cells[Math.floor(wy) * f.w + Math.floor(wx)])) continue;
+      if (!lineOfSight(g, l.x, l.y, wx, wy)) continue;
+      const k = (1 - d / l.r) ** 2 * l.power * mood.lamp / (0.55 + d * 0.16), i = (y * W + x) * 3;
+      acc[i] += l.colour[0] * k; acc[i + 1] += l.colour[1] * k; acc[i + 2] += l.colour[2] * k;
+    }
+  }
+  // Bleed two samples into the walls, so a lit room has lit walls.
+  for (let pass = 0; pass < 2; pass++) {
+    const src = acc.slice();
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (!isOpaque(g.cells[Math.floor(y / P) * f.w + Math.floor(x / P)])) continue;
+      for (let c = 0; c < 3; c++) { const i = (y * W + x) * 3 + c; acc[i] = Math.max(src[i], src[i - 3], src[i + 3], src[i - W * 3], src[i + W * 3]); }
+    }
+  }
+  const data = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, s = surfaceAt(map, (x + 0.5) / P, (y + 0.5) / P, z);
+    for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.min(255, acc[i * 3 + c] * 200);
+    data[i * 4 + 3] = s === 'snow' || s === 'road' || s === 'rock' ? 0 : 255;
+  }
+  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** The air around a flame. One draw per floor, however many there are. */
+function halos(lanterns) {
+  const at = [], tint = [], g = new THREE.BufferGeometry();
+  for (const l of lanterns) { const exit = l.r === 6; at.push(exit ? l.x + 0.9 : l.x, exit ? 0.5 : l.up || 0.24, exit ? l.y - 0.9 : l.y); tint.push(l.colour[0], l.colour[1], l.colour[2], exit ? 1.1 : (l.mark ? 2.6 : 1.9) * l.power); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 4));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uScale: U.uScale, uVis: U.uVis, uSize: U.uSize },
+    vertexShader: 'attribute vec4 tint; uniform float uTime,uScale; uniform vec2 uSize; uniform sampler2D uVis; varying vec3 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 v=texture2D(uVis,w.xz/uSize).rg; vC=tint.rgb*v.g*(.10+.34*v.r)*(.9+.1*sin(uTime*9.+w.x*3.)*sin(uTime*5.3+w.z)); vec4 p=viewMatrix*w; p.z+=.6; gl_Position=projectionMatrix*p; gl_PointSize=tint.a*uScale/-p.z; }',
+    fragmentShader: 'varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=max(0.,1.-d); gl_FragColor=vec4(vC*(a*a*.75+pow(a,7.)*1.6),1.); }',
+  }));
+  m.renderOrder = 3; m.frustumCulled = false;
+  return m;
+}
+
+function lantern(b, l) {
+  if (l.mark) return;
+  if (l.service) {
+    b.box(l.x, 0, l.y, .065, 2.35, .065, '#444852');
+    b.box(l.x, 2.33, l.y, .52, .08, .25, '#3b3e3c');
+    b.box(l.x, 2.22, l.y, .44, .11, .21, '#ffca7b');
+    return;
+  }
+  if (Math.abs(l.colour[1] - 1) < 0.01 && l.colour[0] < 0.4 || (l.colour[2] === 0.2)) { b.box(l.x + 0.9, 0, l.y - 0.9, 0.12, 0.5, 0.12, l.colour[0] < 0.5 ? '#5dff9c' : '#ffb347', 0.4, 0); return; }
+  b.box(l.x, 0, l.y, 0.24, 0.07, 0.24, '#22262b');
+  b.box(l.x, 0.07, l.y, 0.16, 0.24, 0.16, l.colour[2] > 0.8 ? '#e8f6ff' : '#ffd9a0', 0, 0);
+  b.box(l.x, 0.31, l.y, 0.22, 0.05, 0.22, '#22262b');
+}
+
+// ---------------------------------------------------------------------------
+// Structure
+// ---------------------------------------------------------------------------
+
+function deckGeometry(map, z) {
+  const f = map.floors[z], b = new Builder(), white = [1, 1, 1], dark = [0.32, 0.33, 0.36];
+  if (z === 0) {
+    b.quad([0, 0, f.h], [f.w, 0, f.h], [f.w, 0, 0], [0, 0, 0], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], white);
+    return b;
+  }
+  const solid = (x, y) => x >= 0 && y >= 0 && x < f.w && y < f.h && f.deck[y * f.w + x] !== DECK.NONE;
+  for (let y = 0; y < f.h; y++) {
+    for (let x = 0; x < f.w; x++) {
+      if (!solid(x, y)) continue;
+      let x1 = x; while (solid(x1 + 1, y)) x1++;
+      b.quad([x, 0, y + 1], [x1 + 1, 0, y + 1], [x1 + 1, 0, y], [x, 0, y], [0, 1, 0], [[x / f.w, 1 - (y + 1) / f.h], [(x1 + 1) / f.w, 1 - (y + 1) / f.h], [(x1 + 1) / f.w, 1 - y / f.h], [x / f.w, 1 - y / f.h]], white);
+      for (let k = x; k <= x1; k++) {
+        if (!solid(k, y + 1)) b.quad([k, -0.35, y + 1], [k + 1, -0.35, y + 1], [k + 1, 0, y + 1], [k, 0, y + 1], [0, 0, 1], [[0, 0], [0, 0], [0, 0], [0, 0]], dark);
+      }
+      x = x1;
+    }
+  }
+  return b;
+}
+
+/** The country carries on past the edge: you are in a cutting, not on a tray. */
+function beyondTheMap(map, land, wild) {
+  const out = map.light !== 'dark', R = 26, S = 2, col = new THREE.Color(out ? '#b9c7d6' : '#101216');
+  const inside = (x, y) => x > -0.5 && y > -0.5 && x < map.w + 0.5 && y < map.h + 0.5;
+  const high = (x, y) => {
+    if (!out) return 2.08;
+    const d = Math.max(-x, -y, x - map.w, y - map.h, 0);
+    // The south side is between you and the camera, so everything there lies low.
+    if (y > map.h) return 0.95 + roll(x * 0.5, y * 0.5) * 0.3;
+    if (d < 1.5) return 1.9;                               // tucked under the rim
+    return 2.5 + roll(x * 0.45, y * 0.45) * 0.55 + Math.min(3, d * 0.13);
+  };
+  for (let y = -R; y < map.h + R; y += S) for (let x = -R; x < map.w + R; x += S) {
+    if (inside(x + S / 2, y + S / 2)) continue;
+    const base = land.p.length / 3;
+    for (const [a, b] of [[x, y + S], [x + S, y + S], [x + S, y], [x, y]]) {
+      // Lit from the slope at each corner, so the hills roll instead of being folded paper.
+      const nx = high(a - 1, b) - high(a + 1, b), nz = high(a, b - 1) - high(a, b + 1), l = Math.hypot(nx, 2, nz), v = 0.94 + roll(a * 0.7, b * 0.7) * 0.07;
+      land.p.push(a, high(a, b), b); land.n.push(nx / l, 2 / l, nz / l); land.c.push(col.r * v, col.g * v, col.b * v); land.uv.push(0, 0);
+    }
+    land.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    if (!out) continue;
+    // Not on the south lip, where they would stand between you and the camera.
+    const near = y >= map.h - 2 && y <= map.h + 5, wood = 0.34 + roll(x * 0.2, y * 0.2) * 0.24, tx = x + 0.4 + hash(x, y) * 1.2, ty = y + 0.4 + hash(y, x) * 1.2, k = hash(x + 77, y + 77);
+    if (!near && k < wood) wild.tree(tx, ty, high(tx, ty) - 0.15, true);
+    else if (k < wood + 0.22) wild.add(['juniper', 'thicket', 'grass', 'stone'][Math.floor(hash(x + 3, y + 8) * 4)], tx, ty, high(tx, ty) - 0.05, { size: 1 + k * 0.6 });
+  }
+}
+
+/** The rim is one broken ridge, not a row of blocks: its height belongs to corners, not tiles. */
+function ridge(map, x, y) {
+  const south = y >= map.h - 2;
+  return (south ? 0.85 : 2.35) + roll(x * 0.9, y * 1.1) * (south ? 0.22 : 0.5) + hash(x, y) * (south ? 0.25 : 0.75);
+}
+
+function heightOf(map, z, x, y) {
+  const f = map.floors[z];
+  if (x < 0 || y < 0 || x >= f.w || y >= f.h) return 1.2;
+  const m = f.walls.cells[y * f.w + x];
+  if (m === MAT.ROCK) return map.light === 'dark' ? 2.1 : y >= f.h - 2 ? 0.8 + hash(x, y) * 0.5 : 2.0 + hash(x, y) * 1.5;
+  return WALLS.includes(m) ? WALL_H : 0;
+}
+
+const COPING = { [MAT.CONCRETE]: '#6d7580', [MAT.BRICK]: '#5a443d', [MAT.SHEET]: '#4b5661', [MAT.PLYWOOD]: '#5b4a36' };
+
+function wallGeometry(map, z, id) {
+  const outdoors = map.light !== 'dark';
+  const f = map.floors[z], faces = new Builder(), caps = new Builder(), tops = new Builder();
+  // A steel wall with no room on either side of it is a shipping container, and those have lids.
+  const lidded = (x, y) => { if (id !== MAT.SHEET || z || !outdoors) return false; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (!['snow', 'road', 'rock'].includes(surfaceAt(map, x + 0.5 + a, y + 0.5 + b, z))) return false; return true; };
+  const tint = (h, k) => { const v = 0.5 + 0.5 * h; return [v * k, v * k, v * k]; };
+    const c = new THREE.Color();
+  const capOf = (x, y) => {
+    // A wall is cut through, not finished off: the cut is dark, so rooms are what you look at.
+    c.set(id === MAT.ROCK ? (outdoors ? '#c3cfdc' : '#0d0f12') : { [MAT.CONCRETE]: '#23262b', [MAT.BRICK]: '#2a2220', [MAT.SHEET]: '#20262c', [MAT.PLYWOOD]: '#2b241c' }[id]);
+    const v = id === MAT.ROCK && outdoors ? 1 : 0.95 + hash(y, x) * 0.05;
+    return [c.r * v, c.g * v, c.b * v];
+  };
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+    if (f.walls.cells[y * f.w + x] !== id) continue;
+    if (outdoors && id === MAT.ROCK) { crag(map, z, x, y, faces, caps, capOf(x, y)); continue; }
+    const h = heightOf(map, z, x, y), cap = capOf(x, y);
+    const lid = lidded(x, y);
+    (lid ? tops : caps).quad([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], lid ? [1.1, 1.1, 1.1] : cap);
+    const built = id !== MAT.ROCK, lip = COPING[id];
+    const side = (nx, ny, a, b, u0, k) => {
+      const low = heightOf(map, z, x + nx, y + ny);
+      if (low >= h - 0.01) return;
+      if (built) {
+        // A coping along every edge, so a wall reads as a wall and not as a grey slab.
+        caps.box(x + 0.5 + nx * 0.47, h - 0.05, y + 0.5 + ny * 0.47, nx ? 0.13 : 1.02, 0.09, nx ? 1.02 : 0.13, lip, 0, 0);
+        const under = z === 0 && outdoors ? surfaceAt(map, x + 0.5 + nx, y + 0.5 + ny, z) : '';
+        if ((under === 'snow' || under === 'road') && ny > 0) for (let k = 0; k < 5; k++) {
+          const q = hash(x * 5 + k, y + 13); if (q < 0.45) continue;
+          const len = 0.08 + (q - 0.45) * 0.55; caps.box(x + (k + 0.5) / 5, h - 0.05 - len, y + 1.035, 0.035, len, 0.035, '#d6e8f5', 0.78, -0.2);
+        }
+      }
+      const p = (q, yy) => [q[0], yy, q[1]];
+      faces.quad(p(a, low), p(b, low), p(b, h), p(a, h), [nx, 0, ny], [[u0 / 2, low / 2], [(u0 + 1) / 2, low / 2], [(u0 + 1) / 2, h / 2], [u0 / 2, h / 2]], tint(low ? 0.6 : 0.1, k), tint(1, k));
+    };
+    side(0, 1, [x, y + 1], [x + 1, y + 1], x, 1);
+    side(0, -1, [x + 1, y], [x, y], -x, 1);
+    side(1, 0, [x + 1, y + 1], [x + 1, y], -y, 0.92);
+    side(-1, 0, [x, y], [x, y + 1], y, 0.92);
+  }
+  return [faces, caps, tops];
+}
+
+/** One tile of the rim: snow on top, following the ridge, and bare rock wherever it drops away. */
+function crag(map, z, x, y, faces, caps, cap) {
+  const h = (a, b) => ridge(map, a, b), rock = (a, b) => { const f = map.floors[z]; return a < 0 || b < 0 || a >= f.w || b >= f.h || f.walls.cells[b * f.w + a] === MAT.ROCK; };
+  const base = caps.p.length / 3;
+  for (const [a, b] of [[x, y + 1], [x + 1, y + 1], [x + 1, y], [x, y]]) {
+    const nx = (h(a - 1, b) - h(a + 1, b)) * 0.5, nz = (h(a, b - 1) - h(a, b + 1)) * 0.5, l = Math.hypot(nx, 1, nz);
+    caps.p.push(a, h(a, b), b); caps.n.push(nx / l, 1 / l, nz / l); caps.c.push(...cap); caps.uv.push(0, 0);
+  }
+  caps.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  for (const [nx, ny, a, b, k] of [[0, 1, [x, y + 1], [x + 1, y + 1], 1], [0, -1, [x + 1, y], [x, y], 1], [1, 0, [x + 1, y + 1], [x + 1, y], 0.9], [-1, 0, [x, y], [x, y + 1], 0.9]]) {
+    if (rock(x + nx, y + ny)) continue;
+    // Two bands, the lower one stepping out, so the face has a ledge that catches the light.
+    const out = (q, d) => [q[0] + nx * d, q[1] + ny * d], u = nx ? y : x, ha = h(...a), hb = h(...b), step = (q) => 0.03 + Math.max(0, hash(q[0] + 9, q[1] + 2) - 0.55) * 0.62, m = (q) => 0.3 + hash(q[0] + 3, q[1] + 8) * 0.42;
+    const A = out(a, step(a)), B = out(b, step(b)), ya = ha * m(a), yb = hb * m(b);
+    faces.quad([A[0], 0, A[1]], [B[0], 0, B[1]], [B[0], yb, B[1]], [A[0], ya, A[1]], [nx, 0.15, ny], [[u / 2, 0], [(u + 1) / 2, 0], [(u + 1) / 2, yb / 2], [u / 2, ya / 2]], [0.5 * k, 0.5 * k, 0.52 * k], [0.95 * k, 0.95 * k, k]);
+    caps.quad([A[0], ya, A[1]], [B[0], yb, B[1]], [b[0], yb + 0.05, b[1]], [a[0], ya + 0.05, a[1]], [nx * 0.3, 1, ny * 0.3], [[0, 0], [0, 0], [0, 0], [0, 0]], cap);
+    faces.quad([a[0], ya, a[1]], [b[0], yb, b[1]], [b[0], hb, b[1]], [a[0], ha, a[1]], [nx, 0, ny], [[u / 2, ya / 2], [(u + 1) / 2, yb / 2], [(u + 1) / 2, hb / 2], [u / 2, ha / 2]], [0.7 * k, 0.7 * k, 0.74 * k], [1.05 * k, 1.05 * k, 1.1 * k]);
+  }
+}
+
+/** A rail along every drop, except where a wall already stands. */
+function railings(map, z, b) {
+  const f = map.floors[z];
+  const deck = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? DECK.NONE : f.deck[y * f.w + x]);
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+    if (deck(x, y) === DECK.NONE || isSolid(f.walls.cells[y * f.w + x])) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (deck(x + dx, y + dy) !== DECK.NONE) continue;
+      const cx = x + 0.5 + dx * 0.48, cy = y + 0.5 + dy * 0.48, w = dx ? 0.06 : 1, d = dx ? 1 : 0.06;
+      b.box(cx, 0.86, cy, w, 0.06, d, '#8c97a3', 0, 0); b.box(cx, 0.44, cy, w, 0.04, d, '#6d7783', 0, 0);
+      b.box(cx - (dx ? 0 : 0.48), 0, cy - (dx ? 0.48 : 0), 0.06, 0.9, 0.06, '#6d7783', 0, 0);
+      b.box(cx, -0.3, cy, dx ? 0.05 : 1, 0.3, dx ? 1 : 0.05, '#3a4048', 0, 0);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Things standing about
+// ---------------------------------------------------------------------------
+
+const DRUM = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
+
+function furnish(map, z, { props, glass, fence, wild }) {
+  const f = map.floors[z];
+  const at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? MAT.ROCK : f.walls.cells[y * f.w + x]);
+  const boxes = new Map(map.containers.filter((c) => c.z === z).map((c) => [`${Math.floor(c.x)},${Math.floor(c.y)}`, c]));
+  const taken = new Set();
+  for (const m of map.marks) if ((m.z || 0) === z) { landmark(props, m); for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) taken.add(y * f.w + x); }
+  const wallish = (m) => WALLS.includes(m) || m === MAT.GLASS;
+
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+    if (taken.has(y * f.w + x)) continue;
+    const m = at(x, y), cx = x + 0.5, cy = y + 0.5, r = hash(x, y), r2 = hash(y + 9, x + 3);
+    const d = f.deck[y * f.w + x];
+    if (d === DECK.STAIR_UP) stairs(props, x, y);
+    if (d === DECK.STAIR_DOWN) stairhead(props, x, y);
+
+    const c = boxes.get(`${x},${y}`);
+    if (c) { container(props, c, facing(at, x, y)); continue; }
+
+    if (m === MAT.TREE) {
+      if (['snow', 'road', 'rock'].includes(surfaceAt(map, cx, cy, z))) wild.tree(cx, cy, 0);
+      else pillar(props, cx, cy);
+    } else if (m === MAT.GLASS) {
+      const across = wallish(at(x - 1, y)) || wallish(at(x + 1, y));
+      const base = map.light === 'dark' ? '#3a4048' : '#8d8f94';
+      props.box(cx, 0, cy, 1, 0.75, 1, base);
+      props.box(cx, WALL_H - 0.12, cy, across ? 1 : 0.24, 0.12, across ? 0.24 : 1, '#3b424b');
+      props.box(across ? x + 0.03 : cx, 0.75, across ? cy : y + 0.03, 0.06, WALL_H - 0.75, 0.06, '#3b424b', 0, 0);
+      glass.box(cx, 0.75, cy, across ? 1 : 0.05, WALL_H - 0.87, across ? 0.05 : 1, '#a8d8ee', 0, 0);
+    } else if (m === MAT.FENCE) {
+      props.box(cx, 0, cy, 0.08, 2, 0.08, '#5d6873');
+      for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        const n = at(x + dx, y + dy);
+        if (!isSolid(n) || n === MAT.TREE) continue;
+        const a = [cx, 0, cy], e = [cx + dx, 0, cy + dy], nrm = [dy, 0, dx], col = [0.8, 0.85, 0.9];
+        fence.quad(a, e, [e[0], 1.95, e[2]], [a[0], 1.95, a[2]], nrm, [[0, 0], [1, 0], [1, 2], [0, 2]], col);
+        props.limb([cx, 1.95, cy], [cx + dx, 1.95, cy + dy], 0.05, '#77828d');
+      }
+    } else if (m === MAT.LOW) clutter(props, map, x, y, z, r, r2, at);
+  }
+  const busy = new Set(taken); for (const c of map.containers) if (c.z === z) busy.add(Math.floor(c.y) * f.w + Math.floor(c.x));
+  dress(map, z, props, { busy });
+}
+
+/** A steel flight up through the ceiling, with a worn yellow edge on every tread. */
+function stairs(b, x, y) {
+  const n = 9, top = FLOOR_H - 0.06;
+  for (let k = 0; k < n; k++) {
+    const h = top * (k + 1) / n, px = x + (k + 0.5) / n;
+    b.box(px, h - 0.05, y + 0.5, 1 / n + 0.05, 0.05, 0.8, '#98a2ab', 0, 0); b.box(px - 0.5 / n, h - 0.045, y + 0.5, 0.025, 0.05, 0.8, '#c59a35', 0, 0);
+  }
+  for (const z of [0.07, 0.93]) {
+    b.limb([x, 0.02, y + z], [x + 1, top, y + z], 0.05, '#3a4149', 0.12);
+    b.limb([x, 0.85, y + z], [x + 0.62, 0.85 + top * 0.62, y + z], 0.045, '#c59a35');
+    for (const k of [0.02, 0.32, 0.6]) b.limb([x + k, top * k, y + z], [x + k, 0.85 + top * k, y + z], 0.04, '#3a4149');
+  }
+}
+
+/** The same flight from above: treads going down into the dark, and a rail round three sides. */
+function stairhead(b, x, y) {
+  for (let k = 0; k < 7; k++) b.box(x + 1 - (k + 0.5) / 7, 0.012, y + 0.5, 0.115, 0.012, 0.8, ['#7c858d', '#666f77', '#50585f', '#3b4248', '#292e33', '#1a1e22', '#0e1013'][k], 0, 0);
+  for (const z of [0.05, 0.95]) { b.box(x + 0.5, 0.86, y + z, 1, 0.05, 0.05, '#c59a35', 0, 0); for (const k of [0.04, 0.5, 0.96]) b.box(x + k, 0, y + z, 0.05, 0.88, 0.05, '#3a4149', 0, 0); }
+}
+
+/** The same tile indoors: thin enough to see round, solid enough to hide behind. */
+function pillar(b, x, y) {
+  b.box(x, 0, y, 0.62, 0.12, 0.62, '#4b525b'); b.box(x, 0.12, y, 0.4, WALL_H - 0.2, 0.12, '#9a4f35'); b.box(x, 0.12, y, 0.12, WALL_H - 0.2, 0.4, '#8a4630');
+  for (const h of [0.5, 0.75]) b.box(x, h, y, 0.42, 0.1, 0.42, h === 0.5 ? '#d9b13c' : '#23262b', 0, 0);
+  b.box(x, WALL_H - 0.1, y, 0.62, 0.1, 0.62, '#59626d');
+}
+
+/** Which way a thing against a wall should face: towards the open side. South if it can. */
+function facing(at, x, y) {
+  for (const [dx, dy, a] of [[0, 1, 0], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2], [0, -1, Math.PI]]) if (!isSolid(at(x + dx, y + dy))) return a;
+  return 0;
+}
+
+/** Places a part in a container's own space: x across, y up, f towards you. */
+function rig(b, cx, cy, a) {
+  const s = Math.sin(a), c = Math.cos(a);
+  return (x, y, f, sx, sy, sz, col, shade) => b.box(cx + x * c + f * s, y, cy - x * s + f * c, sx, sy, sz, col, a, shade);
+}
+
+function container(b, c, a) {
+  const p = rig(b, c.x, c.y, a);
+  // Top-facing details remain readable even behind a low wall.
+  if(c.kind==='crate'||c.kind==='toolbox'||c.kind==='safe') {
+    const top=c.kind==='crate' ? .81 : c.kind==='toolbox' ? .84 : .98;
+    for(const side of [-1,1]) {
+      p(side*.32,top,-.16,.095,.022,.13,'#96978a');
+      p(side*.32,top,.16,.095,.022,.13,'#96978a');
+    }
+    p(0,top,0,.29,.025,.15,'#252d32');
+    for(const x of [-.085,0,.085])p(x,top+.025,0,.042,.008,.11,c.kind==='safe'?'#dcad54':'#d2cbaf');
+  }
+  if(c.kind==='ammobox')for(const x of [-.18,.26]) {
+    const y=x<0 ? .47 : .345;
+    p(x,y,0,.073,.027,.55,'#353732');
+    p(x,y+.028,0,.09,.018,.22,'#dcaa46');
+  }
+  switch (c.kind) {
+    case 'crate':
+      p(0, 0, 0, 0.94, 0.72, 0.8, '#5c6b46'); p(0, 0.72, 0, 0.98, 0.08, 0.84, '#6f8055'); p(-0.3, 0, 0.02, 0.08, 0.81, 0.86, '#3f4a30'); p(0.3, 0, 0.02, 0.08, 0.81, 0.86, '#3f4a30'); p(0, 0.42, 0.42, 0.3, 0.1, 0.03, '#d8cfa0', 0); break;
+    case 'medbox':
+      p(0, 0, 0, 0.8, 0.55, 0.6, '#dfe4e6'); p(0, 0.55, 0, 0.82, 0.07, 0.62, '#c3cbd0'); p(0, 0.625, 0, 0.34, 0.012, 0.1, '#2f9e6b', 0); p(0, 0.627, 0, 0.1, 0.012, 0.34, '#2f9e6b', 0); p(0, 0.18, 0.31, 0.26, 0.08, 0.02, '#2f9e6b', 0); p(0, 0.09, 0.31, 0.08, 0.26, 0.02, '#2f9e6b', 0); break;
+    case 'toolbox':
+      p(0, 0, 0, 0.88, 0.78, 0.56, '#a8402f'); for (let k = 0; k < 4; k++) p(0, 0.08 + k * 0.17, 0.285, 0.78, 0.13, 0.02, k % 2 ? '#8a3325' : '#b94a37', 0); p(0, 0.78, 0, 0.9, 0.06, 0.58, '#2c3036'); break;
+    case 'locker':
+      p(0, 0, 0, 0.92, 1.75, 0.62, '#56707c'); p(-0.23, 0.08, 0.315, 0.42, 1.6, 0.02, '#64818e', 0); p(0.23, 0.08, 0.315, 0.42, 1.6, 0.02, '#64818e', 0); for (const x of [-0.23, 0.23]) for (let k = 0; k < 3; k++) p(x, 1.35 + k * 0.07, 0.328, 0.26, 0.025, 0.01, '#2c3a42', 0); break;
+    case 'cabinet':
+      p(0, 0, 0, 0.8, 1.35, 0.66, '#9a917c'); for (let k = 0; k < 4; k++) { p(0, 0.05 + k * 0.32, 0.335, 0.72, 0.28, 0.02, '#aba28c', 0); p(0, 0.2 + k * 0.32, 0.35, 0.2, 0.03, 0.02, '#4a463c', 0); } p(0.1, 1.35, 0, 0.3, 0.1, 0.36, '#d9d2bc'); break;
+    case 'ammobox':
+      p(-0.18, 0, 0, 0.42, 0.42, 0.7, '#4d5638'); p(-0.18, 0.42, 0, 0.44, 0.05, 0.72, '#5f6a45'); p(0.26, 0, 0.05, 0.36, 0.3, 0.6, '#454d33'); p(0.26, 0.3, 0.05, 0.38, 0.04, 0.62, '#5a6442'); p(-0.18, 0.2, 0.355, 0.28, 0.08, 0.01, '#d6b24a', 0); break;
+    case 'safe':
+      p(0, 0, 0, 0.86, 0.98, 0.78, '#31363d'); p(0, 0.08, 0.395, 0.72, 0.82, 0.03, '#434a53', 0); p(0.12, 0.42, 0.42, 0.18, 0.18, 0.04, '#c9a24a', 0); p(-0.22, 0.38, 0.42, 0.05, 0.26, 0.05, '#aeb6bf', 0); break;
+    default: p(0, 0, 0, 0.8, 0.6, 0.8, '#6b5636');
+  }
+}
+
+function clutter(b, map, x, y, z, r, r2, at) {
+  const cx = x + 0.5, cy = y + 0.5, s = surfaceAt(map, cx, cy, z);
+  if (s === 'wood') {
+    table(b, x, y, r, r2, isSolid(at(x + 1, y)) || isSolid(at(x - 1, y)));
+  } else if (s === 'tile') {
+    b.box(cx, 0, cy, 1, 0.8, 1, '#aeb6ba'); b.box(cx, 0.8, cy, 1.02, 0.05, 1.02, '#d0d6d8');
+    if (r > 0.6) b.box(cx, 0.85, cy, 0.4, 0.16, 0.3, '#7d868c', r * 3);
+  } else if (r < 0.34) {
+    drums(b, cx, cy);
+  } else if (r > 0.62 && r2 < 0.75) {
+    odds(b, cx, cy, Math.floor(hash(x + 5, y + 2) * 4), r2);
+  } else {
+    const wide = isSolid(at(x + 1, y)) || isSolid(at(x - 1, y));
+    crate(b, cx, cy, r, r2, wide ? 0 : (r - 0.5) * 0.3);
+  }
+}
+
+/** Chest-high things that are not crates. All fill the tile, because the tile is what stops you. */
+function odds(b, x, y, which, r) {
+  if (which === 0) {                                       // tyres
+    for (const [dx, dy, n] of [[-0.22, -0.2, 4], [0.24, 0.04, 3], [-0.12, 0.28, 2]]) for (let k = 0; k < n; k++) {
+      b.add(DRUM, matrixAt(x + dx + (k % 2) * 0.03, 0.1 + k * 0.19, y + dy, 0.54, 0.18, 0.54), k % 2 ? '#23262a' : '#2d3136', 0.3);
+      b.add(DRUM, matrixAt(x + dx + (k % 2) * 0.03, 0.195 + k * 0.19, y + dy, 0.26, 0.015, 0.26), '#101215');
+    }
+  } else if (which === 1) {                                // sandbags
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) b.box(x + (i - 0.5) * 0.48 + (k % 2) * 0.03, k * 0.19, y + (j - 0.5) * 0.46, 0.46, 0.18, 0.42, ['#9b8a63', '#8a7a56', '#a8966e'][(k + i + j * 2) % 3], (hash(x + i, y + k) - 0.5) * 0.2, 0.4);
+  } else if (which === 2) {                                // a generator
+    b.box(x, 0, y, 0.92, 0.1, 0.8, '#22262b'); b.box(x, 0.1, y, 0.84, 0.56, 0.7, r > 0.4 ? '#c08a2c' : '#4d6b5a'); b.box(x - 0.1, 0.66, y, 0.5, 0.12, 0.5, '#33393f');
+    b.box(x + 0.3, 0.66, y - 0.2, 0.09, 0.42, 0.09, '#5a5f66'); for (let k = 0; k < 4; k++) b.box(x - 0.22 + k * 0.12, 0.24, y + 0.355, 0.07, 0.28, 0.02, '#1b1e22', 0, 0);
+  } else {                                                 // something under a tarpaulin
+    const c = r > 0.5 ? '#3f6b86' : '#6d7348';
+    b.box(x, 0, y, 0.98, 0.5, 0.94, c, 0, 0.5); b.box(x + 0.05, 0.5, y - 0.04, 0.7, 0.3, 0.64, c, 0.12, 0.35);
+    for (const k of [-0.28, 0.3]) b.box(x + k, 0.02, y, 0.04, 0.52, 0.98, '#d8cfae', 0, 0);
+  }
+}
