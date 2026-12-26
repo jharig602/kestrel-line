@@ -130,7 +130,7 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 ### Finding your way
 
-In v1.2, every map has two new starts and one additional free exit. The table counts searchable containers across all floors. Which exits you can use depends on where you start.
+Every map has two new starts and one additional free exit. The table counts searchable containers across all floors. Which exits you can use depends on where you start.
 
 | Map | Grid in meters | Containers | New routes | New free exit |
 | --- | --- | ---: | --- | --- |
@@ -146,15 +146,15 @@ On smaller screens, match the numbered exits on the map to the list. Choose **Zo
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-8cc626d006/test/touch.mjs` and `node game-8cc626d006/test/assist.mjs` for input and aim assist checks. Run `node game-8cc626d006/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-8cc626d006/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-8cc626d006/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-8cc626d006/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-8cc626d006/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-8cc626d006/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-3acd108816/test/touch.mjs` and `node game-3acd108816/test/assist.mjs` for input and aim assist checks. Run `node game-3acd108816/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-3acd108816/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-3acd108816/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-3acd108816/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-3acd108816/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-3acd108816/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-8cc626d006/test/grenades.mjs` for throws in raids and practice. Run `node game-8cc626d006/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-3acd108816/test/grenades.mjs` for throws in raids and practice. Run `node game-3acd108816/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-8cc626d006/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-3acd108816/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
 
-Run `node game-8cc626d006/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-8cc626d006/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
+Run `node game-3acd108816/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-3acd108816/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
 
 ## Playing with friends
 
@@ -162,7 +162,7 @@ On the Deploy page, one of you presses **Start a squad** and gives the others th
 
 Out there, what would have killed you puts you on the ground instead, as long as a friend is still standing and it was not your head. That takes a **Kick Start** or a **Field Defibrillator** from Ridgeway, in your bag or theirs, and each use costs one. With neither, you are simply dead. They have a minute to reach you and get you up with **F**, then 40 seconds the next time, then 20. **F** next to a friend who is hurt treats them from your bag. A blue crossed-out ring on the crosshair means a friend is in your line of fire. **V** or the middle mouse button (right on the D-pad, or **Mark** on a phone) points something out to everybody. If it is over for you, you can watch the others.
 
-Whoever starts the squad runs the game for all of you, so they have to keep the page open. On a phone the game asks for the screen to stay on; do not switch to another app. A free public service (PeerJS) introduces your browsers to each other, and after that they talk directly, so you can each see the other's network address. Only play with people you know. Some networks do not allow it.
+Whoever starts the squad runs the game for all of you, so they have to keep the page open. On a phone the game asks for the screen to stay on; do not switch to another app. A free public service (PeerJS) introduces your browsers to each other, and after that they talk directly, so you can each see the other's network address. Only play with people you know. Where a direct line cannot be had, such as on a Wi-Fi that keeps its devices apart, a relay (Metered) passes the scrambled messages along. It only carries so much each month.
 
 ## The same character on another device
 
