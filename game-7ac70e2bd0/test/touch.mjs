@@ -1,5 +1,6 @@
 // Run with node test/touch.mjs. Exercise the real pad and command builder without a GPU.
 import assert from 'node:assert/strict';
+import { floorsFromAscii } from '../shared/world/floors.js';
 import { raidMenu } from '../client/ui/raidMenu.js';
 import { BTN } from '../shared/sim/commands.js';
 import { buildCommand, makeInput } from '../client/input.js';
@@ -172,6 +173,51 @@ for (const [mode, gaps] of [['semi', 4], ['auto', 0]]) {
   pointer('fire', 'pointerup', 20);
   assert.equal(command().buttons & BTN.FIRE, 0);
 }
+// Real touch drags use the same bearing for the reticle and command. Lifting
+// freezes the assisted direction, even if the target moves before re-gripping.
+const me = { id:1, x:1.5, y:1.5, z:0, weapon:{} };
+const target = { id:2, x:11.5, y:1.5, z:0, alive:true };
+const range = { targets:[{ a:target }] };
+const view = { level:{map:{floors:floorsFromAscii([Array(4).fill('.'.repeat(14))])}},
+  project:() => [350, 100, true], w:667, h:375 };
+function assisted() {
+  const cmd = command();
+  touch.adjust(cmd, me, [], null, view, range);
+  return cmd;
+}
+function drag(name, id, length) {
+  pointer(name, 'pointerdown', id);
+  button(name).onpointermove({ pointerId:id, pointerType:'touch', clientX:50+length, clientY:50+length*.05 });
+}
+touch.settings();
+const select = nodes.find(n => n.onchange && n.value === 'Medium');
+assert.ok(select);
+pointer('move','pointerdown',22,72);
+drag('aim',23,55);
+game.action = {kind:"search"};
+assert.equal(assisted().aim,Math.atan2(2.75,55));
+game.action = null;
+const shot = assisted();
+assert.ok(shot.mx > 0 && shot.buttons & BTN.FIRE);
+assert.ok(shot.aim < Math.atan(.05) && shot.aim > 0);
+assert.equal(shot.aim,input.pad.aim);
+assert.ok(touch.shakeScale() < 1);
+pointer('aim','pointerup',23);
+target.y += .4;
+pointer('aim','pointerdown',24,69,70);
+assert.equal(assisted().aim,shot.aim);
+assert.equal(assisted().buttons & BTN.FIRE,0);
+assert.equal(touch.shakeScale(),1);
+input.release();
+target.y = 1.5;
+drag('fire',25,25);
+assert.ok(assisted().aim < Math.atan(.05));
+input.release();
+select.value='Off'; select.onchange();
+drag('aim',26,40);
+assert.equal(assisted().aim,Math.atan2(2,40));
+assert.equal(touch.shakeScale(),1);
+input.release();
 portrait.matches = true; portrait.dispatchEvent(new Event('change'));
 assert.equal(button('rotate').hidden, false);
 assert.equal(nodes.find(e => e.className === 'touch-controls').hidden, true);

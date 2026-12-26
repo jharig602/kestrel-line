@@ -305,7 +305,7 @@ function showPause() {
   document.body.classList.remove('raid');
   const back = () => { pause.replaceChildren(); document.body.classList.add('raid'); touch?.sync(); };
   pause.replaceChildren(raidMenu({
-    local: game.role === 'scav', aimSetting: touch?.ringSetting(), editControls: touch?.edit, resume: back, leave: () => { back(); net.ask('leave'); },
+    local: game.role === 'scav', aimSetting: touch?.settings(), editControls: touch?.edit, resume: back, leave: () => { back(); net.ask('leave'); },
     volume: sound.audio.volume, setVolume: sound.setVolume,
   }));
 }
@@ -404,6 +404,7 @@ function commandTick() {
   prev.x = me.x; prev.y = me.y;
   const aimAt = (px, py) => view.aimPoint(px, py, me, others);
   const cmd = buildCommand(input, me, aimAt);
+  touch?.adjust(cmd, me, others, pred, view, training?.sim);
   if (game.bagOpen || paper.firstChild || pause.firstChild) cmd.buttons &= ~(BTN.FIRE | BTN.ADS);
   if (game.bagOpen || paper.firstChild) cmd.aim = me.aim;
   game.buttons = cmd.buttons;
@@ -425,7 +426,7 @@ function hands(me, cmd) {
   if (w.justFired && view.me) {
     const def = weapon(w.id), quiet = modEffects(w, itemDef).loud < .6, p = view.me.muzzle();
     view.fx.flash(p, quiet ? 0.35 : 1, me.aim); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.calibre === '12g');
-    view.fx.shake = Math.min(1, view.fx.shake + 0.16 + def.recoilPerShot * 4); view.me.kick = 1;
+    view.fx.shake = Math.min(1, view.fx.shake + (0.16 + def.recoilPerShot * 4) * (touch?.shakeScale() ?? 1)); view.me.kick = 1;
     pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, quiet), game.map, pred.me));
   }
   const trigger = !!(cmd.buttons & BTN.FIRE), re = w.reloading > 0, def = weapon(w.id);

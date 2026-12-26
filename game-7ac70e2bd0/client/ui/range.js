@@ -21,5 +21,5 @@ export function rangeMenu(session, resume, restart, leave, touch) {
     h('p',{},'Move between cover and shoot the plates to the east. Free reloads. Your gear stays intact.'),
     h('div.range-actions',{},!score.ended && h('button',{onclick:resume},'Resume'),start,
       h('button',{onclick:leave},'Exit range')),
-    touch && h('div.range-actions',{},touch.ringSetting(),h('button',{onclick:touch.edit},'Edit controls')));
+    touch && h('div.range-actions',{},touch.settings(),h('button',{onclick:touch.edit},'Edit controls')));
 }

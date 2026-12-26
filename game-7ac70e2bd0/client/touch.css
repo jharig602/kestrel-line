@@ -176,6 +176,10 @@
   background:#70271099;color:#fff5cf;border-color:#ffb14c
 }
 .touch.aim-ring .tc-aim.firing:after { border:3px solid #ffc063 }
+.tc-settings,.tc-assist { display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap }
+.tc-assist { color:#e4edf4;font:600 15px var(--title);letter-spacing:.025em }
+.tc-assist select { min-height:40px;padding:6px 8px;color:#ffca86;background:#142331;border:1px solid #627484;border-radius:4px;font:14px system-ui }
+.touch .range-options .range-actions { flex-wrap:wrap;justify-content:center }
 .touch .pause .tc-ring-toggle { min-height:40px }
 .touch .pause .tc-ring-toggle[aria-pressed=true] { color:var(--amber);border-color:var(--amber) }
 .touch .pause { overflow:auto;align-content:safe center;padding:var(--head) var(--right) var(--foot) var(--left) }
