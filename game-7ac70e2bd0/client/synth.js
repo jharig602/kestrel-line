@@ -101,11 +101,21 @@ export function shot(R, rng, id) {
 /** With a can on it: a hard cough, and mostly the sound of the gun working. */
 export function hushed(R, rng, id) {
   const s = GUNS[id] || GUNS['carbine-line'], n = Math.round(R * 0.34), out = new Float32Array(n);
-  for (const [lo, hi, g, tau] of [[90, 260, 0.7, 0.03], [260, 900, 1, 0.022], [900, 2600, 0.28, 0.012]]) {
+  // Keep the characteristic resonance and action of each gun under the
+  // muzzle device. Suppress the high crack without flattening the midrange.
+  const [bass, low, mid, snap, air] = s.mix;
+  const [loBody, hiBody, body] = s.bore;
+  const bands = [
+    [65 + low*32, 195 + bass*64, .24 + bass*.34, .033],
+    [205 + mid*110, 495 + low*225, .29 + low*.37, .017],
+    [(.58 + .22*s.burn)*loBody, (.65 + .20*s.burn)*hiBody, .44 + .56*body, .014 + .012*s.burn],
+    [800 + snap*350, 1800 + air*870, .11 + snap*.16, .009],
+  ];
+  for (const [lo, hi, g, tau] of bands) {
     const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = rng.range(-1, 1); band(x, R, lo, hi); const even = Math.sqrt(n) / loud(x);
     for (let i = 0; i < n; i++) { const t = i / R; out[i] += x[i] * even * g * 0.5 * Math.min(1, t / 0.003) * (Math.exp(-t / (tau * (0.6 + 0.4 * s.burn))) + 0.1 * Math.exp(-t / 0.07)); }
   }
-  for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * 1.6 + wave(i / R, 0.003) * 0.7 * s.push);
+  for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * 1.6 + wave(i / R, .0015 + .0013*s.burn) * .49 * s.push);
   const [g, size, at] = s.act; mixIn(out, clack(R, rng, { size }), (at || 0.02) * R, 0.24 + 0.2 * g); mixIn(out, clack(R, rng, { size: size * 1.2 }), ((at || 0.02) + 0.036) * R, 0.2);
   return finish(out, R, 0.19);
 }

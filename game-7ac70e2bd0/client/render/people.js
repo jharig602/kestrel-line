@@ -107,6 +107,17 @@ function gunInto(b, id, mods, y, z) {
     }
     if (g.mag) { const [drop, lean, c] = g.mag, mx = x0 + 0.2; b.limb([mx, y - 0.03, z], [mx + lean * 0.05, y - 0.03 - drop * 0.55, z], 0.062, c, 0.03); b.limb([mx + lean * 0.05, y - 0.02 - drop * 0.5, z], [mx + lean * 0.2, y - 0.03 - drop, z], 0.06, c, 0.029); }
   }
+  // High-contrast details on the surfaces visible from the raid camera.
+  if (sort !== 'pistol') {
+    const rim=id==='rifle-registrar'||id==='shotgun-bell'?'#d4ac62':'#88979d';
+    b.box(x0+.138,y+.042,z,.086,.007,.033,rim);
+    b.box(x0+.133,y+.049,z,.057,.004,.024,dark);
+    b.box(x0+.174,y+.017,z+.04,.036,.018,.046,rim);
+    for(let j=0;j<4;j++) b.box(x0+.29+j*.044,y+.025,z,.017,.014,.059,dark);
+    b.bar([end-.042,y,z],[end,y,z],.036,rim);
+    if(!mods.some(m=>['mod-prism','mod-reflex','mod-scope'].includes(m)))
+      b.box(x0+.042,y+.041,z,.026,.022,.035,metal);
+  }
   if (mods.includes('mod-stock') || mods.includes('mod-wire')) b.box(.08,y-.06,z,.16,.065,.05,'#495646');
   if (mods.includes('mod-grip') || mods.includes('mod-handstop')) b.box(x0+.33,y-.11,z,.05,.09,.04,dark);
   if (mods.includes('mod-laser')) b.box(x0+.34,y-.02,z+.04,.09,.036,.03,'#be4930');
@@ -180,6 +191,19 @@ export function shape(look, me) {
     if (h > 0.4) for (const z of [-w / 2, w / 2]) t.slab(x, mid - h * 0.2, z, d * 0.6, h * 0.38, 0.07, 0.025, c, { k: 0.006 });
     if (!me && r.chance(0.45)) { const roll = local ? r.pick(COATS) : r.pick(['#5b5a43', '#7c7354', '#474c44']); t.tube([x, top + 0.055, -w / 2 - 0.03], [x, top + 0.055, w / 2 + 0.03], 0.062, 0.062, roll, { k: 0.004 }); for (const z of [-0.09, 0.09]) t.tube([x - 0.001, top + 0.055, z], [x + 0.001, top + 0.055, z + 0.02], 0.067, 0.067, dark, { k: 0.004 }); }
     b.bone = CHEST;
+    // Compression straps cross the lid. A pull tab and a rolled cover
+    // distinguish the larger bags when only the top of the pack is visible.
+    for (const side of [-1,1]) {
+      const u=w*.27*side;
+      b.box(x,top+.018,u,d*.94,.012,.036,dark);
+      b.box(x-.02,top+.03,u,.044,.011,.043,'#b9ae8a');
+      b.box(x-.02,top+.041,u,.024,.006,.024,'#303236');
+    }
+    if (me && h>.4) {
+      b.bar([x-.045,top+.078,-w*.56],[x-.045,top+.078,w*.56],.111,'#808065');
+      for(const side of [-1,1]) b.bar([x-.045,top+.078,side*w*.23],[x-.045,top+.078,side*w*.31],.119,dark);
+    }
+    b.box(x-d*.53,top-.03,0,.035,.052,.079,me?'#dfa44e':'#a29981');
     if (soldier && r.chance(0.4)) { b.bar([x - 0.04, 1.2, w / 2 - 0.02], [x - 0.12, 1.86, w / 2 + 0.05], 0.012, '#191b1e'); b.box(x, 1.24, w / 2 + 0.01, 0.07, 0.17, 0.045, '#23272a', 0, 0); }
     if (local && r.chance(0.4)) b.bar([x - d / 2 - 0.05, 1.06 - h / 4, 0.05], [x - d / 2 - 0.05, 1.17 - h / 4, 0.05], 0.09, '#c4bfae');
   }
@@ -233,6 +257,14 @@ function headInto(t, b, { r, me, local, soldier, boss, helm, hat, skin, hair, co
   b.bone = HEAD;
   if (helm) {
     const c = helm === 'helm-liner' ? (local ? hat : '#6e6655') : me ? shade(HELM[helm], 1.15) : shade(HELM[helm], r.range(0.9, 1.4));
+    if(helm!=='helm-liner') {
+      b.box(-.015,Y+.142,0,.104,.013,.073,'#2b3336');
+      b.box(-.02,Y+.155,0,.076,.005,.04,me?'#d49c50':'#65665a');
+      if(helm==='helm-signals') {
+        b.bar([-.061,Y+.025,.108],[-.102,Y+.205,.13],.011,'#343638');
+        b.box(-.01,Y+.004,.118,.087,.065,.044,'#282f2c');
+      }
+    }
     if (helm === 'helm-liner') { dome(c, {}, 0.02); t.ring(0.006, Y + 0.02, 0, 0.108, 0.097, 0.018, shade(c, 0.8), SEWN); for (const z of [-0.096, 0.096]) t.slab(-0.005, Y - 0.05, z, 0.09, 0.13, 0.026, 0.012, c, SEWN); return; }
     t.ball(0, Y + 0.02, 0, 0.136, 0.13, 0.118, c, { k: 0.004, over: Y + 0.018, kind: 1 }); t.ball(-0.02, Y + 0.01, 0, 0.122, 0.12, 0.122, c, { k: 0.01, over: Y - 0.045, under: Y + 0.05, kind: 1 }); t.ring(0, Y + 0.02, 0, 0.133, 0.116, 0.008, shade(c, 0.7), { k: 0.004, kind: 1 });
     if (helm === 'helm-breaker') { t.slab(0.1, Y - 0.045, 0, 0.07, 0.1, 0.17, 0.03, '#181b1f', HARD); for (const z of [-0.12, 0.12]) t.slab(0, Y + 0.03, z, 0.15, 0.03, 0.016, 0.006, '#15171a', HARD); }

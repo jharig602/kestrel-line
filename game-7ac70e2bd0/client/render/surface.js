@@ -195,7 +195,12 @@ const LIGHT = /* glsl */`
     vec3 fd = vec3(uFlash[i].x, vW.y + .8, uFlash[i].y) - vW;
     extra += vec3(1.0, .70, .36) * uFlash[i].z * 2.6 * exp(-dot(fd.xz, fd.xz) / 14.0) * (.3 + max(dot(kN, normalize(fd)), 0.));
   }
-  outgoingLight += diffuseColor.rgb * extra + gleam;
+  // Cold skylight on polished edges. Use existing material and lamp
+  // samples; keep the visibility mask and the underground lighting intact.
+  float grazing = 1. - clamp(dot(kN,eye),0.,1.);
+  vec3 bounce = vec3(.13,.19,.27) * open * shiny * shiny;
+  outgoingLight += diffuseColor.rgb * extra + gleam + bounce * (.13 + grazing*grazing);
+
   #ifdef RIM
   { // A little sky round the edge of everybody, or dark coats sink into dark floors.
     float edge = pow(1. - max(dot(normalize(normal), normalize(vViewPosition)), 0.), 2.6);

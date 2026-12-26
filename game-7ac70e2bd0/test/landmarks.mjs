@@ -3,13 +3,19 @@ import { mapIds, loadMap } from '../shared/world/maps/index.js';
 import { MARK_LIGHT, landmark } from '../client/render/marks.js';
 import { Builder } from '../client/render/surface.js';
 
-const kinds = new Set(), names = new Set();
+const kinds = new Set(), names = new Set(), shapes = new Map();
 for (const id of mapIds()) {
   const map = loadMap(id);
   for (const m of map.marks) {
     assert(!kinds.has(m.kind), id + ' repeats ' + m.kind);
     assert(!names.has(m.name), id + ' repeats ' + m.name);
     kinds.add(m.kind); names.add(m.name);
+    // A renamed copy with a different paint job is still the same model.
+    const local = new Builder();
+    landmark(local, {...m,x:0,y:0});
+    const shape = local.p.map(n=>Math.round(n*1000)).join();
+    assert(!shapes.has(shape), m.name + ' duplicates ' + shapes.get(shape));
+    shapes.set(shape,m.name);
     assert(MARK_LIGHT[m.kind], m.name + ' needs lighting');
     const mesh = new Builder();
     landmark(mesh, m);

@@ -28,8 +28,8 @@ const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
 
 /** How each time of day looks. */
 export const MOOD = {
-  dusk: { sky: 0x91add4, ground: 0x54617b, fill: 0.46, hemi: 1.04, sun: 0xffd4b0, sunI: 1.36, from: [-20, 17, 9], back: 0x1a212c, lamp: 0.95, torch: 0.42, snow: 1, haze: [0.36, 0.40, 0.50, 0.95] },
-  night: { sky: 0x7d93b8, ground: 0x4a5164, fill: 0.7, hemi: 0.8, sun: 0xbccbea, sunI: 1.7, from: [18, 18, 8], back: 0x0d131d, lamp: 1.1, torch: 0.55, snow: 1, haze: [0.18, 0.22, 0.31, 1.0] },
+  dusk: { sky: 0x97bce2, ground: 0x605970, fill: 0.49, hemi: 1.08, sun: 0xffcca0, sunI: 1.53, from: [-23, 14, 11], back: 0x1a212c, lamp: 0.95, torch: 0.42, snow: 1, haze: [0.36, 0.40, 0.50, 0.95] },
+  night: { sky: 0x83a2ce, ground: 0x4d5062, fill: 0.71, hemi: 0.84, sun: 0xbccbea, sunI: 1.7, from: [18, 18, 8], back: 0x0d131d, lamp: 1.18, torch: 0.55, snow: 1, haze: [0.18, 0.22, 0.31, 1.0] },
   dark: { sky: 0x5f6f86, ground: 0x3a3632, fill: 0.4, hemi: 0.5, sun: 0x8fa4c8, sunI: 0.22, from: [6, 26, 8], back: 0x050608, lamp: 1, torch: 1.05, snow: 0, haze: [0.075, 0.075, 0.08, 0.4] },
 };
 
@@ -503,6 +503,21 @@ function rig(b, cx, cy, a) {
 
 function container(b, c, a) {
   const p = rig(b, c.x, c.y, a);
+  // Top-facing details remain readable even behind a low wall.
+  if(c.kind==='crate'||c.kind==='toolbox'||c.kind==='safe') {
+    const top=c.kind==='crate' ? .81 : c.kind==='toolbox' ? .84 : .98;
+    for(const side of [-1,1]) {
+      p(side*.32,top,-.16,.095,.022,.13,'#96978a');
+      p(side*.32,top,.16,.095,.022,.13,'#96978a');
+    }
+    p(0,top,0,.29,.025,.15,'#252d32');
+    for(const x of [-.085,0,.085])p(x,top+.025,0,.042,.008,.11,c.kind==='safe'?'#dcad54':'#d2cbaf');
+  }
+  if(c.kind==='ammobox')for(const x of [-.18,.26]) {
+    const y=x<0 ? .47 : .345;
+    p(x,y,0,.073,.027,.55,'#353732');
+    p(x,y+.028,0,.09,.018,.22,'#dcaa46');
+  }
   switch (c.kind) {
     case 'crate':
       p(0, 0, 0, 0.94, 0.72, 0.8, '#5c6b46'); p(0, 0.72, 0, 0.98, 0.08, 0.84, '#6f8055'); p(-0.3, 0, 0.02, 0.08, 0.81, 0.86, '#3f4a30'); p(0.3, 0, 0.02, 0.08, 0.81, 0.86, '#3f4a30'); p(0, 0.42, 0.42, 0.3, 0.1, 0.03, '#d8cfa0', 0); break;
