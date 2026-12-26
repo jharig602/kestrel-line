@@ -55,7 +55,7 @@ const LEASH = 22;
 const AFTER = new Set(['investigate', 'hunt', 'flank', 'search']);
 
 /** What they shout. The tag on the wire is an index into this; the client owns the words. */
-export const SHOUT = { SPOT: 1, HURT: 2, RELOAD: 3, LOST: 4, HEARD: 5, DOWN: 6 };
+export const SHOUT = { SPOT: 1, HURT: 2, RELOAD: 3, LOST: 4, HEARD: 5, DOWN: 6, ON_POST: 7 };
 
 export function makeBot(actor, { kind, squad, home = null, leader = null, rng }) {
   return {
@@ -109,9 +109,22 @@ function shout(raid, bot, tag) {
   ));
 }
 
+/**
+ * Is this in the room a guard is there to hold, give or take `slack` metres? The room is the smallest zone
+ * their post is in. It used to be a circle, and a circle round a post by the door is mostly corridor: the
+ * Warden's people stood in the one way across the Tunnels, and hardly anybody got past them.
+ */
+function holds(raid, bot, p, slack = 0) {
+  const h = bot.home, size = (q) => (q.x1 - q.x0) * (q.y1 - q.y0);
+  bot.hold ??= raid.map.zones.filter((q) => (q.z || 0) === h.z && h.x >= q.x0 && h.x < q.x1 + 1 && h.y >= q.y0 && h.y < q.y1 + 1).sort((a, b) => size(a) - size(b))[0] || false;
+  if (gap(p, h) > LEASH) return false;
+  const q = bot.hold;
+  return !q || p.x >= q.x0 - slack && p.x < q.x1 + 1 + slack && p.y >= q.y0 - slack && p.y < q.y1 + 1 + slack;
+}
+
 function go(raid, bot, goal, state, path = null) {
   // Guards guard. They will watch you go, but nobody is walked away from their post.
-  if (bot.home && state !== 'walk' && state !== 'cover' && gap(goal, bot.home) > LEASH) return false;
+  if (bot.home && state !== 'walk' && state !== 'cover' && !holds(raid, bot, goal, 1)) return false;
   path ||= findPath(navFor(raid.map), bot.actor, goal);
   if (!path) return false;
   Object.assign(bot, { path, step: 0, goal, state, repath: now(raid) + 2, stuck: 0 });
@@ -228,7 +241,7 @@ export function hear(raid, bot, s, source) {
   const free = bot.state === 'walk' || bot.state === 'idle' || bot.state === 'listen' || bot.state === 'loot' || bot.state === 'hide';
   // Bosses and guards hold their ground until somebody is properly close.
   if (bot.home) {
-    if (gap(s, bot.home) <= LEASH && raid.rng.chance(bot.skill.nerve * 0.35) && roomFor(raid, bot, s)) lookInto(raid, bot, at);
+    if (holds(raid, bot, s, 5) && raid.rng.chance(bot.skill.nerve * 0.35) && roomFor(raid, bot, s)) lookInto(raid, bot, at);
     else if (free) lieLow(raid, bot, at, raid.rng.range(6, 14), 7);
     return;
   }
@@ -556,7 +569,14 @@ function decide(raid, bot) {
     bot.until = t + 0.8;
     return;
   }
-  if (bot.home) { const p = randomPoint(nav, raid.rng, { near: bot.home, range: 7 }); if (p) go(raid, bot, p, 'walk'); bot.until = t + raid.rng.range(4, 10); return; }
+  if (bot.home) {
+    let p = null;
+    for (let k = 0; k < 8 && !(p && holds(raid, bot, p)); k++) p = randomPoint(nav, raid.rng, { near: bot.home, range: 7 });
+    if (p && holds(raid, bot, p)) go(raid, bot, p, 'walk');
+    // Radio checks. A guarded room can be heard from outside it, by whoever stops to listen.
+    if (raid.rng.chance(0.3)) shout(raid, bot, SHOUT.ON_POST);
+    bot.until = t + raid.rng.range(4, 10); return;
+  }
   // They are here for the same thing you are. Contractors go from box to box; locals see what is near.
   if (!bot.full && raid.rng.chance(RAID.LOOTS[bot.kind] || 0)) {
     let c = lootFor(raid, bot, bot.kind === 'contractor' ? Infinity : RAID.LOCAL_REACH);
@@ -705,7 +725,7 @@ export function driveBot(raid, bot) {
     if (bot.state === 'fight') {
       const fx = Math.cos(want), fy = Math.sin(want);
       const ideal = def.pellets > 1 ? 6 : def.calibre === '9mm' ? 13 : 20;
-      const push = d < ideal * 0.35 ? -0.8 : t < bot.anchor ? 0 : d > ideal * 1.3 ? 0.7 * bot.skill.nerve : 0, side = t < bot.anchor ? 0.25 : 0.9;
+      const push = d < ideal * 0.35 ? -0.8 : t < bot.anchor ? 0 : d > ideal * 1.3 && !(bot.home && !holds(raid, bot, a)) ? 0.7 * bot.skill.nerve : 0, side = t < bot.anchor ? 0.25 : 0.9;
       cmd.mx = fx * push - fy * bot.strafe * side;
       cmd.my = fy * push + fx * bot.strafe * side;
       if (bot.crouch) cmd.buttons |= BTN.CROUCH;
