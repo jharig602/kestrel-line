@@ -1,0 +1,197 @@
+/**
+ * Who people are between raids. One JSON file each, owned by the server.
+ *
+ * Your kit stays in the file while you are out and is only rewritten when the raid ends, so
+ * a server crash mid-raid costs you nothing. Dying costs you everything; crashing does not.
+ */
+
+import { retrofit } from '../shared/items/magazines.js';
+import { makeItem, hasItem, itemDef, newUid, defaultAmmo } from '../shared/items/registry.js';
+import { quest } from '../shared/data/quests.js';
+import { makeInventory, makeInvGrid, addToGrid, stow } from '../shared/items/inventory.js';
+import { wholeBody, mendBody } from '../shared/data/recovery.js';
+import { noRecord, tally } from '../shared/data/sides.js';
+import { TRADERS, STASH_ROWS, SKILLS, skillLevel } from '../shared/data/traders.js';
+
+const memoryStore = () => { const m = new Map(); return { read: (f) => m.get(f) ?? null, write: (f, text) => { m.set(f, text); } }; };
+
+/** Where saves go: read(file) gives text or null. Nothing is kept until somebody says where. */
+let store = memoryStore();
+export function useStore(s) { store = s; loaded.clear(); }
+
+const loaded = new Map();
+const VALID = /^[a-f0-9]{32}$/;
+export const randomHex = (bytes) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+export function readJson(file) {
+  try { return JSON.parse(store.read(file)); } catch { return null; }
+}
+export function writeJson(file, value) { store.write(file, JSON.stringify(value)); }
+
+/** What a save looks like. Raise it when mend() has to do something it cannot tell from the save itself. */
+export const SAVE_VERSION = 3;
+
+/** Everything a person has, with nothing in it. */
+const blank = () => ({
+  inv: makeInventory(), stash: makeInvGrid(10, STASH_ROWS[0]),
+  traders: Object.fromEntries(TRADERS.map((t) => [t.id, { rep: 0, spent: 0 }])),
+  quests: {}, stations: {}, skills: Object.fromEntries(Object.keys(SKILLS).map((k) => [k, 0])),
+  insured: [], returns: [], mail: [], lost: [],
+  /** The contractor's wounds, hunger and thirst, as they were at `at`. */
+  body: wholeBody(),
+  /** Everything a scavenger has that a contractor does not. `at` is when the next coat is ready. */
+  scav: { xp: 0, rep: 0, at: 0, quests: {} },
+  /** `stats` is every raid there has been, whoever went. `sides` is the same, one at a time. */
+  stats: noRecord(), sides: { contractor: noRecord(), scav: noRecord() },
+});
+
+export function newProfile(name) {
+  const p = { id: randomHex(16), name, created: Date.now(), money: 45000, xp: 0, ...blank() };
+  const ctx = { inv: p.inv };
+  const gun = makeItem('carbine-line', { condition: 0.9 });
+  p.inv.equip.primary = gun;
+  for (const id of ['rig-canvas', 'helm-liner', 'bag-sling']) stow(ctx, makeItem(id, { condition: 0.95 }));
+  p.magVersion = 1;
+  for (let i = 0; i < 2; i++) stow(ctx, makeItem(gun.magazine.id, { mag: 20 }));
+  for (const [id, n] of [['545-standard', 20], ['med-tin', 1], ['med-bandage', 1], ['med-tourniquet', 1], ['l-water', 1]]) stow(ctx, makeItem(id, { n }));
+  for (const [id, n] of [['pistol-mk3', 1], ['9mm-ball', 50], ['545-standard', 60], ['545-standard', 60], ['smg-rattle', 1], ['9mm-ball', 60], ['rig-canvas', 1], ['med-tin', 1], ['med-bandage', 1], ['med-splint', 1], ['l-water', 1], ['bag-sling', 1]]) {
+    addToGrid(p.stash, makeItem(id, { n, condition: 0.8 }));
+  }
+  loaded.set(p.id, p);
+  saveProfile(p);
+  return p;
+}
+
+export function loadProfile(id) {
+  if (typeof id !== 'string' || !VALID.test(id)) return null;
+  if (loaded.has(id)) return loaded.get(id);
+  const file = `profiles/${id}.json`;
+  // A save that will not read is not a person who does not exist. Go back to the one before it.
+  const p = usable(readJson(file), id) || usable(readJson(`${file}.last`), id);
+  if (!p) return null;
+  const together = !p.sides;
+  mend(p);
+  if (together) divide(p);
+  if (!p.magVersion) {
+    const gun = p.inv.equip.primary || p.inv.equip.secondary;
+    if (gun?.magazine) stow({ inv: p.inv, stash: p.stash }, makeItem(gun.magazine.id), ['pockets', 'bag', 'stash']);
+    p.magVersion = 1;
+  }
+  loaded.set(id, p);
+  saveProfile(p);
+  return p;
+}
+
+/**
+ * The first time a save from before there were two sides is opened. The contractor keeps every bit of it, as
+ * nobody can say now which part was earned in a borrowed coat. The scavenger is given what the raid log can still prove.
+ */
+function divide(p) {
+  const log = [readJson(`raids/${p.id}.json`), readJson(`raids/${p.id}.json.last`)].find(Array.isArray) || [];
+  for (const r of log) {
+    if (!r || !Array.isArray(r.kills)) continue;
+    const scav = r.role === 'scav', s = p.sides[scav ? 'scav' : 'contractor'];
+    s.raids++;
+    if (['extracted', 'killed', 'missing'].includes(r.how)) tally(s, r.how, r.kills.length, Number(r.found) || 0);
+    if (scav) { p.scav.xp += Math.max(0, Number(r.xp) || 0); if (r.how === 'extracted') p.scav.rep++; }
+  }
+  if (p.stats.raids) p.mail.push('Contractor and Scavenger now level up separately. Your contractor kept everything.');
+}
+
+const usable = (p, id) => (p && typeof p === 'object' && p.id === id && p.inv && p.stash ? p : null);
+
+/** Somebody's file is there, whether or not it can be read. */
+export const hasSave = (id) => typeof id === 'string' && VALID.test(id) && store.read(`profiles/${id}.json`) !== null;
+
+/** Two copies, one after the other, so whatever goes wrong halfway there is always a whole one. */
+export function saveProfile(p) {
+  p.v = SAVE_VERSION;
+  writeJson(`profiles/${p.id}.json`, p); writeJson(`profiles/${p.id}.json.last`, p);
+}
+
+/**
+ * Make any save this game ever wrote into one it can use today, and lose nothing doing it.
+ *
+ * Things the game does not know - made by a newer copy of it, or since taken out - would throw on
+ * every lookup. They go in `lost` instead of the bin, and come back by themselves when a version that
+ * knows them opens the save.
+ */
+export function mend(p) {
+  const fresh = blank(), list = (x) => (Array.isArray(x) ? x : []), count = (x, d) => (Number.isFinite(x) ? x : d);
+  const lost = [], back = list(p.lost);
+
+  p.name = typeof p.name === 'string' && p.name ? p.name : 'Contractor';
+  p.money = Math.max(0, count(p.money, 0)); p.xp = Math.max(0, count(p.xp, 0)); p.created = count(p.created, Date.now());
+  for (const k of ['stations', 'skills', 'stats', 'quests', 'traders']) p[k] = { ...fresh[k], ...(p[k] && typeof p[k] === 'object' ? p[k] : {}) };
+  for (const t of Object.keys(p.traders)) p.traders[t] = { rep: count(p.traders[t]?.rep, 0), spent: count(p.traders[t]?.spent, 0) };
+  for (const [k, v] of Object.entries(p.skills)) p.skills[k] = count(v, 0);
+  for (const [k, v] of Object.entries(p.stats)) p.stats[k] = count(v, 0);
+  p.insured = list(p.insured); p.mail = list(p.mail);
+  const c = p.scav && typeof p.scav === 'object' ? p.scav : {}, sides = p.sides && typeof p.sides === 'object' ? p.sides : {};
+  p.scav = { xp: Math.max(0, count(c.xp, 0)), rep: Math.max(0, count(c.rep, 0)), at: count(c.at, count(p.scavAt, 0)), quests: c.quests && typeof c.quests === 'object' ? c.quests : {} };
+  delete p.scavAt;
+  p.body = mendBody(p.body);
+  p.sides = Object.fromEntries(Object.entries(fresh.sides).map(([k, none]) => [k, Object.fromEntries(Object.entries(none).map(([n, v]) => [n, count(sides[k]?.[n], v)]))]));
+
+  // A job whose goals have changed since keeps what still means something.
+  for (const jobs of [p.quests, p.scav.quests]) for (const [id, st] of Object.entries(jobs)) {
+    const q = quest(id);
+    if (!st || !['active', 'done'].includes(st.s)) delete jobs[id];
+    else if (q) st.g = q.goals.map((_, i) => count(list(st.g)[i], 0));
+  }
+
+  /** This item as we can use it, or null if it has gone to `lost`. */
+  const sound = (it) => {
+    if (!it || typeof it.id !== 'string') return null;
+    if (!hasItem(it.id)) { lost.push(it); return null; }
+    it.uid ||= newUid(); it.n = Math.max(1, count(it.n, 1));
+    const d = itemDef(it.id);
+    if (d.type === 'magazine') {
+      it.n = 1;
+      if (!hasItem(it.ammoId) || itemDef(it.ammoId).type !== 'ammo') { it.mag = 0; it.ammoId = defaultAmmo(d.gunId); }
+      it.mag = Math.min(d.capacity, Math.max(0, Math.floor(count(it.mag, 0))));
+    }
+    if (d.type === 'weapon') {
+      retrofit(it);
+      it.mods ||= {};
+      if (it.magazine === null) it.mag = 0;
+      if (!hasItem(it.ammoId) || itemDef(it.ammoId).type !== 'ammo') { it.ammoId = defaultAmmo(it.id); it.mag = 0; }
+      it.mag = Math.max(0, count(it.mag, 0)); it.reloading = 0; it.jam = 0;
+      for (const [slot, m] of Object.entries(it.mods || {})) if (m && !hasItem(m.id)) { lost.push(m); it.mods[slot] = null; }
+    }
+    return it;
+  };
+  const grid = (g, like) => {
+    if (!g || !Array.isArray(g.items)) return like;
+    g.w = count(g.w, like?.w || 1); g.h = count(g.h, like?.h || 1);
+    g.items = g.items.filter((e) => e && sound(e.item));
+    return g;
+  };
+  p.stash = grid(p.stash, fresh.stash);
+  p.stash.h = Math.max(p.stash.h, STASH_ROWS[p.stations.shelves || 0] || STASH_ROWS[0]);
+  p.inv.equip = { ...fresh.inv.equip, ...(p.inv.equip || {}) };
+  for (const [slot, it] of Object.entries(p.inv.equip)) if (it) p.inv.equip[slot] = sound(it);
+  p.inv.pockets = grid(p.inv.pockets, fresh.inv.pockets); p.inv.secure = grid(p.inv.secure, fresh.inv.secure);
+  // A backpack nobody knows takes nothing with it: what was inside is delivered.
+  const inside = p.inv.bag ? grid(p.inv.bag, null) : null;
+  p.returns = list(p.returns).map((r) => ({ at: count(r?.at, 0), from: r?.from || 'Lost property', items: list(r?.items).filter(sound) })).filter((r) => r.items.length);
+  p.inv.bag = p.inv.equip.backpack ? inside || makeInvGrid(...itemDef(p.inv.equip.backpack.id).grid) : null;
+  if (inside && !p.inv.bag && inside.items.length) p.returns.push({ at: 0, from: 'Lost property', items: inside.items.map((e) => e.item) });
+
+  const found = back.filter((it) => it && hasItem(it.id) && sound(it));
+  if (found.length) p.returns.push({ at: 0, from: 'Lost property', items: found });
+  p.lost = [...back.filter((it) => it && !hasItem(it.id)), ...lost];
+  return p;
+}
+
+/** What your skills and Bivouac change in a raid, as plain multipliers. Skills are the contractor's; the Bivouac is everybody's. */
+export function perksOf(p, side = 'contractor') {
+  const s = (k) => (side === 'scav' ? 0 : skillLevel(p.skills[k] || 0, k)), st = p.stations;
+  return {
+    stamina: 1 - s('endurance') * 0.035,
+    heal: (1 - s('medic') * 0.03) * [1, 0.85, 0.7][st.infirmary || 0],
+    search: (1 - s('scavenge') * 0.035) * ((st.radio || 0) >= 1 ? 0.75 : 1),
+    aim: 1 - s('marksman') * 0.02,
+    money: p.money,
+  };
+}

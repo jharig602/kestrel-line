@@ -1,0 +1,53 @@
+/**
+ * A socket to a server that lives in this browser. See server/local.js.
+ *
+ * The page owns the saves, because a worker has no localStorage: it hands them all over at
+ * the start and writes down whatever comes back.
+ */
+
+const SAVE = 'kestrel.save.';
+export const isSolo = () => 'solo' in document.documentElement.dataset;
+
+let server = null, current = null, failed = '';
+
+function start(onStatus) {
+  const saves = Object.keys(localStorage).filter((k) => k.startsWith(SAVE)).map((k) => [k.slice(SAVE.length), localStorage.getItem(k)]);
+  const worker = new Worker(new URL('../server/local.js', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }) => {
+    if (typeof data === 'string') current?.onmessage?.({ data });
+    else if (data.file) {
+      const put = () => { localStorage.setItem(SAVE + data.file, data.text); failed = ''; };
+      // Out of room: the spare copies of the raid log go before anybody's kit does.
+      try { put(); } catch {
+        for (const k of Object.keys(localStorage)) if (k.startsWith(`${SAVE}raids/`) && k.endsWith('.last')) localStorage.removeItem(k);
+        try { put(); } catch { if (!failed && !/^raids\/.*\.last$/.test(data.file)) onStatus(failed = 'cannot save'); }
+      }
+    } else if ('closed' in data) { const s = current; current = null; s?.onclose?.({ reason: data.closed }); }
+  };
+  worker.onerror = () => onStatus('failed to start');
+  worker.postMessage({ saves });
+  return worker;
+}
+
+/**
+ * One window at a time. Each window would run its own server on its own copy of the save,
+ * and the last one to write would quietly undo the other. A second window waits its turn.
+ */
+const onlyWindow = (onStatus) => new Promise((go) => {
+  if (!navigator.locks) { go(); return; }
+  // A page being reloaded holds on for a moment, so do not complain at once.
+  const slow = setTimeout(() => onStatus('open in another tab'), 1500);
+  navigator.locks.request('kestrel-line', () => { clearTimeout(slow); go(); return new Promise(() => {}); });
+});
+
+export function localSocket(onStatus) {
+  const socket = { send: (text) => server.postMessage(text), close() { current = null; } };
+  (async () => {
+    await null;                    // let the caller attach its handlers, as a real socket would
+    if (!server) { await onlyWindow(onStatus); server = start(onStatus); }
+    current = socket;
+    server.postMessage({ open: true });
+    socket.onopen();
+  })();
+  return socket;
+}

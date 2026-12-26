@@ -1,0 +1,78 @@
+import { h, mk } from './dom.js';
+import { STATIONS } from '../../shared/data/traders.js';
+import { itemDef } from '../../shared/items/registry.js';
+import { cabin } from './cabin.js';
+import { icon } from './icons.js';
+
+const anchors = { shelves:[221,478], infirmary:[406,359], bench:[873,479], radio:[698,359], range:[782,662], stove:[552,205] };
+const nextStep = {
+  range:['Set up steel plates and extend the lane.','Install the powered target rail.'],
+  shelves:['Build the first storage rack.','Add a second rack and floor locker.','Fill the upper tier with supply cases.'],
+  infirmary:['Replace the bedroll with a field cot.','Install a monitor and IV stand.'],
+  stove:['Fit an oven plate and hang a stock pot.','Add a water barrel and a larder.'],
+  bench:['Build a tool wall and a solid wood bench.','Add a press, task light and tool chest.'],
+  radio:['Set up a receiver and signal monitor.','Install an aerial and a second receiver.'],
+};
+
+export function bivouac(p, state, want, record, onRange, gunsmith, care) {
+  const canvas=h('canvas',{'aria-label':'Cutaway of your winter shelter'});
+  const stage=h('div.camp-stage',{},canvas);
+  const aside=h('div.camp-info'), detail=h('div.camp-detail'), overview=h('div.camp-overview');
+  const menu=h('div.camp-tabs');
+  const pins=new Map(), levels=p.stations;
+  const level=k=>levels[k.id] || 0;
+  const built=STATIONS.reduce((sum,k)=>sum+level(k),0), max=STATIONS.reduce((sum,k)=>sum+k.cost.length,0);
+  const count=id=>p.stash.items.reduce((n,e)=>n+(e.item.id===id?e.item.n:0),0);
+  function select(id) {
+    state.station=id;
+    for(const [key,pin] of pins) pin.setAttribute('aria-pressed',String(key===id));
+    for(const e of menu.children) e.setAttribute('aria-pressed',String(e.value===id));
+    const k=STATIONS.find(s=>s.id===id);
+    cabin(canvas,levels,id);
+    record.hidden=!!k;detail.hidden=!k;
+    aside.scrollTop=0;
+    if (!k) return;
+    const n=level(k), cost=k.cost[n], needs=cost && Object.entries(cost[1]);
+    const ok=cost && cost[0]<=p.money && needs.every(([i,q])=>count(i)>=q);
+    const bar=h('div.camp-progress',{},k.cost.map((_,i)=>h(i<n?'i.on':'i')));
+    detail.replaceChildren(...[
+      h('div.camp-label',{},n?'Level '+n:id==='range'?'Open for practice':'Not installed',bar),
+      h('h2',{},k.name),
+      id==='range' && h('button.camp-enter',{onclick:()=>onRange()},'Enter range  ›'),
+      id==='bench' && gunsmith && h('button.camp-enter',{onclick:gunsmith},'Open Gunsmith  ›'),
+      (n || ['range','shelves','infirmary','stove'].includes(id)) ? h('div.camp-bonus',{},k.text.slice(['range','shelves','infirmary','stove'].includes(id)?n:1,n+1).join(' · ')) : null,
+      cost ? h('div.camp-next',{},h('small',{},'Next upgrade'),h('b',{},k.text[n+1]),
+        h('p',{},nextStep[id][n]),h('small',{},'From your stash'),
+        needs.map(([i,q])=>h('div.camp-need',{},h('img',{src:icon(i),alt:''}),itemDef(i).name,
+          h(count(i)>=q?'b.enough':'b',{},count(i)+' / '+q))),
+        h('button.camp-build',{disabled:!ok,onclick:async e=>{
+          e.currentTarget.disabled=true;
+          await want('upgrade',{id},'good');
+        }},n?'Upgrade':'Build',h('span',{},mk(cost[0]))),
+        cost[0]>p.money && h('small',{},mk(cost[0]-p.money)+' short')) : h('div.camp-complete',{},'Fully upgraded'),
+      (id==='infirmary' || id==='stove') && care()].filter(Boolean));
+  }
+  for(const k of STATIONS) {
+    const [x,y]=anchors[k.id];
+    const pin=h('button.camp-pin',{style:'left:'+x/11+'%;top:'+y/7.6+'%',onclick:()=>select(k.id)},
+      h('i',{},level(k)|| (k.id==='range'?'›':'+')),k.name);
+    stage.append(pin); pins.set(k.id,pin);
+  }
+  for(const [value,title] of [['range','Range'],['shelves','Storage'],['infirmary','Sick Bay'],['stove','Stove'],['bench','Bench'],['radio','Radio'],['record','You']])
+    menu.append(h('button',{value,onclick:()=>select(value)},title));
+  overview.append(h('div.camp-head',{},h('strong',{},'Bivouac'),h('span',{},built+' / '+max+' upgrades')),
+    h('div.camp-view',{},stage),menu);
+  aside.append(detail,record);
+  select(state.station || 'range');
+  const root=h('div.camp',{},overview,aside);
+  if (state.built!=null && state.built<built) {
+    root.classList.add('camp-upgraded');
+    const pin=pins.get(state.station);
+    if (pin) {
+      const badge=h('div.camp-toast',{role:'status'},'Installed · Level '+levels[state.station]);
+      stage.append(badge);setTimeout(()=>badge.remove(),2400);
+    }
+  }
+  state.built=built;
+  return root;
+}
