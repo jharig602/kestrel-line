@@ -543,6 +543,18 @@ export const RAID = {
   LOOTS: { contractor: 0.3, scav: 0.12 },
   LOCAL_REACH: 22,
   /** For this long after arriving you are hard to notice, unless you fire. */
+  /**
+   * For this many seconds after somebody arrives, contractors on their rounds find something to do further
+   * than this from where they came in. It is about the place, not the person: they are not told who or when.
+   */
+  ARRIVAL_ROOM: 32,
+  ARRIVAL_ROOM_SECONDS: 90,
+  /**
+   * Nearer than this many metres to a player, a bot shoots wider the closer it is, by up to this much, and
+   * takes its time between bursts. MERCY widens an angle, and at three metres any angle still hits.
+   */
+  CLOSE: 9,
+  CLOSE_WILD: 1.6,
   ARRIVAL_SECONDS: 12,
   ARRIVAL_NOTICE: 0.15,
   /** How much slower and wilder everybody is about YOU, by the danger of the map (1 to 3). */

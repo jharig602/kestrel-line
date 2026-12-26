@@ -373,7 +373,7 @@ export function joinRaid(raid, conn, name, { inv = null, role = 'pmc', profileId
     stats: { kills: [], xp: 0, looted: 0, metres: 0, steps: 0, taken: 0, zones: new Set(), damage: 0, shots: 0, healed: 0, opened: 0 },
     /** How the shooting went, for the raid log. `blows` is who hit them lately. */
     fight: { hits: 0, hitTick: -1, hurt: 0, taken: 0, unseen: 0, off: 0, seen: false, first: null, most: 0, blows: [], runTick: -1, lastTick: -1e9, openAt: -999, shotAt: -999, foes: 0, others: 1, health: 1 },
-    startTick: raid.world.tick,
+    startTick: raid.world.tick, cameIn: { x, y, z },
     own: broughtIn(kit),
     exits: exitsFor(raid.map, x, y),
   };

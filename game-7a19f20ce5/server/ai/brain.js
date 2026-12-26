@@ -47,6 +47,8 @@ export const SKILL = {
 };
 
 const THINK_EVERY = 5;
+/** After this many seconds in one corner, more noise is no longer a reason to stay in it. */
+const LONG_ENOUGH = 28;
 /** How far a guard will go from what they are guarding, whatever they hear or see. */
 const LEASH = 22;
 /** States in which the last place somebody was seen or heard is still the business in hand. */
@@ -66,7 +68,7 @@ export function makeBot(actor, { kind, squad, home = null, leader = null, rng })
     stuck: 0, lastX: actor.x, lastY: actor.y, heals: SKILL[kind].heals, fixing: 0, shoutAt: -999, hurtAt: -999,
     shotsAt: -999, errand: null, deafUntil: 0,
     beat: null, stop: 0, unease: 0, uneaseAt: 0, listenedAt: -999, nook: null, duckAt: 0, spots: null, volley: 0, anchor: 0, trouble: null, watch: null, lieLow: 0,
-    looting: null, rummage: 0, handsIn: false, passed: new Set(), full: false, glanceAt: 0, rattled: 0, rattledAt: -999, leaveAt: Infinity, leaving: null, outAt: 0, gone: false, truce: new Map(), fightEnds: 0,
+    looting: null, rummage: 0, handsIn: false, passed: new Set(), full: false, glanceAt: 0, since: 0, rattled: 0, rattledAt: -999, leaveAt: Infinity, leaving: null, outAt: 0, gone: false, truce: new Map(), fightEnds: 0,
   };
 }
 
@@ -84,6 +86,15 @@ function arriving(raid, o) {
   const p = o.kind === 'player' && raid.drivers.get(o.id);
   return p && !p.stats.shots && (raid.world.tick - p.startTick) * SIM.DT < RAID.ARRIVAL_SECONDS ? RAID.ARRIVAL_NOTICE : 1;
 }
+
+/** Is this where somebody has only just come in? Contractors on their rounds leave it be for a while. */
+function arrivals(raid, bot, p) {
+  if (bot.kind !== 'contractor') return false;
+  for (const q of raid.players.values()) if (gap(q.cameIn, p) < RAID.ARRIVAL_ROOM && (raid.world.tick - q.startTick) * SIM.DT < RAID.ARRIVAL_ROOM_SECONDS) return true;
+  return false;
+}
+/** 0 at CLOSE metres from a player or further, 1 right on top of them. */
+const upClose = (o, d) => (o.kind === 'player' ? Math.max(0, 1 - d / RAID.CLOSE) : 0);
 
 const now = (raid) => raid.world.tick * SIM.DT;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -108,6 +119,7 @@ function go(raid, bot, goal, state, path = null) {
 }
 
 function wait(raid, bot, seconds, state = 'idle') {
+  if (bot.state !== state || bot.path) bot.since = now(raid);
   bot.path = null; bot.state = state; bot.until = now(raid) + seconds;
 }
 
@@ -241,6 +253,7 @@ function lookInto(raid, bot, at) {
 
 /** Get out of sight of it and stay there, down low, until it has been quiet for a bit. */
 function lieLow(raid, bot, at, seconds, range) {
+  if (bot.state === 'hide' && !bot.path && now(raid) - bot.since > LONG_ENOUGH) return;
   if (at.z === bot.actor.z && sees(raid, bot.actor, at)) {
     bot.seen = { ...at, at: -999, vx: 0, vy: 0 };
     if (takeCover(raid, bot, at, range)) { bot.nook = null; bot.lieLow = seconds; return; }
@@ -267,7 +280,7 @@ function murmur(raid, bot, s) {
   if (bot.errand || AFTER.has(bot.state)) return;
   if (bot.state === 'leave') { if (!bot.path) bot.look = Math.atan2(s.y - a.y, s.x - a.x); return; }
   // Already keeping still. A step nearby only turns their head, and keeps them there longer.
-  if (bot.state === 'hide' || bot.state === 'camp') { if (!bot.path) { bot.look = Math.atan2(s.y - a.y, s.x - a.x); bot.until = Math.max(bot.until, t + 6); } return; }
+  if (bot.state === 'hide' || bot.state === 'camp') { if (!bot.path) { bot.look = Math.atan2(s.y - a.y, s.x - a.x); if (bot.state === 'camp' || t - bot.since < LONG_ENOUGH) bot.until = Math.max(bot.until, t + 6); } return; }
   const listening = bot.state === 'listen';
   if (!listening && t - bot.listenedAt < 9 && bot.unease < 1.4) return;
   bot.look = Math.atan2(s.y - a.y, s.x - a.x);
@@ -546,7 +559,8 @@ function decide(raid, bot) {
   if (bot.home) { const p = randomPoint(nav, raid.rng, { near: bot.home, range: 7 }); if (p) go(raid, bot, p, 'walk'); bot.until = t + raid.rng.range(4, 10); return; }
   // They are here for the same thing you are. Contractors go from box to box; locals see what is near.
   if (!bot.full && raid.rng.chance(RAID.LOOTS[bot.kind] || 0)) {
-    const c = lootFor(raid, bot, bot.kind === 'contractor' ? Infinity : RAID.LOCAL_REACH);
+    let c = lootFor(raid, bot, bot.kind === 'contractor' ? Infinity : RAID.LOCAL_REACH);
+    if (c && arrivals(raid, bot, c)) c = null;
     const p = c && (randomPoint(nav, raid.rng, { near: c, range: 1.8 }) || randomPoint(nav, raid.rng, { near: c, range: 2.4 }));
     if (p && go(raid, bot, p, 'loot')) { bot.looting = c.id; bot.rummage = c.time; bot.handsIn = false; return; }
     if (c) bot.passed.add(c.id);
@@ -560,11 +574,12 @@ function decide(raid, bot) {
   let at = bot.beat[bot.stop++ % bot.beat.length];
   // Not through the middle of what they have just been listening to.
   const loud = bot.trouble && t - bot.shotsAt < RAID.LAST_ONES ? bot.trouble : null;
-  for (let k = 0; loud && k < bot.beat.length && gap(at, loud) < 20; k++) at = bot.beat[bot.stop++ % bot.beat.length];
+  for (let k = 0; k < bot.beat.length && (loud && gap(at, loud) < 20 || arrivals(raid, bot, at)); k++) at = bot.beat[bot.stop++ % bot.beat.length];
+  if (arrivals(raid, bot, at)) { bot.until = t + raid.rng.range(4, 9); return; }
   if (loud && gap(at, loud) < 20 && gap(a, loud) > 12) {
     // Nowhere on the round is quiet, so they keep busy where they are: further off, and out of sight of it.
     const p = randomPoint(nav, raid.rng, { near: a, range: 7 });
-    if (p && gap(p, loud) > gap(a, loud) && (p.z !== a.z || !sees(raid, p, { ...loud, z: a.z }))) go(raid, bot, p, 'walk');
+    if (p && !arrivals(raid, bot, p) && gap(p, loud) > gap(a, loud) && (p.z !== a.z || !sees(raid, p, { ...loud, z: a.z }))) go(raid, bot, p, 'walk');
     bot.until = t + raid.rng.range(5, 10);
     return;
   }
@@ -598,7 +613,7 @@ function aimAt(raid, bot, o, dt) {
   const moving = Math.hypot(o.vx, o.vy) * 0.12 + Math.hypot(a.vx, a.vy) * 0.08;
   // Bot against bot is a long, loud, wasteful affair. That is what you want to hear from
   // two buildings away, and it leaves somebody alive for you to meet.
-  const mag = s.aim * (1 + rattled(raid, bot) * RAID.RATTLED_WILD) * (o.kind === 'player' ? mercy(raid, o) : RAID.BOT_WILD) * (1 + 2.6 * Math.exp(-bot.onTarget / s.settle) + moving) * (raid.map.light === 'dark' ? 1.25 : 1);
+  const mag = s.aim * (1 + rattled(raid, bot) * RAID.RATTLED_WILD) * (o.kind === 'player' ? mercy(raid, o) : RAID.BOT_WILD) * (1 + upClose(o, gap(o, a)) * RAID.CLOSE_WILD) * (1 + 2.6 * Math.exp(-bot.onTarget / s.settle) + moving) * (raid.map.light === 'dark' ? 1.25 : 1);
   const err = (Math.sin(bot.wander) + Math.sin(bot.wander * 2.7 + 1)) * 0.62 * mag;
   const miss = warning(raid, a, o);
   return Math.atan2(o.y - a.y, o.x - a.x) + err + (miss ? Math.atan2(miss, gap(o, a)) * (a.id % 2 ? 1 : -1) : 0);
@@ -704,11 +719,11 @@ export function driveBot(raid, bot) {
     if (bot.rest > 0) bot.rest -= dt;
     else if (fresh && onIt && w.mag > 0 && !w.reloading && !squadInTheWay(raid, bot, a.aim, d)) {
       const auto = w.mode === FIRE_MODE.AUTO;
-      if (bot.burst <= 0) bot.burst = auto ? raid.rng.int(...bot.skill.burst) + (d < 8 ? 3 : 0) : 1;
+      if (bot.burst <= 0) bot.burst = auto ? raid.rng.int(...bot.skill.burst) + (d < 8 && o.kind !== 'player' ? 3 : 0) : 1;
       if (auto || !bot.pull) cmd.buttons |= BTN.FIRE;
       bot.pull = !bot.pull;
       if (w.justFired && --bot.burst <= 0) {
-        bot.rest = raid.rng.range(...bot.skill.rest) * mercy(raid, o) * (auto ? 1 : 0.55) * (0.6 + d / 40);
+        bot.rest = raid.rng.range(...bot.skill.rest) * mercy(raid, o) * (auto ? 1 : 0.55) * (0.6 + d / 40 + upClose(o, d) * 0.7);
       }
     }
   }
