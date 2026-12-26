@@ -1,0 +1,209 @@
+/**
+ * A socket to a server that lives in this browser. See server/local.js.
+ *
+ * The page owns the saves, because a worker has no localStorage: it hands them all over at
+ * the start and writes down whatever comes back.
+ */
+
+import { SAVE } from './backup.js';
+import { answerTo, call, callerName } from './peers.js';
+import { makeDoor } from './door.js';
+import * as guess from './guess.js';
+import { restSays } from '../shared/number.js';
+import { BUILD as VERSION } from './version.js';
+import { theirs } from '../shared/data/saveFiles.js';
+
+export const isSolo = () => 'solo' in document.documentElement.dataset;
+
+let server = null, current = null, failed = '', full = false, tell = () => {}, held = false;
+/** Friends who are in our game: the number they rang, and a line to each. Or the friend whose game we are in. Never both. */
+let hosting = null, away = null, nextGuest = 1;
+
+/** Write one of our own files down. The page owns the saves, wherever the server is. */
+function keep(file, text) {
+  const log = file.startsWith('raids/');
+  if (log && full) return;
+  const put = () => { localStorage.setItem(SAVE + file, text); failed = ''; };
+  // Out of room: the spare copies of the raid log go before anybody's kit does.
+  try { put(); } catch {
+    for (const k of Object.keys(localStorage)) if (k.startsWith(`${SAVE}raids/`) && k.endsWith('.last')) localStorage.removeItem(k);
+    try { put(); } catch {
+      // A page of old raids found no room. The list they came from is about to be shortened: leave that as it is, or they are gone.
+      full ||= /\.\d+\.json$/.test(file);
+      if (!failed && !/^raids\/.*\.last$/.test(file)) tell(failed = 'cannot save');
+    }
+  }
+}
+
+function start(onStatus) {
+  tell = onStatus;
+  const saves = Object.keys(localStorage).filter((k) => k.startsWith(SAVE)).map((k) => [k.slice(SAVE.length), localStorage.getItem(k)]);
+  const worker = new Worker(new URL('../server/local.js', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }) => {
+    if (typeof data === 'string') current?.onmessage?.({ data });
+    else if (data.to) { const g = hosting?.lines.get(data.to); g?.say(data.file ? `f${JSON.stringify([data.file, data.text])}` : `w${data.text}`); }
+    else if (data.file) keep(data.file, data.text);
+    else if (data.admitted) { const g = hosting?.lines.get(data.admitted); if (data.err) { hosting?.asking.trouble?.(`They could not join: ${data.err}`); refuse(g, data.err); } else { g?.say('c{"k":"in"}'); if (g) g.most = 64 * 1024; } }
+    else if (data.left) { const g = hosting?.lines.get(data.left); if (g) { if (data.reason === 'out') g.forget(); g.say('c{"k":"bye"}'); g.hangUp(); } }
+    else if ('closed' in data) { const s = current; current = null; s?.onclose?.({ reason: data.closed }); }
+  };
+  worker.onerror = () => onStatus('failed to start');
+  worker.postMessage({ saves });
+  return worker;
+}
+
+/** The game stops here and writes nothing more, so that the saves can be changed under it. The page has to be loaded again after. */
+export function stopServer() {
+  if (server) { server.onmessage = null; server.terminate(); } current = null;
+  if (away) { const l = away.line; away = null; l?.cut(); }
+  if (hosting) { hosting.door.close(); for (const l of hosting.lines.values()) l.cut(); hosting.at?.stop(); hosting = null; }
+}
+
+// --- friends in our game ----------------------------------------------------------------------
+
+/** Both have to be running the very same game, or one would be told things it has no idea of. */
+const refuse = (l, why) => { if (l) { l.say(`c${JSON.stringify({ k: 'no', why })}`); l.hangUp(); } };
+const parsed = (t) => { try { return JSON.parse(t); } catch { return null; } };
+
+/** Be there for whoever types in this code, or stop when it is null. `onState` hears waiting, live, taken or failed. */
+export async function hostSquad(code, onState, asking = {}) {
+  if (hosting?.code === code || !hosting && !code) return;
+  if (hosting) { const h = hosting; hosting = null; h.door.close(); h.at?.stop(); for (const [n, l] of h.lines) { l.say('c{"k":"over"}'); server?.postMessage({ gone: n }); l.hangUp(); } }
+  if (!code) return;
+  const me = hosting = { asking, code, at: null, lines: new Map(), door: makeDoor({ ...asking, open: true }) }; onState('waiting');
+  const onLine = (l, from) => {
+    if (hosting !== me) { l.cut(); return; }
+    l.forget = () => me.door.forget(from);
+    const n = nextGuest++; let knocked = false, came = false, turned = false; me.lines.set(n, l); l.most = 7e6;
+    l.onBehind = (on) => server?.postMessage({ behind: n, on });
+    l.ended = () => { me.lines.delete(n); server?.postMessage({ gone: n }); if (!came && !turned && hosting === me) asking.trouble?.('They connected, but were gone before they could join. Ask what their screen says'); };
+    l.hear = (t) => {
+      if (t[0] === 'w') { if (came) server.postMessage({ from: n, text: t.slice(1) }); return; }
+      const m = t[0] === 'c' ? parsed(t.slice(1)) : null; if (!m) return;
+      if (m.k === 'knock') { if (m.v !== VERSION) { turned = true; asking.trouble?.('They have a different version of the game. Both of you: load the page again, then try once more'); refuse(l, 'You two have different versions of the game. Both load the page again'); } else { knocked = true; l.say('c{"k":"come"}'); } }
+      if (m.k === 'hi' && knocked && !came) { came = true; server.postMessage({ guest: n, id: m.id, files: m.files }); }
+      if (m.k === 'bye') { l.forget(); server.postMessage({ gone: n }); }
+    };
+  };
+  try { const at = await answerTo(code, { door: me.door, onLine, onFail: (why) => { if (hosting === me) asking.trouble?.(`Could not connect to them. Your devices cannot find each other (${why})`); }, onState: (s) => { if (hosting === me) onState(s); } }); if (hosting === me) me.at = at; else at.stop(); }
+  catch (e) { if (hosting === me) { hosting = null; onState(e.message === 'taken' ? 'taken' : 'failed'); } }
+}
+export const guestsHere = () => hosting?.lines.size || 0;
+
+// --- us in a friend's game --------------------------------------------------------------------
+
+export const isAway = () => (away ? away.code : null);
+const WHY = { nobody: 'No squad has that code', service: 'Could not reach the service that introduces you. Try again in a moment', blocked: 'Could not get through to them. One of your networks is blocking it', refused: 'That squad is full, or you were taken out of it', unanswered: 'They did not answer', stopped: 'Stopped' };
+const reply = (l, ks, ms) => new Promise((yes, no) => { const slow = setTimeout(() => no(new Error('No answer from them')), ms); const done = (f, x) => { clearTimeout(slow); l.hear = null; f(x); };
+  l.ended = () => done(no, new Error('They hung up'));
+  l.hear = (t) => { const m = t[0] === 'c' ? parsed(t.slice(1)) : null; if (m?.k === 'no') done(no, new Error(String(m.why).slice(0, 120))); else if (ks.includes(m?.k)) done(yes, m); }; });
+async function ring(code, how) {
+  let l; try { l = await call(code, how); } catch (e) { throw Object.assign(new Error(WHY[e.message] || WHY.blocked), { final: e.message === 'refused', nobody: e.message === 'nobody' }); }
+  l.say(`c${JSON.stringify({ k: 'knock', v: VERSION })}`); try { await reply(l, ['come'], 10000); } catch (e) { l.cut(); throw e; } return l;
+}
+/**
+ * Take our character to a friend's game. Our own server puts everything away first, and theirs is told a made-up name: the real
+ * one is our login, and is changed for it in everything that leaves here and back again in everything that arrives.
+ * `me` is where the login is kept. `onRing(check)` once they are being asked, `gone()` true if we no longer want to. Says why not, or null. The connection moves over by itself after.
+ */
+export async function visit(code, me, { onRing = () => {}, gone = () => false } = {}) {
+  if (away || !server) return 'Not now'; if (guestsHere()) return 'You have friends in your own squad. End that one first';
+  const s0 = guess.rest(); if (s0) return restSays(s0);
+  const as = callerName(); let l; try { l = await ring(code, { as, onRing, gone }); } catch (e) { if (e.nobody) guess.wrong(); return e.message; }
+  guess.right();
+  if (gone() || away || !server) { l.say('c{"k":"bye"}'); l.hangUp(); return 'Stopped'; }
+  await hostSquad(null);
+  const s = current; await new Promise((done) => { current = { onclose: done }; server.postMessage({ shut: true }); }); server.terminate(); server = null;
+  away = { code, me, as, id: made(), line: l, misses: 0 }; s?.onclose?.({ reason: 'moved' }); return null;
+}
+const made = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+/** Back to our own. Whatever they still have of ours is asked for first. */
+export async function goHome(why = '') {
+  const a = away; if (!a || a.leaving) return; a.leaving = true;
+  if (a.line?.open) { const l = a.line; await new Promise((done) => { const slow = setTimeout(done, 3000); a.done = () => { clearTimeout(slow); done(); }; l.say('c{"k":"bye"}'); }); }
+  const s = a.socket; away = null; a.line?.cut(); a.home?.(why); s?.onclose?.({ reason: 'moved' });
+}
+export function onHome(fn) { homeward = fn; }
+let homeward = () => {};
+
+function awaySocket(onStatus) {
+  const a = away, socket = { send: (text) => a.line?.say(`w${text.replaceAll(a.me(), a.id)}`), close() { a.line?.cut(); } }; tell = onStatus; a.home = homeward; a.socket = null;
+  (async () => {
+    await null;
+    try {
+      if (!a.line?.open) a.line = await ring(a.code, { as: a.as });
+      const l = a.line, real = a.me(), files = [];
+      for (const k of Object.keys(localStorage)) { const f = k.slice(SAVE.length); if (k.startsWith(SAVE) && theirs(f, real)) files.push([f.replace(real, a.id), localStorage.getItem(k).replaceAll(real, a.id)]); }
+      l.say(`c${JSON.stringify({ k: 'hi', id: a.id, files })}`);
+      // What they send back straight away counts as well, so listen for everything from the start.
+      await new Promise((yes, no) => {
+        const slow = setTimeout(() => no(new Error('No answer from them')), 20000);
+        l.ended = () => { clearTimeout(slow); no(new Error('They hung up')); a.done?.(); if (away === a && a.socket === socket && !a.leaving) { a.socket = null; socket.onclose?.({ reason: '' }); } };
+        l.hear = (t) => {
+          if (away !== a) return;
+          if (t[0] === 'w') { socket.onmessage?.({ data: t.slice(1).replaceAll(a.id, real) }); return; }
+          if (t[0] === 'f') { mine(a, real, parsed(t.slice(1))); return; }
+          const m = parsed(t.slice(1));
+          if (m?.k === 'in') { clearTimeout(slow); a.since = null; a.socket = socket; yes(); }
+          if (m?.k === 'no') { clearTimeout(slow); a.misses = 99; no(new Error(String(m.why).slice(0, 120))); }
+          if (m?.k === 'bye') { if (a.leaving) a.done?.(); }
+          if (m?.k === 'over') goHome(String(m.why || 'The squad has been ended').slice(0, 120));
+        };
+      });
+      socket.onopen();
+    } catch (e) {
+      if (away !== a || a.leaving) return;
+      a.line?.cut(); if (e.final) a.misses = 99;
+      a.since ??= performance.now(); a.misses++;
+      if (a.misses > 50 || performance.now() - a.since > 20000) { a.socket = socket; goHome(a.misses > 50 ? e.message : 'Lost touch with them. You are back in your own game'); } else socket.onclose?.({ reason: '' });
+    }
+  })();
+  return socket;
+}
+/** One of our files, back from their game. Only what is ours, and only if it can be read. */
+function mine(a, real, got) {
+  const [f, text] = Array.isArray(got) ? got : []; if (typeof f !== 'string' || typeof text !== 'string' || !theirs(f, a.id)) return;
+  const file = f.replace(a.id, real), t = text.replaceAll(a.id, real), v = parsed(t);
+  if (!v || typeof v !== 'object' || file.startsWith('profiles/') && (v.id !== real || !v.inv || !v.stash)) return;
+  keep(file, t); if (/^(profiles|raids)\/[a-f0-9]+\.json$/.test(file)) keep(`${file}.last`, t);
+}
+/** Closing the page with friends in it ends the raid for them too. */
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', (e) => { if (guestsHere()) e.preventDefault(); });
+  window.addEventListener('pagehide', () => { for (const l of hosting?.lines.values() || []) { l.say('c{"k":"over","why":"They closed the game"}'); l.cut(); } away?.line?.cut(); });
+}
+
+/**
+ * A browser short of room throws away what sites have stored, unless asked not to. Firefox puts the question to
+ * the person, so there it waits until they press something about saving.
+ */
+export function keepSaves(asked = false) {
+  if (!navigator.storage?.persist || !asked && /Firefox/.test(navigator.userAgent)) return;
+  navigator.storage.persisted().then((yes) => yes || navigator.storage.persist()).catch(() => {});
+}
+
+/**
+ * One window at a time. Each window would run its own server on its own copy of the save,
+ * and the last one to write would quietly undo the other. A second window waits its turn.
+ */
+const onlyWindow = (onStatus) => new Promise((go) => {
+  if (!navigator.locks) { go(); return; }
+  // A page being reloaded holds on for a moment, so do not complain at once.
+  if (held) { go(); return; }
+  const slow = setTimeout(() => onStatus('open in another tab'), 1500);
+  navigator.locks.request('kestrel-line', () => { clearTimeout(slow); held = true; go(); return new Promise(() => {}); });
+});
+
+export function localSocket(onStatus) {
+  if (away) return awaySocket(onStatus);
+  const socket = { send: (text) => server.postMessage(text), close() { current = null; } };
+  (async () => {
+    await null;                    // let the caller attach its handlers, as a real socket would
+    if (!server) { await onlyWindow(onStatus); server = start(onStatus); keepSaves(); }
+    current = socket;
+    server.postMessage({ open: true });
+    socket.onopen();
+  })();
+  return socket;
+}
