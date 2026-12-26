@@ -479,3 +479,9 @@
  .camp .camp-need b {font-size:12px}
  .camp .camp-bonus {padding:4px 7px;margin-block:6px}
 }
+.touch .hud .mag-strip {height:3px;margin:2px 0}
+.touch .hud .br {border-right:2px solid #ffb651}
+.touch .hud .bl {border-left:2px solid #6ec5b3}
+.touch .touch-controls button:not(.tc-use,.tc-fire):not(:active,.held,[aria-pressed=true]) {background:linear-gradient(#1a3446c9,#0a1621dc);border-color:#c0d7e49c;box-shadow:inset 0 1px #ffffff21,0 2px 6px #0004}
+.touch .touch-controls :is(.tc-move,.tc-aim):not(.held) {background:radial-gradient(circle,#0d1c2926 48%,#19293161 49% 51%,#08121b96 52%);box-shadow:inset 0 0 0 5px #c8e6fb0d,inset 0 0 0 6px #accbdb48}
+.touch .touch-controls .tc-move:before,.touch .touch-controls .tc-aim:before {box-shadow:inset 0 0 0 4px #deeff632,0 2px 8px #0006}

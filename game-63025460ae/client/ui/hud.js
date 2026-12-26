@@ -74,7 +74,7 @@ export function makeHud(root) {
   const canvas = h('canvas.overlay'), g = canvas.getContext('2d');
   const body = figure();
   const el = {
-    clock: h('b'), zone: h('span'), exits: h('div.exits'), mates: h('div.mates'), fallen: h('div.fallen', {}, h('b'), h('strong'), h('span')), stam: h('u'), status: h('div.status'), gun: h('div.gunname'), mag: h('b.mag'), res: h('span.res'), mode: h('span.mode'), pic: h('div.gunpic'),
+    clock: h('b'), zone: h('span'), exits: h('div.exits'), mates: h('div.mates'), fallen: h('div.fallen', {}, h('b'), h('strong'), h('span')), stam: h('u'), status: h('div.status'), gun: h('div.gunname'), gaugeMag: h('div.mag-strip',{'aria-hidden':'true'},h('i')), mag: h('b.mag'), res: h('span.res'), mode: h('span.mode'), pic: h('div.gunpic'),
     prompt: h('div.prompt'), act: h('div.act', {}, h('span'), h('i', {}, h('u'))), out: h('div.extract', {}, h('span'), h('b')), feed: h('div.feed'), net: h('pre.netdbg'), quick: h('div.quick'), kg: h('span'),
   };
   const beat = h('b'), fed = h('u'), wet = h('u');
@@ -83,7 +83,7 @@ export function makeHud(root) {
   const dom = h('div.hud', {}, canvas,
     h('div.top', {}, el.clock, el.zone), el.exits, el.mates, el.fallen,
     h('div.bl', {}, body.el, h('div.vitals', {}, el.status, h('div.stam', {}, el.stam), el.needs, h('div.kg', {}, el.kg))),
-    h('div.br', {}, el.pic, h('div', {}, el.gun, h('div.rounds', {}, el.mag, el.res), el.mode)),
+    h('div.br', {}, el.pic, h('div', {}, el.gun, h('div.rounds', {}, el.mag, el.res), el.gaugeMag, el.mode)),
     el.prompt, el.act, el.out, el.feed, el.quick, el.net);
   root.append(dom);
   let W = 0, H = 0, lastSlow = 0;
@@ -143,12 +143,16 @@ export function makeHud(root) {
       if (w) {
         const def = weapon(w.id);
         el.gun.textContent = itemDef(w.id).name;
-        el.mag.textContent = w.mag; el.mag.className = `mag${w.mag <= capacityOf(w) * 0.25 ? ' low' : ''}`;
+        const capacity = capacityOf(w), low = w.mag <= capacity * .25;
+        el.mag.textContent = w.mag; el.mag.className = low ? 'mag low' : 'mag';
+        el.gaugeMag.hidden = !capacity;
+        el.gaugeMag.firstChild.style.width = Math.min(100, 100*w.mag/(capacity||1))+'%';
+        el.gaugeMag.classList.toggle('low',low);
         el.res.textContent = me.reserve === null ? ' / ∞' : w.magazine !== undefined ? ` · NEXT ${me.reserve}` : ` / ${me.reserve}`;
         el.mode.textContent = w.jam > 0 ? 'STOPPAGE' : w.reloading > 0 ? (reloadFactor(me) > 1 ? 'Reload · '+(me.sprinting?'Run':'Walk') : 'reloading') : w.mag === 0 ? (me.reserve === 0 ? (w.magazine !== undefined ? 'Pack a mag in Bag' : 'no ammunition') : touchLayout ? 'Reload' : 'R to reload') : `${def.modes.length > 1 ? (w.mode === 'auto' ? 'automatic' : 'single') : def.modes[0] === 'auto' ? 'automatic' : 'single'} · ${itemDef(w.ammoId).name}`;
         el.mode.classList.toggle('bad', w.jam > 0 || w.mag === 0);
         const url = `url(${icon(w.id)})`; if (el.pic.dataset.u !== w.id) { el.pic.dataset.u = w.id; el.pic.style.backgroundImage = url; }
-      } else { el.gun.textContent = 'Unarmed'; el.mag.textContent = ''; el.res.textContent = ''; el.mode.textContent = ''; el.pic.style.backgroundImage = ''; el.pic.dataset.u = ''; }
+      } else { el.gaugeMag.hidden=true; el.gun.textContent = 'Unarmed'; el.mag.textContent = ''; el.res.textContent = ''; el.mode.textContent = ''; el.pic.style.backgroundImage = ''; el.pic.dataset.u = ''; }
 
       el.mates.replaceChildren(...squadList(s.mates, me, s.map.basement)); el.mates.style.display = s.mates.length ? '' : 'none';
       el.exits.replaceChildren(h('div.lab', {}, 'Extracts'), ...s.exits.map((e) => { const a = Math.atan2(e.y - me.y, e.x - me.x) * 57.3 + 90; return h(`div${e.blocked ? '.shut' : ''}`, {}, h('i', { style: `transform:rotate(${a}deg)` }, '↑'), h('span', {}, e.name), h('em', {}, e.blocked || `${Math.round(Math.hypot(e.x - me.x, e.y - me.y))} m`)); }));
