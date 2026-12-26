@@ -59,7 +59,7 @@ export function makeInput(canvas, { onTap, onWheel }) {
   // bottom-right controls. Only a real mouse may take over from the pad.
   window.addEventListener('pointermove', (e) => {
     if (e.target !== canvas || e.pointerType !== 'mouse') return;
-    if (input.pad) input.pad.aim = null;
+    if (input.pad) { input.pad.stopSteering?.(); input.pad.aim = null; }
     const r = canvas.getBoundingClientRect();
     input.cursorX = e.clientX - r.left; input.cursorY = e.clientY - r.top;
   });

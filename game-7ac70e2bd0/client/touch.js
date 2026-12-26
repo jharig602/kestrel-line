@@ -1,3 +1,5 @@
+import { strengths, makeAssist } from './aimAssist.js';
+import { angleDelta, wrapAngle } from '../shared/core/mathx.js';
 import { capacityOf } from '../shared/items/registry.js';
 import { controlLayout } from './ui/controlLayout.js';
 import { h } from './ui/dom.js';
@@ -77,6 +79,41 @@ export function installTouch(root, input, tap, game, paper, pause) {
     refresh();
     return toggle;
   }
+  const key = 'kestrel.aimAssist';
+  const saved = globalThis.localStorage?.getItem(key);
+  let level = Object.hasOwn(strengths, saved) ? saved : 'Medium';
+  const assist = makeAssist();
+  let steering = null, raw = null;
+  function stopSteering() {
+    // pad.aim already holds the last direction shown to the player.
+    steering = raw = null;
+    assist.reset();
+  }
+  function assistSetting() {
+    const select = h('select', { 'aria-label': 'Aim assist', onchange: () => {
+      level = select.value;
+      stopSteering();
+      globalThis.localStorage?.setItem(key, level);
+    } }, Object.keys(strengths).map(name => h('option', { value: name }, name)));
+    select.value = level;
+    return h('label.tc-assist', {}, 'Aim assist', select);
+  }
+  function settings() {
+    return h('div.tc-settings', {}, ringSetting(), assistSetting());
+  }
+  function adjust(cmd, me, others, pred, view, range) {
+    if (!steering || !strengths[level] || pad.aim == null) return;
+    if (controls.hidden || !view.level || game.dead || game.result || !me.weapon ||
+        game.action || me.weapon.reloading || cmd.buttons & (BTN.SPRINT | BTN.RELOAD)) {
+      assist.reset();
+      cmd.aim = pad.aim = raw;
+      return;
+    }
+    cmd.aim = pad.aim = assist.steer(raw, strengths[level], me, others, pred, view, game.role, range);
+  }
+  // Damp only the local camera kick. Bullet spread and weapon stats stay shared.
+  function shakeScale() { return steering && pad.aim != null ? 1 - .42 * strengths[level] : 1; }
+  pad.stopSteering = stopSteering;
   const layout = controlLayout(controls, game);
   const portrait = matchMedia('(orientation: portrait)');
   const owners = new Map();
@@ -88,6 +125,7 @@ export function installTouch(root, input, tap, game, paper, pause) {
     }
   }
   function end(el, cancelled) {
+    if (steering === el) stopSteering();
     owners.delete(el);
     el.classList.remove('held');
     el.style.removeProperty('--dx'); el.style.removeProperty('--dy');
@@ -135,7 +173,19 @@ export function installTouch(root, input, tap, game, paper, pause) {
       if (move.textContent !== label) move.textContent = label;
     } else {
       // Leave the previous direction alone on contact and during small thumb jitter.
-      if (length > Math.max(8, p.r * .16)) pad.aim = Math.atan2(y, x);
+      if (length > Math.max(8, p.r * .16)) {
+        const next = Math.atan2(y, x);
+        if (e.pointerType === 'touch' && strengths[level]) {
+          // Carry the last correction between ticks for small movements only.
+          if (steering !== el || Math.abs(angleDelta(raw, next)) > .10) stopSteering();
+          pad.aim = steering ? wrapAngle(pad.aim + angleDelta(raw, next)) : next;
+          steering = el;
+          raw = next;
+        } else {
+          stopSteering();
+          pad.aim = next;
+        }
+      } else if (steering === el) stopSteering();
       if (el === aim && ringFire) {
         // Separate press and release thresholds prevent chatter near the ring.
         const firing = amount >= (p.firing ? .72 : .94);
@@ -204,7 +254,7 @@ export function installTouch(root, input, tap, game, paper, pause) {
   portrait.addEventListener('change', sync);
   window.addEventListener('pagehide', () => release());
   sync();
-  return { sync, equipment, ringSetting, edit: layout.open, near(target) {
+  return { sync, equipment, ringSetting, settings, adjust, shakeScale, edit: layout.open, near(target) {
     const label = game.action ? 'Stop' : target?.stair ? (target.stair > 0 ? 'Upstairs' : 'Downstairs') : target?.verb;
     use.hidden = !label;
     if (label && label !== use.textContent) use.textContent = label;
