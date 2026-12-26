@@ -119,17 +119,31 @@ Each side starts at Customs. To open a new location, reach its level and report 
 
 Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switchback as loyalty increases. The Bonded Store and Broadcast Hall each have their own safe key.
 
+### Finding your way
+
+Each map now has two extra starting locations and one more free extraction. Follow the turquoise ↓ on the raid map and use the stair action to go underground. An ↑ leads back up. Each basement connects three locations, so you can leave by another stair. Return to the surface to extract.
+
+| Map | Grid in meters | Underground | New free exit |
+| --- | --- | --- | --- |
+| Customs Checkpoint | 114 × 76 | Smuggler’s Cellar, Evidence Lockup and Old Drain | Forester’s Gate |
+| Freight Yard | 138 × 112 | Rail underpass from Dispatch to the canteen and foundry | Foundry Spur |
+| Kestrelhorn Hotel | 126 × 94 | Wine Cellar, Laundry and Thermal Springs | Frozen Creek |
+| Summit Relay | 136 × 126 | Bunker between Battery House, Broadcast Hall and Converter Hall | East Traverse |
+| Tunnel Complex | 130 × 80 | Service passages on the existing level, including the Cistern and Flood Gallery | Lower Drift |
+
 ## Running locally
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-46cf33b9d1/test/touch.mjs` and `node game-46cf33b9d1/test/assist.mjs` for input and aim assist checks. Run `node game-46cf33b9d1/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-46cf33b9d1/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-46cf33b9d1/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-46cf33b9d1/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-46cf33b9d1/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-46cf33b9d1/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-f87f126bc3/test/touch.mjs` and `node game-f87f126bc3/test/assist.mjs` for input and aim assist checks. Run `node game-f87f126bc3/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-f87f126bc3/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-f87f126bc3/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-f87f126bc3/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-f87f126bc3/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-f87f126bc3/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-46cf33b9d1/test/grenades.mjs` for throws in raids and practice. Run `node game-46cf33b9d1/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-f87f126bc3/test/grenades.mjs` for throws in raids and practice. Run `node game-f87f126bc3/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-46cf33b9d1/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-f87f126bc3/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+
+Run `node game-f87f126bc3/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-f87f126bc3/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
 
 ## Playing with friends
 
@@ -146,3 +160,5 @@ In the Bivouac, under **You**, press **Send it to another device** to get a numb
 ## Clothes
 
 Odile, a tailor, turns up under Handlers once you have finished a job. Trousers with more pockets, jackets, boots and colours are paid for once and cannot be lost.
+
+Pick a garment or dye to see it on your contractor before buying. Choose Wear or Apply dye to equip an owned item. The fitting room leaves your current outfit in place until you confirm the change.

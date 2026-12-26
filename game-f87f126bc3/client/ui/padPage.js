@@ -1,0 +1,42 @@
+/** The controller page: what is plugged in, what is being pressed, and which button does what. */
+import { h } from './dom.js';
+import { JOBS, MENU, NAMES, jobsOf, bind, resetPad, buttonName, padName, setting, setSetting } from '../padmap.js';
+import { connectSteamPad, steamPadSupported } from '../steampad.js';
+import { strengths } from '../aimAssist.js';
+
+const MENU_SAYS = [['press', 'Click. Hold it and move to drag'], ['back', 'Back'], ['quick', 'Send something across'], ['turn', 'Turn what you are dragging'], ['next', 'Next page'], ['prev', 'Page before']];
+const NAME = { auto: 'By controller', xbox: 'A B X Y', playstation: '✕ ○ □ △' };
+
+export function padPage({ pad, help, setHelp, done }) {
+  const screen = h('div.modal.padpage'), card = h('div.card'); let note = '', waiting = null, timer = 0;
+  const gp = () => pad.last() || pad.list()[0]?.gp || null;
+  const names = (job) => jobsOf(gp())[job].filter((b) => b < 17 || /28de/i.test(gp()?.id || '') || b === 17 && /054c|dualsense|dualshock/i.test(gp()?.id || '')).map((b) => buttonName(gp(), b)).join(' or ') || buttonName(gp(), jobsOf(gp())[job][0]);
+  const pressed = h('b.pad-now');
+  const pick = (text, k, list, say) => h('label.pad-pick', {}, text, h('button.small', { onclick: () => { setSetting(k, list[(list.indexOf(setting(k)) + 1) % list.length]); draw(); } }, say(setting(k))));
+  function draw() {
+    const g = gp(), at = card.scrollTop;
+    card.replaceChildren(h('h3', {}, 'Controller'),
+      h('p.pad-who', {}, g ? padName(g) : 'Nothing connected. Plug one in, or pair it with Bluetooth, and press a button on it.', ' ', pressed),
+      steamPadSupported() && h('div.pad-steam', {}, h('button.small', { onclick: async () => { const r = await connectSteamPad(); note = { connected: 'Connected. Press a button on it.', refused: 'Nothing was picked.', busy: 'Something else is using it. Close Steam and try again.', unsupported: 'This browser cannot do that. Chrome and Edge can.' }[r]; draw(); } }, 'Connect a Steam Controller'),
+        h('span', {}, note || 'Only a Steam Controller needs this, and only once. Use the mouse: the browser asks which one.')),
+      h('div.pad-cols', {}, h('div', {}, h('div.lab', {}, 'In a raid'), h('p.hint', {}, 'Left stick walks: gently is quiet. Right stick aims.'),
+        JOBS.map((j) => h(`button.pad-row${waiting === j.id ? '.waiting' : ''}`, { disabled: !g, title: 'Change it', onclick: () => ask(j.id) }, h('span', {}, j.label), h('kbd', {}, waiting === j.id ? 'Press one' : names(j.id))))),
+      h('div', {}, h('div.lab', {}, 'On a menu'), h('p.hint', {}, 'Left stick moves the pointer, D-pad jumps, right stick scrolls.'),
+        MENU_SAYS.map(([k, t]) => h('div.pad-says', {}, h('span', {}, t), h('kbd', {}, buttonName(g, MENU[k][0])))),
+        h('div.lab', {}, 'How it feels'),
+        h('label.pad-pick', {}, 'Aim assist', h('button.small', { onclick: () => { const l = Object.keys(strengths); setHelp(l[(l.indexOf(help()) + 1) % l.length]); draw(); } }, help())),
+        pick('Look where you walk', 'face', [true, false], (v) => (v ? 'On' : 'Off')), pick('Shake', 'rumble', [true, false], (v) => (v ? 'On' : 'Off')), pick('Button names', 'names', NAMES, (v) => NAME[v]),
+        h('button.small', { disabled: !g, onclick: () => { resetPad(g); draw(); } }, 'Put the buttons back'))),
+      h('button.x', { onclick: shut }, 'Close'));
+    card.scrollTop = at;
+  }
+  function ask(job) {
+    waiting = job; draw();
+    pad.capture((by, button) => { waiting = null; if (by && button < 12 || by && button > 11 && button !== 16) bind(by, job, button); draw(); });
+  }
+  const esc = (e) => { if (e.code === 'Escape' && !document.querySelector('.menu')) { e.stopImmediatePropagation(); e.preventDefault(); shut(); } };
+  window.addEventListener('keydown', esc, true);
+  function shut() { clearInterval(timer); window.removeEventListener('keydown', esc, true); screen.remove(); done?.(); }
+  timer = setInterval(() => { const g = gp(), t = g ? pad.down().map((b) => buttonName(g, b)).join('  ') : ''; if (pressed.textContent !== t) pressed.textContent = t; if (g !== draw.gp) { draw.gp = g; draw(); } }, 80);
+  draw.gp = gp(); draw(); screen.append(card); return screen;
+}
