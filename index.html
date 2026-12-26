@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>KESTREL LINE</title>
-<link rel="stylesheet" href="./game-e6e669ec15/client/style.css">
-<link rel="stylesheet" href="./game-e6e669ec15/client/winter.css">
-<link rel="stylesheet" href="./game-e6e669ec15/client/touch.css">
+<link rel="stylesheet" href="./game-aafc0e5105/client/style.css">
+<link rel="stylesheet" href="./game-aafc0e5105/client/winter.css">
+<link rel="stylesheet" href="./game-aafc0e5105/client/touch.css">
 <link rel="icon" href="data:,">
 </head>
 <body>
@@ -19,7 +19,7 @@
 
   <script type="module">
     const fail = (m) => { const b = document.getElementById('boot'); b.classList.remove('gone'); b.querySelector('h1').textContent = 'FAILED TO START'; b.querySelector('p').textContent = m; };
-    import('./game-e6e669ec15/client/main.js').then(() => document.getElementById('boot').classList.add('gone')).catch((e) => fail(e.message));
+    import('./game-aafc0e5105/client/main.js').then(() => document.getElementById('boot').classList.add('gone')).catch((e) => fail(e.message));
   </script>
 </body>
 </html>

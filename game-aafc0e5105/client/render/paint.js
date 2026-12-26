@@ -1,0 +1,255 @@
+/**
+ * Every texture in the game, painted at load. Nothing is downloaded and nothing is stored:
+ * a wall is a few hundred strokes on a small canvas.
+ */
+
+import { THREE } from './surface.js';
+import { MAT, isSolid } from '../../shared/sim/materials.js';
+import { DECK } from '../../shared/sim/deck.js';
+import { SURFACES } from '../../shared/world/floors.js';
+import { makeRng } from '../../shared/core/rng.js';
+
+const rng = makeRng(77);
+const rnd = (a = 1, b = 0) => b + rng.next() * (a - b);
+
+function canvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+
+function speckle(g, w, h, n, cols, s0 = 1, s1 = 3) {
+  for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; const s = rnd(s1, s0); g.fillRect(rnd(w), rnd(h), s, s); }
+}
+
+function texture(c, { repeat = true, srgb = true } = {}) {
+  const t = new THREE.CanvasTexture(c);
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** Soft grey noise laid over the ground close up, so it never looks like a flat picture. */
+export function detailTexture() {
+  const [c, g] = canvas(256);
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5200; i++) {
+    const v = Math.round(rnd(200, 60)), r = rnd(5, 0.6);
+    g.fillStyle = `rgba(${v},${v},${v},${rnd(0.3, 0.05)})`;
+    const x = rnd(256), y = rnd(256);
+    for (const ox of [0, 256, -256]) for (const oy of [0, 256, -256]) { g.beginPath(); g.arc(x + ox, y + oy, r, 0, 7); g.fill(); }
+  }
+  return texture(c, { srgb: false });
+}
+
+/** Big soft shapes that wrap round: fog banks, and the shadows of clouds. */
+export function cloudTexture() {
+  const S = 128, [c, g] = canvas(S), img = g.createImageData(S, S), TAU = Math.PI * 2, waves = [];
+  for (let k = 0; k < 26; k++) { const o = 1 + Math.floor(k / 5); waves.push([Math.round(rnd(o + 1.5, -o - 0.5)), Math.round(rnd(o + 1.5, -o - 0.5)), rnd(TAU), 1 / o]); }
+  const v = new Float32Array(S * S); let lo = 1e9, hi = -1e9;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let s = 0; for (const [a, b, p, w] of waves) s += Math.sin((a * x + b * y) / S * TAU + p) * w; v[y * S + x] = s; lo = Math.min(lo, s); hi = Math.max(hi, s); }
+  v.forEach((s, i) => { img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = (s - lo) / (hi - lo) * 255; img.data[i * 4 + 3] = 255; });
+  g.putImageData(img, 0, 0);
+  return texture(c, { srgb: false });
+}
+
+export function fenceTexture() {
+  const [c, g] = canvas(128);
+  g.strokeStyle = '#9aa6b2'; g.lineWidth = 3;
+  for (let i = -128; i < 256; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 128, 128); g.moveTo(i + 128, 0); g.lineTo(i, 128); g.stroke(); }
+  return texture(c);
+}
+
+/** Round soft blob: glows, smoke, blood, footprints. */
+export function blobTexture() {
+  const [c, g] = canvas(64);
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return texture(c, { repeat: false });
+}
+/** The sole of a boot, toe to the right, on white: it is multiplied into the snow. */
+export function printTexture() {
+  const [c, g] = canvas(128, 64);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 64); g.filter = 'blur(2.5px)';
+  g.fillStyle = 'rgb(118,132,158)'; g.beginPath(); g.ellipse(78, 32, 30, 15, 0, 0, 7); g.ellipse(34, 32, 16, 12, 0, 0, 7); g.fill();
+  g.filter = 'blur(1px)'; g.fillStyle = 'rgba(70,84,112,.5)'; for (let k = 0; k < 6; k++) g.fillRect(56 + k * 8, 22, 3.5, 20); g.fillRect(26, 24, 4, 16); g.fillRect(36, 24, 4, 16);
+  return texture(c, { repeat: false });
+}
+export function splatTexture() {
+  const [c, g] = canvas(128);
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(64, 64, 24, 0, 7); g.fill();
+  for (let i = 0; i < 34; i++) { const a = rnd(6.28), d = rnd(56, 18), s = rnd(9, 1.5) * (1 - d / 80); g.beginPath(); g.ellipse(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, s * 1.8, s, a, 0, 7); g.fill(); }
+  return texture(c, { repeat: false });
+}
+
+// ---------------------------------------------------------------------------
+// The ground
+// ---------------------------------------------------------------------------
+
+export const GROUND_PX = 32;
+
+/** What people have left on one floor: lines, tracks, dirt, litter. What it is made of is in materials.js. */
+export function paintFloor(map, z, exits) {
+  // The same rug in the same room every time: people learn a place by its stains.
+  rng.restore(map.w * 7919 + map.h * 131 + z);
+  const f = map.floors[z], P = GROUND_PX;
+  const [c, g] = canvas(f.w * P, f.h * P);
+  const at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? 'rock' : SURFACES[f.surface[y * f.w + x]]);
+  const wall = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? MAT.ROCK : f.walls.cells[y * f.w + x]);
+
+  if (z === 0 && map.light !== 'dark') {
+    // Compressed, gritty snow by the guard post. Baked into the existing ground atlas.
+    if (map.id === 'checkpoint') {
+      g.save(); g.scale(P,P);
+      for (let i=0;i<800;i++) {
+        const x=63.4 + 3 * Math.sin(i * 47.13) ** 2, y=26+i*.019;
+        if (at(Math.floor(x),Math.floor(y)) !== 'snow') continue;
+        g.fillStyle = i % 3 ? 'rgba(65,53,44,.085)' : 'rgba(20,28,45,.14)';
+        g.beginPath();g.ellipse(x,y,.18+.16*Math.cos(i),.48+.2*Math.sin(i),.19,0,Math.PI*2);g.fill();
+      }
+      g.restore();
+    }
+    // Old tracks through the snow, and older ones on the road.
+    for (let i = 0; i < 34; i++) {
+      let x = rnd(f.w), y = rnd(f.h), a = rnd(6.28);
+      for (let k = 0; k < 40; k++) { a += rnd(0.25, -0.25); x += Math.cos(a) * 0.7; y += Math.sin(a) * 0.7; if (at(Math.floor(x), Math.floor(y)) !== 'snow') break; const s = k % 2 ? 0.14 : -0.14; g.fillStyle = 'rgba(92,108,128,.42)'; g.beginPath(); g.ellipse((x - Math.sin(a) * s) * P, (y + Math.cos(a) * s) * P, 4, 2.2, a, 0, 7); g.fill(); }
+    }
+  }
+  for (const q of map.zones) {
+    if ((q.z || 0) !== z || q.surface !== 'road' || z !== 0) continue;
+    const w = q.x1 - q.x0 + 1, h = q.y1 - q.y0 + 1;
+    if (Math.max(w, h) < 14 || map.light === 'dark') continue;
+    const tall = h > w;
+    g.save();
+    g.strokeStyle = 'rgba(208,200,160,.5)'; g.lineWidth = 4; g.setLineDash([34, 30]);
+    g.beginPath();
+    if (tall) { const x = (q.x0 + w / 2) * P; g.moveTo(x, q.y0 * P); g.lineTo(x, (q.y1 + 1) * P); } else { const y = (q.y0 + h / 2) * P; g.moveTo(q.x0 * P, y); g.lineTo((q.x1 + 1) * P, y); }
+    g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(18,20,24,.3)'; g.lineWidth = 7;
+    for (let k = 0; k < 6; k++) { const o = rnd(0.85, 0.15); g.beginPath(); if (tall) { const x = (q.x0 + w * o) * P; g.moveTo(x, q.y0 * P); g.bezierCurveTo(x + rnd(40, -40), (q.y0 + h * 0.3) * P, x + rnd(40, -40), (q.y0 + h * 0.6) * P, x + rnd(20, -20), (q.y1 + 1) * P); } else { const y = (q.y0 + h * o) * P; g.moveTo(q.x0 * P, y); g.bezierCurveTo((q.x0 + w * 0.3) * P, y + rnd(40, -40), (q.x0 + w * 0.6) * P, y + rnd(40, -40), (q.x1 + 1) * P, y); } g.stroke(); }
+    g.restore();
+  }
+
+  if (map.id === 'freight' && z === 0) {
+    // Rails are part of the ground texture. The gaps between cars stay walkable.
+    g.save(); g.scale(P,P);
+    for(const y of [28,35,41]) {
+      g.fillStyle='rgba(25,29,34,.40)';g.fillRect(1,y-1.22,map.w-2,2.44);
+      for(let x=1;x<map.w-1;x+=.72) {
+        g.fillStyle='rgba(62,47,42,.8)';g.fillRect(x,y-1.05,.24,2.1);
+        g.fillStyle='#292d35';for(const dy of [-.79,.58])g.fillRect(x,y+dy,.23,.21);
+      }
+      for(const dy of [-.67,.67]) {
+        g.fillStyle='#2b3036';g.fillRect(1,y+dy-.06,map.w-2,.16);
+        g.fillStyle='#939395';g.fillRect(1,y+dy-.06,map.w-2,.06);
+      }
+    }
+    g.restore();
+  }
+  // Cracks and black ice on the roads, wear in the doorways, a carpet where somebody lived.
+  const free = (x, y) => wall(Math.floor(x), Math.floor(y)) === MAT.OPEN;
+  for (let i = f.w * f.h * 0.022; i > 0; i--) {
+    const x = rnd(f.w), y = rnd(f.h), s = at(Math.floor(x), Math.floor(y));
+    if (s !== 'road' && s !== 'rock' || !free(x, y)) continue;
+    if (rng.chance(0.55)) {
+      g.strokeStyle = 'rgba(14,16,20,.55)'; g.lineWidth = rnd(1.8, 0.8); g.beginPath(); let a = rnd(6.28), px = x * P, py = y * P; g.moveTo(px, py);
+      for (let k = 0; k < 9; k++) { a += rnd(0.8, -0.8); px += Math.cos(a) * rnd(13, 5); py += Math.sin(a) * rnd(13, 5); g.lineTo(px, py); if (rng.chance(0.25)) { g.lineTo(px + rnd(14, -14), py + rnd(14, -14)); g.moveTo(px, py); } } g.stroke();
+    } else if (map.light !== 'dark') {
+      const w = rnd(1.5, 0.5) * P, l = g.createRadialGradient(x * P, y * P, 0, x * P, y * P, w); l.addColorStop(0, 'rgba(150,178,206,.42)'); l.addColorStop(0.75, 'rgba(120,148,178,.26)'); l.addColorStop(1, 'rgba(120,148,178,0)');
+      g.save(); g.translate(x * P, y * P); g.rotate(rnd(3)); g.scale(1, rnd(0.7, 0.35)); g.translate(-x * P, -y * P); g.fillStyle = l; g.fillRect(x * P - w, y * P - w, w * 2, w * 2);
+      g.strokeStyle = 'rgba(225,238,250,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x * P - w * 0.4, y * P - w * 0.2); g.lineTo(x * P + w * 0.3, y * P - w * 0.32); g.stroke(); g.restore();
+    }
+  }
+  for (const q of map.zones) {
+    if ((q.z || 0) !== z || q.surface !== 'wood') continue;
+    const w = Math.min(5, q.x1 - q.x0 - 1), h = Math.min(3.4, q.y1 - q.y0 - 1);
+    if (w < 2 || h < 1.6) continue;
+    const [base, line] = [['#7a2f2c', '#d8b878'], ['#2f4f63', '#d9d2b8'], ['#5b3f63', '#d3a86a'], ['#3d5a43', '#e0cfa0']][Math.floor(rnd(4))];
+    const x = rnd(q.x1 - w, q.x0 + 1), y = rnd(q.y1 - h, q.y0 + 1);
+    let clear = true; for (let a = x; a < x + w; a++) for (let b = y; b < y + h; b++) if ([MAT.CONCRETE, MAT.BRICK, MAT.SHEET, MAT.PLYWOOD].includes(wall(Math.floor(a), Math.floor(b)))) clear = false;
+    if (!clear) continue;
+    g.save(); g.translate(x * P, y * P); g.globalAlpha = 0.86; g.fillStyle = base; g.fillRect(0, 0, w * P, h * P);
+    g.strokeStyle = line; g.lineWidth = 3; g.strokeRect(6, 6, w * P - 12, h * P - 12); g.lineWidth = 1.5; g.strokeRect(13, 13, w * P - 26, h * P - 26);
+    for (let k = 26; k < w * P - 20; k += 20) { g.save(); g.translate(k, h * P / 2); g.rotate(0.785); g.strokeRect(-6, -6, 12, 12); g.restore(); }
+    g.globalAlpha = 1; for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(20,14,12,.12)'; g.fillRect(rnd(w * P), rnd(h * P), rnd(26, 4), rnd(8, 2)); } g.restore();
+  }
+  // Yellow lines where machinery is, worn through by years of boots.
+  if (z === 0) for (const q of map.zones) {
+    if ((q.z || 0) !== z || q.surface !== 'metal' || !q.name) continue;
+    g.save(); g.strokeStyle = 'rgba(214,172,52,.5)'; g.lineWidth = 5; g.setLineDash([rnd(60, 30), 5, 18, 7]); g.strokeRect((q.x0 + 1.4) * P, (q.y0 + 1.4) * P, (q.x1 - q.x0 - 1.8) * P, (q.y1 - q.y0 - 1.8) * P); g.restore();
+  }
+
+  // Litter: paper indoors, oil outdoors, old blood here and there.
+  for (let i = f.w * f.h * 0.09; i > 0; i--) {
+    const x = rnd(f.w), y = rnd(f.h), s = at(Math.floor(x), Math.floor(y));
+    if (wall(Math.floor(x), Math.floor(y)) !== MAT.OPEN) continue;
+    g.save(); g.translate(x * P, y * P); g.rotate(rnd(6.28));
+    if (s === 'wood' || s === 'tile') { if (rng.chance(0.6)) { g.fillStyle = `rgba(222,214,192,${rnd(0.75, 0.35)})`; g.fillRect(-4, -5.5, 8, 11); g.fillStyle = 'rgba(60,60,70,.4)'; for (let k = -4; k < 4; k += 2) g.fillRect(-3, k, 6, 0.8); } else if (rng.chance(0.12)) { g.fillStyle = 'rgba(70,16,14,.5)'; g.beginPath(); g.ellipse(0, 0, rnd(20, 7), rnd(12, 5), 0, 0, 7); g.fill(); } }
+    else if (s !== 'snow' && rng.chance(0.5)) { g.fillStyle = `rgba(16,18,20,${rnd(0.35, 0.1)})`; g.beginPath(); g.ellipse(0, 0, rnd(26, 5), rnd(15, 4), 0, 0, 7); g.fill(); }
+    g.restore();
+  }
+
+  // Small contact shadows, settled powder and scuffed approaches. Bake
+  // these into the existing floor marks once, not into the frame loop.
+  const wear=makeRng(3381+map.w*3+map.h*7+z);
+  g.save(); g.scale(P,P);
+  for (const c of map.containers) {
+    if(c.z!==z) continue;
+    const spot=g.createRadialGradient(c.x,c.y,.22,c.x,c.y,1.12);
+    spot.addColorStop(0,'#091224b0');spot.addColorStop(.5,'#131e2e58');spot.addColorStop(1,'#10182700');
+    g.fillStyle=spot;g.fillRect(c.x-1.15,c.y-1.15,2.3,2.3);
+    for(let k=0;k<24;k++) {
+      const a=wear.next()*Math.PI*2,r=.5+wear.next()*.88;
+      const x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;
+      if(wall(Math.floor(x),Math.floor(y))!==MAT.OPEN) continue;
+      g.fillStyle=k%3?'#392e2342':'#d7c59b7a';
+      g.fillRect(x,y,.03+wear.next()*.09,.04);
+    }
+  }
+  for(let y=1;y<f.h-1;y++)for(let x=1;x<f.w-1;x++) {
+    if(wall(x,y)!==MAT.OPEN) continue;
+    const snow=at(x,y)==='snow', road=at(x,y)==='road';
+    if(!snow && !road) continue;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      if(!isSolid(wall(x+dx,y+dy))) continue;
+      g.save();g.translate(x+.5+dx*.46,y+.5+dy*.46);g.rotate(Math.atan2(dy,dx));
+      for(let i=0;i<6;i++) {
+        g.fillStyle=snow?(i%2?'#bfcee954':'#6a80a448'):'#241e1c49';
+        g.beginPath();g.ellipse(-wear.next()*.21,wear.next()-.5,.03+wear.next()*.12,.08+wear.next()*.21,0,0,Math.PI*2);g.fill();
+      }
+      g.restore();break;
+    }
+  }
+  for(const q of map.zones) {
+    if((q.z||0)!==z || q.surface!=='road' || map.light==='dark')continue;
+    const vertical=q.y1-q.y0>q.x1-q.x0, length=vertical?q.y1-q.y0:q.x1-q.x0;
+    if(length<12)continue;
+    g.save();g.translate(vertical?(q.x0+q.x1+1)/2:q.x0,vertical?q.y0:(q.y0+q.y1+1)/2);
+    if(vertical)g.rotate(Math.PI/2);
+    for(let i=0;i<length;i+=.24)for(const offset of [-.88,.88]) {
+      const v=offset+.28*Math.sin(i*.31);
+      g.fillStyle='#161e2538';g.fillRect(i,v-.14,.25,.28);
+      g.fillStyle='#1a212d4f';g.fillRect(i,v-.13,.085,.26);
+    }
+    g.restore();
+  }
+  g.restore();
+
+  // Exits are marked on the ground, the way somebody would actually mark them.
+  for (const e of exits) {
+    if (e.z !== z) continue;
+    g.save(); g.translate(e.x * P, e.y * P);
+    g.strokeStyle = e.require ? 'rgba(226,170,80,.75)' : 'rgba(110,214,150,.75)'; g.lineWidth = 5; g.setLineDash([16, 10]);
+    g.beginPath(); g.arc(0, 0, e.radius * P, 0, 7); g.stroke();
+    g.restore();
+  }
+
+  // Shade against the foot of every wall.
+  g.save(); g.shadowColor = 'rgba(6,8,12,.75)'; g.shadowBlur = 15; g.fillStyle = 'rgba(12,14,18,.9)';
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const m = wall(x, y); if (isSolid(m) && ![MAT.VOID, MAT.FENCE, MAT.TREE].includes(m)) g.fillRect(x * P + 1, y * P + 1, P - 2, P - 2); }
+  g.restore();
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+    const d = f.deck[y * f.w + x];
+    if (d === DECK.STAIR_UP || d === DECK.STAIR_DOWN) { g.fillStyle = d === DECK.STAIR_UP ? 'rgba(12,14,18,.55)' : 'rgba(8,10,13,.95)'; g.fillRect(x * P, y * P, P, P); }
+  }
+  return texture(c, { repeat: false });
+}

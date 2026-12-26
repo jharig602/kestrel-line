@@ -1,0 +1,761 @@
+/**
+ * EVERY tuneable number in KESTREL LINE lives here.
+ *
+ * No magic numbers anywhere else in the codebase. If a value could ever want changing
+ * for feel, balance or performance, it belongs in this file with a comment saying what
+ * moving it does. This is the same rule GRIDIRON BLITZ runs on and it is what makes a
+ * balance pass possible without archaeology.
+ *
+ * World units are METRES and SECONDS. One grid tile is one metre.
+ */
+
+/** The fixed simulation step. Server truth and client prediction BOTH run at this rate. */
+export const SIM = {
+  /** Ticks per second. 30 is enough for a top-down shooter and halves bandwidth vs 60. */
+  HZ: 30,
+  /** Seconds per tick. Derived, but referenced constantly. */
+  DT: 1 / 30,
+  /** Hard cap on how many ticks one server frame may catch up, so a stalled process
+   *  cannot spiral into a thousand-tick freeze when the event loop comes back. */
+  MAX_CATCHUP_TICKS: 5,
+};
+
+/** Actor bodies - players, scavengers, contractors all use these. */
+export const BODY = {
+  /** Collision radius in metres. Doorways are authored against this. */
+  RADIUS: 0.35,
+  /** How far the head is offset toward the aim direction, for the M2 vision origin. */
+  EYE_FORWARD: 0.15,
+};
+
+/** Ground movement. Acceleration model, not instant velocity - momentum is felt. */
+export const MOVE = {
+  /** Top speed by stance, metres/second. */
+  SPEED_SPRINT: 5.2,
+  SPEED_WALK: 2.6,
+  SPEED_SLOW: 1.4,
+  SPEED_CROUCH: 1.3,
+  SPEED_PRONE: 0.6,
+
+  /** Metres/second^2 toward the desired velocity. Higher = twitchier, less weight. */
+  ACCEL: 26,
+  /** Metres/second^2 bleeding off speed when there is no input. */
+  FRICTION: 30,
+
+  /** Moving backward or sideways is slower than forward - this is what makes
+   *  committing to a push a real decision rather than free repositioning. */
+  BACKPEDAL_FACTOR: 0.62,
+  STRAFE_FACTOR: 0.82,
+
+  /** Sprinting is only allowed within this many radians of your movement direction,
+   *  which is what stops sprint being a free strafe. */
+  SPRINT_AIM_CONE: 0.9,
+
+  /** Seconds to change stance. You are committed while it runs. */
+  STANCE_TIME: 0.25,
+
+  /**
+   * Seconds a stair is inert after you use one.
+   *
+   * You arrive on the far floor standing on the matching stair tile, so without a cooldown
+   * a held USE key would bounce you between two storeys thirty times a second.
+   */
+  STAIR_COOLDOWN: 0.55,
+  /** Metres from the middle of a stair that you can still take it from. */
+  STAIR_REACH: 1.15,
+
+  /** Aiming down sights caps your speed: precision costs you mobility. */
+  SPEED_ADS: 1.7,
+
+  /** Seconds of sprint in a full breath, unladen, and seconds to get it all back. */
+  SPRINT_SECONDS: 16,
+  RECOVER_SECONDS: 11,
+  /** Running dry leaves you winded: no sprint until you are back to this much breath. */
+  WINDED_UNTIL: 0.3,
+  /** Kilograms you can carry for free, and what each one past that adds to the drain. */
+  FREE_KG: 12,
+  DRAIN_PER_KG: 0.045,
+
+  /** Speed below which an actor is treated as stationary (footstep + M2 sound gating). */
+  STILL_EPSILON: 0.05,
+};
+
+/**
+ * Recoil recovery.
+ *
+ * Recoil settles only after the trigger has been quiet for this long. That delay is not a
+ * detail - without it, linear decay cannot be both slow enough to let a burst bloom and
+ * fast enough to recover between bursts, and the decay simply outruns the accumulation.
+ * The first version of this had a carbine gaining 0.20 rad/s of bloom while shedding
+ * 0.50 rad/s, so automatic fire never widened at all and spraying was free.
+ *
+ * With the delay, a burst accumulates monotonically to the weapon's ceiling and then
+ * recovers in a few tenths of a second once you stop - which is the behaviour that makes
+ * short controlled bursts better than holding the trigger down.
+ */
+export const RECOIL = {
+  /** Seconds of no firing before the weapon starts to settle. */
+  RECOVER_DELAY: 0.14,
+};
+
+/** Circle-vs-tile collision resolution. */
+export const COLLIDE = {
+  /** Extra gap left between body and wall so floating point cannot wedge an actor. */
+  SKIN: 0.001,
+  /** Resolution passes per tick. Two lets a body settle cleanly into a corner. */
+  PASSES: 2,
+  /** Below this penetration depth a contact is ignored, to stop jitter on flat walls. */
+  EPSILON: 1e-6,
+};
+
+/** Grid raycasting - used by vision (M2) and ballistics (M3). */
+export const RAY = {
+  /** Longest ray anything will trace, metres. Bigger than any map dimension. */
+  MAX_DIST: 512,
+  /** Guard on the DDA loop so a degenerate ray can never hang the tick. */
+  MAX_STEPS: 4096,
+};
+
+/**
+ * What an actor can perceive.
+ *
+ * Two channels, deliberately different in kind. The CONE is sight: you see where you are
+ * looking. The AWARENESS radius is presence: you know someone is at arm's length behind
+ * you, because a pure cone makes being flanked silent and unreconstructable, and a player
+ * must always be able to work out what killed them.
+ */
+export const VISION = {
+  /** Half-angle of the sight cone, radians. 0.87 is a ~100 degree total field. */
+  CONE_HALF_ANGLE: 0.87,
+  /** How far you can see down the cone, metres. Longer than any sight line on the map. */
+  CONE_RANGE: 46,
+  /** All-round presence radius, metres. Still blocked by walls - it is not a wallhack. */
+  AWARENESS_RADIUS: 4.5,
+
+  /**
+   * How far you can pick somebody out on another storey, as a fraction of normal range.
+   *
+   * Much shorter, because you are seeing them through a hole at an angle rather than
+   * across an open floor. It also keeps the cost down: a cross-floor query is two
+   * raycasts plus a scan for portals, and this rejects most pairs before any of that.
+   */
+  FLOOR_RANGE_FACTOR: 0.55,
+
+  /**
+   * How far along the way from the LOWER person to the upper one their line of sight passes the
+   * height of the floor between them: from eyes to a head at the near end, to a chest at the far
+   * one, for eyes at 1.6 m and storeys 2.8 m apart. The hole they see through has to be there.
+   */
+  DECK_CROSSING: [0.42, 0.62],
+
+  /** Prone bodies are harder to pick out: their effective range is scaled by this. */
+  PRONE_RANGE_FACTOR: 0.55,
+  CROUCH_RANGE_FACTOR: 0.82,
+
+  /**
+   * Rays used to build the drawn visibility polygon. This is a RENDERING number only -
+   * whether you can actually see someone is decided per-body by vision.js on the server,
+   * never by this polygon. Raising it costs frame time and buys smoother fog edges.
+   */
+  CONE_RAYS: 132,
+  AWARENESS_RAYS: 48,
+};
+
+/**
+ * Sound. The other half of "information is the scarce resource".
+ *
+ * Loudness is expressed as a radius in metres - the distance at which the sound is just
+ * audible in the open. Walls attenuate it, so the same footstep carries much further down
+ * a corridor than through a building.
+ */
+export const SOUND = {
+  /** Metres of travel between footsteps, by stance. */
+  STRIDE_PRONE: 1.1,
+  STRIDE_CROUCH: 1.4,
+  STRIDE_STAND: 1.75,
+
+  /** Footstep loudness radius, metres. */
+  LOUD_PRONE: 4,
+  LOUD_CROUCH: 8,
+  LOUD_SLOW: 7,
+  LOUD_WALK: 15,
+  LOUD_SPRINT: 26,
+
+  /**
+   * Fraction of loudness that survives each METRE of solid material on the path.
+   *
+   * Per metre, NOT per tile. Tiles are the wrong unit: a ray crossing one wall at a
+   * shallow angle clips several tiles of that same wall, and charging it once per tile
+   * silenced people standing a few metres away through a single sheet of metal. See the
+   * long note in shared/sim/sound.js.
+   *
+   * At 0.55, one ordinary one-metre wall roughly halves how far a sound carries: a 26m
+   * sprint is heard 14m away through one wall, 8m through two.
+   */
+  WALL_ATTENUATION: 0.55,
+
+  /**
+   * Metres of solid material after which a sound is written off as inaudible, so the
+   * traversal can stop early. At 0.55/m this is an attenuation of ~0.008 - a sprint would
+   * carry 20cm.
+   */
+  MAX_SOLID_METRES: 8,
+
+  /**
+   * How far a heard sound can be misplaced, metres, at the very edge of audibility.
+   *
+   * This is a gameplay feature AND an anti-cheat. Hearing gives you a direction and a
+   * rough distance, never a map pin - and because the fuzzing happens on the SERVER, a
+   * modified client cannot recover the true position it was never sent.
+   */
+  MAX_FUZZ: 5.5,
+
+  /**
+   * How far a gunshot carries in the open, by calibre, in metres.
+   *
+   * Note the scale against footsteps: a rifle shot is heard six times further than a
+   * sprint. Firing is the loudest decision in the game, and the map is small enough that
+   * one unsuppressed burst tells most of it where you are.
+   */
+  GUNSHOT_LOUDNESS: {
+    '9mm': 95,
+    '5.45': 150,
+    '7.62': 175,
+    '12g': 160,
+    default: 130,
+  },
+
+  /** How far the crack of a round striking a wall carries. */
+  IMPACT_LOUDNESS: 22,
+  /** Reloading, searching and healing are all audible at conversational distance. */
+  HANDLING_LOUDNESS: 9,
+  VOICE_LOUDNESS: 24,
+  /** A round passing this close to your head is heard as a crack, whoever fired it. */
+  CRACK_RADIUS: 2.4,
+  /** How much louder or quieter footsteps are on each surface. */
+  SURFACE: { snow: 1.12, road: 1.0, wood: 1.05, tile: 1.0, metal: 1.3, rock: 1.0 },
+
+  /**
+   * What a floor costs a sound, expressed in metres of ordinary material.
+   *
+   * Deliberately in the SAME unit as horizontal attenuation, so there is one attenuation
+   * model rather than two that can disagree. At 0.55/m, two metres-equivalent means a
+   * rifle shot one storey up carries about a third as far - loud enough that you know
+   * somebody is upstairs, quiet enough that you cannot place them.
+   *
+   * A hole in the deck costs nothing at all, which is why an open stairwell carries a
+   * firefight through a whole building and a sealed ceiling does not.
+   */
+  FLOOR_METRES: 2.0,
+
+  /** Seconds a sound marker stays on screen, and how many are kept per client. */
+  MARKER_LIFETIME: 2.2,
+  MARKER_MAX: 24,
+};
+
+/** Hands-busy actions: searching, healing. Slow, loud enough to matter, interruptible. */
+export const ACTION = {
+  /** Movement multiplier while your hands are busy. */
+  MOBILITY: 0.5,
+  /** Seconds to press one round into a magazine: out there, and at home with nobody about. */
+  ROUND: 0.22,
+  ROUND_HOME: 0.09,
+  /** Metres you can reach to loot. */
+  REACH: 1.9,
+  /** Seconds to bring a different weapon up. */
+  SWITCH_TIME: 0.55,
+  /** Seconds a stoppage takes to clear. */
+  JAM_TIME: 1.3,
+  /** Health per second everywhere, on a stimulant. */
+  STIM_REGEN: 0.6,
+  /** What stopping one bleed, or setting one break, takes out of a kit. */
+  BLEED_COST: 15,
+  SPLINT_COST: 40,
+};
+
+/**
+ * Between raids. Minutes from nothing at all to whole, for each level of the Sick Bay and the Stove.
+ * See shared/data/recovery.js.
+ */
+export const RECOVERY = {
+  MEND: [20, 13, 8],
+  KNIT: [12, 8, 5],
+  FEED: [25, 15, 8],
+  /** You come home exactly as you were, dead or alive, except that nothing is ever below this. */
+  LEAST: 1,
+  /** Below this share of its health, the head, neck, chest or stomach is worth a warning before you go. */
+  POOR: 0.4,
+  /** Ridgeway's prices: for each point of health and each break. */
+  FEE: 8,
+  FEE_BREAK: 500,
+};
+
+/**
+ * Adrenaline. `pulse` runs from 0, at rest, to 1, as fast as it goes. See shared/sim/strain.js.
+ */
+export const STRAIN = {
+  /** What it reads as on screen. */
+  REST_BPM: 68,
+  PEAK_BPM: 178,
+  /** What sets it off: each shot you fire, each round that hits you, each that passes within NEAR metres. */
+  SHOT: 0.035,
+  HIT: 0.24,
+  NEAR_MISS: 0.08,
+  NEAR: 1.8,
+  /** Running gets it this high and no higher, at this much a second. Below STEADY, so running costs nothing. */
+  RUNNING: 0.3,
+  RUNNING_RISE: 0.05,
+  /** Up to here your hands are fine. Above it they get worse all the way to 1. */
+  STEADY: 0.35,
+  /** At the very top, reloading, healing and changing guns take this much longer. */
+  SLOW: 0.45,
+  /** And this is the chance of fumbling one of them altogether, and the seconds that costs. */
+  FUMBLE: 0.35,
+  FUMBLE_SECONDS: 0.7,
+  /** Enemies get it too: slower to reload, and at the top they shoot this much wider at you. */
+  WILD: 0.5,
+  /** Seconds after the last fright before it starts to drop, and how much a second it drops then. */
+  HOLD: 3,
+  CALM: 0.032,
+  /** Crouched or lying down, and slower than STILL metres a second, it drops this many times as fast. */
+  CALM_LOW: 1.8,
+  STILL: 0.4,
+};
+
+/** Dulled hearing. `ears` runs from 0, clear, to 1. Gunfire does it, your own most of all; a suppressor spares them. */
+export const EARS = {
+  /** One rifle shot in your own hands. Quieter guns do less, and somebody else's less the further off it is, out to NEAR metres. */
+  RING: 0.045,
+  NEAR: 12,
+  /** Seconds after the last loud shot before they start to clear, and how much a second they clear then. */
+  HOLD: 2,
+  CLEAR: 0.022,
+  /** At the worst, a sound can be this many metres from where you place it. The circle on screen grows by as much. */
+  FUZZ: 6,
+  /** And anything fainter than this is not heard at all. Gunshots always are. */
+  DEAF: 0.25,
+  /** From here on the screen says so. */
+  NOTICED: 0.2,
+  /** What you hear at the worst: nothing above VEIL hertz, and this much softer. No ringing tone: the user does not want one. */
+  VEIL: 1100,
+  SOFTER: 0.5,
+};
+
+/** Food and water, each 0 to 100. Everybody sets out fed; it is staying out that costs. */
+export const NEEDS = {
+  /** Gone each second. From full to nothing, water lasts about 15 minutes and food about 24. */
+  WATER: 0.11,
+  FOOD: 0.07,
+  RUNNING: 1.5,
+  /** Below this you feel it. */
+  LOW: 30,
+  /** Thirsty: you tire this much faster, and your heart settles this much of the usual speed. */
+  DRY_BREATH: 1.4,
+  DRY_CALM: 0.6,
+  /** Hungry: this much sway in radians, and medicine puts back this share of what it should each go. */
+  WEAK_SWAY: 0.009,
+  WEAK_MEND: 0.7,
+  /** Empty: health a second off the stomach for each of the two, down to this much and no further. */
+  WEARS: 0.25,
+  WORN_TO: 5,
+  /** Above this there is no point. Below SNACK the heal key eats or drinks, once nothing needs treating. */
+  FULL: 95,
+  SNACK: 65,
+};
+
+/**
+ * Ballistics. Projectiles are stepped, never hitscan.
+ *
+ * A round crosses this map in about a tenth of a second, so at 30Hz it covers 30 metres in
+ * one tick - far more than a tile. Every tick therefore ray-marches the whole segment
+ * rather than teleporting the bullet, which is what makes shooting through a plywood wall
+ * at someone you cannot see work at all.
+ */
+export const BALLISTICS = {
+  /** Metres a round may travel before it is given up on. Longer than any sight line. */
+  MAX_RANGE: 220,
+  /** Ticks a projectile may live, as a backstop against a round that never resolves. */
+  MAX_LIFE_TICKS: 90,
+
+  /**
+   * Air drag, as the fraction of velocity kept per metre travelled. Applied as a power, so
+   * it is smooth and framerate-independent. 0.9985 costs a rifle round about a quarter of
+   * its speed over a hundred metres.
+   */
+  DRAG_PER_METRE: 0.9985,
+
+  /**
+   * Damage and penetration both scale with how much velocity the round has left, relative
+   * to the muzzle. Linear rather than energy-squared: squared falloff makes anything past
+   * fifty metres feel like throwing gravel.
+   */
+  MIN_VELOCITY_FACTOR: 0.35,
+
+  /**
+   * A round that has lost this fraction of its speed is spent and stops. Without it,
+   * near-stationary rounds crawl across the map for their whole life doing nothing.
+   */
+  SPENT_VELOCITY: 0.18,
+
+  /**
+   * Speed kept after passing through material, as a floor. Losing penetration costs
+   * velocity proportionally, but a round that just barely makes it through should still be
+   * dangerous on the far side - that is the entire point of shooting through cover.
+   */
+  MIN_SPEED_AFTER_WALL: 0.15,
+
+  /** Ricochet: a hard surface struck at a shallower angle than this can deflect. */
+  RICOCHET_MAX_ANGLE: 0.42,
+  /** Chance of deflecting rather than stopping, at the shallowest angles. */
+  RICOCHET_CHANCE: 0.45,
+  /** Velocity kept through a ricochet. */
+  RICOCHET_SPEED_KEEP: 0.55,
+
+  /** Fragmentation multiplies damage but only on unarmoured flesh - see rules/damage.js. */
+  FRAG_DAMAGE_BONUS: 0.55,
+
+  /**
+   * Lag compensation cap, in ticks. The server rewinds other actors to where the shooter
+   * saw them; this bounds how far back, so a player on a terrible connection cannot shoot
+   * at a world half a second stale. About a third of a second.
+   */
+  MAX_REWIND_TICKS: 10,
+};
+
+/**
+ * Health. Many pools, because "how much health do you have" is the wrong question - the
+ * question is which parts of you still work.
+ */
+export const HEALTH = {
+  /** Health per second drained by each bleed type, before the part's own `flow`. */
+  LIGHT_BLEED_DPS: 0.55,
+  HEAVY_BLEED_DPS: 2.4,
+
+  /** A hit taking this share of a part has the part's full chance to bleed or break. */
+  FULL_WOUND: 0.5,
+  FRACTURE_ON_BLACKOUT: 0.7,
+
+  /** However many things are wrong with your legs, you can still drag yourself. */
+  MOBILITY_FLOOR: 0.28,
+  /** Sway is worst-first and each further injury counts for this much of the last. */
+  STACK: 0.6,
+};
+
+/**
+ * Every part of a body, by kind. Left and right share a row.
+ *
+ *   hp        its own pool
+ *   hit       chance of being the part that is hit: [prone, crouched, standing], weights
+ *   light, heavy, fracture    chance of each from a solid open wound
+ *   flow      how fast it bleeds. A neck is a minute's work; a foot is a nuisance
+ *   spill     share of damage past zero that carries into the chest. Never all of it, or a
+ *             ruined limb would be no protection; never none, or it would be a free shield
+ *
+ * What an injury there costs you, as [fractured, destroyed]:
+ *   move      speed                     sway     radians added to every shot
+ *   kick      recoil per shot           reload   time to reload
+ *   work      time to search and heal   breath   how fast running tires you
+ *   loud      how far your steps carry  run      true: a break here stops you sprinting
+ */
+export const BODY_PARTS = {
+  head:     { hp: 35, hit: [15, 8, 6], light: 0.5, heavy: 0.25, fracture: 0, flow: 0.8, spill: 0 },
+  neck:     { hp: 30, hit: [2.4, 1.4, 1], light: 0.35, heavy: 0.6, fracture: 0, flow: 1.7, spill: 0 },
+  thorax:   { hp: 85, hit: [33, 30, 26.5], light: 0.5, heavy: 0.2, fracture: 0.12, flow: 1, spill: 0, breath: [1.45, 1] },
+  stomach:  { hp: 70, hit: [10, 16, 15], light: 0.5, heavy: 0.3, fracture: 0, flow: 1.1, spill: 0.45, breath: [1, 1.8] },
+  shoulder: { hp: 42, hit: [9, 5, 4.5], light: 0.5, heavy: 0.16, fracture: 0.3, flow: 0.9, spill: 0.5, kick: [1.2, 1.4], sway: [0.01, 0.018] },
+  upperArm: { hp: 38, hit: [4, 3.2, 3], light: 0.55, heavy: 0.26, fracture: 0.28, flow: 1, spill: 0.45, sway: [0.026, 0.045] },
+  forearm:  { hp: 32, hit: [4, 3, 3], light: 0.6, heavy: 0.14, fracture: 0.34, flow: 0.7, spill: 0.35, sway: [0.018, 0.03], reload: [1.12, 1.2] },
+  hand:     { hp: 22, hit: [2.5, 1.8, 1.5], light: 0.7, heavy: 0.05, fracture: 0.45, flow: 0.45, spill: 0.15, sway: [0.006, 0.012], reload: [1.3, 1.55], work: [1.2, 1.4] },
+  thigh:    { hp: 55, hit: [0.6, 4.5, 6], light: 0.45, heavy: 0.36, fracture: 0.2, flow: 1.35, spill: 0.5, move: [0.75, 0.62], run: true },
+  calf:     { hp: 40, hit: [0.5, 2.3, 4], light: 0.6, heavy: 0.15, fracture: 0.34, flow: 0.75, spill: 0.35, move: [0.84, 0.74], run: true },
+  foot:     { hp: 26, hit: [0.4, 1.2, 1.5], light: 0.65, heavy: 0.05, fracture: 0.45, flow: 0.45, spill: 0.15, move: [0.92, 0.85], loud: [1.35, 1.6] },
+};
+
+/**
+ * Armour.
+ *
+ * Class is the headline number, but durability is what actually decides fights: a class 5
+ * plate at a third durability stops noticeably less than a fresh class 4.
+ */
+export const ARMOUR = {
+  /** Penetration-equivalent resistance per class point, at full durability. */
+  RESISTANCE_PER_CLASS: 10,
+
+  /**
+   * How hard durability loss bites. Resistance scales with sqrt(durability), so the first
+   * half of a plate's life costs you little and the last quarter costs you a lot - which
+   * makes "do I repair this now" a real question rather than an obvious one.
+   */
+  DURABILITY_EXPONENT: 0.5,
+
+  /**
+   * The soft band around the threshold, in penetration points. Outside it the outcome is
+   * certain, which keeps deaths legible; inside it, it is a roll. A purely deterministic
+   * model makes every exchange with the same kit identical, and a purely random one makes
+   * armour feel like it does nothing.
+   */
+  UNCERTAINTY_BAND: 12,
+
+  /** Fraction of damage that comes through as blunt trauma when a plate stops a round. */
+  BLUNT_FACTOR: 0.18,
+
+  /** Durability lost per point of damage, penetrating versus blocked. */
+  WEAR_PENETRATED: 0.22,
+  WEAR_BLOCKED: 0.5,
+
+  /** Fraction of damage a penetrating round loses getting through the plate. */
+  PENETRATION_DAMAGE_LOSS: 0.35,
+
+  /** Helmets: chance a round deflects off a curved surface instead of connecting. */
+  HELMET_RICOCHET_CHANCE: 0.16,
+};
+
+/**
+ * Which body part a shot finds is rolled from `hit` in BODY_PARTS. A top-down game cannot let
+ * you aim at a head the way a first-person one can, and rolling it means armour coverage, not
+ * player twitch, decides how much of the damage you take.
+ */
+export const HITBOX = {
+  /**
+   * How much a round that passed through cover is dragged toward the centre of mass.
+   * A shot that has already been deflected by a wall is not a precise shot.
+   */
+  THROUGH_COVER_CENTRE_BIAS: 0.5,
+};
+
+/** Networking. */
+export const NET = {
+  /** Port for HTTP and WebSocket alike - one process serves both. */
+  PORT: 7787,
+  /** Snapshots per second sent to each client. Below SIM.HZ on purpose: the client
+   *  interpolates between them, and this is the single biggest bandwidth lever. */
+  SNAPSHOT_HZ: 15,
+  /** How many input commands a client may have queued server-side before the server
+   *  starts dropping the oldest. This is the jitter buffer AND the speedhack ceiling. */
+  INPUT_QUEUE_MAX: 12,
+  /** Target queue depth the server drains toward - one tick of slack absorbs jitter
+   *  without adding steady latency. */
+  INPUT_QUEUE_TARGET: 2,
+  /**
+   * How many already-sent commands each packet repeats.
+   *
+   * Costs a few bytes per packet and removes the stutter a single dropped packet used to
+   * cause. Three covers two consecutive losses at the snapshot rate, which is well past
+   * what a connection worth playing on will do.
+   */
+  COMMAND_REDUNDANCY: 3,
+  /** Client-side ring of unacknowledged inputs kept for replay during reconciliation.
+   *  At SIM.HZ this covers 4 seconds, far beyond any survivable ping. */
+  INPUT_HISTORY: 120,
+  /** Reconciliation only rewinds if the server disagrees by more than this, in metres.
+   *  Below it, tiny float divergence is left alone rather than snapping the camera. */
+  RECONCILE_EPSILON: 0.008,
+  /** Seconds of no traffic before a connection is considered dead. */
+  TIMEOUT: 20,
+  /** Seconds between server heartbeat pings. */
+  PING_INTERVAL: 2,
+  /** Milliseconds of extra latency and 0..1 loss the server applies to itself for
+   *  testing. Both zero in normal play - see server/net.js simulateConditions(). */
+  DEV_LATENCY_MS: 0,
+  DEV_JITTER_MS: 0,
+  DEV_LOSS: 0,
+};
+
+/** Client rendering and camera. */
+export const VIEW = {
+  /** Pixels per metre at default zoom. */
+  PIXELS_PER_METRE: 22,
+  /** Remote actors are drawn this far in the past so there is always a pair of
+   *  snapshots to interpolate between. Expressed in snapshot intervals. */
+  INTERP_DELAY_SNAPSHOTS: 1.6,
+  /**
+   * How long a remote actor keeps being drawn after the snapshots stop mentioning them.
+   *
+   * With fog of war, going quiet usually means "stepped behind a wall", not "packet lost".
+   * This wants to be just long enough to ride out one dropped snapshot and no longer -
+   * every extra tick is a ghost painted where somebody is not.
+   */
+  REMOTE_HOLD_TICKS: 4,
+  /** Camera lerp toward its target, per second. 0 would be rigid, 1 sluggish. */
+  CAMERA_SMOOTH: 12,
+  /** How far the camera leads the aim cursor, as a fraction of the cursor distance. */
+  CAMERA_LOOKAHEAD: 0.28,
+  /** Cap on that lead in metres, so a far cursor cannot push the camera off the player. */
+  CAMERA_LOOKAHEAD_MAX: 4.5,
+};
+
+/** Raid rules. Fleshed out at M5; the timer already runs at M1 so the loop is real. */
+export const RAID = {
+  /** Seconds a raid lasts before it force-ends. */
+  DURATION: 25 * 60,
+  /** Seconds after the last client disconnects before an empty raid is torn down. */
+  EMPTY_LINGER: 30,
+  /** Seconds you must stand in an extraction zone. */
+  EXTRACT_SECONDS: 7,
+  /** Exits nearer your spawn than this share of the furthest one are closed to you. */
+  EXIT_MIN_SHARE: 0.5,
+  /** Nobody starts within this many metres of a place players arrive. */
+  SPAWN_CLEAR: 27,
+  /**
+   * How the number of people grows with the map (1 is about 57 by 57 metres). Past FULL_SIZE each
+   * extra bit of ground adds only BEYOND as many: a bigger map is already a longer walk in the open,
+   * and it was the walk that made the two big ones twice as deadly as the first.
+   */
+  FULL_SIZE: 1.3,
+  BEYOND: 0,
+  /** Somebody has been here before you: the chance that a box is empty, and that it holds one thing fewer. Never a safe. */
+  PICKED_CLEAN: 0.1,
+  PICKED_OVER: 0.3,
+  /** How much of the money found out there is somebody else's: dollars, euros and Dogecoin, worth the same as the banknotes would have been. */
+  FOREIGN: 0.3,
+  /** Banknotes on a body: how often, and how many, for each kind of person. Some locals keep theirs in a wallet. */
+  POCKET_MONEY: { scav: [0.4, 60, 700], contractor: [0.45, 250, 1800], guard: [0.5, 300, 1600], boss: [1, 2500, 5000] },
+  WALLETS: 0.25,
+  /** How often one of the very rare things turns up: in an ordinary box (times the danger of the place), a safe, on a body, on a boss. */
+  WINDFALL: { box: 0.0015, safe: 0.2, body: 0.004, boss: 0.14 },
+  /** The same for something a streamer left behind. Opening a box, you find one you have not had yet while there is one. */
+  KEEPSAKE: { box: 0.008, safe: 0.35, body: 0.012, boss: 0.35 },
+  /** A safe is worth a key: how many bundles of notes, and how much luckier its valuables are. */
+  SAFE_NOTES: [2, 4],
+  SAFE_LUCK: 2.2,
+  /**
+   * Locals drift in all raid long: this share of a map's usual number at the start, rising to this
+   * share once LOCALS_FULL of the raid has gone. So staying late means more of them.
+   */
+  LOCALS_START: 0.5,
+  LOCALS_END: 1.7,
+  LOCALS_FULL: 0.8,
+  /** At most this many locals turn up at once. */
+  LOCALS_WAVE: 3,
+  /**
+   * Contractors all arrive when you do, this many squads by map danger, and nobody replaces them. They
+   * thin out as they die or leave. Each has a time in mind to go, as a share of the raid.
+   */
+  SQUADS_IN: [0, 2, 3, 3],
+  LEAVE_AT: [0.35, 0.95],
+  /** A full bag or a bad wound sends them home sooner, but not before this share of the time they had in mind. */
+  LEAVE_EARLY: 0.65,
+  /** Squads start at least this far from each other and from anybody guarding something. */
+  SQUAD_APART: 24,
+  /** Seconds a bot keeps in mind somebody who has just gone out of sight, before deciding what to do about it. */
+  HOLD_ON: 0.6,
+  /**
+   * People who are here for the loot do not fight each other to the death over it. After this many
+   * seconds, or once they are hurt, both sides back off and leave each other alone for a while.
+   * Never true of a fight with a player.
+   */
+  BREAK_OFF: [2.5, 6],
+  LEFT_ALONE: [40, 90],
+  /** How wild bots are against each other. It is meant to be a long, loud, wasteful affair. */
+  BOT_WILD: 4.4,
+  /** How often somebody with nothing on goes for loot instead of walking on, and how far a local will go for it. */
+  LOOTS: { contractor: 0.3, scav: 0.12 },
+  LOCAL_REACH: 22,
+  /** For this long after arriving you are hard to notice, unless you fire. */
+  /**
+   * For this many seconds after somebody arrives, contractors on their rounds find something to do further
+   * than this from where they came in. It is about the place, not the person: they are not told who or when.
+   */
+  ARRIVAL_ROOM: 32,
+  ARRIVAL_ROOM_SECONDS: 90,
+  /**
+   * Nearer than this many metres to a player, a bot shoots wider the closer it is, by up to this much, and
+   * takes its time between bursts. MERCY widens an angle, and at three metres any angle still hits.
+   */
+  CLOSE: 9,
+  CLOSE_WILD: 1.6,
+  ARRIVAL_SECONDS: 12,
+  ARRIVAL_NOTICE: 0.15,
+  /** How much slower and wilder everybody is about YOU, by the danger of the map (1 to 3). */
+  MERCY: [1, 4.4, 5.4, 4.2],
+  /**
+   * A player's round going past somebody within this many metres rattles them: they shoot wider for a
+   * few seconds, and may get their head down. Shooting to keep people down is a thing you can do.
+   */
+  NEAR_MISS: 1.1,
+  RATTLED: 0.3,
+  RATTLED_FADE: 2.5,
+  RATTLED_WILD: 1.1,
+
+  /**
+   * How far each kind can make YOU out, in metres up and down the picture. A monitor shows a player 17 m
+   * up, 14 m down and 23 m sideways, 22 / 19 / 30 when aiming, so further than this is being shot from off
+   * the screen. PICTURE makes it the shape of the picture: sideways counts for less. What is on the gun
+   * reaches further, as yours does, and so does having been shot at from there.
+   */
+  SPOTS: { scav: 14, guard: 16, contractor: 16.5, boss: 19 },
+  SPOTS_WITH: { 'mod-reflex': 1.15, 'mod-prism': 1.36, 'mod-scope': 1.6 },
+  SPOTS_LIGHT: { dark: 0.85, night: 0.93 },
+  PICTURE: 0.74,
+  PICTURE_REACH: 17,
+  /** They keep hold of you a little further out than that, and further still for a while after being hit. */
+  SPOTS_HOLD: 1.06,
+  SPOTS_STUNG: 1.35,
+  /**
+   * The first rounds of a fight go past you. For WARNING seconds after somebody opens up they miss by up to
+   * WARNING_MISS metres, closing in, and half that if you can see them. A new fight is one after
+   * WARNING_QUIET seconds of nobody shooting at you. Being killed before you knew is not a fight.
+   */
+  WARNING: 1.2,
+  WARNING_MISS: 1.5,
+  WARNING_QUIET: 12,
+  /** The first hit of a fight, by a bot on a player, is never to these. The next one can be. */
+  WARNING_SPARES: ['head', 'neck'],
+  /** One firefight, however many rounds: shots closer together than this are the same news. */
+  SAME_FIGHT_SECONDS: 14,
+  /**
+   * Who goes to look at a firefight. Contractors do, as a squad: they are paid to. Locals each make up
+   * their own mind: go and see, get out of sight, or find a corner that watches the way out and wait.
+   * Past HEARSAY metres it is somebody else's trouble as often as not.
+   */
+  CONTRACTORS_GO: 0.9,
+  LOCALS: { look: 0.3, hide: 0.35, camp: 0.35 },
+  HEARSAY: 45,
+  /** Coming across somebody dead: from how near it is noticed, and for how many seconds they stop and look about. */
+  BODY_SEEN: 7,
+  BODY_STOP: [2.5, 5],
+  /** At most this many locals, and this many contractor squads, for one fight in LAST_ONES seconds, by map danger. */
+  CURIOUS: [1, 1, 2, 2],
+  SQUADS: [1, 1, 1, 1],
+  /** Seconds a dead bot stays in the world as a person. Their body, and what is on it, stays for good. */
+  FORGET_DEAD: 30,
+  /** Seconds a place keeps its bad name. Once CURIOUS and SQUADS have gone to look, nobody else does. */
+  LAST_ONES: 80,
+  /** Seconds somebody thinks about it before going to look. */
+  THINK_TWICE: [2, 7],
+  /** New arrivals mind their own business for this long, and start at least this far from you. */
+  SETTLE_IN: 25,
+  WAVE_CLEAR: 34,
+  /** Leaving sooner than this pays proportionally less experience. */
+  FULL_XP_SECONDS: 240,
+  /** Seconds your body stays in the raid, defenceless, after you disconnect. */
+  RECONNECT_SECONDS: 90,
+};
+
+/**
+ * Being a scavenger. A better level finds you a better coat, and a better name with the others gets you the next one sooner.
+ */
+export const SCAVENGER = {
+  /** Minutes between borrowed coats for a stranger, what each point of reputation takes off, and the least it gets to. */
+  WAIT: 8,
+  SOONER: 0.5,
+  LEAST: 3,
+  /** Getting out is worth this much reputation, once you have stayed this many seconds. Killing one of your own costs. */
+  OUT: 1,
+  STAYED: 120,
+  BETRAYED: 1,
+  /** What Maren at the canteen gives for whatever you did not want to keep, as a share of its worth. A handler who likes it gives up to 0.66, one who does not 0.3. */
+  CANTEEN: 0.4,
+  /** Each grade of kit: how much rarer things weigh, how much less often there is nothing at all, and how much less worn it is. */
+  RARER: 0.28,
+  NOTHING: 0.72,
+  SOUNDER: 0.05,
+  /** The coat rack in the Bivouac, by level: how much of the wait is left, grades of kit added, and good finds already in the pockets. */
+  RACK: { WAIT: [1, 0.8, 0.65, 0.5], GRADE: [0, 1, 1, 2], FINDS: [0, 0, 1, 2] },
+};
+
+/** The miner in the Bivouac, by level: hours for each coin, and how many it holds before it stops and waits for you. */
+export const MINER = { HOURS: [0, 24, 16, 10], HOLDS: [0, 2, 3, 4] };
+
+/** Changing other money into marks: what share of its price a whole Bitcoin or Ethereum fetches. See shared/data/money.js. */
+export const MONEY = { BIG_COINS: 0.66 };
