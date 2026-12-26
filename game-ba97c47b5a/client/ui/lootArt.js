@@ -1,0 +1,74 @@
+// Each transparent WebP has five rows of five isolated 120px tiles.
+// The list doubles as a manifest for the item-art coverage test.
+const atlases = [
+  ['finds1', 'l-caliper l-grease l-bearing l-padlock l-ratchet l-capacitor l-relay l-speaker l-tester l-resistor l-compass l-flare l-goggles l-torch l-mapcase l-stethoscope l-scissors l-thermometer l-oximeter l-vials l-stamp l-railclock l-bell l-barometer l-lamp'],
+  ['finds2', 'l-saw l-tapemeasure l-clamp l-brush l-shackle l-candle l-thread l-enamel l-kettle l-razor l-honey l-sardines l-apples l-lemon l-chocolate l-camera l-brooch l-harmonica l-pen l-ring l-passport l-ticket l-musicbox l-lens l-geode'],
+  ['supplies', '9mm-ball 9mm-hollow 9mm-steel 12g-buck 12g-slug 545-standard 545-hp 545-ap 545-tracer 762-standard 762-ap mag-pistol-mk3 mag-smg-pipit mag-carbine-line mag-rifle-drift key-registry key-suite key-pump key-bond key-relay keyring cash usd eur l-doge'],
+  ['kit', 'rig-canvas rig-scout rig-linesman rig-quartermaster rig-revetment helm-liner helm-signals helm-breaker bag-sling bag-day bag-line bag-freight case-rounds case-med case-value case-junk case-guest case-guns case-trunk med-defib g-frag g-smoke g-flash med-bandage med-pouch'],
+  ['equipment', 'med-dressings med-tourniquet med-splint med-tin med-field med-case med-satchel med-mend med-surgery med-survival med-pills med-stim med-kick mod-scope wallet mod-handstop mod-grip mod-stock mod-wire mod-laser mod-prism mod-hush mod-can mod-brake mod-reflex'],
+  ['loot1', 'l-tape l-screws l-pliers l-hose l-drill l-motor l-repairkit l-battery l-wires l-valve l-radio l-circuit l-crypto l-fuse l-meter l-crystal l-seal l-wrench l-spool l-powder l-plate l-optics l-warhead l-tags l-micro'],
+  ['loot2', 'st-peanut st-mug st-shades st-wolf st-medal st-mask st-cookie st-root st-muffin st-shirt st-bear st-bacon st-halberd st-dice st-crown st-boots st-globe st-fedora l-goldmic l-violin l-watch l-chain l-icon l-goldbar l-kestrel'],
+  ['loot3', 'l-soap l-matches l-tin l-coffee l-brandy l-saline l-antibiotic l-whistle l-mittens l-cocoa l-flask l-water l-rusks l-peaches l-egg l-eth l-btc l-bonds l-crest doc-order doc-tape doc-photo doc-roll doc-ledger doc-manifest'],
+];
+export const artwork = new Map();
+const loaded = new Map();
+for (const [file, items] of atlases) {
+  items.split(' ').forEach((id,cell) => artwork.set(id,{file,cell}));
+}
+// Share the four magazine shells. Each gets a weapon-specific band and
+// the extended version gets a second stripe when the icon is rendered.
+export const magazineBands = {
+  'pistol-mk3':'#daa775','smg-rattle':'#edac3a','smg-pipit':'#8fc277','smg-cutter':'#91c9eb',
+  'carbine-line':'#ffb74d','carbine-marker':'#a0d077','carbine-switch':'#54d6c5','carbine-rime':'#d8e7e7',
+  'rifle-kestrel':'#db8c47','rifle-drift':'#9acaf6','rifle-signal':'#da5a47','rifle-registrar':'#efd56f'
+};
+for (const gun of Object.keys(magazineBands)) {
+  const family=gun.split('-')[0];
+  const base={pistol:'pistol-mk3',smg:'smg-pipit',carbine:'carbine-line',rifle:'rifle-drift'}[family];
+  for (const prefix of ['mag-','long-','reserve-']) artwork.set(prefix+gun,artwork.get('mag-'+base));
+}
+if (globalThis.Image?.prototype?.decode) {
+  // Load alongside the other modules. A slow or missing texture can never
+  // hold the menus indefinitely. The procedural icons remain available.
+  const ready = Promise.all(atlases.map(async ([file])=>{
+    const sheet=new Image();
+    sheet.src=new URL('../art/'+file+'.webp',import.meta.url).href;
+    try {
+      await sheet.decode();
+      if (sheet.naturalWidth===600 && sheet.naturalHeight===600) loaded.set(file,sheet);
+    } catch { /* Offline or unsupported WebP. */ }
+  }));
+  let timer;
+  await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(resolve,1800)})]);
+  clearTimeout(timer);
+}
+export function painted(id) {
+  const tile=artwork.get(id);
+  return tile && loaded.has(tile.file) ? tile : null;
+}
+export function drawTile(g,{file,cell},w,h) {
+  // Fit the painted silhouette to tall and wide slots without stretching.
+  const key=file+':'+cell;
+  let size=bounds.get(key);
+  const sheet=loaded.get(file);
+  const x=cell%5*120,y=Math.floor(cell/5)*120;
+  if(!size) {
+    const thumb=document.createElement('canvas');
+    thumb.width=thumb.height=120;
+    const ctx=thumb.getContext('2d');
+    ctx.drawImage(sheet,x,y,120,120,0,0,120,120);
+    const data=ctx.getImageData(0,0,120,120).data;
+    let l=119,r=0,t=119,b=0;
+    for(let j=0;j<120;j++) for(let i=0;i<120;i++) {
+      if(data[(j*120+i)*4+3]<110) continue;
+      l=Math.min(l,i); r=Math.max(r,i); t=Math.min(t,j); b=Math.max(b,j);
+    }
+    size=[Math.max(1,r-l+1),Math.max(1,b-t+1)];
+    bounds.set(key,size);
+  }
+  const edge=120*.91*Math.min(w/size[0],h/size[1]);
+  g.imageSmoothingQuality='high';
+  g.shadowColor='#03070bb0';g.shadowBlur=3;g.shadowOffsetY=2;
+  g.drawImage(sheet,x,y,120,120,(w-edge)/2,(h-edge)/2,edge,edge);
+}
+const bounds=new Map();
