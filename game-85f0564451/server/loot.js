@@ -1,0 +1,160 @@
+/**
+ * What is in things.
+ *
+ * A table is [id, weight, min, max]. An id starting with '#' means "anything tagged that",
+ * weighted by rarity, so adding an item to the registry is enough to put it in the world.
+ */
+
+import { ITEMS, itemDef, itemsWhere, makeItem, defaultAmmo } from '../shared/items/registry.js';
+import { STREAMERS } from '../shared/items/streamers.js';
+import { RAID, SCAVENGER } from '../shared/tuning.js';
+import { addToGrid, makeInvGrid, makeInventory, stow } from '../shared/items/inventory.js';
+
+const RARITY_WEIGHT = [100, 34, 10, 2.6, 0.35];
+
+const TABLES = {
+  crate: [2, 4, [['#tool', 30], ['#military', 22], ['#electronics', 14], ['545-standard', 14, 15, 45], ['762-standard', 9, 10, 30], ['#mod', 6], ['#backpack', 4], ['#armour', 5], ['#weapon', 7]]],
+  medbox: [2, 4, [['#med', 70], ['#medical', 34]]],
+  toolbox: [2, 4, [['#tool', 80], ['#electronics', 22], ['l-repairkit', 4]]],
+  locker: [1, 3, [['#house', 22], ['#food', 18], ['#value', 9], ['#armour', 7], ['9mm-ball', 14, 10, 40], ['#med', 12], ['#backpack', 5], ['#mod', 5], ['#key', 1.2], ['smg-rattle', 2], ['pistol-mk3', 5]]],
+  cabinet: [1, 3, [['#doc', 5], ['#house', 24], ['#value', 14], ['#electronics', 14], ['#key', 2.2], ['#food', 10]]],
+  ammobox: [2, 4, [['9mm-ball', 20, 20, 60], ['9mm-steel', 6, 10, 30], ['545-standard', 24, 20, 60], ['545-hp', 8, 10, 30], ['545-ap', 4, 8, 20], ['762-standard', 16, 15, 40], ['762-ap', 3, 5, 15], ['12g-buck', 14, 6, 20], ['12g-slug', 6, 4, 12]]],
+  safe: [4, 6, [['#value', 40], ['l-goldbar', 18], ['l-crypto', 14], ['#doc', 12], ['l-circuit', 7], ['l-micro', 5], ['mod-scope', 6], ['mod-can', 6], ['l-warhead', 6]]],
+};
+const LOOSE = [['#tool', 22], ['#house', 20], ['#food', 15], ['#electronics', 14], ['#med', 12], ['#medical', 8], ['#value', 7], ['#military', 8], ['#doc', 1.2], ['cash', 5, 40, 500]];
+
+/** What somebody who has been at it a while already has in a borrowed coat: things worth carrying out. */
+const FINDS = [['#value', 40], ['#electronics', 30], ['#mod', 20], ['#medical', 10]];
+/** On top of what the tables give: how often there are banknotes, and how many. */
+const CASH = { locker: [0.18, 80, 900], cabinet: [0.22, 150, 1500], safe: [1, 3000, 5000] };
+/** The very rare things. RAID.WINDFALL is how often a box, a safe or a body has one of them. */
+const WINDFALL = [['l-eth', 46], ['l-bonds', 24], ['l-crest', 13], ['l-egg', 9], ['l-kestrel', 9], ['l-violin', 5]];
+
+const pools = new Map();
+function pool(tag) {
+  if (!pools.has(tag)) {
+    const want = tag === 'armour' ? (d) => ['helmet', 'body'].includes(d.type) : (d) => d.tag === tag || d.type === tag;
+    pools.set(tag, itemsWhere((d) => want(d) && d.rarity < 4 && !WINDFALL.some(([id]) => id === d.id)).map((d) => [d.id, RARITY_WEIGHT[d.rarity]]));
+  }
+  return pools.get(tag);
+}
+
+/** One roll of a table. `luck` above 1 tilts weights toward the rarer things. */
+function roll(table, rng, luck, fir = true) {
+  const row = table[pickIndex(table.map((r) => r[1]), rng)];
+  let id = row[0], n = rng.int(row[2] || 1, row[3] || 1);
+  if (id[0] === '#') {
+    const p = pool(id.slice(1));
+    id = p[pickIndex(p.map(([q, w]) => w * Math.pow(luck, ITEMS[q].rarity)), rng)][0];
+    if (itemDef(id).type === 'ammo') n = rng.int(10, 30);
+  }
+  const d = itemDef(id);
+  const opts = { n, fir };
+  if (['weapon', 'helmet', 'body'].includes(d.type)) opts.condition = rng.range(0.4, 0.95);
+  if (d.type === 'weapon') opts.mag = rng.int(0, 8);
+  if (d.type === 'wallet' && rng.chance(0.7)) opts.cash = rng.int(60, 2400);
+  return makeItem(id, opts);
+}
+function pickIndex(weights, rng) {
+  let r = rng.next() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < weights.length; i++) { r -= weights[i]; if (r <= 0) return i; }
+  return weights.length - 1;
+}
+
+/** One of the streamers' things: one of `want` if there are any left to want, or any of them. */
+const keepsake = (rng, want) => makeItem(rng.pick(want?.length ? want : STREAMERS.map(([id]) => id)), { fir: true });
+
+/** `want` is the keepsakes that whoever opens it still lacks. */
+export function fillContainer(c, rng, danger = 1, want = null) {
+  const g = makeInvGrid(c.gw, c.gh);
+  const [lo, hi, table] = TABLES[c.kind];
+  const safe = c.kind === 'safe', luck = (1 + (danger - 1) * 0.35) * (safe ? RAID.SAFE_LUCK : 1), [often, least, most] = CASH[c.kind] || [0];
+  // First, while there is room for it.
+  if (rng.chance(safe ? RAID.WINDFALL.safe : RAID.WINDFALL.box * danger)) addToGrid(g, roll(WINDFALL, rng, 1));
+  if (rng.chance(safe ? RAID.KEEPSAKE.safe : RAID.KEEPSAKE.box * danger)) addToGrid(g, keepsake(rng, want));
+  if (!safe && rng.chance(RAID.PICKED_CLEAN)) return g;
+  if (rng.chance(often)) for (let i = safe ? rng.int(...RAID.SAFE_NOTES) : 1; i > 0; i--) addToGrid(g, makeItem('cash', { n: rng.int(least, most), fir: true }));
+  const n = rng.int(lo, hi) - (!safe && rng.chance(RAID.PICKED_OVER) ? 1 : 0);
+  for (let i = Math.max(1, n); i > 0; i--) addToGrid(g, roll(table, rng, luck));
+  return g;
+}
+export function looseItem(rng, danger = 1) { return roll(LOOSE, rng, 1 + (danger - 1) * 0.35); }
+
+// ---------------------------------------------------------------------------
+// What people are carrying
+// ---------------------------------------------------------------------------
+
+/**
+ * Long tails on purpose. Most locals have a rattle gun and a cotton hat, but any one of them
+ * may be the one who found something, and you only know by looking.
+ *   cond, extra   ranges for wear and for how many odds and ends they carry
+ *   hot           chance of the good ammunition; `odd` of something unusual but no better
+ *   optic, muzzle chance of each. side: chance of a pistol as well
+ */
+const KITS = {
+  scav: {
+    weapon: [['smg-pipit', 7], ['carbine-rime', 4], ['smg-rattle', 18], ['shotgun-farm', 22], ['pistol-mk3', 18], ['carbine-line', 20], ['shotgun-drover', 9], ['smg-cutter', 4], ['carbine-marker', 2.5], ['rifle-kestrel', 2]],
+    body: [[null, 48], ['rig-canvas', 38], ['rig-scout', 11], ['rig-linesman', 1.5]], helmet: [[null, 56], ['helm-liner', 36], ['helm-signals', 7], ['helm-breaker', 1]],
+    bag: [[null, 38], ['bag-sling', 42], ['bag-day', 16], ['bag-line', 3], ['bag-freight', 0.8]], cond: [0.25, 0.8], extra: [1, 4], hot: 0.06, odd: 0.25, optic: 0.06, muzzle: 0.07, side: 0.1,
+  },
+  contractor: {
+    weapon: [['shotgun-bell', 6], ['rifle-signal', 5], ['carbine-switch', 8], ['carbine-marker', 21], ['smg-cutter', 20], ['rifle-kestrel', 15], ['rifle-drift', 14], ['shotgun-drover', 13], ['carbine-line', 10]],
+    body: [['rig-scout', 42], ['rig-linesman', 34], ['rig-quartermaster', 11], ['rig-canvas', 11], ['rig-revetment', 1.5]], helmet: [['helm-signals', 50], ['helm-breaker', 28], [null, 22]],
+    bag: [['bag-day', 44], ['bag-line', 28], ['bag-sling', 18], ['bag-freight', 4], [null, 6]], cond: [0.5, 0.98], extra: [2, 5], hot: 0.28, odd: 0.4, optic: 0.45, muzzle: 0.35, side: 0.35,
+  },
+  guard: {
+    weapon: [['carbine-marker', 34], ['smg-cutter', 28], ['shotgun-drover', 20], ['rifle-drift', 16], ['rifle-kestrel', 8]],
+    body: [['rig-scout', 40], ['rig-linesman', 55], ['rig-quartermaster', 5]], helmet: [['helm-signals', 56], ['helm-breaker', 32], [null, 12]],
+    bag: [['bag-day', 60], ['bag-line', 26], ['bag-sling', 14]], cond: [0.55, 0.92], extra: [1, 4], hot: 0.25, odd: 0.3, optic: 0.35, muzzle: 0.25, side: 0.25,
+  },
+};
+const ODD = { '9mm': ['9mm-hollow'], '5.45': ['545-hp', '545-tracer'], '7.62': ['762-standard'], '12g': ['12g-buck'] };
+const BOSS = {
+  registrar: { weapon: 'rifle-registrar', body: 'rig-quartermaster', helmet: null, bag: 'bag-line', ammo: '762-ap', carry: [['key-registry', 0.5], ['doc-ledger', 0.6], ['l-goldbar', 0.6], ['mod-scope', 0.5]] },
+  concierge: { weapon: 'smg-cutter', body: 'rig-quartermaster', helmet: null, bag: 'bag-line', ammo: '9mm-steel', carry: [['key-suite', 0.5], ['doc-photo', 0.6], ['l-goldbar', 0.7], ['mod-can', 0.6], ['l-brandy', 1]] },
+  warden: { weapon: 'rifle-drift', body: 'rig-revetment', helmet: 'helm-breaker', bag: 'bag-freight', ammo: '762-ap', carry: [['key-pump', 0.5], ['doc-roll', 0.6], ['l-warhead', 0.4], ['l-crypto', 0.4]] },
+};
+const HOT = { '9mm': '9mm-steel', '5.45': '545-ap', '7.62': '762-ap', '12g': '12g-slug' };
+
+/**
+ * Dress somebody. The result is an ordinary inventory: it is exactly what you will find. `grade` is for a
+ * player borrowing a coat (shared/data/sides.js); everybody else gets what they always got.
+ */
+export function makeKit(kind, rng, bossId = null, grade = 0, finds = 0) {
+  const inv = makeInventory();
+  // Never the secure container: that is a player's privilege, and it would hide loot.
+  const put = (it) => stow({ inv }, it, ['pockets', 'bag']);
+  const boss = BOSS[bossId];
+  const k = KITS[kind] || KITS.guard;
+  const pick = (t) => t[pickIndex(t.map(([id, w]) => w * (id === null ? SCAVENGER.NOTHING ** grade : (1 + SCAVENGER.RARER * grade) ** ITEMS[id].rarity)), rng)][0];
+  const cond = () => (boss ? rng.range(0.85, 1) : Math.min(0.98, rng.range(...k.cond) + SCAVENGER.SOUNDER * grade));
+
+  const gun = makeItem(boss ? boss.weapon : pick(k.weapon), { condition: cond(), fir: true });
+  const cal = Object.keys(HOT).find((c) => defaultAmmo(gun.id).startsWith({ '9mm': '9mm', '5.45': '545', '7.62': '762', '12g': '12g' }[c]));
+  gun.ammoId = boss ? boss.ammo : rng.chance(k.hot) ? HOT[cal] : rng.chance(k.odd) ? rng.pick(ODD[cal]) : gun.ammoId;
+  if (rng.chance(k.optic)) gun.mods.optic = makeItem(gun.id !== 'pistol-mk3' && rng.chance(0.22) ? 'mod-scope' : 'mod-reflex', { fir: true });
+  if (rng.chance(k.muzzle)) gun.mods.muzzle = makeItem(rng.pick(['mod-brake', 'mod-can']), { fir: true });
+  inv.equip.primary = gun;
+  for (const [slot, id] of [['body', boss ? boss.body : pick(k.body)], ['helmet', boss ? boss.helmet : pick(k.helmet)], ['backpack', boss ? boss.bag : pick(k.bag)]]) {
+    if (id) put(makeItem(id, { condition: cond(), fir: true }));
+  }
+  let rounds = rng.int(12, 44);
+  if (gun.magazine) {
+    const n = Math.min(rounds, gun.mag);
+    if (put(makeItem(gun.magazine.id, { mag: n, ammoId: gun.ammoId, fir: true }))) rounds -= n;
+  }
+  if (rounds) put(makeItem(gun.ammoId, { n: rounds, fir: true }));
+  if (!boss && gun.id !== 'pistol-mk3' && rng.chance(k.side)) inv.equip.secondary = makeItem('pistol-mk3', { condition: cond(), fir: true });
+  if (kind !== 'scav') put(makeItem(rng.pick(['med-tin', 'med-field', 'med-tourniquet', 'med-bandage', 'med-pills', 'med-splint', 'med-dressings', 'med-pouch', 'med-mend']), { fir: true }));
+  if (kind === 'contractor') put(makeItem('l-tags', { fir: true }));
+  for (const [from, id] of [[1, 'med-bandage'], [2, 'l-water'], [3, 'med-tin']]) if (grade >= from) put(makeItem(id, { fir: true }));
+  if (rng.chance(kind === 'scav' ? 0.2 : 0.4)) put(makeItem(rng.pick(['l-water', 'l-water', 'l-rusks', 'l-tin']), { fir: true }));
+  for (const [id, p] of boss ? boss.carry : []) if (rng.chance(p)) put(makeItem(id, { fir: true, n: 1 }));
+  const [often, least, most] = RAID.POCKET_MONEY[boss ? 'boss' : kind] || RAID.POCKET_MONEY.guard;
+  if (rng.chance(often)) { const n = rng.int(least, most); put(kind === 'scav' && rng.chance(RAID.WALLETS) ? makeItem('wallet', { cash: n, fir: true }) : makeItem('cash', { n, fir: true })); }
+  if (rng.chance(boss ? RAID.WINDFALL.boss : RAID.WINDFALL.body)) put(roll(WINDFALL, rng, 1));
+  if (rng.chance(boss ? RAID.KEEPSAKE.boss : RAID.KEEPSAKE.body)) put(keepsake(rng));
+  for (let i = finds; i > 0; i--) put(roll(FINDS, rng, 2));
+  for (let i = rng.int(...k.extra); i > 0; i--) put(looseItem(rng, kind === 'scav' ? 1 : 2));
+  return inv;
+}

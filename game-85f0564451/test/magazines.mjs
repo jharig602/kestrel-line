@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import { WEAPONS } from '../shared/items/weapons.js';
+import { makeItem, itemDef, weightOf, valueOf } from '../shared/items/registry.js';
+import { addToGrid, gridFor, everyItem, makeInventory, makeInvGrid, locate, countCarried } from '../shared/items/inventory.js';
+import { service, spares } from '../shared/items/magazines.js';
+import { newProfile, useStore, loadProfile, saveProfile } from '../server/profiles.js';
+import { createRaid, putBack, joinRaid, tickRaid, raidAsk, acceptCommands } from '../server/raid.js';
+import { emptyCommand, BTN } from '../shared/sim/commands.js';
+import { buy } from '../server/economy.js';
+
+const files = new Map(), store = { read: k => files.get(k), write: (k,v) => files.set(k,v) };
+useStore(store);
+const narrow = makeInvGrid(1,1);
+putBack(narrow, makeItem('carbine-line'));
+assert(narrow.w >= 2 && narrow.items.length === 1);
+const pile = gridFor([makeItem('rig-canvas')], 1);
+assert(pile.w >= 3 && pile.items.length === 1);
+const p = newProfile('Test');
+const rounds = ctx => [...everyItem(ctx)].reduce((n, i) => n + (itemDef(i.id).type === 'ammo' ? i.n : i.mag || 0), 0);
+for (const [id, def] of Object.entries(WEAPONS)) {
+  const inv = makeInventory(), ctx = { inv }, gun = inv.equip.primary = makeItem(id);
+  const doIt = (op, args = {}) => service(ctx, { op, uid: gun.uid, ...args });
+  const n = gun.mag;
+  assert.equal(doIt('unload'), null);
+  assert.equal(rounds(ctx), n);
+  assert.equal(doIt('load', { ammo: gun.ammoId, one: true }), null);
+  assert.equal(gun.mag, 1);
+  assert.equal(doIt('load', { ammo: gun.ammoId }), null);
+  assert.equal(gun.mag, n);
+  if (def.calibre === '12g') { assert.ok(doIt('eject')); continue; }
+  const magId = itemDef(id).magId, orig = gun.magazine.uid;
+  assert.equal(buy(p, 'vessel', magId, 1), null);
+  const kg = weightOf(gun), price = valueOf(gun);
+  assert.equal(doIt('eject'), null);
+  assert.equal(gun.magazine, null);
+  assert.equal(gun.mag, 0);
+  const mag = locate(ctx, orig).item;
+  assert.equal(mag.id, magId);
+  assert.equal(mag.mag, n);
+  assert(Math.abs(kg - weightOf(gun) - weightOf(mag)) < .001);
+  assert.equal(price, valueOf(gun) + valueOf(mag));
+  assert.ok(doIt('load', { ammo: gun.ammoId }));
+  assert.equal(doIt('insert', { part: orig }), null);
+  assert.equal(gun.magazine.uid, orig);
+  assert.equal(rounds(ctx), n);
+}
+const ctx = { inv: makeInventory(), stash: makeInvGrid(4,4) };
+const gun = ctx.inv.equip.primary = makeItem('carbine-line', { mag: 8 });
+const run = (op, args = {}) => service(ctx, { op, uid: gun.uid, ...args });
+const other = makeItem('mag-carbine-rime', { mag: 10 });
+const optic = makeItem('mod-reflex'), scope = makeItem('mod-scope');
+for (const it of [other, optic, scope, makeItem('545-ap', { n: 5 })]) assert(addToGrid(ctx.stash, it));
+assert.ok(run('insert', { part: other.uid }));
+assert.ok(run('load', { ammo: '545-ap' }));
+assert.ok(run('load', { ammo: '9mm-ball' }));
+assert.equal(run('unload'), null);
+assert.equal(run('load', { ammo: '545-ap' }), null);
+assert.equal(gun.mag, 5);
+assert.equal(run('fit', { part: optic.uid }), null);
+assert.equal(run('fit', { part: scope.uid }), null);
+assert.equal(gun.mods.optic.uid, scope.uid);
+assert.equal(run('strip', { part: scope.uid }), null);
+assert(locate(ctx, optic.uid) && locate(ctx, scope.uid));
+const tiny = { inv: makeInventory() };
+tiny.inv.equip.primary = gun;
+tiny.inv.pockets = makeInvGrid(1,1); tiny.inv.secure = null;
+addToGrid(tiny.inv.pockets, makeItem('545-ap', { n: 59 }));
+for (const op of ['unload','eject']) {
+  const before = JSON.stringify(tiny);
+  assert.ok(service(tiny, { uid: gun.uid, op }));
+  assert.equal(JSON.stringify(tiny), before);
+}
+// Old profile, then a second load where a deliberately ejected magazine must stay out.
+const old = newProfile('Legacy');
+delete old.magVersion;
+for (const i of everyItem(old)) delete i.magazine;
+const before = rounds(old);
+saveProfile(old); useStore(store);
+const migrated = loadProfile(old.id);
+assert(migrated.inv.equip.primary.magazine);
+assert.equal(rounds(migrated), before);
+assert.equal(service(migrated, { uid: migrated.inv.equip.primary.uid, op: 'eject' }), null);
+saveProfile(migrated); useStore(store);
+assert.equal(loadProfile(old.id).inv.equip.primary.magazine, null);
+
+const raid = createRaid('freight', 479, { populate: false });
+const conn = { id: 2, send() {} };
+const player = joinRaid(raid, conn, 'Magazine test', { inv: p.inv });
+const held = player.actor.weapon, first = held.magazine.uid;
+const total = rounds({ inv: p.inv }), initialLoose = countCarried(p.inv, held.ammoId);
+let seq = 0;
+function tick(buttons = 0) {
+  acceptCommands(raid, conn, [{ ...emptyCommand(++seq), buttons }]); tickRaid(raid);
+}
+tick(BTN.FIRE); tick();
+assert.equal(held.mag, 19);
+tick(BTN.RELOAD);
+assert(held.reloading > 0);
+assert(raidAsk(raid, conn, { op: 'eject', uid: held.uid }));
+for (let i = 0; i < 90; i++) tick();
+assert.equal(held.mag, 20);
+assert.notEqual(first, held.magazine.uid);
+assert.equal(locate({ inv: p.inv }, first).item.mag, 19);
+assert.equal(countCarried(p.inv, held.ammoId), initialLoose);
+for (const spare of spares(p.inv, held)) {
+  assert.equal(raidAsk(raid, conn, { op:'unload', uid:spare.uid }), null);
+}
+assert.equal(raidAsk(raid, conn, { op:'unload', uid:held.uid }), null);
+tick(BTN.RELOAD);
+assert.equal(held.reloading, 0);
+assert.equal(rounds({ inv:p.inv }), total - 1);
+assert.equal(raidAsk(raid, conn, { op:'load', uid:first, ammo:held.ammoId }), null);
+assert.equal(raidAsk(raid, conn, { op:'insert', uid:held.uid, part:first }), null);
+assert.equal(held.mag, 20);
+assert.equal(rounds({ inv:p.inv }), total - 1);
+console.log('Passed 15 guns, magazine identity, mixed ammo rejection, full bags, parts, old saves and live raid reloads.');
+
+import { stepWeapon } from '../shared/sim/weapon.js';
+import { makeActor } from '../shared/sim/actor.js';
+import { SIM } from '../shared/tuning.js';
+function duration(id, gait, stopAt = Infinity) {
+  const gun = makeItem(id);
+  gun.mag = 0;
+  const a = makeActor({id:99,weapon:gun});
+  a.reserve = 1;
+  a.vx = gait;
+  a.sprinting = gait === 5;
+  const cmd = {...emptyCommand(),mx:gait?1:0,buttons:a.sprinting?BTN.SPRINT:0};
+  stepWeapon(a,{...cmd,buttons:cmd.buttons|BTN.RELOAD},SIM.DT);
+  assert(gun.reloading>0);
+  let ticks=0;
+  while (gun.reloading>0 && ticks<300) {
+    if (ticks===stopAt) { a.vx=0; a.sprinting=false; cmd.buttons=cmd.mx=0; }
+    stepWeapon(a,cmd,SIM.DT);
+    ticks++;
+  }
+  assert.equal(gun.mag,1);
+  return ticks;
+}
+for (const id of ['carbine-line','shotgun-farm']) {
+  const still=duration(id,0), walk=duration(id,2), run=duration(id,5);
+  assert(Math.abs(walk-1.2*still)<2);
+  assert(Math.abs(run-1.5*still)<2);
+  const mixed=duration(id,5,Math.floor(run/2));
+  assert(still<mixed && mixed<run);
+}
+console.log('Passed stationary, walking, sprinting and mid-reload speed changes for magazines and shells.');
