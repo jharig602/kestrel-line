@@ -46,8 +46,8 @@ export function newProfile(name) {
   for (const id of ['rig-canvas', 'helm-liner', 'bag-sling']) stow(ctx, makeItem(id, { condition: 0.95 }));
   p.magVersion = 1;
   for (let i = 0; i < 2; i++) stow(ctx, makeItem(gun.magazine.id, { mag: 20 }));
-  for (const [id, n] of [['545-standard', 20], ['med-tin', 1], ['med-bandage', 1], ['med-tourniquet', 1]]) stow(ctx, makeItem(id, { n }));
-  for (const [id, n] of [['pistol-mk3', 1], ['9mm-ball', 50], ['545-standard', 60], ['545-standard', 60], ['smg-rattle', 1], ['9mm-ball', 60], ['rig-canvas', 1], ['med-tin', 1], ['med-bandage', 1], ['med-splint', 1], ['bag-sling', 1]]) {
+  for (const [id, n] of [['545-standard', 20], ['med-tin', 1], ['med-bandage', 1], ['med-tourniquet', 1], ['l-water', 1]]) stow(ctx, makeItem(id, { n }));
+  for (const [id, n] of [['pistol-mk3', 1], ['9mm-ball', 50], ['545-standard', 60], ['545-standard', 60], ['smg-rattle', 1], ['9mm-ball', 60], ['rig-canvas', 1], ['med-tin', 1], ['med-bandage', 1], ['med-splint', 1], ['l-water', 1], ['bag-sling', 1]]) {
     addToGrid(p.stash, makeItem(id, { n, condition: 0.8 }));
   }
   loaded.set(p.id, p);

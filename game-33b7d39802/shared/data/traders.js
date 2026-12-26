@@ -34,8 +34,8 @@ export const TRADERS = [
     id: 'ridgeway', name: 'Ridgeway', was: 'Border-town doctor', likes: ['med', 'medical', 'food', 'house'], colour: '#6fa58a',
     line: 'Sit. Which part hurts? No. Which part hurts most.',
     stock: [
-      [1, 'med-bandage', 'med-tourniquet', 'med-tin', 'med-splint'],
-      [2, 'med-pills', 'med-field'],
+      [1, 'med-bandage', 'med-tourniquet', 'med-tin', 'med-splint', 'l-water', 'l-rusks'],
+      [2, 'med-pills', 'med-field', 'l-peaches'],
       [3, 'med-surgery'],
       [4, 'med-stim'],
     ],

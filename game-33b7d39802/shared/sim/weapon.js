@@ -17,12 +17,13 @@
  * That is why `stepWeapon` returns whether a shot happened but never produces a projectile.
  */
 
-import { MOVE, RECOIL } from '../tuning.js';
+import { MOVE, RECOIL, NEEDS } from '../tuning.js';
 import { BTN, held } from './commands.js';
 import { STANCE } from './actor.js';
 import { weapon, fireInterval, conditionOf, modEffects, FIRE_MODE } from '../items/weapons.js';
 import { itemDef, capacityOf } from '../items/registry.js';
 import { swayOf, canSprint, kickOf, reloadOf } from './health.js';
+import { handsOf, hungry } from './strain.js';
 
 /**
  * Advance a carried weapon one tick. Returns the number of rounds that left the barrel -
@@ -72,7 +73,7 @@ export function stepWeapon(actor, cmd, dt) {
       if (actor.reserve !== null) actor.reserve -= n;
       // Shell-fed guns keep going one at a time until full, empty-handed, or told to shoot.
       if (def.shellTime && n > 0 && w.mag < capacityOf(w) && actor.reserve !== 0 && !held(cmd, BTN.FIRE)) {
-        w.reloading = def.shellTime * (actor.health ? reloadOf(actor.health) : 1);
+        w.reloading = def.shellTime * (actor.health ? reloadOf(actor.health) : 1) * handsOf(actor);
       }
     }
     w.triggerHeld = held(cmd, BTN.FIRE);
@@ -82,7 +83,7 @@ export function stepWeapon(actor, cmd, dt) {
 
   const wantsReload = held(cmd, BTN.RELOAD);
   if (wantsReload && w.mag < capacityOf(w) && actor.reserve !== 0) {
-    w.reloading = (def.shellTime || def.reloadTime) * (actor.health ? reloadOf(actor.health) : 1);
+    w.reloading = (def.shellTime || def.reloadTime) * (actor.health ? reloadOf(actor.health) : 1) * handsOf(actor);
     w.triggerHeld = held(cmd, BTN.FIRE);
     return 0;
   }
@@ -147,6 +148,7 @@ export function spreadOf(actor, cmd) {
   // And a wounded arm cannot hold it still.
   if (actor.health && !(actor.pain > 0)) spread += swayOf(actor.health);
   if (actor.winded) spread += 0.02;
+  if (hungry(actor)) spread += NEEDS.WEAK_SWAY;
 
   return spread;
 }

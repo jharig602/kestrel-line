@@ -167,12 +167,14 @@ export function packSelf(a) {
     Math.round(a.mobility * 1000), a.noSprint ? 1 : 0, Math.round(a.stamina * 10000), a.winded ? 1 : 0,
     Math.round(a.burden * 100), a.reserve === null ? -1 : a.reserve, Math.round(a.stairCooldown * 100),
     Math.round(a.pain), Math.round(a.stim), a.busy ? 1 : 0,
+    Math.round(a.pulse * 1000), Math.ceil(a.food), Math.ceil(a.water),
   ];
 }
 export function unpackSelf(y) {
   return {
     mobility: y[0] / 1000, noSprint: !!y[1], stamina: y[2] / 10000, winded: !!y[3], burden: y[4] / 100,
     reserve: y[5] < 0 ? null : y[5], stairCooldown: y[6] / 100, pain: y[7], stim: y[8], busy: !!y[9],
+    pulse: (y[10] || 0) / 1000, food: y[11] ?? 100, water: y[12] ?? 100,
   };
 }
 

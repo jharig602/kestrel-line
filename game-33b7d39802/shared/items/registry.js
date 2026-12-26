@@ -157,6 +157,21 @@ loot('l-mittens','Wool Mittens',1,1,1350,0,.15,'house','Darned with two colours 
 loot('l-cocoa','Cocoa Ration',1,1,2100,0,.24,'food','Four squares. The instructions say eight.');
 loot('l-flask','Vacuum Flask',1,2,4250,1,.6,'house','A dent on the cap, a name on the bottom.');
 loot('l-spool','Field Cable',2,1,10200,1,1.4,'military','Forty metres on a wooden reel.');
+
+// --- food and drink ---------------------------------------------------------------------
+put('l-water', { type: 'loot', tag: 'food', name: 'Water Canteen', price: 700, kg: 0.7, desc: 'Boiled twice. Tastes of the canteen.' });
+put('l-rusks', { type: 'loot', tag: 'food', name: 'Rye Rusks', price: 500, kg: 0.2, desc: 'They do not go off. They were never on.' });
+put('l-peaches', { type: 'loot', tag: 'food', name: 'Tinned Peaches', price: 1900, rarity: 1, kg: 0.5, desc: 'Half fruit, half syrup. People have been shot over less.' });
+/**
+ * What can be eaten: food and water back, out of 100, and what it does for a racing heart. `time` in seconds,
+ * `uses` if it is more than one go. The heal key never opens anything with a `calm`: those are worth money.
+ */
+for (const [id, time, eat, uses] of [
+  ['l-water', 2.2, { food: 0, water: 40 }, 2], ['l-rusks', 3, { food: 30, water: -6 }], ['l-peaches', 3.5, { food: 28, water: 28 }],
+  ['l-tin', 4.5, { food: 55, water: 12 }], ['l-cocoa', 2, { food: 25, water: -4 }],
+  ['l-coffee', 3.5, { food: 0, water: 30, calm: -0.15 }], ['l-brandy', 2, { food: 0, water: -8, calm: 0.45 }, 3],
+]) Object.assign(D[id], { eat, time }, uses ? { uses } : {});
+
 export const ITEMS = D;
 
 export function itemDef(id) {

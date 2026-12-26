@@ -233,7 +233,7 @@ export const own = {
       if (marker === 'kill') play('deep', p, { at: .105, g: 1.1 });
     }
   },
-  heart() { if (!ac) return; const p = place(0, 0.7, 260, 0); play('deep', p, { wobble: 0 }); play('deep', p, { at: 0.17, g: 0.65, wobble: 0 }); },
+  heart(k = 1) { if (!ac) return; const p = place(0, 0.7 * k, 260, 0); play('deep', p, { wobble: 0 }); play('deep', p, { at: 0.17, g: 0.65, wobble: 0 }); },
 };
 
 /** Paper, cloth, and metal boxes. Nothing in a depot plays a tune. */

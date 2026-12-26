@@ -8,7 +8,7 @@
  * inventing a bullet, a wound or a corpse.
  */
 
-import { SOUND, SIM, ACTION, RAID } from '../shared/tuning.js';
+import { SOUND, SIM, ACTION, RAID, STRAIN } from '../shared/tuning.js';
 import { makeProjectile, stepProjectile } from '../shared/sim/ballistics.js';
 import { makeSound, gunshotLoudness, NOISE } from '../shared/sim/sound.js';
 import { spreadOf, muzzleOf } from '../shared/sim/weapon.js';
@@ -23,6 +23,7 @@ import { visibilityOf, SEEN } from '../shared/sim/vision.js';
 import { crossFloorSight } from '../shared/sim/portal.js';
 import { angleDelta } from '../shared/core/mathx.js';
 import { nearMiss } from './ai/brain.js';
+import { stress } from '../shared/sim/strain.js';
 
 /**
  * A shot has been fired. Spawn the round (or the pellets), then catch it up through the
@@ -83,20 +84,24 @@ export function onSegment(raid) {
   };
 }
 
-/** Whoever a player's round goes past without hitting notices it. Once for each round. */
+/**
+ * Whoever a round goes past without hitting notices it, once for each round. A player's rattles a bot;
+ * anybody's sets a player's heart going.
+ */
 function passing(raid, p) {
   const shooter = raid.world.actors.get(p.ownerId);
-  if (!raid.bots?.length || shooter?.kind !== 'player') return;
   const dx = p.x - p.fromX, dy = p.y - p.fromY, l = dx * dx + dy * dy;
   if (!l) return;
-  for (const bot of raid.bots) {
-    const a = bot.actor;
-    if (a.z !== p.fromZ || p.past?.has(a.id)) continue;
+  const by = (a, reach) => {
+    if (a.id === p.ownerId || a.z !== p.fromZ || p.past?.has(a.id)) return false;
     const k = ((a.x - p.fromX) * dx + (a.y - p.fromY) * dy) / l;
-    if (k < 0 || k > 1 || Math.hypot(a.x - p.fromX - dx * k, a.y - p.fromY - dy * k) > RAID.NEAR_MISS) continue;
+    if (k < 0 || k > 1 || Math.hypot(a.x - p.fromX - dx * k, a.y - p.fromY - dy * k) > reach) return false;
     (p.past ||= new Set()).add(a.id);
-    nearMiss(raid, bot, p, shooter);
-  }
+    return true;
+  };
+  for (const q of raid.players?.values() || []) if (q.actor.alive && by(q.actor, STRAIN.NEAR)) stress(q.actor, STRAIN.NEAR_MISS);
+  if (!raid.bots?.length || shooter?.kind !== 'player') return;
+  for (const bot of raid.bots) if (by(bot.actor, RAID.NEAR_MISS)) { stress(bot.actor, STRAIN.NEAR_MISS); nearMiss(raid, bot, p, shooter); }
 }
 
 /**

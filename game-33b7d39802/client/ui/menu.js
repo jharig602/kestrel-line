@@ -76,7 +76,7 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo 
     const gun = p.inv.equip.primary, carried = (id) => [...everyItem({ inv: p.inv })].some((i) => i.id === id);
     if (gun?.magazine) for (const spare of mine().filter(i => fitsMag(gun,i) && i.mag).slice(0, 2)) await ask('quick', { uid: spare.uid });
     if (gun && !carried(gun.ammoId)) for (const a of mine().filter((i) => i.id === gun.ammoId).slice(0, 2)) await ask('quick', { uid: a.uid });
-    for (const id of ['med-tin', 'med-bandage', 'med-tourniquet', 'med-splint']) { const m = mine().find((i) => i.id === id); if (m && !carried(id)) await ask('quick', { uid: m.uid }); }
+    for (const id of ['med-tin', 'med-bandage', 'med-tourniquet', 'med-splint', 'l-water', 'l-rusks']) { const m = mine().find((i) => i.id === id); if (m && !carried(id)) await ask('quick', { uid: m.uid }); }
     ui('good');
   }
 
@@ -112,7 +112,7 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo 
       const ammoN = gun ? [...everyItem({ inv: p.inv })].filter((i) => i.id === gun.ammoId).reduce((n, i) => n + i.n, 0) + gun.mag : 0;
       const magId = gun && itemDef(gun.id).magId;
       const ready = magId && [...everyItem({ inv: p.inv })].some(i => fitsMag(gun,i) && i.mag);
-      const warn = [magId && !ready && 'No packed spare. Open Gunsmith or buy a mag from Vessel.', !gun && 'You have no weapon.', gun && !ready && ammoN < 20 && `Only ${ammoN} rounds for that gun.`, !p.inv.equip.body && 'No body armour.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).type === 'med') && 'Nothing to stop a bleed with.', p.insureCost > 0 && knows(p, 'marchetti') && 'Some of this is not insured.'].filter(Boolean);
+      const warn = [magId && !ready && 'No packed spare. Open Gunsmith or buy a mag from Vessel.', !gun && 'You have no weapon.', gun && !ready && ammoN < 20 && `Only ${ammoN} rounds for that gun.`, !p.inv.equip.body && 'No body armour.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).type === 'med') && 'Nothing to stop a bleed with.', ![...everyItem({ inv: p.inv })].some((i) => itemDef(i.id).eat?.water > 0) && 'Nothing to drink.', p.insureCost > 0 && knows(p, 'marchetti') && 'Some of this is not insured.'].filter(Boolean);
       const tasks = QUESTS.filter((q) => p.quests[q.id]?.s === 'active' && q.goals.some((g) => !g.map || g.map === st.map));
       return h('div.deploy', {}, briefing(def),
         h('div.maps', {}, mapIds().map((id) => {
@@ -128,7 +128,7 @@ export function makeMenu(root, { ask, note, onDeploy, onControls, onRange, solo 
           h('button.start', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Cross the Line')),
           !solo && h('button.start.lan', { disabled: lvl < def.level, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it')),
           h('button.start.scav', { disabled: lvl < def.level || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Go as a local'), h('span', {}, wait > 0 ? `Ready in ${clock(Math.ceil(wait / 1000))}` : 'Borrowed kit. Risk nothing, keep what you carry out')),
-          h('div.keys', {}, [['WASD', 'move'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, stairs'], ['Tab', 'your bag'], ['H', 'treat wounds'], ['R', 'reload'], ['M', 'map']].map(([k, t]) => h('div', {}, h('kbd', {}, k), t)))));
+          h('div.keys', {}, [['WASD', 'move'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, stairs'], ['Tab', 'your bag'], ['H', 'treat wounds, eat, drink'], ['R', 'reload'], ['M', 'map']].map(([k, t]) => h('div', {}, h('kbd', {}, k), t)))));
     },
 
     stash() {

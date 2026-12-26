@@ -11,7 +11,7 @@
  *                    decided here. The client only ever asks.
  */
 
-import { SIM, NET, RAID, SOUND, ACTION, MOVE } from '../shared/tuning.js';
+import { SIM, NET, RAID, SOUND, ACTION, MOVE, STRAIN, NEEDS } from '../shared/tuning.js';
 import { makeWorld, addActor, removeActor, stepWorld } from '../shared/sim/world.js';
 import { makeActor, TEAM } from '../shared/sim/actor.js';
 import { sanitiseCommand, emptyCommand } from '../shared/sim/commands.js';
@@ -21,6 +21,7 @@ import { perceivedBy, visibilityOf, canTouch, SEEN } from '../shared/sim/vision.
 import { soundsFor, makeSound, strideFor, NOISE, audibility } from '../shared/sim/sound.js';
 import { makeRng, randomSeed } from '../shared/core/rng.js';
 import { makeHealth, damagePart, injuries, workOf, breathOf, BLEED } from '../shared/sim/health.js';
+import { stress, settle, needs, tension, handsOf, thirsty, hungry, worthEating, swallow } from '../shared/sim/strain.js';
 import { sameRegion, partName } from '../shared/items/body.js';
 import { PARTS } from '../shared/items/armour.js';
 import { weapon } from '../shared/items/weapons.js';
@@ -321,7 +322,7 @@ function refresh(raid, p) {
   const a = p.actor;
   const before = a.weapon;
   wearKit(a);
-  if (before && a.weapon && a.weapon !== before) { a.weapon.cooldown = ACTION.SWITCH_TIME; a.weapon.reloading = 0; }
+  if (before && a.weapon && a.weapon !== before) { a.weapon.cooldown = ACTION.SWITCH_TIME * handsOf(a); a.weapon.reloading = 0; }
   if (before && before !== a.weapon) before.reloading = 0;
   retrofit(a.weapon);
   a.reserve = !a.weapon ? 0 : itemDef(a.weapon.id).magId
@@ -506,6 +507,44 @@ function boxChanged(raid, id) {
   for (const q of raid.players.values()) if (q.open === id) openBox(raid, q, id);
 }
 
+/** Shaking hands drop things. The seconds that costs, which is usually none. */
+function fumble(raid, p, what) {
+  if (!raid.rng.chance(tension(p.actor) * STRAIN.FUMBLE)) return 0;
+  p.stats.fumbles = (p.stats.fumbles || 0) + 1;
+  p.conn.send({ t: S2C.NOTE, text: `Hands shaking: fumbled the ${what}` });
+  return STRAIN.FUMBLE_SECONDS;
+}
+
+/** The cheapest thing they are carrying for whichever they are shorter of. Never anything worth keeping to sell. */
+function snack(p) {
+  const a = p.actor, short = ['water', 'food'].filter((k) => a[k] < NEEDS.SNACK).sort((x, y) => a[x] - a[y]);
+  for (const k of short) {
+    const all = [...everyItem({ inv: p.inv })].filter((i) => { const e = itemDef(i.id).eat; return e && e[k] > 0 && !e.calm; });
+    if (all.length) return all.sort((x, y) => valueOf(x) - valueOf(y))[0].uid;
+  }
+  return null;
+}
+function startEating(raid, p, uid) {
+  const at = locate({ inv: p.inv }, uid);
+  if (!at) return 'You do not have that';
+  const def = itemDef(at.item.id);
+  if (!def.eat) return 'You cannot eat that';
+  if (!worthEating(p.actor, def.eat)) return def.eat.food > 0 ? 'You are not hungry' : 'You are not thirsty';
+  begin(raid, p, { kind: 'eat', uid, time: def.time, label: def.name });
+  return null;
+}
+function finishEating(raid, p, act) {
+  const at = locate({ inv: p.inv }, act.uid);
+  if (!at) return;
+  const it = at.item, def = itemDef(it.id);
+  swallow(p.actor, def.eat);
+  // Anything found before food could be eaten has no `left`, and is full.
+  it.left = (it.left ?? def.uses ?? 1) - 1;
+  if (it.left <= 0) takeItem({ inv: p.inv }, it.uid);
+  p.stats.ate = (p.stats.ate || 0) + 1;
+  refresh(raid, p);
+}
+
 const MED_FOR = { 'heavy-bleed': ['med-tourniquet', 'med-field'], 'light-bleed': ['med-bandage', 'med-tin', 'med-field', 'med-tourniquet'], fracture: ['med-splint'], blacked: ['med-surgery'], wounded: ['med-tin', 'med-field'] };
 const URGENCY = ['heavy-bleed', 'light-bleed', 'fracture', 'wounded', 'blacked'];
 
@@ -552,7 +591,7 @@ function finishHeal(raid, p, act) {
       if (def.fixes.includes('blacked') && q.blacked) { q.blacked = false; q.max = Math.max(4, Math.round(q.max * ACTION.SURGERY_MAX)); q.hp = 1; }
     }
     if (def.pool) {
-      let each = ACTION.HEAL_PER_USE;
+      let each = ACTION.HEAL_PER_USE * (hungry(a) ? NEEDS.WEAK_MEND : 1);
       for (const part of reach) {
         const q = h.parts[part];
         if (q.blacked) continue;
@@ -578,7 +617,7 @@ function startHeal(raid, p, uid, part) {
     if (!PARTS.includes(part)) { const best = autoHealWith(p, def); if (!best) return 'Nothing for it to fix'; part = best; }
     if (!treats(def, p.actor.health, part)) return 'That will not help there';
   }
-  begin(raid, p, { kind: 'heal', uid, part, time: def.time * (p.perks.heal || 1) * workOf(p.actor.health), label: def.buff ? def.name : `${def.name}: ${partName(part).toLowerCase()}` });
+  begin(raid, p, { kind: 'heal', uid, part, time: def.time * (p.perks.heal || 1) * workOf(p.actor.health) * handsOf(p.actor) + fumble(raid, p, def.name.toLowerCase()), label: def.buff ? def.name : `${def.name}: ${partName(part).toLowerCase()}` });
   return null;
 }
 function autoHealWith(p, def) {
@@ -648,13 +687,18 @@ export function raidAsk(raid, conn, m) {
       if (p.action) return null;
       if (m.uid) return startHeal(raid, p, m.uid, m.part);
       const pick = autoHeal(p);
-      return pick ? startHeal(raid, p, pick.uid, pick.part) : 'Nothing you carry will help';
+      if (pick) return startHeal(raid, p, pick.uid, pick.part);
+      // Nothing to treat, or nothing to treat it with. The same key sees to the rest of you.
+      const food = snack(p);
+      return food ? startEating(raid, p, food) : 'Nothing you carry will help';
     }
+    case 'eat': return p.action ? null : startEating(raid, p, m.uid);
     case 'switch': {
       if (!p.inv.equip[m.slot] || !['primary', 'secondary'].includes(m.slot) || a.hand === m.slot) return null;
       stopAction(p);
       a.hand = m.slot;
       refresh(raid, p);
+      if (a.weapon) a.weapon.cooldown += fumble(raid, p, 'gun');
       return null;
     }
     case 'mode': {
@@ -668,7 +712,7 @@ export function raidAsk(raid, conn, m) {
       if (err) return err;
       // The inventory changes immediately, but the gun still takes time to ready.
       if (a.weapon) a.weapon.cooldown = Math.max(a.weapon.cooldown,
-        m.op === 'insert' ? weapon(a.weapon.id).reloadTime : ACTION.SWITCH_TIME);
+        (m.op === 'insert' ? weapon(a.weapon.id).reloadTime : ACTION.SWITCH_TIME) * handsOf(a));
       noise(raid, a, NOISE.HANDLING, SOUND.HANDLING_LOUDNESS);
       refresh(raid, p);
       return null;
@@ -685,6 +729,7 @@ function hitTaken(raid, target, projectile, record, dir) {
   const shooter = raid.world.actors.get(projectile.ownerId);
   const hitBy = raid.drivers.get(projectile.ownerId);
   const drv = raid.drivers.get(target.id);
+  stress(target, STRAIN.HIT);
   if (drv && drv.skill) onHurt(raid, drv, dir, shooter);
   if (drv && drv.conn && drv.action) stopAction(drv, 'Interrupted');
   if (hitBy && hitBy.conn) {
@@ -804,14 +849,15 @@ function stepPlayer(raid, p) {
     if (a.reserve !== null) a.reserve = countCarried(p.inv, w.ammoId);
     p.dirty = true;
   }
-  if (w && w.reloading > 0 && !p.wasReloading) { noise(raid, a, NOISE.RELOAD, SOUND.HANDLING_LOUDNESS); }
+  if (w && w.reloading > 0 && !p.wasReloading) { noise(raid, a, NOISE.RELOAD, SOUND.HANDLING_LOUDNESS); w.reloading += fumble(raid, p, weapon(w.id).shellTime ? 'shell' : 'magazine'); }
   p.wasReloading = !!(w && w.reloading > 0);
   if (w && w.justFired) {
     p.stats.shots++;
     p.kg = Math.max(0, p.kg - itemDef(w.ammoId).kg);
   }
 
-  a.burden = a.stim > 0 ? 0 : (1 + Math.max(0, p.kg - MOVE.FREE_KG) * MOVE.DRAIN_PER_KG) * (p.perks.stamina || 1) * breathOf(a.health);
+  a.burden = a.stim > 0 ? 0 : (1 + Math.max(0, p.kg - MOVE.FREE_KG) * MOVE.DRAIN_PER_KG) * (p.perks.stamina || 1) * breathOf(a.health) * (thirsty(a) ? NEEDS.DRY_BREATH : 1);
+  needs(a, SIM.DT);
 
   const act = p.action;
   if (act) {
@@ -820,6 +866,7 @@ function stepPlayer(raid, p) {
     else if ((act.left -= SIM.DT) <= 0) {
       stopAction(p);
       if (act.kind === 'heal') finishHeal(raid, p, act);
+      else if (act.kind === 'eat') finishEating(raid, p, act);
       else {
         (c.seenBy ||= new Set()).add(a.id);
         p.stats.opened++;
@@ -980,6 +1027,12 @@ export function tickRaid(raid) {
     onSegment: onSegment(raid),
     onDeath: onDeath(raid),
   });
+
+  for (const a of world.actors.values()) {
+    if (!a.alive) continue;
+    if (a.weapon?.justFired) stress(a, STRAIN.SHOT);
+    settle(a, SIM.DT);
+  }
 
   // Recorded AFTER the step, so tick N's frame is where everyone ended up during tick N.
   recordHistory(raid);

@@ -8,9 +8,10 @@
 import { touchLayout } from '../touch.js';
 import { h, clock, mk } from './dom.js';
 import { icon } from './icons.js';
-import { SOUND, RAID, SIM } from '../../shared/tuning.js';
+import { SOUND, RAID, SIM, NEEDS } from '../../shared/tuning.js';
 import { PARTS, kindOf, partName } from '../../shared/items/body.js';
 import { troubles } from '../../shared/sim/health.js';
+import { tension, bpmOf, hungry, thirsty } from '../../shared/sim/strain.js';
 import { NOISE } from '../../shared/sim/sound.js';
 import { MAT, isSolid } from '../../shared/sim/materials.js';
 import { DECK } from '../../shared/sim/deck.js';
@@ -52,6 +53,17 @@ export function figure() {
   };
 }
 
+const GLYPH = {
+  heart: 'M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z',
+  food: 'M5 7a7 2.600 0 0 1 14 0v11a7 2.600 0 0 1-14 0zM5 10.500c3 2 11 2 14 0v1.600c-3 2-11 2-14 0z',
+  water: 'M12 2c4 5.500 6.500 9 6.500 12.500a6.500 6.500 0 0 1-13 0C5.500 11 8 7.500 12 2z',
+};
+/** A small picture and what goes beside it. */
+function gauge(kind, title, ...beside) {
+  const s = document.createElementNS(SVG, 'svg'), d = document.createElementNS(SVG, 'path'); s.setAttribute('viewBox', '0 0 24 24'); d.setAttribute('d', GLYPH[kind]); d.setAttribute('fill-rule', 'evenodd'); s.append(d);
+  return h(`span.${kind}`, { title }, s, ...beside);
+}
+
 export function makeHud(root) {
   const canvas = h('canvas.overlay'), g = canvas.getContext('2d');
   const body = figure();
@@ -59,9 +71,12 @@ export function makeHud(root) {
     clock: h('b'), zone: h('span'), exits: h('div.exits'), stam: h('u'), status: h('div.status'), gun: h('div.gunname'), mag: h('b.mag'), res: h('span.res'), mode: h('span.mode'), pic: h('div.gunpic'),
     prompt: h('div.prompt'), act: h('div.act', {}, h('span'), h('i', {}, h('u'))), out: h('div.extract', {}, h('span'), h('b')), feed: h('div.feed'), net: h('pre.netdbg'), quick: h('div.quick'), kg: h('span'),
   };
+  const beat = h('b'), fed = h('u'), wet = h('u');
+  const needs = { heart: gauge('heart', 'Heart rate', beat), food: gauge('food', 'Food', h('i', {}, fed)), water: gauge('water', 'Water', h('i', {}, wet)) };
+  el.needs = h('div.needs', {}, needs.heart, needs.food, needs.water);
   const dom = h('div.hud', {}, canvas,
     h('div.top', {}, el.clock, el.zone), el.exits,
-    h('div.bl', {}, body.el, h('div.vitals', {}, el.status, h('div.stam', {}, el.stam), h('div.kg', {}, el.kg))),
+    h('div.bl', {}, body.el, h('div.vitals', {}, el.status, h('div.stam', {}, el.stam), el.needs, h('div.kg', {}, el.kg))),
     h('div.br', {}, el.pic, h('div', {}, el.gun, h('div.rounds', {}, el.mag, el.res), el.mode)),
     el.prompt, el.act, el.out, el.feed, el.quick, el.net);
   root.append(dom);
@@ -101,10 +116,17 @@ export function makeHud(root) {
         if (!(me.pain > 0)) for (const t of troubles({ parts: hl }).slice(0, 4)) tags.push([t, 'warn']);
       }
       if (me.winded) tags.push(['Winded', 'warn']);
+      const tense = tension(me);
+      if (tense > 0) tags.push(['Shaking hands', tense > 0.6 ? 'bad' : 'warn']);
+      if (thirsty(me)) tags.push([me.water > 0 ? 'Thirsty' : 'Parched', me.water > 0 ? 'warn' : 'bad']);
+      if (hungry(me)) tags.push([me.food > 0 ? 'Hungry' : 'Starving', me.food > 0 ? 'warn' : 'bad']);
+      el.needs.style.display = s.practice ? 'none' : '';
+      beat.textContent = bpmOf(me); needs.heart.className = `heart${tense > 0.6 ? ' bad' : tense > 0 ? ' warn' : ''}`;
+      for (const [k, bar] of [['food', fed], ['water', wet]]) { bar.style.width = `${me[k]}%`; needs[k].className = `${k}${me[k] <= 0 ? ' bad' : me[k] < NEEDS.LOW ? ' warn' : ''}`; }
       if (me.pain > 0) tags.push([`Painkillers ${Math.ceil(me.pain)}s`, 'good']);
       if (me.stim > 0) tags.push([`Cold Start ${Math.ceil(me.stim)}s`, 'good']);
       const hurt = hl && Object.values(hl).some((p) => p.bleed || p.fractured || p.hp < p.max * 0.75);
-      if (hurt) tags.push(['H to treat', 'key']);
+      if (hurt) tags.push(['H to treat', 'key']); else if (Math.min(me.food, me.water) < NEEDS.LOW) tags.push([me.water <= me.food ? 'H to drink' : 'H to eat', 'key']);
       el.status.replaceChildren(...tags.map(([t, c]) => h(`span.${c}`, {}, t)));
       el.stam.style.width = `${me.stamina * 100}%`; el.stam.className = me.winded ? 'out' : '';
       el.kg.textContent = `${s.kg.toFixed(1)} kg`;
@@ -128,6 +150,7 @@ export function makeHud(root) {
       if (!el.quick.children.length) el.quick.append(...[['Tab', 'bag'], ['M', 'map'], ['H', 'heal'], ['B', 'fire mode'], ['1 2', 'weapon']].map(([k, t]) => h('span', {}, h('kbd', {}, k), t)));
     },
     progress(s) {
+      needs.heart.firstChild.style.transform = `scale(${(1 + 0.3 * Math.exp(-(s.me.beat || 0) * 9)).toFixed(3)})`;
       const a = s.action;
       el.act.style.display = a ? '' : 'none';
       if (a) { el.act.firstChild.textContent = a.label; el.act.lastChild.firstChild.style.width = `${Math.min(100, (1 - (a.until - s.now) / 1000 / a.time) * 100)}%`; }
@@ -221,7 +244,10 @@ function crosshair(g, s) {
     g.shadowColor = '#ff3c21'; g.shadowBlur = 7; g.fillStyle = '#ff4c36';
     g.beginPath(); g.arc(x,y,2.6,0,Math.PI*2); g.fill(); g.shadowColor = '#000'; g.shadowBlur = 3;
   } else { g.fillStyle = 'rgba(235,244,240,.9)'; g.fillRect(x - 1, y - 1, 2, 2); }
-  if (me.weapon?.reloading > 0) { const def = weapon(me.weapon.id), T = def.shellTime || def.reloadTime; g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 20, -1.57, -1.57 + 6.28 * (1 - me.weapon.reloading / T)); g.stroke(); }
+  const left = me.weapon?.reloading || 0;
+  // The longest it has been this time round: bad hands and a fumble both add to it.
+  fx.reloadAll = left > 0 ? Math.max(left, left > (fx.reloadLeft || 0) + 0.3 ? 0 : fx.reloadAll || 0) : 0; fx.reloadLeft = left;
+  if (left > 0) { const T = fx.reloadAll; g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 20, -1.57, -1.57 + 6.28 * (1 - me.weapon.reloading / T)); g.stroke(); }
   if (fx.hitMark > 0) {
     const kill = fx.marker === 'kill', armor = fx.marker === 'armor';
     g.save(); g.translate(x, y);

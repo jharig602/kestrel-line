@@ -272,6 +272,60 @@ export const ACTION = {
 };
 
 /**
+ * Adrenaline. `pulse` runs from 0, at rest, to 1, as fast as it goes. See shared/sim/strain.js.
+ */
+export const STRAIN = {
+  /** What it reads as on screen. */
+  REST_BPM: 68,
+  PEAK_BPM: 178,
+  /** What sets it off: each shot you fire, each round that hits you, each that passes within NEAR metres. */
+  SHOT: 0.035,
+  HIT: 0.24,
+  NEAR_MISS: 0.08,
+  NEAR: 1.8,
+  /** Running gets it this high and no higher, at this much a second. Below STEADY, so running costs nothing. */
+  RUNNING: 0.3,
+  RUNNING_RISE: 0.05,
+  /** Up to here your hands are fine. Above it they get worse all the way to 1. */
+  STEADY: 0.35,
+  /** At the very top, reloading, healing and changing guns take this much longer. */
+  SLOW: 0.45,
+  /** And this is the chance of fumbling one of them altogether, and the seconds that costs. */
+  FUMBLE: 0.35,
+  FUMBLE_SECONDS: 0.7,
+  /** Enemies get it too: slower to reload, and at the top they shoot this much wider at you. */
+  WILD: 0.5,
+  /** Seconds after the last fright before it starts to drop, and how much a second it drops then. */
+  HOLD: 3,
+  CALM: 0.032,
+  /** Crouched or lying down, and slower than STILL metres a second, it drops this many times as fast. */
+  CALM_LOW: 1.8,
+  STILL: 0.4,
+};
+
+/** Food and water, each 0 to 100. Everybody sets out fed; it is staying out that costs. */
+export const NEEDS = {
+  /** Gone each second. From full to nothing, water lasts about 15 minutes and food about 24. */
+  WATER: 0.11,
+  FOOD: 0.07,
+  RUNNING: 1.5,
+  /** Below this you feel it. */
+  LOW: 30,
+  /** Thirsty: you tire this much faster, and your heart settles this much of the usual speed. */
+  DRY_BREATH: 1.4,
+  DRY_CALM: 0.6,
+  /** Hungry: this much sway in radians, and medicine puts back this share of what it should each go. */
+  WEAK_SWAY: 0.009,
+  WEAK_MEND: 0.7,
+  /** Empty: health a second off the stomach for each of the two, down to this much and no further. */
+  WEARS: 0.25,
+  WORN_TO: 5,
+  /** Above this there is no point. Below SNACK the heal key eats or drinks, once nothing needs treating. */
+  FULL: 95,
+  SNACK: 65,
+};
+
+/**
  * Ballistics. Projectiles are stepped, never hitscan.
  *
  * A round crosses this map in about a tenth of a second, so at 30Hz it covers 30 metres in

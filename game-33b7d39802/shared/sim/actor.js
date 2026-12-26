@@ -96,6 +96,11 @@ export function makeActor(opts = {}) {
     /** Seconds left on each drug. */
     pain: 0,
     stim: 0,
+    /** How fast your heart is going, 0 to 1, and the seconds before it starts to settle. Food and water, 0 to 100. */
+    pulse: 0,
+    calmIn: 0,
+    food: 100,
+    water: 100,
     /** True while searching or healing: slow, no sprint, no shooting. */
     busy: false,
     /** Weight of the bag on your back, as a speed penalty. */

@@ -124,6 +124,7 @@ export function makeKit(kind, rng, bossId = null) {
   if (!boss && gun.id !== 'pistol-mk3' && rng.chance(k.side)) inv.equip.secondary = makeItem('pistol-mk3', { condition: cond(), fir: true });
   if (kind !== 'scav') put(makeItem(rng.pick(['med-tin', 'med-field', 'med-tourniquet', 'med-bandage', 'med-pills', 'med-splint']), { fir: true }));
   if (kind === 'contractor') put(makeItem('l-tags', { fir: true }));
+  if (rng.chance(kind === 'scav' ? 0.2 : 0.4)) put(makeItem(rng.pick(['l-water', 'l-water', 'l-rusks', 'l-tin']), { fir: true }));
   for (const [id, p] of boss ? boss.carry : []) if (rng.chance(p)) put(makeItem(id, { fir: true, n: 1 }));
   for (let i = rng.int(...k.extra); i > 0; i--) put(looseItem(rng, kind === 'scav' ? 1 : 2));
   return inv;

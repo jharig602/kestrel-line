@@ -17,6 +17,7 @@ import { SIM, ACTION, SOUND } from '../shared/tuning.js';
 import { loadMap, mapDef, stairNear } from '../shared/world/maps/index.js';
 import { surfaceAt } from '../shared/world/floors.js';
 import { canTouch } from '../shared/sim/vision.js';
+import { handsOf, tension, bpmOf } from '../shared/sim/strain.js';
 import { BTN } from '../shared/sim/commands.js';
 import { weapon, gunTag, modEffects } from '../shared/items/weapons.js';
 import { itemDef } from '../shared/items/registry.js';
@@ -110,7 +111,7 @@ const net = connect({
     [S2C.SNAPSHOT]: onSnapshot,
     [S2C.KIT]: (m) => {
       game.inv = m.inv; game.hand = m.hand; game.kg = m.kg;
-      holdWeapon(pred, m.inv.equip[m.hand] || null, ACTION.SWITCH_TIME);
+      holdWeapon(pred, m.inv.equip[m.hand] || null, Math.max(ACTION.SWITCH_TIME * handsOf(pred.me), m.inv.equip[m.hand]?.cooldown || 0));
       const e = m.inv.equip, w = e[m.hand];
       view.setLook([pred.youId, 'player', w?.id || null, e.helmet?.id || null, e.body?.id || null, e.backpack?.id || null, null, 1, Object.values(w?.mods || {}).filter(Boolean).map((q) => q.id)]);
       if (game.bagOpen) drawBag();
@@ -309,6 +310,7 @@ const bagHost = {
     const d = itemDef(item.id), rows = [];
     if (at?.c === 'loot') rows.push(['Take', () => doing('take', { uid: item.uid })]);
     if (d.type === 'med') rows.push(['Use', () => doing('heal', { uid: item.uid })]);
+    if (d.eat && at?.c !== 'loot') rows.push([d.eat.food > 0 ? 'Eat' : 'Drink', () => doing('eat', { uid: item.uid })]);
     if (at?.c !== 'loot') rows.push(['Drop', () => doing('drop', { uid: item.uid })]);
     return rows;
   },
@@ -508,7 +510,10 @@ function body(me, dt) {
   const parts = Object.values(pred.health || {}), bleed = Math.max(0, ...parts.map((q) => q.bleed || 0));
   if (bleed && (drip -= dt) < 0) { drip = bleed === 2 ? 0.4 : 1.1; view.fx.drip(me.x, me.y, me.z, bleed === 2); }
   const low = pred.health && (pred.health.thorax.hp / pred.health.thorax.max < 0.35 || pred.health.head.hp / pred.health.head.max < 0.4 || pred.health.neck.hp / pred.health.neck.max < 0.4);
-  if (low && (heart -= dt) < 0) { heart = 0.95; sound.own.heart(); }
+  // One heart: what you hear, and what beats on screen. Quiet until it is telling you something.
+  const every = 60 / bpmOf(me), tense = tension(me);
+  if ((heart -= dt) < 0) { heart = every; if (low || tense > 0) sound.own.heart(low ? 1 : 0.3 + tense * 0.6); }
+  me.beat = every - heart;
 }
 
 let drawnAt = 0;

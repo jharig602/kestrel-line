@@ -5,7 +5,7 @@
  * never cost anybody their kit. Nothing in here says who they are, because it is made to be passed on.
  */
 
-import { RAID } from '../shared/tuning.js';
+import { RAID, STRAIN, NEEDS } from '../shared/tuning.js';
 import { itemDef } from '../shared/items/registry.js';
 import { carriedValue, carriedWeight, everyItem } from '../shared/items/inventory.js';
 import { mapDef } from '../shared/world/maps/index.js';
@@ -44,7 +44,7 @@ function times(p) { const c = clockOf(p), r = inRaid(p, c); return { played: Mat
 /** Four letters that change whenever the difficulty numbers do, so old raids are not averaged with new. */
 export const RULES = (() => {
   let n = 2166136261;
-  for (const c of JSON.stringify(RAID)) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
+  for (const c of JSON.stringify([RAID, STRAIN, NEEDS])) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
   return (n >>> 0).toString(16).padStart(8, '0').slice(0, 4);
 })();
 /** Which published copy this is. Nothing, when it is not one. */
@@ -84,6 +84,8 @@ export function ended(p, player, r) {
     // Everything they lost, bleeding included; then only what was shot off them, and how many times.
     taken: Math.round(s.taken), shot: Math.round(f.hurt), struck: f.taken, unseen: f.unseen, off: f.off, firstHurt: f.first === null ? null : Math.round(f.first),
     foes: f.foes, hunted: f.most, healed: Math.round(s.healed), meds: s.meds || 0,
+    // Hands and stomach: things dropped, things eaten, and how they were doing at the end.
+    fumbles: s.fumbles || 0, ate: s.ate || 0, food: Math.round(player.actor.food), water: Math.round(player.actor.water),
     opened: s.opened, zones: s.zones.length, found: s.looted, loot: s.loot.slice(0, 15).map((l) => [l.id, l.n]), xp: s.xp, others: Math.max(0, f.others - 1), health: one(f.health),
   });
   keep(p, list);

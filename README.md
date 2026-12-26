@@ -19,6 +19,14 @@ Open **Controls** before deployment or **Edit controls** from the raid menu. Dra
 
 Everything in it is invented: the place, the people and the guns. The 3D drawing uses [three.js](https://threejs.org) (MIT).
 
+## Heart rate, food and water
+
+All three are beside the body figure.
+
+- Shooting, being shot and rounds going past raise your heart rate. When it turns orange your hands shake: reloading, healing and swapping guns take longer, and you may fumble them. Get out of the fight, crouch and keep still to bring it down faster. It happens to enemies too.
+- Food and water start full every raid. Thirsty, you tire sooner and calm down slower. Hungry, your aim wanders and medicine does less. Empty, you slowly lose health, but it never kills you by itself.
+- **H**, or **Heal** on a phone, eats or drinks when nothing needs treating. You can also tap food in your bag. Ridgeway sells water and rusks. Brandy steadies your hands.
+
 ## Bivouac and shooting range
 
 Select a station in the cabin or use the buttons below it. The cabin reflects all 11 upgrades across Shelving, Sick Bay, Workbench, Listening Post and Shooting Range. The panel lists the required money and supplies. Put materials in your stash before building. **You** contains skills and profile settings.

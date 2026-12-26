@@ -21,7 +21,8 @@
  * Where to stand for any of these is tactics.js.
  */
 
-import { SIM, SOUND, RAID } from '../../shared/tuning.js';
+import { SIM, SOUND, RAID, STRAIN } from '../../shared/tuning.js';
+import { tension } from '../../shared/sim/strain.js';
 import { BTN } from '../../shared/sim/commands.js';
 import { STANCE, TEAM } from '../../shared/sim/actor.js';
 import { visibilityOf, SEEN } from '../../shared/sim/vision.js';
@@ -633,7 +634,7 @@ function aimAt(raid, bot, o, dt) {
   const moving = Math.hypot(o.vx, o.vy) * 0.12 + Math.hypot(a.vx, a.vy) * 0.08;
   // Bot against bot is a long, loud, wasteful affair. That is what you want to hear from
   // two buildings away, and it leaves somebody alive for you to meet.
-  const mag = s.aim * (1 + rattled(raid, bot) * RAID.RATTLED_WILD) * (o.kind === 'player' ? mercy(raid, o) : RAID.BOT_WILD) * (1 + upClose(o, gap(o, a)) * RAID.CLOSE_WILD) * (1 + 2.6 * Math.exp(-bot.onTarget / s.settle) + moving) * (raid.map.light === 'dark' ? 1.25 : 1);
+  const mag = s.aim * (1 + rattled(raid, bot) * RAID.RATTLED_WILD) * (o.kind === 'player' ? mercy(raid, o) * (1 + tension(a) * STRAIN.WILD) : RAID.BOT_WILD) * (1 + upClose(o, gap(o, a)) * RAID.CLOSE_WILD) * (1 + 2.6 * Math.exp(-bot.onTarget / s.settle) + moving) * (raid.map.light === 'dark' ? 1.25 : 1);
   const err = (Math.sin(bot.wander) + Math.sin(bot.wander * 2.7 + 1)) * 0.62 * mag;
   const miss = warning(raid, a, o);
   return Math.atan2(o.y - a.y, o.x - a.x) + err + (miss ? Math.atan2(miss, gap(o, a)) * (a.id % 2 ? 1 : -1) : 0);

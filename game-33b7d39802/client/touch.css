@@ -113,6 +113,9 @@
 .touch .hud .br { right:var(--right) }
 .touch .hud .figure { width:30px;height:56px }
 .touch .hud .stam { width:90px }
+.touch .hud .needs { width:auto;gap:7px;margin-top:4px;font-size:10px }
+.touch .hud .needs svg { width:10px;height:10px }
+.touch .hud .needs i { width:16px;height:3px }
 .touch .hud .status { font-size:10px;line-height:1.18;max-width:120px }
 .touch .hud .mode { font-size:10px;padding:0;margin:2px 0 0;display:block }
 .touch .hud .gunname { font-size:12px }

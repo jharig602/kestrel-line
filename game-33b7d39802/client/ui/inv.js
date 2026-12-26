@@ -260,6 +260,10 @@ export function describe(item) {
   else if (ARMOUR_ITEMS[item.id]) { const a = ARMOUR_ITEMS[item.id]; out.push(bar('Class', a.class / 6, a.class), bar('Condition', item.durability / a.maxDurability, `${Math.round(item.durability)}/${Math.round(item.maxDurability)}`), h('div.sub', {}, `Covers ${a.covers.map((c) => partName(c).toLowerCase()).join(', ')}`)); }
   else if (d.type === 'backpack') out.push(h('div.sub', {}, `Holds ${d.grid[0]} x ${d.grid[1]}`));
   else if (d.type === 'med') out.push(h('div.sub', {}, `${d.time} s${d.pool ? ` · ${Math.ceil(item.left ?? d.pool)} of ${d.pool} health left` : d.uses > 1 ? ` · ${item.left ?? d.uses} uses left` : ''}`));
+  if (d.eat) {
+    const e = d.eat, by = (n) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
+    out.push(h('div.sub', {}, [e.food && `Food ${by(e.food)}`, e.water && `Water ${by(e.water)}`, e.calm && (e.calm > 0 ? 'Steadies your hands' : 'Sets your heart going'), `${d.time} s`, d.uses > 1 && `${item.left ?? d.uses} of ${d.uses} left`].filter(Boolean).join(' · ')));
+  }
   if (d.desc || weaponDesc(item.id)) out.push(h('p', {}, d.desc || weaponDesc(item.id)));
   if (item.fir) out.push(h('div.sub.good', {}, '✓ Found in raid'));
   return out;

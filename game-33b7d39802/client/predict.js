@@ -206,6 +206,7 @@ function reconcileSelf(pred, authoritative, ack, map, self) {
     const m = pred.me;
     // None of these can cause a visible jump, so take them whether or not we moved apart.
     m.reserve = self.reserve; m.pain = self.pain; m.stim = self.stim; m.busy = self.busy;
+    m.pulse = self.pulse; m.food = self.food; m.water = self.water;
     m.mobility = probe.mobility; m.noSprint = probe.noSprint; m.burden = probe.burden;
     m.stamina = probe.stamina; m.winded = probe.winded;
   }
