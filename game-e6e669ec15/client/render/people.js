@@ -1,0 +1,465 @@
+/**
+ * Bodies.
+ *
+ * What somebody looks like is what they are wearing: the rig, helmet, bag and gun drawn here
+ * are the ones in their inventory, so a glance tells you what a fight will cost and what it
+ * might pay. Bodies and cloth are clay (sculpt.js), guns and buckles are boxes, and the lot is one
+ * skin on ten bones: hips, chest, head, the gun and both arms, and two legs that bend.
+ *
+ * Every body also has a ghost: a flat silhouette drawn only where something is in front of it. A
+ * wall between the CAMERA and a person must never hide somebody the server says you can see.
+ */
+
+import { THREE, FLOOR_H, Builder, surface, matte, matrixAt } from './surface.js';
+import { Clay } from './sculpt.js';
+import { STANCE } from '../../shared/sim/actor.js';
+import { shownKind } from '../kinds.js';
+import { makeRng } from '../../shared/core/rng.js';
+import { angleDelta, damp } from '../../shared/core/mathx.js';
+
+const SCALE = 1.12;
+
+const ME = ['#3e5a52', '#33463f'];
+/**
+ * Locals wear whatever was on the hook: loud civilian coats, no two alike. Contractors are in
+ * uniform, and vary the way soldiers do. Which it is has to read from above, at night, at a
+ * glance, so the two lists share no colours: no drab on a local, nothing bright on a soldier.
+ */
+const COATS = ['#e0702a', '#cf3b33', '#e8b52c', '#2fa39a', '#bb4f92', '#7d55b8', '#e98a9a', '#9cc23a', '#d9552a', '#c7473f', '#f0cf6a', '#4fb6b0', '#b0398a', '#ef9a3d'];
+const TRIM = ['#f2ead6', '#2b2f3a', '#e8b52c', '#cf3b33', '#4fb6b0', '#f0a7b2'];
+const TROUSERS = ['#3f4658', '#4a4238', '#54463a', '#3d3a40', '#5a4632', '#39506b', '#6a5a48', '#2f3138'];
+const HATS = ['#d9482f', '#f0c33c', '#e8e4da', '#e07a2c', '#3aa39b', '#a63c8c', '#7a3b2c', '#efb0ba'];
+const SKIN = ['#e3b594', '#c79a7a', '#a87552', '#8a5a3c', '#6b4530', '#d8a57e'];
+const HAIR = ['#2a211c', '#4b3528', '#7a5530', '#b98a4a', '#8d8a86', '#5b2f22'];
+/** coat, legs, two blotches */
+const UNIFORM = [['#5f6b46', '#4c5639', '#3b4430', '#7a7d55'], ['#8a7d5c', '#6f6449', '#5b5038', '#a09570'], ['#a9b0ad', '#8b9391', '#6a7270', '#c6cccb'], ['#46543f', '#38442f', '#2a3326', '#66704e'], ['#6a6f70', '#4e5355', '#3a3f41', '#868c8c'], ['#74694c', '#514a36', '#3b3626', '#4f5a3a']];
+const GUARD = ['#84292c', '#2a2022', '#541a1d', '#2a2022'];
+const BOSS = { registrar: ['#2b2f45', '#1f2233'], concierge: ['#6d1f2b', '#22191c'], warden: ['#6a4a22', '#3a2c1c'] };
+const RIG = { 'rig-canvas': '#8a7750', 'rig-scout': '#5c6a4a', 'rig-linesman': '#3c4a55', 'rig-quartermaster': '#2e343b', 'rig-revetment': '#22272d' };
+const HELM = { 'helm-liner': '#6e6655', 'helm-signals': '#56624a', 'helm-breaker': '#2f353c' };
+const BAG = { 'bag-sling': [0.14, 0.26, 0.28, '#75654a'], 'bag-day': [0.18, 0.38, 0.31, '#4d5a49'], 'bag-line': [0.23, 0.48, 0.35, '#44505c'], 'bag-freight': [0.29, 0.62, 0.39, '#5d4c36'] };
+/** Hips, chest, head, gun (and both arms with it), then thigh, shin and foot, left and right. */
+const HIPS = 0, CHEST = 1, HEAD = 2, GUNS = 3, LEG = [4, 7];
+const HIP_Y = 0.865, THIGH = 0.41, SHIN = 0.4, HIP_Z = 0.095;
+const BIND = [[0, HIP_Y, 0], [0, 1, 0], [0.01, 1.45, 0], [0, 1.2, 0], ...[HIP_Z, -HIP_Z].flatMap((z) => [[0, HIP_Y, z], [0.012, HIP_Y - THIGH, z], [0, HIP_Y - THIGH - SHIN, z]])];
+
+/** Hard parts, and what every point of the body hangs from. */
+class Body extends Builder {
+  constructor() { super(); this.si = []; this.sw = []; this.bone = GUNS; this.kind = 1; }
+  hang([a, b = a, k = 0]) { this.si.push(a, b, 0, 0); this.sw.push(1 - k, k, 0, 0); }
+  add(...a) {
+    const from = this.p.length / 3, u = this.uv.length; super.add(...a);
+    for (let k = from; k < this.p.length / 3; k++) this.hang([this.bone]);
+    for (let k = u; k < this.uv.length; k += 2) { this.uv[k] = this.kind; this.uv[k + 1] = 0; }
+    return this;
+  }
+  /** A round bar between two points, for barrels, tubes and aerials. */
+  bar(a, b, t, colour) {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), len = d.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return this.add(ROUND, new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, new THREE.Vector3(t, len, t)), colour);
+  }
+  /** As plain numbers, which is all that can cross from one thread to another. */
+  arrays() { return { position: new Float32Array(this.p), normal: new Float32Array(this.n), color: new Float32Array(this.c), uv: new Float32Array(this.uv), skinWeight: new Float32Array(this.sw), skinIndex: new Uint16Array(this.si), index: this.p.length / 3 < 65535 ? new Uint16Array(this.i) : new Uint32Array(this.i) }; }
+}
+const WIDTH = { position: 3, normal: 3, color: 3, uv: 2, skinWeight: 4, skinIndex: 4 };
+function solid(arrays) {
+  const g = new THREE.BufferGeometry();
+  for (const [k, n] of Object.entries(WIDTH)) g.setAttribute(k, new THREE.BufferAttribute(arrays[k], n));
+  return g.setIndex(new THREE.BufferAttribute(arrays.index, 1));
+}
+const ROUND = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
+const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** total length, metal, furniture, magazine [drop, lean, colour], and what sort of gun it is */
+const GUN = {
+  'smg-pipit': {len:.45,metal:'#757c76',wood:'#3d5148',mag:[.16,.07,'#252c28'],sort:'short'},
+  'carbine-rime': {len:.86,metal:'#43484c',wood:'#bdac86',mag:[.115,.12,'#534936'],sort:'rifle'},
+  'shotgun-bell': {len:1.01,metal:'#947241',wood:'#613626',sort:'pump'},
+  'rifle-signal': {len:1.09,metal:'#373d46',wood:'#8e4333',mag:[.095,0,'#222426'],sort:'rifle'},
+  'carbine-switch': {len:.82,metal:'#31353a',wood:'#6c714c',mag:[.235,.46,'#343437'],sort:'modern'},
+  'pistol-mk3': { len: 0.24, metal: '#2f3338', wood: '#3a3230', sort: 'pistol' },
+  'smg-rattle': { len: 0.52, metal: '#57524a', wood: '#38342e', mag: [0.25, 0, '#3f3b35'], sort: 'wire' }, 'smg-cutter': { len: 0.5, metal: '#2a2e33', wood: '#3b4148', mag: [0.21, 0.1, '#1d2024'], sort: 'short' },
+  'carbine-line': { len: 0.8, metal: '#373b40', wood: '#8a5f3a', mag: [0.17, 0.35, '#7a4a2e'], sort: 'rifle' }, 'carbine-marker': { len: 0.82, metal: '#2b2f34', wood: '#4d5746', mag: [0.19, 0.2, '#22262a'], sort: 'modern' },
+  'rifle-kestrel': { len: 1.0, metal: '#33363b', wood: '#94643e', mag: [0.13, 0, '#2a2d31'], sort: 'rifle' }, 'rifle-drift': { len: 0.88, metal: '#34373b', wood: '#86583a', mag: [0.22, 0.5, '#3a3e43'], sort: 'rifle' }, 'rifle-registrar': { len: 1.06, metal: '#a08c50', wood: '#5a2f26', mag: [0.13, 0, '#8a7a4a'], sort: 'rifle' },
+  'shotgun-farm': { len: 0.86, metal: '#44403a', wood: '#94643c', sort: 'double' }, 'shotgun-drover': { len: 0.92, metal: '#33363a', wood: '#6d5138', sort: 'pump' },
+};
+
+function gunInto(b, id, mods, y, z) {
+  const g = GUN[id];
+  if (!g) return 0;
+  const { len, metal, wood, sort } = g, x0 = 0.3, end = x0 + len, dark = '#17191c';
+  if (sort === 'pistol') {
+    b.box(x0 + 0.13, y - 0.012, z, 0.2, 0.036, 0.03, metal, 0, 0); b.box(x0 + 0.12, y - 0.032, z, 0.17, 0.02, 0.027, dark, 0, 0); b.limb([x0 + 0.045, y - 0.02, z], [x0 + 0.02, y - 0.13, z], 0.045, wood, 0.03);
+  } else {
+    const back = sort === 'short' || sort === 'wire' ? 0.14 : 0.07;
+    b.box(x0 + 0.13, y - 0.045, z, 0.27, 0.075, 0.045, metal, 0, 0.2); b.box(x0 + 0.12, y + 0.028, z, 0.2, 0.014, 0.03, dark, 0, 0);
+    if (sort === 'wire') { for (const k of [-0.014, 0.014]) b.bar([x0, y - 0.005, z + k], [back - 0.04, y - 0.02, z + k], 0.012, metal); b.limb([back - 0.04, y + 0.015, z], [back - 0.04, y - 0.1, z], 0.016, metal, 0.05); }
+    else if (sort === 'modern' || sort === 'short') { b.bar([x0, y - 0.005, z], [back, y - 0.01, z], 0.034, dark); b.limb([back + 0.02, y + 0.012, z], [back, y - 0.11, z], 0.05, wood, 0.04); }
+    else { b.limb([x0 + 0.02, y - 0.02, z], [back, y - 0.05, z], 0.055, wood, 0.042); b.limb([back + 0.05, y - 0.02, z], [back - 0.005, y - 0.055, z], 0.115, wood, 0.044); }
+    if (sort !== 'rifle' && sort !== 'double' && sort !== 'pump') b.limb([x0 + 0.06, y - 0.04, z], [x0 + 0.03, y - 0.14, z], 0.04, dark, 0.032);
+    const hand = Math.min(0.32, len * 0.36), h0 = x0 + 0.26;
+    if (sort === 'double') { for (const k of [-0.013, 0.013]) b.bar([h0, y + 0.008, z + k], [end, y + 0.008, z + k], 0.027, metal); b.box(h0 + 0.12, y - 0.035, z, 0.26, 0.036, 0.046, wood, 0, 0); }
+    else if (sort === 'pump') { b.bar([h0, y + 0.012, z], [end, y + 0.012, z], 0.03, metal); b.bar([h0, y - 0.022, z], [end - 0.08, y - 0.022, z], 0.028, metal); b.bar([h0 + 0.12, y - 0.022, z], [h0 + 0.3, y - 0.022, z], 0.052, wood); }
+    else {
+      b.box(h0 + hand / 2, y - 0.034, z, hand, 0.06, 0.05, wood, 0, 0.2); b.bar([h0 + hand - 0.02, y, z], [end, y, z], 0.022, metal);
+      if (sort === 'rifle') { b.bar([h0, y + 0.032, z], [h0 + hand + 0.03, y + 0.032, z], 0.02, metal); b.box(end - 0.06, y, z, 0.02, 0.05, 0.012, metal, 0, 0); }
+      if (sort === 'modern') b.box(h0 + hand / 2, y + 0.026, z, hand, 0.012, 0.022, dark, 0, 0);
+    }
+    if (g.mag) { const [drop, lean, c] = g.mag, mx = x0 + 0.2; b.limb([mx, y - 0.03, z], [mx + lean * 0.05, y - 0.03 - drop * 0.55, z], 0.062, c, 0.03); b.limb([mx + lean * 0.05, y - 0.02 - drop * 0.5, z], [mx + lean * 0.2, y - 0.03 - drop, z], 0.06, c, 0.029); }
+  }
+  // High-contrast details on the surfaces visible from the raid camera.
+  if (sort !== 'pistol') {
+    const rim=id==='rifle-registrar'||id==='shotgun-bell'?'#d4ac62':'#88979d';
+    b.box(x0+.138,y+.042,z,.086,.007,.033,rim);
+    b.box(x0+.133,y+.049,z,.057,.004,.024,dark);
+    b.box(x0+.174,y+.017,z+.04,.036,.018,.046,rim);
+    for(let j=0;j<4;j++) b.box(x0+.29+j*.044,y+.025,z,.017,.014,.059,dark);
+    b.bar([end-.042,y,z],[end,y,z],.036,rim);
+    if(!mods.some(m=>['mod-prism','mod-reflex','mod-scope'].includes(m)))
+      b.box(x0+.042,y+.041,z,.026,.022,.035,metal);
+  }
+  if (mods.includes('mod-stock') || mods.includes('mod-wire')) b.box(.08,y-.06,z,.16,.065,.05,'#495646');
+  if (mods.includes('mod-grip') || mods.includes('mod-handstop')) b.box(x0+.33,y-.11,z,.05,.09,.04,dark);
+  if (mods.includes('mod-laser')) b.box(x0+.34,y-.02,z+.04,.09,.036,.03,'#be4930');
+  if (mods.includes('mod-prism')) b.bar([x0+.09,y+.054,z],[x0+.24,y+.054,z],.071,'#434a56');
+  let tip = end + 0.01;
+  if (mods.includes('mod-hush')) { b.bar([end-.025,y,z],[end+.11,y,z],.05,dark); tip=end+.12; }
+  if (mods.includes('mod-can')) { b.bar([end - 0.03, y, z], [end + 0.18, y, z], 0.05, '#1a1c1f'); tip = end + 0.19; }
+  if (mods.includes('mod-brake')) b.bar([end - 0.02, y, z], [end + 0.05, y, z], 0.038, '#5a5f66');
+  if (mods.includes('mod-reflex')) { b.box(x0 + 0.16, y + 0.04, z, 0.06, 0.02, 0.035, dark, 0, 0); b.box(x0 + 0.18, y + 0.055, z, 0.012, 0.045, 0.042, '#c0392b', 0, 0); }
+  if (mods.includes('mod-scope')) { b.bar([x0 + 0.03, y + 0.075, z], [x0 + 0.29, y + 0.075, z], 0.036, dark); b.bar([x0 + 0.24, y + 0.075, z], [x0 + 0.31, y + 0.075, z], 0.052, dark); b.box(x0 + 0.16, y + 0.035, z, 0.05, 0.03, 0.025, dark, 0, 0); }
+  return tip;
+}
+
+const tone = new THREE.Color();
+const shade = (hex, k) => `#${tone.set(hex).multiplyScalar(k).getHexString()}`;
+const mix = (a, b, k) => `#${tone.set(a).lerp(new THREE.Color(b), k).getHexString()}`;
+/** Bright when it was bought. Two winters ago. */
+const worn = (hex, r) => mix(shade(hex, r.range(0.6, 0.82)), '#5f5a55', r.range(0.2, 0.38));
+/** What webbing comes in. */
+const WEBBING = ['#5a6038', '#8a7650', '#3c4042', '#6b5a3c', '#77807e', '#2f3a2c'];
+
+const SOFT = { k: 0.07 }, SEWN = { k: 0.012 }, SKINNED = { k: 0.02, kind: 2 }, STUFF = { k: 0.02 }, HARD = { k: 0.01, kind: 1 };
+
+/**
+ * look = [id, kind, weapon, helmet, body, bag, bossId, team, mods, face] as sent by the server.
+ * Everything that is not gear is rolled from `face`, so everybody sees the same stranger.
+ */
+export function shape(look, me) {
+  const kind = me ? 'me' : shownKind(look);
+  const [, , gun, helm, rig, bag, boss, , mods = [], face = 0] = look;
+  const r = makeRng(face), local = kind === 'scav', soldier = kind === 'contractor' || kind === 'guard' || me;
+  const uniform = kind === 'guard' ? GUARD : me ? ['#4a665d', '#3a4d46', '#2d3d38', '#5d7a6e'] : r.pick(UNIFORM);
+  const coat = me ? uniform[0] : boss ? BOSS[boss][0] : local ? worn(r.pick(COATS), r) : worn(uniform[0], r);
+  const legs = me ? uniform[1] : boss ? BOSS[boss][1] : local ? r.pick(TROUSERS) : uniform[1];
+  const trim = r.pick(TRIM.filter((c) => c !== coat)), hat = worn(r.pick(HATS), r), skin = me ? SKIN[1] : r.pick(SKIN), hair = r.pick(HAIR);
+  const cut = boss ? 'long' : local ? r.pick(['parka', 'puffer', 'anorak', 'jumper', 'overalls', 'long']) : 'plain';
+  const tall = me || boss ? 1 : r.range(0.94, 1.06), wide = me || boss ? 1.02 : r.range(0.95, 1.1) + (cut === 'puffer' ? 0.03 : 0);
+  const b = new Body(), t = new Clay();
+
+  // --- the trunk, and what is worn on it ---
+  const deep = shade(coat, 0.72);
+  t.ball(0, 0.9, 0, 0.13, 0.14, 0.172, legs, SOFT); t.ball(0, 1.04, 0, 0.122, 0.17, 0.158, coat, SOFT);
+  t.ball(0.005, 1.2, 0, 0.138, 0.19, 0.192, coat, SOFT); t.tube([-0.01, 1.335, -0.135], [-0.01, 1.335, 0.135], 0.076, 0.076, coat, { k: 0.09 });
+  if (cut === 'parka') { t.slab(0, 0.86, 0, 0.3, 0.34, 0.41, 0.11, coat, { k: 0.05 }); t.ring(-0.03, 1.41, 0, 0.095, 0.105, 0.045, trim, STUFF); t.ring(0, 0.71, 0, 0.115, 0.17, 0.028, deep, SEWN); }
+  if (cut === 'long') { t.slab(0, 0.78, 0, 0.29, 0.56, 0.39, 0.1, coat, { k: 0.05 }); t.slab(0.142, 0.95, 0, 0.02, 0.74, 0.025, 0.008, deep, SEWN); b.bone = CHEST; if (!rig) for (const z of [-0.055, 0.055]) for (const y of [0.96, 1.08, 1.2]) b.bar([0.13, y, z], [0.16, y, z], 0.03, trim); t.ring(0, 1.4, 0, 0.082, 0.09, 0.03, boss ? '#1b1a1e' : deep, STUFF); }
+  if (cut === 'puffer') { for (const y of [0.87, 0.965, 1.06, 1.155, 1.25]) t.ring(0, y, 0, 0.1, 0.152, 0.062, y === 1.155 ? trim : coat, { k: 0.012, tall: 0.86 }); t.ring(0, 1.4, 0, 0.07, 0.08, 0.042, coat, SEWN); }
+  if (cut === 'anorak') { t.slab(0.002, 1.24, 0, 0.29, 0.17, 0.405, 0.07, trim, SEWN); t.slab(0.13, 1.02, 0, 0.06, 0.13, 0.24, 0.025, deep, SEWN); t.ring(-0.03, 1.4, 0, 0.09, 0.1, 0.035, coat, STUFF); t.ring(0, 0.85, 0, 0.122, 0.165, 0.02, deep, SEWN); }
+  if (cut === 'jumper') { for (const y of [1.0, 1.1, 1.2]) t.ring(0, y, 0, 0.128 + (y - 1) * 0.1, 0.168 + (y - 1) * 0.16, 0.024, trim, SEWN); t.ring(0, 1.4, 0, 0.062, 0.068, 0.03, coat, STUFF); t.ring(0, 0.88, 0, 0.12, 0.163, 0.024, deep, SEWN); }
+  if (cut === 'overalls') { t.slab(0.02, 1.02, 0, 0.27, 0.36, 0.33, 0.08, legs, SEWN); for (const z of [-0.09, 0.09]) t.tube([0.125, 1.18, z], [-0.02, 1.415, z * 1.1], 0.019, 0.019, legs, SEWN); t.slab(0.155, 1.09, 0, 0.03, 0.11, 0.15, 0.012, shade(legs, 0.8), SEWN); }
+  if (cut === 'plain') { t.slab(0, 0.91, 0, 0.268, 0.16, 0.355, 0.07, coat, STUFF); t.ring(0, 1.4, 0, 0.065, 0.075, 0.028, deep, STUFF); for (let k = 0; k < 11; k++) { const a = r.range(0, 6.28); t.ball(Math.cos(a) * 0.12, r.range(0.9, 1.33), Math.sin(a) * 0.165, r.range(0.03, 0.06), r.range(0.025, 0.05), r.range(0.035, 0.07), uniform[2 + (k & 1)], { k: 0.004 }); } }
+  if (cut !== 'parka' && cut !== 'long' && cut !== 'puffer') { t.ring(0, 0.945, 0, 0.124, 0.165, 0.02, '#2a2521', SEWN); t.slab(0.143, 0.945, 0, 0.02, 0.04, 0.05, 0.006, '#8d8a7c', HARD); }
+
+  if (rig) {
+    const c = me ? RIG[rig] : mix(shade(RIG[rig], r.range(0.85, 1.25)), r.pick(WEBBING), soldier ? 0.6 : 0.35), pouch = shade(c, 1.18), heavy = rig !== 'rig-canvas', thick = rig === 'rig-revetment' ? 0.085 : heavy ? 0.065 : 0.045;
+    for (const s of [1, -1]) { t.slab(s * 0.135, 1.2, 0, thick, 0.3, 0.27, 0.025, c, SEWN); for (const z of [-0.095, 0.095]) t.tube([s * 0.12, 1.33, z], [0, 1.42, z * 0.95], 0.024, 0.024, c, SEWN); }
+    t.slab(0, 1.09, 0, 0.3, 0.13, 0.37, 0.05, shade(c, 0.88), SEWN);
+    const n = me ? 3 : r.int(2, 4); for (let k = 0; k < n; k++) { const z = (k - (n - 1) / 2) * 0.29 / n, h = me ? 0.14 : r.range(0.11, 0.17), x = 0.15 + thick / 2; t.slab(x, 1.05 + h / 2 - 0.05, z, 0.055, h, 0.24 / n, 0.014, pouch, { k: 0.004 }); t.slab(x + 0.004, 1.03 + h - 0.03, z, 0.06, 0.03, 0.245 / n, 0.008, shade(c, 0.7), { k: 0.004 }); }
+    for (const z of [-0.185, 0.185]) if (me || r.chance(0.7)) t.slab(0.03, 1.02, z, 0.13, 0.13, 0.055, 0.018, pouch, { k: 0.005 });
+    if (heavy) { t.slab(0.14 + thick / 2, 1.26, 0.03, 0.02, 0.07, 0.13, 0.008, shade(c, 0.7), { k: 0.004 }); t.slab(0.145 + thick / 2, 1.24, -0.095, 0.04, 0.1, 0.045, 0.01, '#1f2327', { k: 0.004, kind: 1 }); }
+    if (rig === 'rig-revetment') { for (const z of [-0.23, 0.23]) t.ball(0, 1.33, z, 0.1, 0.075, 0.075, c, SEWN); t.ring(0, 1.42, 0, 0.09, 0.1, 0.03, c, SEWN); t.slab(0.13, 0.86, 0, 0.05, 0.18, 0.17, 0.02, c, SEWN); }
+    if (rig === 'rig-quartermaster') for (const z of [-0.12, 0, 0.12]) t.slab(0.1, 0.9, z, 0.08, 0.13, 0.095, 0.02, pouch, SEWN);
+  }
+  if (local && r.chance(0.55)) { const s = r.pick(HATS); t.ring(0.005, 1.405, 0, 0.075, 0.082, 0.036, s, { k: 0.01 }); if (r.chance(0.6)) { const z = r.range(-0.06, 0.06); t.tube([0.12, 1.37, z], [0.17, 1.12, z + 0.03], 0.03, 0.026, s, SEWN); } }
+  if (soldier && !me && r.chance(0.35)) t.ring(0.005, 1.4, 0, 0.078, 0.085, 0.034, r.pick(['#8c8160', '#4a4f3c', '#77705a']), { k: 0.012 });
+
+  if (bag) {
+    const [d, h, w, c0] = BAG[bag], c = me ? c0 : mix(shade(c0, r.range(0.85, 1.3)), local ? r.pick(TROUSERS) : r.pick(WEBBING), 0.45), x = -0.15 - d / 2 - (rig ? 0.02 : 0), top = 1.4, mid = top - h / 2, dark = shade(c, 0.66);
+    t.slab(x, mid, 0, d, h, w, Math.min(d, 0.2) * 0.34, c, SEWN); t.slab(x - 0.005, top - 0.03, 0, d * 1.06, 0.1, w * 1.03, 0.04, shade(c, 0.86), { k: 0.004 });
+    t.slab(x - d / 2, mid - h * 0.16, 0, 0.07, h * 0.45, w * 0.66, 0.025, shade(c, 1.1), { k: 0.004 });
+    for (const z of [-w * 0.27, w * 0.27]) { t.slab(x - d * 0.2, mid, z, d * 0.72, h * 1.02, 0.022, 0.008, dark, { k: 0.004 }); t.tube([-0.13, 1.33, z * 0.95], [0.02, 1.418, z * 0.95], 0.02, 0.02, dark, SEWN); t.tube([0.02, 1.418, z * 0.95], [0.13, 1.24, z * 1.1], 0.02, 0.016, dark, SEWN); }
+    if (h > 0.4) for (const z of [-w / 2, w / 2]) t.slab(x, mid - h * 0.2, z, d * 0.6, h * 0.38, 0.07, 0.025, c, { k: 0.006 });
+    if (!me && r.chance(0.45)) { const roll = local ? r.pick(COATS) : r.pick(['#5b5a43', '#7c7354', '#474c44']); t.tube([x, top + 0.055, -w / 2 - 0.03], [x, top + 0.055, w / 2 + 0.03], 0.062, 0.062, roll, { k: 0.004 }); for (const z of [-0.09, 0.09]) t.tube([x - 0.001, top + 0.055, z], [x + 0.001, top + 0.055, z + 0.02], 0.067, 0.067, dark, { k: 0.004 }); }
+    b.bone = CHEST;
+    // Compression straps cross the lid. A pull tab and a rolled cover
+    // distinguish the larger bags when only the top of the pack is visible.
+    for (const side of [-1,1]) {
+      const u=w*.27*side;
+      b.box(x,top+.018,u,d*.94,.012,.036,dark);
+      b.box(x-.02,top+.03,u,.044,.011,.043,'#b9ae8a');
+      b.box(x-.02,top+.041,u,.024,.006,.024,'#303236');
+    }
+    if (me && h>.4) {
+      b.bar([x-.045,top+.078,-w*.56],[x-.045,top+.078,w*.56],.111,'#808065');
+      for(const side of [-1,1]) b.bar([x-.045,top+.078,side*w*.23],[x-.045,top+.078,side*w*.31],.119,dark);
+    }
+    b.box(x-d*.53,top-.03,0,.035,.052,.079,me?'#dfa44e':'#a29981');
+    if (soldier && r.chance(0.4)) { b.bar([x - 0.04, 1.2, w / 2 - 0.02], [x - 0.12, 1.86, w / 2 + 0.05], 0.012, '#191b1e'); b.box(x, 1.24, w / 2 + 0.01, 0.07, 0.17, 0.045, '#23272a', 0, 0); }
+    if (local && r.chance(0.4)) b.bar([x - d / 2 - 0.05, 1.06 - h / 4, 0.05], [x - d / 2 - 0.05, 1.17 - h / 4, 0.05], 0.09, '#c4bfae');
+  }
+
+  headInto(t, b, { r, me, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: cut === 'parka' && !helm && r.chance(0.5) });
+  t.into(b, (x, y) => (y > 1.43 ? [CHEST, HEAD, ease(1.43, 1.49, y)] : [HIPS, CHEST, ease(0.9, 1.1, y)]));
+
+  // --- arms, holding whatever they hold ---
+  const a = new Clay(), y = 1.2, gz = 0.05;
+  b.bone = GUNS;
+  const tip = gun ? gunInto(b, gun, mods, y, gz) : 0;
+  const short = gun === 'pistol-mk3', near = short ? 0.33 : 0.33, far = short ? 0.35 : gun ? Math.min(0.72, 0.58 + (GUN[gun]?.len || 0.6) * 0.12) : 0.4;
+  const sleeve = cut === 'overalls' ? trim : coat, bare = soldier && !me && r.chance(0.22), fat = cut === 'puffer' ? 0.02 : cut === 'parka' ? 0.01 : 0, glove = me || soldier ? '#2a2d30' : r.chance(0.5) ? r.pick(HATS) : skin, held = glove === skin ? SKINNED : STUFF;
+  const arm = (S, E, H, s) => {
+    const mid = [E[0] + (H[0] - E[0]) * 0.72, E[1] + (H[1] - E[1]) * 0.72, E[2] + (H[2] - E[2]) * 0.72];
+    a.tube(S, E, 0.071 + fat, 0.054 + fat, sleeve, SOFT); a.tube(E, mid, 0.053 + fat, 0.041 + fat, bare ? skin : sleeve, bare ? SKINNED : { k: 0.03 });
+    if (cut === 'puffer') for (const q of [0.25, 0.55, 0.85]) a.ball(S[0] + (E[0] - S[0]) * q, S[1] + (E[1] - S[1]) * q, S[2] + (E[2] - S[2]) * q, 0.092, 0.075, 0.092, sleeve, { k: 0.008 });
+    a.ball(mid[0], mid[1], mid[2], 0.05 + fat, 0.05 + fat, 0.05 + fat, bare ? glove : shade(sleeve, 0.74), SEWN); a.tube(mid, H, 0.034, 0.036, glove, held);
+    a.slab(H[0] + 0.02, H[1] + 0.005, H[2], 0.09, 0.068, 0.062, 0.028, glove, held); a.tube([H[0], H[1] + 0.01, H[2]], [H[0] + 0.05, H[1] + 0.045, H[2] - s * 0.03], 0.015, 0.013, glove, SEWN);
+    if (soldier) { a.ball(S[0], S[1] + 0.012, S[2] + s * 0.018, 0.088, 0.075, 0.072, uniform[2], { k: 0.008 }); if (!bare) a.ball(E[0] - 0.01, E[1] - 0.01, E[2] + s * 0.012, 0.062, 0.062, 0.05, shade(uniform[2], 0.75), SEWN); }
+  };
+  arm([-0.005, 1.325, 0.196], [0.08, 1.085, 0.275], [near, y - 0.055, gz + 0.005], 1);
+  arm([0.005, 1.325, -0.196], [0.27, 1.105, -0.235], [far, y - 0.05, gz - (short ? 0.035 : 0.012)], -1);
+  a.into(b, (x, Y, z) => [GUNS, CHEST, 0.6 * (1 - ease(0.05, 0.2, Math.hypot(x, Y - 1.325, Math.abs(z) - 0.196)))]);
+
+  // --- a leg, twice ---
+  const boot = me ? '#2a2522' : r.pick(['#26221f', '#4a3526', '#34373b', local ? '#94602f' : '#302c25']), high = local && r.chance(0.4), baggy = local ? r.range(0, 0.012) : 0.008, pads = soldier, patch = uniform[2];
+  for (const [side, z0] of [[0, HIP_Z], [1, -HIP_Z]]) {
+    const l = new Clay(), s = side ? -1 : 1, kn = HIP_Y - THIGH;
+    l.tube([0, HIP_Y - 0.01, z0], [0.012, kn, z0], 0.09 + baggy, 0.064 + baggy, legs, SOFT); l.ball(-0.02, HIP_Y - 0.03, z0, 0.105, 0.1, 0.09, legs, SOFT); l.tube([0.012, kn, z0], [-0.008, 0.16, z0], 0.063 + baggy, 0.05 + baggy, legs, { k: 0.04 }); l.ball(-0.022, kn - 0.13, z0, 0.058, 0.11, 0.055, legs, SOFT);
+    l.ball(0, 0.2, z0, 0.066 + baggy, 0.04, 0.064 + baggy, legs, STUFF);                                                                               // cloth bunched over the boot
+    l.tube([-0.008, high ? 0.3 : 0.17, z0], [0, 0.07, z0], high ? 0.066 : 0.053, 0.05, boot, SEWN); l.slab(0.045, 0.06, z0 + s * 0.006, 0.25, 0.1, 0.092, 0.04, boot, STUFF); l.slab(0.045, 0.015, z0 + s * 0.006, 0.262, 0.034, 0.1, 0.014, '#15130f', { k: 0.004 });
+    if (pads) { l.slab(0.066, kn + 0.0, z0, 0.045, 0.13, 0.1, 0.02, '#2b2f28', HARD); l.slab(0, HIP_Y - 0.21, z0 + s * 0.078, 0.13, 0.15, 0.04, 0.014, patch, SEWN); if (!side && (me || r.chance(0.5))) { l.slab(0.0, HIP_Y - 0.14, z0 + s * 0.1, 0.09, 0.17, 0.045, 0.014, '#23262a', HARD); } if (!me) for (let k = 0; k < 4; k++) l.ball(r.range(-0.05, 0.07), r.range(0.3, 0.8), z0 + r.range(-0.06, 0.06), 0.045, 0.05, 0.045, uniform[2 + (k & 1)], { k: 0.004 }); }
+    else if (local && r.chance(0.3)) l.slab(0.06, kn + 0.02, z0, 0.03, 0.11, 0.09, 0.012, shade(legs, 1.5), { k: 0.004 });                                // a patched knee
+    const B = LEG[side]; l.into(b, (x, Y) => (Y > 0.3 ? [B, B + 1, 1 - ease(kn - 0.06, kn + 0.06, Y)] : [B + 1, B + 2, 1 - ease(0.07, 0.14, Y)]));
+  }
+  return { arrays: b.arrays(), tip, tall, wide };
+}
+
+/** What is on somebody's neck, and what is on that. */
+function headInto(t, b, { r, me, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded }) {
+  const masked = me || (soldier && r.chance(0.45)), cloth = me ? '#2c3a36' : '#33372f', Y = 1.56, SKN = { k: 0.03, kind: 2 };
+  const dome = (c, o = {}, g = 0.012) => t.ball(0.006, Y + 0.012, 0, 0.102 + g, 0.115 + g, 0.09 + g, c, { k: 0.006, over: Y + 0.012, ...o });
+  t.tube([-0.005, 1.38, 0], [0.012, 1.48, 0], 0.052, 0.05, masked ? cloth : skin, SKN);
+  t.ball(0.008, Y, 0, 0.1, 0.116, 0.086, masked ? cloth : skin, { k: 0.03, kind: masked ? 0 : 2 }); t.ball(0.042, 1.497, 0, 0.062, 0.055, 0.058, masked ? cloth : skin, { k: 0.04, kind: masked ? 0 : 2 });
+  t.ball(0.112, 1.545, 0, 0.02, 0.026, 0.014, masked ? cloth : skin, SKN);
+  if (masked) t.slab(0.088, 1.572, 0, 0.04, 0.036, 0.12, 0.012, skin, { k: 0.003, kind: 2 });
+  for (const z of [-0.035, 0.035]) t.ball(0.103, 1.573, z, 0.012, 0.012, 0.016, '#1a1512', { k: 0.003 });
+  if (!masked) { for (const z of [-0.09, 0.09]) t.ball(0.0, 1.548, z, 0.022, 0.03, 0.013, skin, SKN); if (!boss && r.chance(local ? 0.45 : 0.3)) t.ball(0.062, 1.478, 0, 0.058, r.range(0.05, 0.085), 0.062, hair, { k: 0.008 }); }
+
+  b.bone = HEAD;
+  if (helm) {
+    const c = helm === 'helm-liner' ? (local ? hat : '#6e6655') : me ? shade(HELM[helm], 1.15) : shade(HELM[helm], r.range(0.9, 1.4));
+    if(helm!=='helm-liner') {
+      b.box(-.015,Y+.142,0,.104,.013,.073,'#2b3336');
+      b.box(-.02,Y+.155,0,.076,.005,.04,me?'#d49c50':'#65665a');
+      if(helm==='helm-signals') {
+        b.bar([-.061,Y+.025,.108],[-.102,Y+.205,.13],.011,'#343638');
+        b.box(-.01,Y+.004,.118,.087,.065,.044,'#282f2c');
+      }
+    }
+    if (helm === 'helm-liner') { dome(c, {}, 0.02); t.ring(0.006, Y + 0.02, 0, 0.108, 0.097, 0.018, shade(c, 0.8), SEWN); for (const z of [-0.096, 0.096]) t.slab(-0.005, Y - 0.05, z, 0.09, 0.13, 0.026, 0.012, c, SEWN); return; }
+    t.ball(0, Y + 0.02, 0, 0.136, 0.13, 0.118, c, { k: 0.004, over: Y + 0.018, kind: 1 }); t.ball(-0.02, Y + 0.01, 0, 0.122, 0.12, 0.122, c, { k: 0.01, over: Y - 0.045, under: Y + 0.05, kind: 1 }); t.ring(0, Y + 0.02, 0, 0.133, 0.116, 0.008, shade(c, 0.7), { k: 0.004, kind: 1 });
+    if (helm === 'helm-breaker') { t.slab(0.1, Y - 0.045, 0, 0.07, 0.1, 0.17, 0.03, '#181b1f', HARD); for (const z of [-0.12, 0.12]) t.slab(0, Y + 0.03, z, 0.15, 0.03, 0.016, 0.006, '#15171a', HARD); }
+    for (const z of [-0.082, 0.082]) t.tube([0.02, Y, z], [0.05, 1.465, z * 0.5], 0.009, 0.009, '#22241f', { k: 0.004 });
+    const extra = me ? 0 : r.int(0, 4);
+    if (extra === 0) { t.ring(0, Y + 0.055, 0, 0.133, 0.118, 0.012, '#17191c', { k: 0.004 }); t.slab(0.128, Y + 0.06, 0, 0.045, 0.058, 0.155, 0.02, '#17191c', { k: 0.004, kind: 1 }); t.slab(0.143, Y + 0.06, 0, 0.03, 0.04, 0.135, 0.014, me ? '#c2702a' : r.pick(['#c2702a', '#5a8fb0', '#4a5056']), { k: 0.002, kind: 3 }); }   // goggles, pushed up
+    if (extra === 1) { for (const z of [-0.118, 0.118]) t.ball(0.005, Y - 0.02, z, 0.042, 0.052, 0.024, '#1c1f22', HARD); t.tube([0.03, Y - 0.05, 0.12], [0.11, 1.49, 0.05], 0.007, 0.007, '#1c1f22', { k: 0.004 }); }   // a headset
+    if (extra === 2) for (let k = 0; k < 9; k++) { const a = r.range(0, 6.28), d = r.range(0, 0.11); t.ball(Math.cos(a) * d, Y + 0.02 + Math.sqrt(1 - (d / 0.14) ** 2) * 0.13, Math.sin(a) * d * 0.88, 0.035, 0.02, 0.035, uniform[2 + (k & 1)], { k: 0.006 }); }   // a scrim cover
+    if (extra === 3) t.slab(0.132, Y + 0.075, 0, 0.05, 0.05, 0.045, 0.01, '#111315', HARD);
+    return;
+  }
+  const brim = (c, w = 0.055) => t.ring(0.006, Y + 0.02, 0, 0.115, 0.105, w, c, { k: 0.006, tall: 0.2 });
+  if (boss === 'registrar') { dome('#2b2f55', {}, 0.014); t.ball(0, Y + 0.115, 0, 0.145, 0.032, 0.138, '#2b2f55', { k: 0.02 }); t.ring(0.006, Y + 0.035, 0, 0.112, 0.1, 0.018, '#d8b24a', SEWN); t.slab(0.13, Y + 0.018, 0, 0.09, 0.014, 0.15, 0.006, '#14151c', HARD); return; }
+  if (boss) { t.ball(0, Y + 0.07, 0, 0.125, 0.05, 0.12, '#7d2432', { k: 0.01 }); return; }
+  if (me) { dome('#2c3a36'); return; }
+  if (hooded) { t.ball(-0.022, Y + 0.004, 0, 0.128, 0.142, 0.118, coat, { k: 0.02 }); t.ball(0.075, Y - 0.01, 0, 0.068, 0.092, 0.07, skin, { k: 0.004, kind: 2 }); for (let q = 0; q < 12; q++) { const w = q / 12 * 6.283; t.ball(0.082 - Math.abs(Math.cos(w)) * 0.012, Y - 0.002 + Math.cos(w) * 0.105, Math.sin(w) * 0.088, 0.03, 0.03, 0.03, trim, { k: 0.02 }); } return; }
+
+  switch (local ? r.pick(['beanie', 'bobble', 'flaps', 'cap', 'hair', 'long', 'kerchief', 'wide']) : r.pick(['cap', 'boonie', 'beret', 'headset', 'watch', 'hair'])) {
+    case 'beanie': dome(hat, {}, 0.018); t.ring(0.006, Y + 0.022, 0, 0.106, 0.095, 0.02, shade(hat, 0.75), SEWN); break;
+    case 'bobble': dome(hat, {}, 0.02); t.ring(0.006, Y + 0.022, 0, 0.106, 0.095, 0.021, trim, SEWN); t.ring(0.006, Y + 0.08, 0, 0.088, 0.078, 0.014, trim, SEWN); t.ball(0, Y + 0.165, 0, 0.042, 0.04, 0.042, trim, SEWN); break;
+    case 'flaps': dome(shade(hat, 0.75), {}, 0.024); t.slab(0.1, Y + 0.055, 0, 0.045, 0.08, 0.17, 0.02, trim, STUFF); for (const z of [-0.1, 0.1]) t.slab(-0.005, Y - 0.05, z, 0.1, 0.16, 0.04, 0.018, trim, STUFF); break;
+    case 'cap': { const c = local ? hat : uniform[0]; dome(c, {}, 0.013); t.slab(0.14, Y + 0.026, 0, 0.13, 0.014, 0.15, 0.006, shade(c, 0.8), { k: 0.012, tip: -0.12 }); break; }
+    case 'boonie': dome(uniform[0], {}, 0.013); brim(uniform[1]); t.ring(0.006, Y + 0.035, 0, 0.108, 0.097, 0.013, uniform[2], SEWN); break;
+    case 'beret': t.ball(-0.012, Y + 0.068, 0.022, 0.125, 0.05, 0.12, r.pick(['#5b2a34', '#2f4239', '#333845']), { k: 0.01 }); t.ring(0.006, Y + 0.04, 0, 0.1, 0.088, 0.013, '#17191c', SEWN); break;
+    case 'headset': dome(hair, {}, 0.008); for (const z of [-0.1, 0.1]) t.ball(0.0, Y - 0.01, z, 0.042, 0.05, 0.026, '#1c1f22', HARD); for (let q = 0; q <= 8; q++) { const w = (q / 8 - 0.5) * 2.7; t.ball(0, Y + 0.0 + Math.cos(w) * 0.138, Math.sin(w) * 0.115, 0.017, 0.012, 0.018, '#1c1f22', SEWN); } break;
+    case 'watch': dome('#2b3034', {}, 0.016); t.ring(0.006, Y + 0.022, 0, 0.105, 0.094, 0.017, '#1f2326', SEWN); break;
+    case 'long': dome(hair, {}, 0.013); t.ball(-0.062, Y - 0.05, 0, 0.055, 0.15, 0.09, hair, STUFF); break;
+    case 'kerchief': dome(hat, {}, 0.013); t.ball(-0.075, Y - 0.03, 0, 0.05, 0.08, 0.06, hat, STUFF); t.ring(0.006, Y + 0.02, 0, 0.103, 0.092, 0.013, shade(hat, 0.8), SEWN); break;
+    case 'wide': dome(shade(hat, 0.85), {}, 0.014); brim(shade(hat, 0.68), 0.07); t.ring(0.006, Y + 0.036, 0, 0.108, 0.097, 0.013, trim, SEWN); break;
+    default: if (r.chance(0.75)) { dome(hair, {}, 0.01); t.ball(-0.035, Y - 0.0, 0, 0.075, 0.085, 0.088, hair, STUFF); }
+  }
+}
+
+const cache = new Map();
+const ready = (s) => ({ body: solid(s.arrays), tip: s.tip, tall: s.tall, wide: s.wide });
+
+/**
+ * Bodies are made by sculptor.js, on another thread: making one here stopped the picture for 50 ms on a fast
+ * computer, every time somebody came into view. Without a second thread they are made here after all.
+ */
+let sculptor;
+function hire() {
+  if (sculptor !== undefined) return;
+  sculptor = null;
+  if (typeof Worker !== 'function') return;
+  try { sculptor = new Worker(new URL('./sculptor.js', import.meta.url), { type: 'module' }); } catch { return; }
+  // Whoever it belongs to may be gone, or it may be a new raid. Then there is nobody waiting for it.
+  sculptor.onmessage = ({ data }) => { const w = cache.get(data.key); if (w && !w.body) Object.assign(w, ready(data)); };
+  // No second thread after all. Nobody may be left waiting for a body that is not coming.
+  sculptor.onerror = () => { sculptor.terminate(); sculptor = null; for (const [k, w] of cache) if (!w.body) cache.delete(k); };
+}
+
+/** Somebody's body, or null while it is being made. `now` waits for it. */
+function geometry(look, me, now = false) {
+  const key = `${me}${look.slice(1).join()}`, made = cache.get(key);
+  if (made?.body) return made;
+  if (now || !sculptor) { const g = made || {}; Object.assign(g, ready(shape(look, me))); cache.set(key, g); return g; }
+  if (!made) { cache.set(key, {}); sculptor.postMessage({ key, look, me }); }
+  return null;
+}
+
+/**
+ * Somebody the server says you can see is drawn at once, always. Until their own body is made they
+ * borrow one of these, which are the right KIND of person: that much has to be true from the first moment.
+ */
+const STAND_IN = {
+  scav: [0, 'scav', 'shotgun-farm', null, null, null, null, 1, [], 11], contractor: [0, 'contractor', 'carbine-line', 'helm-liner', 'rig-scout', null, null, 1, [], 12],
+  guard: [0, 'guard', 'carbine-line', 'helm-liner', 'rig-linesman', null, null, 1, [], 13],
+};
+const standIn = (look) => geometry(STAND_IN[shownKind(look)] || STAND_IN.guard, false, true);
+/** Between raids. Nobody from the last one is ever drawn again. */
+export function forgetPeople() {
+  for (const g of cache.values()) g.body?.dispose();
+  cache.clear();
+}
+
+let mats = null;
+/** Before a raid, behind the loading screen. */
+export function initPeople(lampFor) {
+  hire();
+  for (const look of Object.values(STAND_IN)) geometry(look, false);
+  // Flat and opaque: blended, the overlapping boxes of one body would add up to a flare.
+  const ghost = (c) => new THREE.MeshBasicMaterial({ color: c, depthFunc: THREE.GreaterDepth, depthWrite: false });
+  mats = {
+    /** One per floor: they stand in that floor's light. */
+    body: lampFor.map((lamp) => surface(matte(), { lamp, fogged: false, rim: true })),
+    sensed: new THREE.MeshBasicMaterial({ color: 0x8fa3b8, transparent: true, opacity: 0.3, depthTest: false, depthWrite: false }),
+    ghostMe: ghost(0x24463a),
+    /** One colour for everybody: through a wall you know somebody is there, not who. */
+    ghostThem: ghost(0x3a322f),
+  };
+}
+
+const PLAIN = [0, 'scav', null, null, null, null, null, 1, [], 0];
+
+export function makePerson(scene, look, { me = false } = {}) {
+  const root = new THREE.Group(), body = new THREE.Group(), bones = BIND.map(() => new THREE.Bone());
+  const [hips, chest, head, gun] = bones, legs = LEG.map((k) => bones.slice(k, k + 3));
+  root.add(body); body.add(hips, chest); chest.add(head, gun);
+  head.position.set(0.01, 0.45, 0); gun.position.set(0, 0.2, 0);
+  legs.forEach(([thigh, shin, foot], k) => { thigh.position.z = k ? -HIP_Z : HIP_Z; hips.add(thigh); thigh.add(shin); shin.add(foot); shin.position.set(0, -THIGH, 0); foot.position.set(0, -SHIN, 0); });
+  const skeleton = new THREE.Skeleton(bones, BIND.map(([x, y, z]) => new THREE.Matrix4().makeTranslation(-x, -y, -z)));
+  scene.add(root);
+
+  const p = {
+    root, look: null, tip: 0.8, walk: (look ? look[0] : 0) * 1.7, crouch: 0, prone: 0, fall: 0, kick: 0, legYaw: 0, lean: 0, z: -1, sensed: false, mesh: null, ghost: null, age: (look ? look[0] : 0) * 2.3,
+    fallDir: (look && look[0] % 2 ? 1 : -1),
+  };
+
+  p.dress = (l) => {
+    if (p.look === l && !p.waiting) return;
+    p.look = l;
+    // Your own first body is made on the spot, before there is a picture. A change of clothes shows when it is ready.
+    let g = geometry(l || PLAIN, me, me && !p.mesh);
+    p.waiting = !g;
+    if (!g) { if (p.mesh) return; g = standIn(l || PLAIN); }
+    if (p.mesh) root.remove(p.mesh, p.ghost);
+    p.tip = g.tip;
+    root.scale.set(SCALE * g.wide, SCALE * g.tall, SCALE * g.wide);
+    const put = (mat, order) => { const m = new THREE.SkinnedMesh(g.body, mat); m.frustumCulled = false; m.renderOrder = order; m.bind(skeleton, new THREE.Matrix4()); root.add(m); return m; };
+    p.mesh = put(mats.body[0], 2); p.mesh.castShadow = p.mesh.receiveShadow = true;
+    p.ghost = put(me ? mats.ghostMe : mats.ghostThem, 1);
+    p.z = -1;
+  };
+  p.look = undefined; p.dress(look || null);
+
+  /** Bend a leg so that its ankle is `x` ahead of the hip and `y` below it, and its foot tips by `toe`. */
+  const step = ([thigh, shin, foot], x, y, toe) => {
+    const d = Math.min(THIGH + SHIN - 0.004, Math.max(0.2, Math.hypot(x, y))), knee = Math.acos((THIGH * THIGH + SHIN * SHIN - d * d) / (2 * THIGH * SHIN)), up = Math.acos((THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d));
+    thigh.rotation.z = Math.atan2(x, y) + up; shin.rotation.z = knee - Math.PI; foot.rotation.z = -thigh.rotation.z - shin.rotation.z + toe;
+  };
+
+  /** Pose for this frame. a = { x, y, z, aim, vx, vy, stance, alive, perception } */
+  p.update = (a, dt, extra = {}) => {
+    if (p.waiting) p.dress(p.look);
+    root.position.set(a.x, a.z * FLOOR_H, a.y);
+    root.rotation.y = -a.aim;
+    p.age += dt;
+    const sensed = a.perception === 1 && a.alive !== false;
+    if (p.z !== a.z || p.sensed !== sensed) {
+      p.z = a.z; p.sensed = sensed;
+      p.mesh.material = sensed ? mats.sensed : mats.body[a.z] || mats.body[0]; p.mesh.castShadow = !sensed;
+      p.ghost.visible = !sensed;
+    }
+
+    const speed = Math.hypot(a.vx || 0, a.vy || 0), go = Math.min(1, speed / 1.6);
+    p.crouch = damp(p.crouch, a.stance === STANCE.STAND ? 0 : 1, 12, dt);
+    p.prone = damp(p.prone, a.stance === STANCE.PRONE ? 1 : 0, 9, dt);
+    p.kick = damp(p.kick, 0, 18, dt);
+
+    // Legs go where you are going; the body goes where you are looking.
+    let yaw = 0, back = 1;
+    if (speed > 0.2) { yaw = angleDelta(a.aim, Math.atan2(a.vy, a.vx)); if (Math.abs(yaw) > 1.8) { yaw += yaw > 0 ? -Math.PI : Math.PI; back = -1; } }
+    p.legYaw = damp(p.legYaw, yaw * (go > 0 ? 1 : 0), 10, dt);
+    const low = p.crouch * (1 - p.prone), run = Math.min(1, Math.max(0, (speed - 2.6) / 2.4)), reach = 0.21 + run * 0.13 - low * 0.04;
+    // One stride covers the ground it appears to cover, so feet do not skate.
+    p.walk += speed * dt / (reach * SCALE * 1.32) * back;
+    const bob = Math.cos(p.walk * 2) * 0.018 * go * (1 + run), hipY = HIP_Y - 0.012 - low * 0.33 - go * 0.018 - run * 0.03 + bob;
+    hips.position.set(0, hipY, 0); hips.rotation.set(0, -p.legYaw, Math.sin(p.walk * 1) * 0);
+    legs.forEach((leg, k) => {
+      // Planted for half the cycle, then lifted and swung through. Standing still, one foot leads.
+      const w = p.walk + k * Math.PI, sweep = Math.cos(w), lift = Math.max(0, -Math.sin(w)), still = 1 - go;
+      const x = (sweep * reach) * go + (k ? 0.1 : -0.09) * still * (1 + low * 1.3), y = hipY - 0.055 - lift * (0.085 + run * 0.13) * go * (back > 0 ? 1 : 0.7) - (k === 0 && low > 0.5 ? 0.05 * still : 0);
+      step(leg, x, y, (lift * -0.55 + Math.max(0, sweep) * 0.22 * (1 - lift)) * go);
+      leg[0].rotation.x = (k ? -1 : 1) * (0.05 * still + low * 0.16); leg[0].rotation.y = (k ? 0.22 : -0.22) * still;
+    });
+
+    const breath = Math.sin(p.age * 1.7) * (1 - go) * 0.5 + 0.5;
+    p.lean = damp(p.lean, low * 0.3 + (speed > 0.2 ? Math.min(0.26, 0.05 + run * 0.2) * back : 0.045), 9, dt);
+    chest.position.set(-low * 0.05, 1 - HIP_Y + hipY + breath * 0.006, 0);
+    chest.rotation.set(Math.sin(p.walk) * 0.03 * go, Math.sin(p.walk) * 0.07 * go * back, -p.lean);
+    head.rotation.set(0, -chest.rotation.y * 0.8, p.lean * 0.85 - 0.06); head.position.x = 0.01;
+
+    const sprint = a.sprinting ? 1 : 0, sway = Math.sin(p.walk * 2) * 0.012 * go;
+    gun.rotation.set(0, (extra.reload ? 0.3 : 0) + sprint * (0.55 + Math.sin(p.walk) * 0.1) - chest.rotation.y, -(sprint * 0.5 + (extra.busy ? 0.75 : 0) + (extra.reload ? 0.4 + Math.sin(extra.reload * 9) * 0.08 : 0)) + p.kick * 0.09 + p.lean + sway);
+    gun.position.set(-p.kick * 0.06, 0.2 + sway * 0.4, 0);
+
+    body.rotation.set(0, 0, -p.prone * 1.42); body.position.set(-p.prone * 0.75, p.prone * 0.2, 0);
+    if (p.prone > 0.02) {
+      gun.rotation.z += p.prone * 1.36; gun.position.y += p.prone * 0.12; head.rotation.z += p.prone * 0.9;
+      legs.forEach(([thigh, shin, foot], k) => { const s = Math.sin(p.walk + k * Math.PI) * go * 0.5; for (const [bone, v] of [[thigh, 0.1 + Math.max(0, s)], [shin, -0.16 - Math.max(0, s) * 1.6], [foot, -0.9]]) bone.rotation.z += (v - bone.rotation.z) * p.prone; thigh.rotation.x += (k ? 1 : -1) * 0.2 * p.prone; });
+    }
+
+    if (a.alive === false) p.fall = Math.min(1, p.fall + dt * 2.6); else p.fall = 0;
+    if (p.fall > 0) {
+      // Knees first, then over. Nobody lies the same way twice.
+      const t = 1 - (1 - p.fall) ** 2, q = Math.min(1, p.fall * 2.2), d = p.fallDir, n = (k) => Math.sin((p.look?.[9] || 3) * 1.7 + k * 2.4);
+      body.rotation.x = d * t * 1.5; body.position.set(-t * 0.1, t * 0.17 - (1 - t) * q * 0.2, 0);
+      chest.rotation.set(0, d * 0.35 * t * n(1), 0.12 * t * n(2) - 0.25 * q * (1 - t)); head.rotation.set(d * 0.3 * t, 0.7 * t * n(3), -0.3 * t);
+      gun.rotation.set(d * 0.35 * t, 0.5 * t * n(4), -0.95 * t);
+      legs.forEach(([thigh, shin, foot], k) => { thigh.rotation.set(-d * (k ? 0.05 : 0.18) * t, 0, (0.35 + 0.45 * n(5 + k)) * t); shin.rotation.z = -(0.55 + 0.45 * n(7 + k)) * t - 0.5 * q * (1 - t); foot.rotation.z = -0.5 * t; });
+    }
+  };
+
+  p.muzzle = () => { gun.updateWorldMatrix(true, false); return gun.localToWorld(new THREE.Vector3(p.tip, 0.02, 0.05)); };
+  p.remove = () => { scene.remove(root); skeleton.dispose(); };
+  return p;
+}
