@@ -153,7 +153,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   float fold = texture2D(uCloud, vec2(a.x * 1.1, a.y * 2.3)).r + texture2D(uCloud, vec2(q.x * 1.7 + .3, q.y * 1.1)).r, dirt = texture2D(uDetail, q * 2.1).r;
   kN = normalize(kFace + cloth * .55 * (texture2D(uCloud, vec2(a.x * 2.1 + .02, a.y * 3.9)).r - texture2D(uCloud, vec2(a.x * 2.1 - .02, a.y * 3.9)).r) * vec3(3., 1.5, -2.));
   diffuseColor.rgb *= 1. + cloth * ((fold - 1.) * .42 + (dirt - .5) * .3) - hard * (dirt - .3) * .25;
-  diffuseColor.rgb *= 1. - .3 * cloth * smoothstep(.55, .05, vP.y) * dirt * 1.6;       // mud to the knee
+  diffuseColor.rgb *= 1. - .3 * cloth * (1. - smoothstep(.05, .55, vP.y)) * dirt * 1.6;       // mud to the knee
   kRough = mix(mix(.88, .42, hard), .6, step(1.5, vKind)); if (vKind > 2.5) kRough = .1;
 }
 #endif
@@ -203,10 +203,13 @@ const LIGHT = /* glsl */`
 
   #ifdef RIM
   { // A little sky round the edge of everybody, or dark coats sink into dark floors.
-    float edge = pow(1. - max(dot(normalize(normal), normalize(vViewPosition)), 0.), 2.6);
+    float edge = pow(1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.), 2.2);
     float localRim = 1. - smoothstep(.42, .83, distance(vW.xz, uMe.xy));
     outgoingLight += localRim * vec3(.48,.29,.12) * (.08 + edge);
-    outgoingLight += edge * (vec3(.10, .13, .18) * (.35 + .65 * open) + fire * .16) * (.4 + diffuseColor.rgb);
+    // Cool sky on upward-facing seams and a tighter highlight on hard gear.
+    float skyEdge = (.38 + .62 * open) * (.82 + .36 * max(0., kN.y));
+    vec3 trimLight = vec3(.12, .17, .24) * skyEdge + fire * .16;
+    outgoingLight += edge * trimLight * (.4 + diffuseColor.rgb + .45 * shiny * edge);
   }
   #endif
   #ifdef GLINT

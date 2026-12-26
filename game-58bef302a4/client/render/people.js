@@ -218,6 +218,14 @@ export function shape(look, me) {
       b.bar([x-.045,top+.078,-w*.56],[x-.045,top+.078,w*.56],.111,'#808065');
       for(const side of [-1,1]) b.bar([x-.045,top+.078,side*w*.23],[x-.045,top+.078,side*w*.31],.119,dark);
     }
+    // Flask seated in the left side pouch, clear of the radio on the right.
+    if (h > .4) {
+      const z = -w / 2 - .016;
+      b.box(x, mid + .05, z, .09, .15, .07, '#636c65');
+      b.box(x, mid + .048, z, .096, .036, .076, dark);
+      b.box(x, mid + .123, z, .08, .018, .066, '#a6a28b');
+      b.box(x, mid + .146, z, .05, .034, .048, '#282c2d');
+    }
     b.box(x-d*.53,top-.03,0,.035,.052,.079,me?'#dfa44e':'#a29981');
     if (soldier && r.chance(0.4)) { b.bar([x - 0.04, 1.2, w / 2 - 0.02], [x - 0.12, 1.86, w / 2 + 0.05], 0.012, '#191b1e'); b.box(x, 1.24, w / 2 + 0.01, 0.07, 0.17, 0.045, '#23272a', 0, 0); }
     if (local && r.chance(0.4)) b.bar([x - d / 2 - 0.05, 1.06 - h / 4, 0.05], [x - d / 2 - 0.05, 1.17 - h / 4, 0.05], 0.09, '#c4bfae');
@@ -332,6 +340,14 @@ function headInto(t, b, { r, me, local, soldier, boss, helm, hat, skin, hair, co
     if(helm!=='helm-liner') {
       b.box(-.015,Y+.142,0,.104,.013,.073,'#2b3336');
       b.box(-.02,Y+.155,0,.076,.005,.04,me?'#d49c50':'#65665a');
+      // High rails follow the crown, above the ear cups and face shield.
+      for (const side of [-1, 1]) {
+        const z = side * .096;
+        b.box(-.01, Y + .083, z, .133, .029, .029, '#252d30');
+        for (const x of [-.05, .03]) {
+          b.box(x, Y + .099, z, .032, .012, .027, '#939484');
+        }
+      }
       if(helm==='helm-signals') {
         b.bar([-.061,Y+.025,.108],[-.102,Y+.205,.13],.011,'#343638');
         b.box(-.01,Y+.004,.118,.087,.065,.044,'#282f2c');
