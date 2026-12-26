@@ -1,0 +1,227 @@
+/**
+ * Jobs, and the story they carry.
+ *
+ * A quest is { id, from, name, after: [ids], level, text, goals, reward, done }. Goals:
+ *   { do: 'kill', n, who?, map?, part?, weapon? (a calibre-free weapon type), far? }
+ *   { do: 'give', n, item }              found in raid, handed over in the Bivouac
+ *   { do: 'visit', map, zone }           stand there, then get out alive
+ *   { do: 'extract', n, map?, via? }
+ *   { do: 'search', n, map? }
+ */
+const Q = (id, from, name, after, level, text, goals, reward, done) => ({ id, from, name, after, level, text, goals, reward, done });
+
+import { STREAMERS } from '../items/streamers.js';
+
+export const QUESTS = [
+  // --- Vessel: the paperwork ------------------------------------------------------------
+  Q('v1', 'vessel', 'Inventory Discrepancy', [], 1,
+    'I had eleven crates at the crossing. The form says eleven. Go and count them. While you are there somebody will shoot at you; that is also on a form.',
+    [{ do: 'search', n: 4, map: 'checkpoint' }, { do: 'extract', n: 1, map: 'checkpoint' }],
+    { money: 14000, xp: 500, rep: 1, items: [['545-standard', 60], ['med-tin', 1]] },
+    'Eleven. Good. No, it is not good, four of them were empty in the photographs from before. Before we left.'),
+  Q('v2', 'vessel', 'Unauthorised Personnel', ['v1'], 1,
+    'There are persons on the premises without a pass. I do not blame them. Remove six.',
+    [{ do: 'kill', n: 6, who: 'scav' }], { money: 18000, xp: 800, rep: 1, items: [['smg-cutter', 1], ['9mm-ball', 60]] },
+    'Six. I have written them down as "departed". It seemed politest.'),
+  Q('v3', 'vessel', 'Schedule B', ['v2'], 3,
+    'A manifest. Schedule B. It lists what left on the lorries. If I had it, I could close the book. I would very much like to close the book.',
+    [{ do: 'give', n: 1, item: 'doc-manifest' }], { money: 52000, xp: 1600, rep: 2, items: [['rifle-kestrel', 1], ['762-standard', 40]] },
+    'Forty-one lorries, all empty. We drove nothing home, very carefully, in convoy. So what were the depots still full of, and who knew?'),
+  Q('v4', 'vessel', 'The Same Signature', ['v3', 'c2'], 5,
+    'The registry upstairs at the crossing kept a ledger. The Registrar keeps it now, and he will not lend it. Close his account.',
+    [{ do: 'kill', n: 1, who: 'boss', map: 'checkpoint' }, { do: 'give', n: 1, item: 'doc-ledger' }], { money: 120000, xp: 3400, rep: 3, items: [['762-ap', 40]] },
+    'One signature. Both columns. I served eleven years beside that signature. I countersigned it.'),
+
+  // --- Marchetti: the claim --------------------------------------------------------------
+  Q('m1', 'marchetti', 'Proof of Loss', [], 1,
+    'I assess things. To assess, I need examples. Bring me two contractor tags. Do not tell me how you came by them; I will only have to write it down.',
+    [{ do: 'give', n: 2, item: 'l-tags' }], { money: 16000, xp: 700, rep: 1, items: [['rig-scout', 1]] },
+    'Both insured by firms that dissolved the week before the withdrawal. Isn\'t that prudent.'),
+  Q('m4', 'marchetti', 'Condition Report', [], 1,
+    'The Transit Warehouse is covered up to a figure I would rather not say aloud. Walk through it. Open what is closed. Then come back and tell me it is all still there, or that it is not. I have both letters ready.',
+    [{ do: 'visit', map: 'checkpoint', zone: 'warehouse' }, { do: 'search', n: 5, map: 'checkpoint' }], { money: 15000, xp: 650, rep: 1, items: [['bag-day', 1]] },
+    'So. Emptied from the inside, by people with the keys. I will send the second letter.'),
+  Q('m2', 'marchetti', 'Salvage Rights', ['m1'], 5,
+    'The hotel had two watches and a painted icon in the claim. My client would like to be reimbursed. My client would also like the watches.',
+    [{ do: 'give', n: 2, item: 'l-watch' }, { do: 'visit', map: 'resort', zone: 'lobby' }], { money: 38000, xp: 1200, rep: 2, items: [['helm-breaker', 1]] },
+    'Thank you. The guest list is interesting, by the way. Six names, and I have paid out on none of them.'),
+  Q('m3', 'marchetti', 'Six at Table', ['m2'], 5,
+    'There is a photograph from that hotel. The Concierge has it, and an unreasonable number of friends. I will pay for the photograph. I will not pay for the friends.',
+    [{ do: 'kill', n: 1, who: 'boss', map: 'resort' }, { do: 'give', n: 1, item: 'doc-photo' }], { money: 130000, xp: 3200, rep: 3, items: [['rig-quartermaster', 1]] },
+    'Two generals, one from each side, sharing a cake. I shall file this very carefully somewhere nobody will ever look.'),
+
+  // --- Ridgeway: the names ----------------------------------------------------------------
+  Q('r1', 'ridgeway', 'House Calls', [], 1,
+    'I am out of saline, out of patience, and nearly out of soap. Bring me what you can carry.',
+    [{ do: 'give', n: 2, item: 'l-saline' }, { do: 'give', n: 1, item: 'l-soap' }], { money: 11000, xp: 500, rep: 1, items: [['med-field', 1], ['med-tourniquet', 2]] },
+    'Good. Now hold still, you are bleeding on my floor and pretending you are not.'),
+  Q('r2', 'ridgeway', 'Bedside Manner', ['r1'], 2,
+    'You keep getting shot in the leg. Learn from it: do it to somebody else. And then come home, which is the part people forget.',
+    [{ do: 'kill', n: 3, part: 'leg' }, { do: 'extract', n: 2 }], { money: 24000, xp: 1100, rep: 1, items: [['med-surgery', 1], ['med-pills', 1]] },
+    'My daughter\'s husband worked the pumps in the tunnels. Nobody ever told her anything. That is why I stayed, since you did not ask.'),
+  Q('r3', 'ridgeway', 'Nineteen Names', ['r2'], 9,
+    'There is a shift roll in the tunnels. The night crew signed in on the ninth day. The Warden sleeps on it. I want to know if his name is there.',
+    [{ do: 'visit', map: 'tunnels', zone: 'pumps' }, { do: 'give', n: 1, item: 'doc-roll' }], { money: 110000, xp: 3200, rep: 3, items: [['med-stim', 2]] },
+    'Line fourteen. His handwriting was always terrible. Thank you. Go away now, please. Come back tomorrow.'),
+
+  // --- The Cousin: both sides ----------------------------------------------------------------
+  Q('c1', 'cousin', 'A Small Errand', [], 1,
+    'There is a hole in the fence at the crossing. Smuggler Cut. Go out that way once, so they remember your face. It costs a little. Everything does.',
+    [{ do: 'extract', n: 1, map: 'checkpoint', via: 'smuggler-cut' }], { money: 22000, xp: 700, rep: 1, items: [['mod-reflex', 1]] },
+    'They liked you. They said you looked frightened. That is good, frightened people pay on time.'),
+  Q('c4', 'cousin', 'Unpaid Invoices', [], 1,
+    'Two contractors at the crossing owe me money. I have decided to forgive them. They should not be told. They should not, in general, be told anything any more.',
+    [{ do: 'kill', n: 2, who: 'contractor', map: 'checkpoint' }], { money: 26000, xp: 900, rep: 1, items: [['mod-brake', 1]] },
+    'Forgiven! I feel lighter. You should try it.'),
+  Q('c2', 'cousin', 'Carbon Copy', ['c1'], 3,
+    'An order, typed twice through one carbon. Two languages. Find me one and I will tell you a thing about it for free. For free! Write down the date.',
+    [{ do: 'give', n: 1, item: 'doc-order' }], { money: 60000, xp: 1700, rep: 2, items: [['mod-can', 1]] },
+    'Here is the thing: I sold them the typewriter.'),
+  Q('c3', 'cousin', 'Quiet Work', ['c2'], 4,
+    'Six contractors have been asking about typewriters. From a good distance, please. I am sentimental about noise.',
+    [{ do: 'kill', n: 6, who: 'contractor', far: 15 }], { money: 95000, xp: 2600, rep: 3, items: [['545-ap', 60]] },
+    'Somebody hired all six, separately, on the same day. Somebody is worried. Isn\'t that lovely.'),
+
+  // --- Halvard: the transmission ---------------------------------------------------------------
+  Q('h1', 'halvard', 'Dead Air', [], 1,
+    'My set is dying. Batteries and wire. If it goes quiet I will not hear them start again.',
+    [{ do: 'give', n: 2, item: 'l-battery' }, { do: 'give', n: 2, item: 'l-wires' }], { money: 12000, xp: 550, rep: 1, items: [['mod-brake', 1]] },
+    'There. Listen. That hiss on the low band is not static, it is a carrier. Someone has left a transmitter on for all these years.'),
+  Q('h2', 'halvard', 'Relay', ['h1'], 9,
+    'The relay room in the tunnels. Stand in it. Tell me whether the lamps are lit. Then get out through a portal and do not run until you are outside.',
+    [{ do: 'visit', map: 'tunnels', zone: 'comms' }, { do: 'extract', n: 1, map: 'tunnels' }], { money: 65000, xp: 2100, rep: 2, items: [['mod-scope', 1]] },
+    'Lit. So it still has power, so somebody still pays the bill. I know who used to.'),
+  Q('h3', 'halvard', 'They Are Staying', ['h2', 'v4', 'm3', 'r3', 'c3'], 9,
+    'Forty seconds of tape. I need it back before the others hear it. You will hear it, I suppose. I cannot stop you. I only ask that you let me tell you first: they told me it would end the war.',
+    [{ do: 'give', n: 1, item: 'doc-tape' }], { money: 400000, xp: 9000, rep: 5, items: [['l-kestrel', 1]] },
+    'It is my voice. "They are staying." I said it on both frequencies, and both sides ran from each other. Nobody died that week. Then everybody came to loot the quiet. So. Now you know, and I am the only one who can say it is true. What is that worth to you?'),
+  // Winter freight. Visits only settle on a successful extraction.
+  Q('line01','vessel','Return to Sender',[],1,
+    'The postman crossed the yard in seven minutes every day. Thirty years without missing a delivery. His last bag is still in the Parcel Office. See if the door opens.',
+    [{do:'visit',map:'checkpoint',zone:'mail'},{do:'search',map:'checkpoint',n:3}],
+    {money:9500,xp:350,rep:1,items:[['smg-pipit',1],['9mm-ball',36]]},
+    'A bag full of letters addressed to the freight yard. The postman was delivering a warning.'),
+  Q('line02','vessel','Second Shift',['line01'],3,
+    'Find the Dispatch Office and the Engine Shed. The foreman used to walk that route at dusk and write down every engine number.',
+    [{do:'visit',map:'freight',zone:'dispatch'},{do:'visit',map:'freight',zone:'depot'}],
+    {money:16500,xp:650,rep:1,items:[['key-bond',1],['545-standard',24]]},
+    'Engine 217 ran twice that night. Here is the key to what it left behind.'),
+  Q('line03','vessel','Customs Stamp',['line02'],3,
+    'A seal tucked into a toolbox is worth more to me than the whole train. I can trace the consignment back to its sender.',
+    [{do:'give',item:'l-seal',n:1},{do:'visit',map:'freight',zone:'bond'}],
+    {money:22000,xp:900,rep:1,items:[['carbine-rime',1],['545-standard',36]]},
+    'Medical supplies, marked for demolition. A curious choice of paperwork.'),
+  Q('line04','ridgeway','The Night Nurse',[],3,
+    'The rail clinic on the south side kept emergency stocks after the last rota ended. Look through the yard and make sure someone could still work there.',
+    [{do:'visit',map:'freight',zone:'clinic'},{do:'search',map:'freight',n:5}],
+    {money:12500,xp:460,rep:1,items:[['med-tin',1],['med-splint',1]]},
+    'The nurse kept working. No wages, no train home, no patients on the books.'),
+  Q('line05','ridgeway','Lost Property',['line04'],5,
+    'A hotel porter described an entire ward in the Ski Annex. Visit it and the Rental Shop. Look for the space where the stretchers used to be.',
+    [{do:'visit',map:'resort',zone:'annex'},{do:'visit',map:'resort',zone:'rental'}],
+    {money:31000,xp:1200,rep:1,items:[['shotgun-bell',1],['12g-buck',16]]},
+    'They made the stretchers out of skis. Clever. Awful, but clever.'),
+  Q('line06','vessel','The Quiet Frequency',['line03'],7,
+    'The seals point to a transmitter at Summit Relay. Bring a ceramic fuse from the field and check the Battery House.',
+    [{do:'give',item:'l-fuse',n:1},{do:'visit',map:'relay',zone:'batteries'}],
+    {money:36500,xp:1550,rep:2,items:[['key-relay',1],['carbine-switch',1],['545-standard',40]]},
+    'The light came on. A woman is reading a list of times. I know that timetable.'),
+  Q('line07','vessel','The Midnight Service',['line06'],7,
+    'Visit the Tape Library and Broadcast Hall. The freight train is still running on the radio, five minutes late as usual.',
+    [{do:'visit',map:'relay',zone:'records'},{do:'visit',map:'relay',zone:'broadcast'},{do:'search',map:'relay',n:6}],
+    {money:47000,xp:1950,rep:2,items:[['rifle-signal',1],['762-standard',30]]},
+    'It is a roll call. Each stop is a name. The nurse got nearly everyone home.'),
+  Q('line08','ridgeway','Last Carriage',['line05','line07'],9,
+    'Nearly everyone. Someone stayed in the Cable Bypass to keep the signal alive. Go there. Come back and tell me what to write on the memorial.',
+    [{do:'visit',map:'tunnels',zone:'bypass'},{do:'search',map:'tunnels',n:5}],
+    {money:85500,xp:3200,rep:2,items:[['l-whistle',1],['med-surgery',1]]},
+    'A postman. I should have guessed. His name goes first.'),
+];
+
+/** Who scavengers answer to. Not a handler: there is nothing to buy, and only a scavenger ever meets them. */
+export const MAREN = { id: 'maren', name: 'Maren', was: 'Cook at the old canteen', colour: '#b9783f' };
+/** The last job there is, and the one that wants a keepsake from everybody. */
+export const GUESTS = 's13';
+const S = (...a) => ({ ...Q(...a), side: 'scav' });
+
+/** Jobs for a scavenger. Only what is done in a borrowed coat counts towards them, and they never lead to the other story. */
+export const SCAV_QUESTS = [
+  S('s1', 'maren', 'Bring the Coat Back', [], 1,
+    'That coat belonged to a brakeman. You may borrow it. You may even bleed on it, a little. But it comes home, and preferably you are in it.',
+    [{ do: 'extract', n: 1 }], { money: 6000, xp: 260, rep: 1, items: [['l-tin', 2], ['l-water', 1]] },
+    'There. One coat, one of you. You would be surprised how rarely that adds up.'),
+  S('s2', 'maren', 'Something Hot', ['s1'], 1,
+    'Forty people eat here. The army left us eleven thousand tins and the wrong key. Bring me two that will open, and matches that will light.',
+    [{ do: 'give', n: 2, item: 'l-tin' }, { do: 'give', n: 1, item: 'l-matches' }], { money: 7500, xp: 320, rep: 1, items: [['med-tin', 1], ['12g-buck', 16]] },
+    'Stew again. Nobody complains. I listen very carefully for it, and nobody does.'),
+  S('s3', 'maren', 'Finders', ['s1'], 1,
+    'They say we steal. We lived here when it was put there. Open what is shut and look inside, nine times, and do not hurry. Hurrying is what thieves do.',
+    [{ do: 'search', n: 9 }], { money: 9000, xp: 420, rep: 1, items: [['bag-day', 1]] },
+    'My mother cleaned those offices for thirty years. She knew what was in every drawer. She would have saved you the trouble.'),
+  S('s4', 'maren', 'Canteen Hours', ['s2'], 3,
+    'My old kitchen is in the freight yard. Go and stand in it for me. I want to know whether the clock over the hatch is still going.',
+    [{ do: 'visit', map: 'freight', zone: 'union' }, { do: 'extract', n: 1, map: 'freight' }], { money: 11000, xp: 520, rep: 1, items: [['shotgun-drover', 1], ['12g-buck', 16]] },
+    'Stopped at ten past nine. That is when the lorries came. We had soup on. We left it on.'),
+  S('s5', 'maren', 'No Trespassing', ['s3'], 2,
+    'The ones in matching clothes shot Anton for a lantern. He had not lit it. Two of them would be fair. I am not asking for more than fair.',
+    [{ do: 'kill', n: 2, who: 'contractor' }], { money: 16000, xp: 750, rep: 1, items: [['rig-scout', 1]] },
+    'Fair, then. I do not feel better. I did not expect to. Eat something.'),
+  S('s6', 'maren', 'Small Hands', ['s4'], 3,
+    'There are six children at the end table who all say they are not cold. Mittens. And cocoa, so that they have a reason to take them off.',
+    [{ do: 'give', n: 2, item: 'l-mittens' }, { do: 'give', n: 1, item: 'l-cocoa' }], { money: 12500, xp: 650, rep: 2, items: [['med-field', 1]] },
+    'One of them asked if you were a soldier. I said no, you were from here. I hope that is all right.'),
+  S('s7', 'maren', 'The Way We Always Went', ['s5'], 2,
+    'There is a gap in the fence at the crossing. Contractors pay to use it. You do not, you are with me. Go out that way, so that they know the coat.',
+    [{ do: 'extract', n: 1, map: 'checkpoint', via: 'smuggler-cut' }, { do: 'search', n: 4, map: 'checkpoint' }], { money: 18000, xp: 800, rep: 1, items: [['carbine-marker', 1], ['545-standard', 40]] },
+    'My brother cut that fence. For courting, not for smuggling. It was a great disappointment to the police.'),
+  S('s8', 'maren', 'Service Entrance', ['s6'], 5,
+    'The hotel owes nineteen of us our last month. Go in by the kitchen, like staff, and see the Restaurant while you are at it. Whatever is loose is wages.',
+    [{ do: 'visit', map: 'resort', zone: 'kitchen' }, { do: 'visit', map: 'resort', zone: 'restaurant' }, { do: 'search', n: 5, map: 'resort' }], { money: 28000, xp: 1200, rep: 1, items: [['rig-linesman', 1]] },
+    'Paid in full. I have crossed all nineteen off. Four of them were here to see me do it.'),
+  S('s9', 'maren', 'From a Distance', ['s7'], 3,
+    'They are bringing better guns this winter. So do not stand close to them. Four, from well back, and then come home and say nothing about it at the table.',
+    [{ do: 'kill', n: 4, who: 'contractor', far: 12 }], { money: 32000, xp: 1400, rep: 1, items: [['rifle-kestrel', 1], ['762-standard', 30]] },
+    'You said nothing about it at the table. Everybody noticed.'),
+  S('s10', 'maren', 'Night Shift', ['s8'], 7,
+    'Somebody is keeping house at the relay. We see the smoke. Look in at the Night Quarters and the Aid Station. If the beds are made, they are one of ours.',
+    [{ do: 'visit', map: 'relay', zone: 'dorm' }, { do: 'visit', map: 'relay', zone: 'aid' }], { money: 38000, xp: 1700, rep: 2, items: [['helm-breaker', 1]] },
+    'Hospital corners! That is a railway nurse, or I never met one. Leave her be. Leave her a tin, next time.'),
+  S('s11', 'maren', 'Under the Hill', ['s9', 's10'], 9,
+    'When the shelling started we took everybody into the caverns. A hundred and six. I counted them in and I have never been back to count what we left. Both caverns. Take your time.',
+    [{ do: 'visit', map: 'tunnels', zone: 'north-cave' }, { do: 'visit', map: 'tunnels', zone: 'south-cave' }], { money: 60000, xp: 2600, rep: 2, items: [['med-surgery', 1], ['med-stim', 1]] },
+    'A pram, eleven blankets and somebody\'s good shoes. Yes. That is right. Those were mine, the shoes.'),
+  S('s12', 'maren', 'A Long Table', ['s11'], 9,
+    'We are going to have a dinner. A real one, sitting down, all at once. I need coffee, and brandy for the ones who will cry. And I need you to come home five more times, because I have already laid you a place.',
+    [{ do: 'give', n: 2, item: 'l-coffee' }, { do: 'give', n: 1, item: 'l-brandy' }, { do: 'extract', n: 5 }], { money: 110000, xp: 5200, rep: 4, items: [['rig-quartermaster', 1], ['l-icon', 1]] },
+    'Everybody came. The clock over the hatch is going again, did you see? Ten past nine, and nobody had to leave.'),
+  S(GUESTS, 'maren', 'The Guest Shelf', ['s12'], 7,
+    'All that winter we had one small screen on the hatch, and forty of us watched them play. Each of them sent us something for the shelf. Then the lorries came, and the shelf went with them. One of each. I will know if it is a copy.',
+    STREAMERS.map(([item]) => ({ do: 'give', n: 1, item })), { money: 3000000, xp: 24000, rep: 10, items: [['l-goldmic', 1]] },
+    'Look at it. Every one of them. Sit down, it is starting, and somebody has already saved you the good chair.'),
+];
+
+export const quest = (id) => QUESTS.find((q) => q.id === id) || SCAV_QUESTS.find((q) => q.id === id);
+/** The jobs there are for one side. */
+export const questsFor = (side) => (side === 'scav' ? SCAV_QUESTS : QUESTS);
+
+/**
+ * What is left to do on this map, of the jobs somebody is on: [{ q, g, have, n, reached }]. What is done is not in it. A place
+ * that has been reached stays, as it only counts once you are out; `reached` is [[quest id, goal]] and comes with each update.
+ */
+export function leftHere(side, quests, mapId, reached = []) {
+  return questsFor(side).filter((q) => quests[q.id]?.s === 'active').flatMap((q) => q.goals.map((g, i) => ({ q, g, have: quests[q.id].g[i] || 0, n: g.n || 1, reached: reached.some(([id, k]) => id === q.id && k === i) }))
+    .filter((t) => t.have < t.n && (!t.g.map || t.g.map === mapId)));
+}
+
+/** Goals as a sentence, for the log. */
+export function goalText(g, itemName, mapName, zoneName, includeMap = true) {
+  const at = includeMap && g.map ? ` at ${mapName(g.map)}` : '';
+  if (g.do === 'kill') {
+    const who = { scav: 'scavengers', contractor: 'contractors', boss: 'the boss' }[g.who] || 'anyone';
+    return `Kill ${who}${g.part ? ` with a hit to the ${g.part}` : ''}${g.far ? ` from ${g.far} m or more` : ''}${at}`;
+  }
+  if (g.do === 'give') return `Hand over ${itemName(g.item)} (found in raid)`;
+  if (g.do === 'visit') return `Reach the ${zoneName(g.map, g.zone)}${at} and get out alive`;
+  if (g.do === 'extract') return `Extract${at}${g.via ? ' by the Smuggler Cut' : ''}`;
+  return `Search containers${at}`;
+}
