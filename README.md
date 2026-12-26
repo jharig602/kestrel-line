@@ -20,6 +20,15 @@ Open **Controls** before deployment or **Edit controls** from the raid menu. Dra
 
 Everything in it is invented: the place, the people and the guns. The 3D drawing uses [three.js](https://threejs.org) (MIT).
 
+## Grenades
+
+Buy grenades from Vessel at level one or look for them in crates. Bring them into a raid in your pockets or bag. Practice throws are unlimited and leave your supplies alone.
+
+- On touch, tap the grenade button to cycle types. Drag out to set the direction and distance, then release to throw. Slide back to the centre to cancel.
+- On PC, press **Q** to cycle. Hold **G**, point at the landing spot with the mouse and release **G** to throw. Move the cursor over your character to cancel.
+- The guide turns red at cover. Frag can hurt you as well as nearby enemies. Smoke blocks sight for up to 12 seconds. Flashbangs dazzle exposed targets, including you. Turn away to shorten the effect.
+- In the range, frag hits on plates appear separately from gun accuracy. Frag cannot kill you in practice.
+
 ## Heart rate, food and water
 
 All three are beside the body figure.
@@ -58,6 +67,7 @@ Drag the weapon in Gunsmith to inspect it from different angles. On PC you can a
 - **Mags** shows which magazine is fitted and where each spare is stored. Eject keeps the remaining rounds in the magazine. Pack opens a spare for loading. Swap returns the old magazine to the same slot. Buy a matching spare from Vessel before deployment and use Take to carry it.
 - **Parts** previews changes to zoom, spread, noise and recoil. Fit, replace or remove optics, muzzle devices, lasers and compatible grips and stocks. You can buy additional parts before deployment.
 - **Builds** saves three configurations per gun model. Apply uses loose parts and matching magazines in your gear or stash. Each magazine keeps its own ammo. If a part is missing or there is no room to return one, your original setup stays intact.
+- You can reload on the move. Walking takes 20% longer and sprinting takes 50% longer. Slowing down speeds up the remaining work without restarting the reload.
 - **Reload** or **R** takes the fullest compatible packed spare. NEXT shows the rounds in that spare. Keep loose rounds to refill magazines in your bag. The three shotguns keep their original fixed loads and reload from loose shells.
 - Each of the other twelve weapons has standard and higher-capacity XL magazines. Look for the orange stripe on XL magazines. New starting kits get two packed spares. When loading an older save the game retains the loaded rounds and adds one empty spare for the equipped gun if space permits.
 
@@ -83,6 +93,8 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-8ee72bc141/test/touch.mjs` and `node game-8ee72bc141/test/assist.mjs` for input and aim assist checks. Run `node game-8ee72bc141/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-8ee72bc141/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-8ee72bc141/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-8ee72bc141/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-8ee72bc141/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-8ee72bc141/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-1009934ab2/test/touch.mjs` and `node game-1009934ab2/test/assist.mjs` for input and aim assist checks. Run `node game-1009934ab2/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-1009934ab2/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-1009934ab2/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-1009934ab2/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-1009934ab2/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-1009934ab2/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
+
+Run `node game-1009934ab2/test/grenades.mjs` for throws in raids and practice. Run `node game-1009934ab2/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
