@@ -1,0 +1,135 @@
+/**
+ * What things are made of, close up: colour and height for every surface, worked out once at load.
+ *
+ * Each layer tiles, 512 pixels to the side. Floors repeat every four metres and walls every two.
+ * Alpha is height, and height is what the light rakes across: a plank has a gap beside it, a
+ * brick stands proud of its mortar, and snow has been blown into ripples.
+ */
+
+import * as THREE from '../../node_modules/three/build/three.module.js';
+
+const S = 512, MASK = S - 1;
+/** Floors first, in the order of SURFACES in shared/world/floors.js. Then walls. */
+export const LAYER = { snow: 0, road: 1, wood: 2, tile: 3, metal: 4, rock: 5, concrete: 6, brick: 7, sheet: 8, plywood: 9, cliff: 10 };
+/** How shiny each is, 0 to 1. Wet, worn and frozen things catch a lamp. */
+export const ROUGH = [0.92, 0.62, 0.58, 0.36, 0.46, 0.9, 0.86, 0.9, 0.5, 0.74, 0.92];
+/** How deep the light should think the height is. */
+export const RELIEF = [6, 1.5, 1.3, 1.1, 1.5, 2.6, 1.6, 1.7, 4, 1.2, 4];
+
+const rand = (x, y, s = 0) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Soft noise that wraps, `cells` lumps across. */
+function lumps(cells, octaves, seed, fall = 0.5) {
+  const out = new Float32Array(S * S); let amp = 1, sum = 0;
+  for (let o = 0; o < octaves; o++, cells *= 2, amp *= fall) {
+    if (cells > S / 2) break;
+    sum += amp; const step = cells / S;
+    for (let y = 0; y < S; y++) {
+      const fy = y * step, y0 = Math.floor(fy), v = fy - y0, vv = v * v * (3 - 2 * v), y1 = (y0 + 1) % cells;
+      for (let x = 0; x < S; x++) {
+        const fx = x * step, x0 = Math.floor(fx), u = fx - x0, uu = u * u * (3 - 2 * u), x1 = (x0 + 1) % cells;
+        const a = rand(x0, y0, seed + o), b = rand(x1, y0, seed + o), c = rand(x0, y1, seed + o), d = rand(x1, y1, seed + o);
+        out[y * S + x] += amp * (a + (b - a) * uu + (c - a) * vv + (a - b - c + d) * uu * vv);
+      }
+    }
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= sum;
+  return out;
+}
+
+/** Pebbles and cracks: distance to the nearest point, and how much nearer it is than the next. */
+function cells(n, seed) {
+  const near = new Float32Array(S * S), edge = new Float32Array(S * S), who = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const fx = x / S * n, fy = y / S * n, cx = Math.floor(fx), cy = Math.floor(fy); let a = 9, b = 9, id = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const gx = (cx + i + n) % n, gy = (cy + j + n) % n, d = Math.hypot(cx + i + rand(gx, gy, seed) - fx, cy + j + rand(gx, gy, seed + 7) - fy);
+      if (d < a) { b = a; a = d; id = rand(gx, gy, seed + 13); } else if (d < b) b = d;
+    }
+    near[y * S + x] = a; edge[y * S + x] = b - a; who[y * S + x] = id;
+  }
+  return { near, edge, who };
+}
+
+let made = null;
+export function materialArray() {
+  if (made) return made;
+  const soft = lumps(4, 6, 1), fine = lumps(32, 4, 20), grit = lumps(128, 2, 40), big = lumps(3, 3, 60), streak = lumps(8, 5, 80), peb = cells(34, 3), slab = cells(5, 9);
+  const data = new Uint8Array(S * S * 4 * 11);
+  const layer = (k, fn) => {
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const i = y * S + x, [r, g, b, h] = fn(x, y, i), o = (k * S * S + i) * 4;
+      data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = Math.max(0, Math.min(255, h * 255));
+    }
+  };
+  const grey = (v, r = 1, g = 1, b = 1) => [v * r, v * g, v * b];
+  const at = (f, x, y) => f[(y & MASK) * S + (x & MASK)];
+
+  layer(LAYER.snow, (x, y, i) => {
+    // Ripples across the wind, broken up so no two run on for long.
+    const w = Math.sin((y * 9 + x * 2 + (at(soft, x, y) - 0.5) * 420) / S * Math.PI * 2) * 0.5 + 0.5, crust = smooth(0.5, 0.75, soft[i]);
+    const h = 0.32 * soft[i] + 0.24 * w * (1 - crust * 0.6) + 0.18 * fine[i] + 0.12 * grit[i] + 0.12 * crust, v = 206 + 34 * h - 12 * grit[i];
+    return [v * 0.93, v * 0.975, Math.min(255, v * 1.03), h];
+  });
+  layer(LAYER.road, (x, y, i) => {
+    const crack = (1 - smooth(0.0, 0.035, slab.edge[i] + (fine[i] - 0.5) * 0.12)) * smooth(0.42, 0.6, big[i]), stone = 1 - smooth(0.15, 0.55, peb.near[i]);
+    const v = 66 + 24 * grit[i] + 20 * soft[i] + (stone * peb.who[i] > 0.62 ? 20 : 0) - 34 * crack;
+    return [...grey(v, 0.99, 1, 1.05), 0.45 + 0.24 * stone + 0.2 * grit[i] - 0.4 * crack];
+  });
+  layer(LAYER.wood, (x, y, i) => {
+    const row = Math.floor(y / 32), along = (x + Math.floor(rand(row, 1, 5) * S)) & MASK, cut = 170 + Math.floor(rand(row, 2, 5) * 90), board = Math.floor(along / cut), yy = y % 32, xx = along % cut;
+    const gap = Math.min(smooth(0, 1.8, yy) * smooth(0, 1.8, 31 - yy), smooth(0, 1.8, xx)), id = rand(row, board, 8);
+    const grain = at(streak, x >> 2, y * 5 + row * 91), ring = Math.sin((yy * 0.5 + at(soft, x >> 1, y + row * 40) * 26) * 1.3) * 0.5 + 0.5, wear = smooth(0.45, 0.7, soft[i]);
+    const v = (74 + 34 * id + 26 * grain + 12 * ring - 16 * wear) * (0.28 + 0.72 * gap);
+    return [v * 1.06, v * 0.78, v * 0.55, 0.62 * gap + 0.2 * grain + 0.1 * ring];
+  });
+  layer(LAYER.tile, (x, y, i) => {
+    const tx = x >> 6, ty = y >> 6, xx = x & 63, yy = y & 63, gap = smooth(0.5, 3, xx) * smooth(0.5, 3, 63 - xx) * smooth(0.5, 3, yy) * smooth(0.5, 3, 63 - yy), id = rand(tx, ty, 3), light = (tx + ty) & 1;
+    const broken = id > 0.86 ? 1 - smooth(0, 0.03, Math.abs(at(soft, x * 2, y * 2) - 0.5)) : 0, dirt = smooth(0.5, 0.8, soft[i]) * 0.42 + 0.14 * fine[i];
+    const v = ((light ? 128 : 88) + 16 * (id - 0.5) + 6 * grit[i]) * (1 - dirt) * (0.42 + 0.58 * gap) - broken * 40;
+    return [v * 1.0, v * 0.985, v * 0.93, 0.75 * gap + 0.12 * id - 0.4 * broken];
+  });
+  layer(LAYER.metal, (x, y, i) => {
+    const xx = x & 127, yy = y & 127, seam = smooth(0.5, 2.6, xx) * smooth(0.5, 2.6, yy), bolt = [[9, 9], [118, 9], [9, 118], [118, 118]].some(([a, b]) => Math.hypot(xx - a, yy - b) < 3.4) ? 1 : 0;
+    const a = ((x + y) & 15) - 8, b = ((x - y) & 15) - 8, flip = ((x >> 4) + (y >> 4)) & 1, tread = Math.abs(flip ? a : b) < 1.7 && Math.abs(flip ? b : a) < 6 ? 1 : 0, rust = smooth(0.56, 0.74, soft[i] * 0.7 + fine[i] * 0.3);
+    const v = (88 + 20 * soft[i] + 10 * grit[i] + 14 * tread + 16 * bolt) * (0.35 + 0.65 * seam);
+    return [v * (0.98 + rust * 0.4), v * (1 - rust * 0.06), v * (1.03 - rust * 0.34), 0.35 * seam + 0.35 * tread + 0.4 * bolt + 0.1 * fine[i]];
+  });
+  layer(LAYER.rock, (x, y, i) => {
+    const stone = 1 - smooth(0.12, 0.62, peb.near[i]), v = 44 + 34 * stone * (0.5 + peb.who[i] * 0.7) + 20 * soft[i] + 10 * grit[i];
+    return [...grey(v, 1.03, 1, 0.97), 0.55 * stone + 0.3 * soft[i] + 0.12 * grit[i]];
+  });
+  layer(LAYER.concrete, (x, y, i) => {
+    // Poured against boards: faint courses, tie holes, and long stains from the top.
+    const xx = x & 255, line = smooth(0.3, 2.4, xx) * smooth(0.3, 2, y % 170), hole = [[40, 46], [216, 46], [40, 126], [216, 126]].some(([a, b]) => Math.hypot(xx - a, (y % 170) - b) < 5) ? 1 : 0, pit = smooth(0.72, 0.8, fine[i]);
+    const drip = smooth(0.52, 0.8, at(soft, x * 3, y >> 3)), v = (104 + 24 * soft[i] + 12 * grit[i] - 26 * drip) * (0.6 + 0.4 * line) - 46 * hole - 14 * pit;
+    return [...grey(v, 0.99, 1, 1.02), 0.7 * line + 0.15 * soft[i] - 0.6 * hole - 0.25 * pit];
+  });
+  layer(LAYER.brick, (x, y, i) => {
+    const row = y >> 5, xx = (x + (row & 1 ? 32 : 0)) & 63, col = ((x + (row & 1 ? 32 : 0)) & MASK) >> 6, yy = y & 31, n = (fine[i] - 0.5) * 3, face = smooth(1.2, 4.2, xx + n) * smooth(1.2, 4.2, 63 - xx + n) * smooth(1.2, 4.2, yy + n) * smooth(1.2, 4.2, 31 - yy + n), id = rand(col, row, 21), soot = smooth(0.5, 0.8, soft[i]);
+    const v = 78 + 44 * id + 20 * fine[i] - 26 * soot, m = 92 + 22 * grit[i];
+    return [m + (v * 1.22 - m) * face, m * 0.95 + (v * 0.66 - m * 0.95) * face, m * 0.88 + (v * 0.53 - m * 0.88) * face, 0.62 * face + 0.16 * id * face + 0.2 * fine[i]];
+  });
+  layer(LAYER.sheet, (x, y, i) => {
+    const wave = Math.cos((x & 31) / 32 * Math.PI * 2) * 0.5 + 0.5, lap = smooth(0, 3, y & 255), run = at(soft, x * 4, y >> 2), rust = smooth(0.56, 0.76, run * 0.75 + fine[i] * 0.25), screw = (x & 63) < 5 && Math.abs((y & 127) - 20) < 3 ? 1 : 0;
+    const v = (84 + 26 * wave + 14 * soft[i]) * (0.5 + 0.5 * lap) + 20 * screw;
+    return [v * (0.9 + 0.62 * rust), v * (1 - 0.16 * rust), v * (1.12 - 0.62 * rust), 0.7 * wave + 0.16 * lap + 0.1 * fine[i] + 0.2 * screw];
+  });
+  layer(LAYER.plywood, (x, y, i) => {
+    // Old panelling, painted once, bare where hands and boots have been.
+    const xx = x & 127, gap = smooth(0.5, 3, xx) * smooth(0.5, 3, 127 - xx), id = rand(x >> 7, 1, 33), grain = at(streak, x * 5 + (x >> 7) * 77, y >> 2), low = smooth(330, 512, y), bare = smooth(0.46, 0.62, soft[i] * 0.8 + low * 0.16 + grain * 0.12), rail = Math.abs(y - 200) < 9 ? 1 : 0;
+    const w = 84 + 26 * id + 34 * grain, p = 112 + 12 * fine[i] + 8 * id, k = (0.32 + 0.68 * gap) * (rail ? 1.12 : 1);
+    return [(p * 0.94 + (w * 1.04 - p * 0.94) * bare) * k, (p * 0.97 + (w * 0.82 - p * 0.97) * bare) * k, (p * 0.88 + (w * 0.62 - p * 0.88) * bare) * k, 0.5 * gap + 0.2 * grain + 0.2 * rail];
+  });
+  layer(LAYER.cliff, (x, y, i) => {
+    const crack = 1 - smooth(0, 0.09, slab.edge[i] + (fine[i] - 0.5) * 0.2), band = at(soft, x >> 1, y * 2), v = 54 + 52 * band + 22 * fine[i] + 26 * (slab.who[i] - 0.5) - 26 * crack;
+    return [...grey(v, 0.97, 1, 1.06), 0.4 * band + 0.3 * slab.who[i] + 0.2 * fine[i] - 0.35 * crack];
+  });
+
+  const t = new THREE.DataArrayTexture(data, S, S, 11);
+  t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  return (made = t);
+}
