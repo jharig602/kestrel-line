@@ -332,3 +332,13 @@ Gameplay and releases on `gameplay/border-patrol` from main d1ea244275583a8012d9
 - The first perimeter test assumed five open metres at every sign. Three approaches face real masonry or rocks beyond three walkable cells. Preserved that cover and checked the signed approach, actual border cells and remaining obstacles separately. The final tests include all 116 danger signs, retreat, lingering and sprinting, container clearance, connected routes and extraction points.
 - Chromium covered all eight recon maps and floor plan toggles at 1260×740 and 844×390 with touch emulation. A controlled Customs run checked dispatch, event and extraction pins. Separate controlled walks from within the district crossed both hazard types and verified the matching debrief. Those walks used test spawn positions, movement input, manual frames and disabled bots. Physical phones and real internet co-op were not tested for this build.
 - All 103 Node 24 test scripts passed on the final tree. No conflicting changes on main or open graphics or AI PRs at the pre-merge check.
+
+## v1.77 • Harder ground • 6e6e
+
+Difficulty only, on `claude/release` from main 141c39a (Beyond the signs #78), which it keeps in full. Active folder `game-6e6ec5c600`. No art, items, saves, protocol or map geometry changed.
+
+- shared/tuning.js: the last number of each RAID.THREAT row (how forgiving a map is towards players, times RAID.MERCY) and the boss chance on Quarry, Relay and Tunnels. The comment above it explains how it is set. Contractor counts, aim, levels and gear are unchanged.
+- The owner asked for each map to be harder than the one before it, bosses more often but no more of them, and a starting kit to be down to small numbers by the Tunnels.
+- test/equals.mjs now expects contractors and boss chance never to fall as map level rises. test/enemyLobs.mjs uses more seeds, because enemies on the Checkpoint pause longer between bursts.
+- Measured with an automated player that takes cover, heals and loots, 60 raids a map. Starting kit: 62% out alive on the Checkpoint, 12% in the Tunnels. A usual mid-level kit: 92% and 35%.
+- If you change map geometry, spawns, armor, ammunition or how enemies notice people, say so here so the numbers can be measured again.
