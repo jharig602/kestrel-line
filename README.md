@@ -6,6 +6,13 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.65 • Bivouac and Gunsmith
+
+- In **Bivouac**, select a station and choose **Zoom in**. Switch stations along the bottom to move between close-ups. **Zoom out** restores your marker settings. New illustrations, lighting, training equipment and skill panels show how the camp develops.
+- Open **Gunsmith** at home. Drag to rotate the weapon or use **Side**, **Flip**, **Reset** and **Enlarge**. Select an attachment slot to filter the parts list. Tap a part picture to try it on, then use **Inspect part** for a closer look. **Cancel** restores the equipped view. Only the equipped build can enter the range.
+- During a preview, arrows show how the numbers change compared with the equipped build. Green indicates a benefit and orange a tradeoff. Weight includes loaded rounds. Recoil, sound and spread are attachment multipliers relative to the bare weapon.
+- Field Gunsmith still uses the compact layout and timed ammo handling.
+
 ## v1.64 • Training camp
 
 - Open **Bivouac → Skills** to see your current XP, progress to the next level and what improves at each level. Contractor skills stay with your character. Scavenger runs use the scavenger’s own kit.
