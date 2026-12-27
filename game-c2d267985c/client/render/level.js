@@ -1,5 +1,6 @@
-import { crossing } from './checkpoint.js';
-import { containerStyles } from './containerStyles.js';
+import {crossing} from './checkpoint.js';
+import {containerStyles} from './containerStyles.js';
+import {outerProps} from "./expedition.js";
 import { bandAt } from '../../shared/world/border.js';
 import { stairFlight } from './steps.js';
 import { finishCode } from './interiors.js';
@@ -8,7 +9,7 @@ import { venue } from './venues.js';
 import { auditorium, cinemaSeats } from './aurora.js';
 import { districts } from './finish.js';
 import { boundary, dangerRim } from './horizon.js';
-import { country, hills, hasRiver, ridge } from './country.js';
+import { country, hasRiver, ridge } from './country.js';
 import { shoreline } from './perimeter.js';
 import { fitting } from './fittings.js';
 import { thawed } from '../../shared/world/day.js';
@@ -23,7 +24,7 @@ import { container } from './containers.js';
 
 import { THREE, U, FLOOR_H, WALL_H, Builder, surface, matte, matrixAt, sectorMeshes, readyMaterials } from './surface.js';
 import { LAYER } from './materials.js';
-import { paintFloor, paintExtension, railway, fenceTexture, detailTexture, cloudTexture } from './paint.js';
+import { paintFloor, fenceTexture, detailTexture, cloudTexture } from './paint.js';
 import { landmark, MARK_LIGHT } from './marks.js';
 import { buildings, roof } from './roofs.js';
 import { dress, crate, drums, table } from './rooms.js';
@@ -55,6 +56,7 @@ export function buildLevel(map, exits = map.extracts) {
   U.uCloud.value = shared.cloud;
   U.uDetail.value = shared.detail;
   U.uSize.value.set(map.w, map.h);
+  U.uWindow.value.set(0,0,map.w,map.h);
 
   const root = new THREE.Group();
   const disposables = [];
@@ -75,6 +77,14 @@ export function buildLevel(map, exits = map.extracts) {
 
     const mesh = (b, mat, { cast = true, receive = true, into = group } = {}) => {
       if (b.empty) return null;
+      if(map.land && b.i.length>48000){
+        for(const geo of sectorMeshes(b,48)){
+          const part=new THREE.Mesh(geo,mat);part.castShadow=cast;part.receiveShadow=receive;
+          part.matrixAutoUpdate=false;into.add(part);disposables.push(geo);
+        }
+        disposables.push(mat);
+        return null;
+      }
       const m = new THREE.Mesh(b.build(), mat);
       m.castShadow = cast; m.receiveShadow = receive;
       m.matrixAutoUpdate = false;
@@ -84,15 +94,20 @@ export function buildLevel(map, exits = map.extracts) {
     };
     const skin = (o = {}, s = {}) => surface(matte(o), { ...opts, ...s });
 
-    const tex = paintFloor(map.core||map, z, exits), ground = groundMaps(map, z);
+    const tex = paintFloor(map, z, exits), ground = groundMaps(map, z);
     disposables.push(tex, ground.base.value, ground.snow.value);
-    mesh(deckGeometry(map.core||map, z), skin({ map: tex }, { ground, glint: !bare && z === 0 && map.light !== 'dark' }), { cast: z > 0 });
+    mesh(deckGeometry(map, z), skin({ map: tex }, { ground, glint: !bare && z === 0 && map.light !== 'dark' }), { cast: z > 0 });
 
-    if(map.core && !z){
-      const ext=paintExtension(map,exits);
-      disposables.push(ext);
-      mesh(deckGeometry(map,z,true),skin({map:ext},{ground,glint:!bare&&map.light!=='dark'}),{cast:false});
+    for (const id of WALLS) {
+      const [faces, caps, tops] = wallGeometry(map, z, id);
+      mesh(tops, skin({}, { layer: LAYER.sheet }));
+      mesh(faces, skin({}, { layer: WALL_LAYER[id] }));
+      mesh(caps, skin({}, !bare && id === MAT.ROCK && map.light !== 'dark' ? { glint: true } : { grime: true }));
     }
+    const props = new Builder(), glass = new Builder(), fence = new Builder(), rails = new Builder(), snow = new Builder(), wild = new Wild(bare), outdoors = !f.basement && map.light !== 'dark';
+    furnish(map, z, { props, glass, fence, wild });
+    if (map.id==='checkpoint' && z===0) auditorium(props,mesh,skin,disposables);
+    drifts(map, z, snow, bare ? (['quarry','freight'].includes(map.id)?'#98644a':'#788153') : outdoors ? '#cbd7e3' : '#5a5f69', wild);
     const sectors=(b,mat,cast=true)=>{
       for(const g of sectorMeshes(b)){
         const part=new THREE.Mesh(g,mat);
@@ -103,27 +118,14 @@ export function buildLevel(map, exits = map.extracts) {
       }
       disposables.push(mat);
     };
-    for (const id of WALLS) {
-      const wallMesh=map.core?(b,m)=>{if(!b.empty)sectors(b,m);else m.dispose();}:mesh;
-      const [faces, caps, tops] = wallGeometry(map, z, id);
-      wallMesh(tops, skin({}, { layer: LAYER.sheet }));
-      wallMesh(faces, skin({}, { layer: WALL_LAYER[id] }));
-      wallMesh(caps, skin({}, !bare && id === MAT.ROCK && map.light !== 'dark' ? { glint: true } : { grime: true }));
-    }
-    const props = new Builder(), glass = new Builder(), fence = new Builder(), rails = new Builder(), snow = new Builder(), wild = new Wild(bare), outdoors = !f.basement && map.light !== 'dark';
-    if(!z&&map.land)railway(props,map.land.rail);
-    furnish(map, z, { props, glass, fence, wild });
-    if (map.id==='checkpoint' && z===0) auditorium(props,mesh,skin,disposables);
-    drifts(map, z, snow, bare ? (['quarry','freight'].includes(map.id)?'#98644a':'#788153') : outdoors ? '#cbd7e3' : '#5a5f69', wild);
     if (z === 0) {
       const land = new Builder();
       const {sheet:terrain,afloat}=country(map,wild,hash);
-      if(outdoors && map.land)sectors(hills(map,hash),skin({}, {country:1,glint:!bare}));
       sectors(terrain,skin({}, { country: !outdoors?3:hasRiver(map.id)?2:1, glint:!bare&&outdoors }),false);
       shoreline(map,land,wild,props,hash);
       boundary(map,props,land,mesh,skin,disposables,hash,afloat);
       if(!land.empty) sectors(land,skin({}, { grime:true }),false);
-      if (outdoors) { undergrowth(map, wild); if (!bare) banked(map, snow); }
+      if (outdoors) { undergrowth(map, wild); if (!bare && !map.land) banked(map, snow); }
     }
     if(!snow.empty) sectors(snow,skin({}, {glint:!bare && outdoors,bank:bare}));
     wild.build(group, opts, disposables);
@@ -135,7 +137,7 @@ export function buildLevel(map, exits = map.extracts) {
     const glowing = halos(lanterns); group.add(glowing); disposables.push(glowing.geometry);
     if (z > 0 && !f.basement) { railings(map, z, rails); mesh(rails, skin({}, { grime: true }), { into: edge }); }
 
-    level.floors.push({ chartPaint:map.core?null:tex.image, group, edge, dim, lamp, lanterns });
+    level.floors.push({ chartPaint:tex.image, group, edge, dim, lamp, lanterns });
     level.lanterns.push(...lanterns);
   });
 
@@ -199,7 +201,7 @@ function placeLanterns(map, z, exits) {
     resort:[[1,.64,.36],[1,.81,.57]], relay:[[.48,.78,1],[1,.36,.16]],
     quarry:[[1,.52,.18],[.48,.91,.94]], tunnels:[[.4,.81,1],[1,.37,.14]]
   }[map.id];
-  if (!z && map.id==="checkpoint") for(const [x,y] of [[32.5,21.6],[39.5,21.6],[39.6,56.6]])
+  if (!z && map.id==='checkpoint') for(const [x,y] of [[32.5,21.6],[39.5,21.6],[39.6,56.6]])
     out.push({x,y,z,colour:[1,.84,.57],r:6,power:.94,up:2.9,mark:true});
   for (const m of map.marks) {
     if ((m.z || 0) !== z) continue;
@@ -210,7 +212,7 @@ function placeLanterns(map, z, exits) {
   for (const q of map.zones) {
     if ((q.z || 0) !== z || !q.surface || !q.name) continue;
     const outdoors = q.surface === 'road' && map.light !== 'dark';
-    const step = outdoors ? 13 : 7;
+    const step = outdoors ? 13 : q.id?.startsWith('out-') ? 12 : 7;
     for (let y = q.y0 + 1; y <= q.y1; y += step) for (let x = q.x0 + 1; x <= q.x1; x += step) {
       if (rng.chance(0.16)) continue;
       let best = null, score = -1;
@@ -286,7 +288,7 @@ function roofGeometry(map, z) {
 
 /** Light per hand's width, with walls in the way. Alpha marks indoors, which stops snow. */
 function bakeLight(map, z, lanterns, mood) {
-  const f = map.floors[z], P = Math.max(1,Math.min(LAMP_PX, Math.floor(840 / Math.max(f.w, f.h)))), W = f.w * P, H = f.h * P;
+  const f = map.floors[z], P = Math.min(LAMP_PX, Math.max(1, Math.floor(840 / Math.max(f.w, f.h)))), W = f.w * P, H = f.h * P;
   const acc = new Float32Array(W * H * 3);
   const g = f.walls;
   for (const l of lanterns) {
@@ -329,8 +331,8 @@ function halos(lanterns) {
   for (const l of lanterns) { const exit = l.exit; at.push(exit ? l.x + exit.radius*.68 : l.x, exit ? .76 : l.up || .24, exit ? l.y - exit.radius*.61 : l.y); tint.push(l.colour[0], l.colour[1], l.colour[2], exit ? 1.1 : (l.mark ? 2.6 : 1.9) * l.power); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 4));
   const m = new THREE.Points(g, haloMat ||= new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uScale: U.uScale, uVis: U.uVis, uMe: U.uMe, uSize: U.uSize },
-    vertexShader: 'attribute vec4 tint; uniform float uTime,uScale; uniform vec2 uSize; uniform vec4 uMe; uniform sampler2D uVis; varying vec3 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 v=texture2D(uVis,uSize.y>240. || uSize.x>400. ? (w.xz-uMe.xy)/160.+.5 : w.xz/uSize).rg; vC=tint.rgb*v.g*(.10+.34*v.r)*(.9+.1*sin(uTime*9.+w.x*3.)*sin(uTime*5.3+w.z)); vec4 p=viewMatrix*w; p.z+=.6; gl_Position=projectionMatrix*p; gl_PointSize=tint.a*uScale/-p.z; }',
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uScale: U.uScale, uVis: U.uVis, uWindow: U.uWindow },
+    vertexShader: 'attribute vec4 tint; uniform float uTime,uScale; uniform vec4 uWindow; uniform sampler2D uVis; varying vec3 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 v=texture2D(uVis,(w.xz-uWindow.xy)/uWindow.zw).rg; vC=tint.rgb*v.g*(.10+.34*v.r)*(.9+.1*sin(uTime*9.+w.x*3.)*sin(uTime*5.3+w.z)); vec4 p=viewMatrix*w; p.z+=.6; gl_Position=projectionMatrix*p; gl_PointSize=tint.a*uScale/-p.z; }',
     fragmentShader: 'varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=max(0.,1.-d); gl_FragColor=vec4(vC*(a*a*.86+pow(a,7.)*1.6+.32*a*max(0.,1.-abs(gl_PointCoord.y-.5)*36.)),1.); }',
   }));
   m.renderOrder = 3; m.frustumCulled = false;
@@ -398,13 +400,13 @@ function lantern(b, l) {
 // Structure
 // ---------------------------------------------------------------------------
 
-export function deckGeometry(map, z, outside=false) {
+export function deckGeometry(map, z) {
   const f = map.floors[z], b = new Builder(), white = [1, 1, 1], dark = [0.32, 0.33, 0.36];
   if (z === 0 && !map.contour) {
     b.quad([0, 0, f.h], [f.w, 0, f.h], [f.w, 0, 0], [0, 0, 0], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], white);
     return b;
   }
-  const solid = (x, y) => x >= 0 && y >= 0 && x < f.w && y < f.h && f.deck[y * f.w + x] !== DECK.NONE && (!outside||x>=map.core.w||y>=map.core.h||map.core.floors[z].deck[y*map.core.w+x]===DECK.NONE);
+  const solid = (x, y) => x >= 0 && y >= 0 && x < f.w && y < f.h && f.deck[y * f.w + x] !== DECK.NONE;
   for (let y = 0; y < f.h; y++) {
     for (let x = 0; x < f.w; x++) {
       if (!solid(x, y)) continue;
@@ -445,7 +447,7 @@ function wallGeometry(map, z, id) {
   };
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
     if (f.walls.cells[y * f.w + x] !== id || bandAt(f.walls,x,y)) continue;
-    if (outdoors && id === MAT.ROCK) { if (!z && map.land?.relief[y*f.w+x]) continue; crag(map, z, x, y, faces, caps, capOf(x, y)); continue; }
+    if (outdoors && id === MAT.ROCK) { crag(map, z, x, y, faces, caps, capOf(x, y)); continue; }
     const h = heightOf(map, z, x, y), cap = capOf(x, y);
     const lid = lidded(x, y);
     let paint;
@@ -580,7 +582,8 @@ function furnish(map, z, { props, glass, fence, wild }) {
   const gaps = !z ? dangerRim(map) : null;
   const boxes = new Map(map.containers.filter((c) => c.z === z).map((c) => [`${Math.floor(c.x)},${Math.floor(c.y)}`, c]));
   const taken = new Set();
-  if (!z && map.id==='checkpoint') crossing(props);
+  if(!z && map.id==='checkpoint')crossing(props);
+  if(!z && map.land)outerProps(map,props,taken);
   for (const m of map.marks) if ((m.z || 0) === z) { landmark(props, m, !thawed(map)); for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) taken.add(y * f.w + x); }
   const order=new Map();
   for(const item of map.fittings||[]) if(item.z===z) {
@@ -593,8 +596,7 @@ function furnish(map, z, { props, glass, fence, wild }) {
   const wallish = (m) => WALLS.includes(m) || m === MAT.GLASS;
 
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
-    if (map.core && !at(x,y) && f.deck[y*f.w+x]!==DECK.STAIR_UP && f.deck[y*f.w+x]!==DECK.STAIR_DOWN)continue;
-    if (taken.has(y * f.w + x)) continue;
+    if (f.walls.cells[y*f.w+x]===MAT.VOID || (!f.walls.cells[y*f.w+x] && f.deck[y*f.w+x]===DECK.SOLID) || taken.has(y * f.w + x)) continue;
     const m = at(x, y), cx = x + 0.5, cy = y + 0.5, r = hash(x, y), r2 = hash(y + 9, x + 3);
     const d = f.deck[y * f.w + x];
     if (d===DECK.STAIR_UP||d===DECK.STAIR_DOWN) stairFlight(props,map,z,x,y,d===DECK.STAIR_UP);
@@ -602,6 +604,17 @@ function furnish(map, z, { props, glass, fence, wild }) {
     const c = boxes.get(`${x},${y}`);
     if (c) { container(props, c, facing(at, x, y), containerStyles(map).get(c.id)?.model); continue; }
 
+    // Keep long boundary runs light. One wire panel per four metres.
+    if(map.land && m===MAT.FENCE && (x===0||y===0||x===f.w-1||y===f.h-1)){
+      const vertical=x===0||x===f.w-1;
+      if((vertical?y:x)%4===0){
+        props.box(cx,0,cy,.095,2,.095,'#4e5a59');
+        if(!gaps?.[x+y*f.w])for(const h of [.42,1.2,1.87])
+          props.box(cx+(vertical?0:2),h,cy+(vertical?2:0),vertical?.05:4,.055,vertical?4:.05,'#77828d');
+        else props.box(cx,1.63,cy,.145,.28,.145,'#da6031');
+      }
+      continue;
+    }
     if (m === MAT.TREE) {
       if (['snow', 'road', 'rock'].includes(surfaceAt(map, cx, cy, z))) wild.tree(cx, cy, 0);
       else pillar(props, cx, cy);

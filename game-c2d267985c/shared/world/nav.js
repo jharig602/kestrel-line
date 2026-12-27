@@ -90,7 +90,12 @@ export function findPath(nav, from, to, { limit = Math.max(20000, nav.open.lengt
   const { g, came, seen, done, keys, tiles } = m, turn = ++m.turn;
   keys.length = tiles.length = 0;
   const gz = Math.floor(b / n), gk = b - gz * n, gx = gk % w, gy = Math.floor(gk / w);
-  const left = (i) => { const z = Math.floor(i / n), k = i - z * n, dx = Math.abs(k % w - gx), dy = Math.abs(Math.floor(k / w) - gy); return (nav.map.active ? 1.26*(Math.max(dx,dy)+.42*Math.min(dx,dy)) : Math.sqrt(dx * dx + dy * dy)) + Math.abs(z - gz) * 4; };
+  const left = (i) => { const z = Math.floor(i / n), k = i - z * n, dx = k % w - gx, dy = Math.floor(k / w) - gy; // Octile distance matches the 8-way grid. A small weight for long,
+    // open traversals bounds the work spent teasing apart equivalent paths.
+    const u=Math.abs(dx),v=Math.abs(dy);
+    if(!nav.map.land)return Math.hypot(dx,dy)+Math.abs(z-gz)*4;
+    const weight=wary?1:1.15;
+    return (Math.max(u,v)+.42*Math.min(u,v))*weight + Math.abs(z - gz) * 4; };
   const push = (f, i) => {
     let k = keys.length;
     keys.push(f); tiles.push(i);

@@ -65,7 +65,7 @@ export function roof(map, b, which) {
     : [[1.42,1.32,1.16],[.69,1.28,1.12],[1.04,1.09,1.26]];
   const tint=colours[Math.floor(tone*3)];
   for (const i of b.tiles) {
-    const x = i % W, y = (i - x) / W, N = pitched ? 2 : 1;
+    const x = i % W, y = (i - x) / W, N = pitched && !map.land ? 2 : 1;
     for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
       const at = [[x + u / N, y + (v + 1) / N], [x + (u + 1) / N, y + (v + 1) / N], [x + (u + 1) / N, y + v / N], [x + u / N, y + v / N]], base = skin.p.length / 3;
       for (const [a, c] of at) { const e = 0.5, nx = pitched ? high(a - e, c) - high(a + e, c) : 0, nz = pitched ? high(a, c - e) - high(a, c + e) : 0, l = Math.hypot(nx, 2 * e, nz); skin.p.push(a, high(a, c), c); skin.n.push(nx / l, 2 * e / l, nz / l); skin.c.push(...tint); skin.uv.push(edge(a, c), long ? 0 : 1); }

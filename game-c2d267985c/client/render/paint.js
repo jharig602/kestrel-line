@@ -1,8 +1,9 @@
-import { lanePaint } from './checkpoint.js';
+import {roadPaint} from "./expedition.js";
 import { interiors,textile } from './interiors.js';
 import { traces } from './traces.js';
 import { inlays } from './venues.js';
 import { carpet } from './aurora.js';
+import { lanePaint } from './checkpoint.js';
 import { waymarks } from './waymarks.js';
 import { finishFloor } from './finish.js';
 import { routeWear } from './perimeter.js';
@@ -111,40 +112,6 @@ export function paintFloor(map, z, exits) {
   const at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? 'rock' : SURFACES[f.surface[y * f.w + x]]);
   const wall = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? MAT.ROCK : f.walls.cells[y * f.w + x]);
 
-  if (z === 0 && map.light !== 'dark') {
-    // Compressed, gritty snow by the guard post. Baked into the existing ground atlas.
-    if (map.id === 'checkpoint') {
-      g.save(); g.scale(P,P);
-      for (let i=0;i<800;i++) {
-        const x=63.4 + 3 * Math.sin(i * 47.13) ** 2, y=26+i*.019;
-        if (at(Math.floor(x),Math.floor(y)) !== 'snow') continue;
-        g.fillStyle = i % 3 ? 'rgba(65,53,44,.085)' : 'rgba(20,28,45,.14)';
-        g.beginPath();g.ellipse(x,y,.18+.16*Math.cos(i),.48+.2*Math.sin(i),.19,0,Math.PI*2);g.fill();
-      }
-      g.restore();
-    }
-    // Old tracks through the snow, and older ones on the road.
-    for (let i = 0; i < 34; i++) {
-      let x = rnd(f.w), y = rnd(f.h), a = rnd(6.28);
-      for (let k = 0; k < 40; k++) { a += rnd(0.25, -0.25); x += Math.cos(a) * 0.7; y += Math.sin(a) * 0.7; if (at(Math.floor(x), Math.floor(y)) !== 'snow') break; const s = k % 2 ? 0.14 : -0.14; g.fillStyle = 'rgba(92,108,128,.42)'; g.beginPath(); g.ellipse((x - Math.sin(a) * s) * P, (y + Math.cos(a) * s) * P, 4, 2.2, a, 0, 7); g.fill(); }
-    }
-  }
-  for (const q of map.zones) {
-    if (['switches','interchange','quay','ring','compound'].includes(q.id)) continue;
-    if ((q.z || 0) !== z || q.surface !== 'road' || z !== 0) continue;
-    const w = q.x1 - q.x0 + 1, h = q.y1 - q.y0 + 1;
-    if (Math.max(w, h) < 14 || map.light === 'dark') continue;
-    const tall = h > w;
-    g.save();
-    g.strokeStyle = 'rgba(208,200,160,.5)'; g.lineWidth = 4; g.setLineDash([34, 30]);
-    g.beginPath();
-    if (tall) { const x = (q.x0 + w / 2) * P; g.moveTo(x, q.y0 * P); g.lineTo(x, (q.y1 + 1) * P); } else { const y = (q.y0 + h / 2) * P; g.moveTo(q.x0 * P, y); g.lineTo((q.x1 + 1) * P, y); }
-    g.stroke(); g.setLineDash([]);
-    g.strokeStyle = 'rgba(18,20,24,.3)'; g.lineWidth = 7;
-    for (let k = 0; k < 6; k++) { const o = rnd(0.85, 0.15); g.beginPath(); if (tall) { const x = (q.x0 + w * o) * P; g.moveTo(x, q.y0 * P); g.bezierCurveTo(x + rnd(40, -40), (q.y0 + h * 0.3) * P, x + rnd(40, -40), (q.y0 + h * 0.6) * P, x + rnd(20, -20), (q.y1 + 1) * P); } else { const y = (q.y0 + h * o) * P; g.moveTo(q.x0 * P, y); g.bezierCurveTo((q.x0 + w * 0.3) * P, y + rnd(40, -40), (q.x0 + w * 0.6) * P, y + rnd(40, -40), (q.x1 + 1) * P, y); } g.stroke(); }
-    g.restore();
-  }
-
   if (map.id === 'freight' && z === 0) {
     // Rails are part of the ground texture. The gaps between cars stay walkable.
     g.save(); g.scale(P,P);
@@ -179,6 +146,55 @@ export function paintFloor(map, z, exits) {
     }
     g.restore();
   }
+  if(map.land && map.w*map.h>120000){
+    // These maps use 1–3 texels per metre. Subpixel debris and scuff
+    // passes are more expensive than the whole road atlas and invisible.
+    if(!z){
+      roadPaint(g,map,P);
+      if(map.id==='checkpoint')lanePaint(g,P);
+      interiors(g,map,z,P);
+      if(map.id==='checkpoint'){g.save();g.scale(P,P);carpet(g);g.restore()}
+      for(const e of exits){
+        g.beginPath();g.arc(e.x*P,e.y*P,e.radius*P,0,Math.PI*2);
+        g.strokeStyle=e.require?'#efba66':'#7cd4a7';g.lineWidth=P*.32;g.stroke();
+      }
+    }
+    return texture(c,{repeat:false});
+  }
+  if (z === 0 && map.light !== 'dark') {
+    // Compressed, gritty snow by the guard post. Baked into the existing ground atlas.
+    if (map.id === 'checkpoint') {
+      g.save(); g.scale(P,P);
+      for (let i=0;i<800;i++) {
+        const x=63.4 + 3 * Math.sin(i * 47.13) ** 2, y=26+i*.019;
+        if (at(Math.floor(x),Math.floor(y)) !== 'snow') continue;
+        g.fillStyle = i % 3 ? 'rgba(65,53,44,.085)' : 'rgba(20,28,45,.14)';
+        g.beginPath();g.ellipse(x,y,.18+.16*Math.cos(i),.48+.2*Math.sin(i),.19,0,Math.PI*2);g.fill();
+      }
+      g.restore();
+    }
+    // Old tracks through the snow, and older ones on the road.
+    for (let i = 0; i < 34; i++) {
+      let x = rnd(f.w), y = rnd(f.h), a = rnd(6.28);
+      for (let k = 0; k < 40; k++) { a += rnd(0.25, -0.25); x += Math.cos(a) * 0.7; y += Math.sin(a) * 0.7; if (at(Math.floor(x), Math.floor(y)) !== 'snow') break; const s = k % 2 ? 0.14 : -0.14; g.fillStyle = 'rgba(92,108,128,.42)'; g.beginPath(); g.ellipse((x - Math.sin(a) * s) * P, (y + Math.cos(a) * s) * P, 4, 2.2, a, 0, 7); g.fill(); }
+    }
+  }
+  for (const q of map.zones) {
+    if (['switches','interchange','quay','ring','compound'].includes(q.id)) continue;
+    if ((q.z || 0) !== z || q.surface !== 'road' || z !== 0) continue;
+    const w = q.x1 - q.x0 + 1, h = q.y1 - q.y0 + 1;
+    if (Math.max(w, h) < 14 || map.light === 'dark') continue;
+    const tall = h > w;
+    g.save();
+    g.strokeStyle = 'rgba(208,200,160,.5)'; g.lineWidth = 4; g.setLineDash([34, 30]);
+    g.beginPath();
+    if (tall) { const x = (q.x0 + w / 2) * P; g.moveTo(x, q.y0 * P); g.lineTo(x, (q.y1 + 1) * P); } else { const y = (q.y0 + h / 2) * P; g.moveTo(q.x0 * P, y); g.lineTo((q.x1 + 1) * P, y); }
+    g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(18,20,24,.3)'; g.lineWidth = 7;
+    for (let k = 0; k < 6; k++) { const o = rnd(0.85, 0.15); g.beginPath(); if (tall) { const x = (q.x0 + w * o) * P; g.moveTo(x, q.y0 * P); g.bezierCurveTo(x + rnd(40, -40), (q.y0 + h * 0.3) * P, x + rnd(40, -40), (q.y0 + h * 0.6) * P, x + rnd(20, -20), (q.y1 + 1) * P); } else { const y = (q.y0 + h * o) * P; g.moveTo(q.x0 * P, y); g.bezierCurveTo((q.x0 + w * 0.3) * P, y + rnd(40, -40), (q.x0 + w * 0.6) * P, y + rnd(40, -40), (q.x1 + 1) * P, y); } g.stroke(); }
+    g.restore();
+  }
+
   interiors(g,map,z,P);
   // Cracks and black ice on the roads, wear in the doorways, a carpet where somebody lived.
   const free = (x, y) => wall(Math.floor(x), Math.floor(y)) === MAT.OPEN;
@@ -214,7 +230,7 @@ export function paintFloor(map, z, exits) {
   }
 
   // Litter: paper indoors, oil outdoors, old blood here and there.
-  for (let i = f.w * f.h * 0.09; i > 0; i--) {
+  for (let i = Math.min(9000,f.w * f.h * 0.09); i > 0; i--) {
     const x = rnd(f.w), y = rnd(f.h), s = at(Math.floor(x), Math.floor(y));
     if (wall(Math.floor(x), Math.floor(y)) !== MAT.OPEN) continue;
     g.save(); g.translate(x * P, y * P); g.rotate(rnd(6.28));
@@ -275,7 +291,7 @@ export function paintFloor(map, z, exits) {
   patina(g,map,z,P,wall,at);
   winterWear(g,map,z,P,wall,at);
   if (!z) districtPaint(g,map,P);
-  if (!z) routeWear(g,map,P);
+  if (!z && !map.land) routeWear(g,map,P);
   traces(g,map,z,P,wall,at);
   if(!z) {
     // Tyre scrub and fluid under the parked vehicles, baked below the route paint.
@@ -302,8 +318,9 @@ export function paintFloor(map, z, exits) {
     g.restore();
   }
   if(!z && map.id==='checkpoint') {g.save();g.scale(P,P);carpet(g);g.restore()}
-  if (!z) waymarks(g,map,P,wall,at,MAT.OPEN);
   if(!z && map.id==='checkpoint')lanePaint(g,P);
+  if (!z) waymarks(g,map,P,wall,at,MAT.OPEN);
+  if(!z && map.land)roadPaint(g,map,P);
 
   // Exits are marked on the ground, the way somebody would actually mark them.
   for (const e of exits) {
@@ -326,7 +343,7 @@ export function paintFloor(map, z, exits) {
   }
 
   // Shade against the foot of every wall.
-  g.save(); g.shadowColor = 'rgba(6,8,12,.75)'; g.shadowBlur = 15*size/P; g.fillStyle = 'rgba(12,14,18,.9)';
+  g.save(); g.shadowColor = 'rgba(6,8,12,.75)'; g.shadowBlur = map.land ? 0 : 15*size/P; g.fillStyle = 'rgba(12,14,18,.9)';
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const m = wall(x, y); if (isSolid(m) && ![MAT.VOID, MAT.FENCE, MAT.TREE].includes(m)) g.fillRect(x * P + 1, y * P + 1, P - 2, P - 2); }
   g.restore();
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
@@ -533,40 +550,4 @@ function patina(g,map,z,P,wall,at) {
     for(let j=0;j<9;j++){g.fillStyle='#9ea9aaab';g.fillRect(x+.76+j*.125,y+.79,.044,.36);}
   }
   g.restore();
-}
-
-// Keep the original district's paint at native resolution. Only the distant
-// land needs this second light-weight atlas. Close-up detail is world-space.
-export function paintExtension(map,exits) {
-  const [c,g]=canvas(map.w*2,map.h*2);
-  g.scale(2,2);
-  for(const points of map.land.roads){
-    g.beginPath();
-    for(const [x,y] of points)g.lineTo(x,y);
-    g.lineJoin='round';
-    for(const [width,color] of [[7.8,'#483f332d'],[5.8,'#faf3d3a8'],[5.1,'#43444a9d'],[.42,'#ffd67aec']]){
-      g.lineWidth=width;g.strokeStyle=color;
-      g.setLineDash(width<1?[3,5]:[]);g.stroke();
-    }
-  }
-  g.setLineDash([.8,.5]);g.lineWidth=.32;
-  for(const e of exits){
-    g.beginPath();g.arc(e.x,e.y,e.radius,0,Math.PI*2);
-    g.strokeStyle=e.require?'#f8c46e':'#82ecbb';g.stroke();
-  }
-  return texture(c,{repeat:false});
-}
-
-export function railway(props,points){
-  if(!points)return;
-  for(let i=1;i<points.length;i++){
-    const [x,y]=points[i-1],[u,v]=points[i],a=u-x,b=v-y;
-    const d=Math.hypot(a,b),angle=-Math.atan2(b,a);
-    for(let k=.33;k<d;k+=.76)
-      props.box(x+a*k/d,.005,y+b*k/d,.22,.065,2.55,k%2>1?'#685242':'#4b3f37',angle);
-    for(let k=0;k<d;k+=8)for(const side of [-.75,.75]){
-      const l=Math.min(8,d-k),t=(k+l/2)/d;
-      props.box(x+a*t-b*side/d,.066,y+b*t+a*side/d,l,.085,.12,'#ad9e89',angle);
-    }
-  }
 }

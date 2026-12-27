@@ -8,12 +8,12 @@ for(const id of mapIds()){
   const m=loadMap(id),nav=navFor(m),sets=new Set();
   assert.equal(nav.open.length,nav.walk.reduce((n,i)=>n+i,0),id+' stranded cells');
   for(const p of [...m.spawns,...m.extracts])assert(nav.main[indexOf(nav,p.x,p.y,p.z||0)],id+' '+p.id);
-  assert(m.land.towns.length<=10);
-  const mask=roadMask(id,m.w,m.h);
+  assert(m.land.sites.length>=7 && m.land.sites.length<=20);
+  const turn=id==='mill',mask=turn?roadMask(id,m.h,m.w):roadMask(id,m.w,m.h);
   for(let i=0;i<mask.length;i++){
     const x=i%m.w,y=Math.floor(i/m.w);
-    if(x<m.core.w&&y<m.core.h)continue;
-    if(mask[i]===2)assert(!m.grid.cells[i],id+' road blocked '+[x,y]);
+    if(x<m.land.W&&(turn?y>=m.h-m.land.H:y<m.land.H))continue;
+    if(mask[turn?m.h-1-y+x*m.h:i]===2)assert(!m.grid.cells[i],id+' road blocked '+[x,y]);
   }
   for(const [a,b,u,v] of m.land.fields)
     for(let y=b-v;y<=b+v;y++)for(let x=a-u;x<=a+u;x++)
@@ -28,5 +28,5 @@ for(const id of mapIds()){
   }
   for(let seed=8;seed<26&&sets.size<2;seed++)sets.add(rotatingExits(m,m.spawns[0].x,m.spawns[0].y,seed).map(e=>e.id).sort().join());
   assert(sets.size>1,id+' rotation');
-  console.log(id,m.w,m.h,nav.open.length,m.spawns.length,m.land.towns.length,m.land.hills.length);
+  console.log(id,m.w,m.h,nav.open.length,m.spawns.length,m.land.sites.length,m.land.blocks.length);
 }

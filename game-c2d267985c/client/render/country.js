@@ -14,6 +14,11 @@ export const hasRiver=id=>['mill','quarry','blackpine','freight'].includes(id);
 /** The rim is one broken ridge, not a row of blocks: its height belongs to corners, not tiles. */
 export function ridge(map, x, y, hash) {
   const south = y >= map.h - 2;
+  if(map.land && !south && (map.id==='resort'||map.id==='relay')){
+    const e=map.land.relief[Math.max(0,Math.min(map.h-1,y))*map.w+Math.max(0,Math.min(map.w-1,x))];
+    const slope=map.id==='relay'?(map.h-y)*.67:0;
+    return 2.2+Math.min(6,Math.max(0,e-slope)*.009)+roll(x/3,y/3)*.42;
+  }
   return (south ? 0.85 : 2.35) + roll(x * 0.9, y * 1.1) * (south ? 0.22 : 0.5) + hash(x, y) * (south ? 0.25 : 0.75);
 }
 
@@ -39,6 +44,7 @@ export function country(map,wild,hash){
   const heights=new Float32Array(W*H), wet=new Float32Array(W*H);
   for(let y=-R;y<=h+R;y++)for(let x=-R;x<=w+R;x++){
     const i=index(x,y), d=dist[i];
+    if(!d && map.land && x>0 && y>0 && x<w-1 && y<h-1 && inside(x,y)&&inside(x-1,y)&&inside(x,y-1)&&inside(x-1,y-1))continue;
     const hill=roll(.24*x,.31*y),ridge=roll(.83*x,.76*y);
     // Taper the slope facing the camera. Keep road, tracks and cables clear.
     const lane=verge(map,x,y)&&y<0, cable=alpine&&y<=0&&y>=-7;
@@ -106,6 +112,7 @@ export function country(map,wild,hash){
     sheet.i.push(a,b,c,a,c,e);
     const i=index(x,y),d=dist[i];
     if(mine||d>35||verge(map,x,y)||(alpine&&y<0&&y>=-7))continue;
+    if(map.land && hash(x+5,y+17)>.14)continue;
     const k=hash(x+77,y+77),u=.14+.72*hash(x,y),v=.14+.72*hash(y+11,x);
     const X=x+u,Y=y+v;
     // Barycentric interpolation on the same diagonal as the two faces.
@@ -124,30 +131,4 @@ export function country(map,wild,hash){
   // The same samples keep boats off dry islands and out of the shallows.
   const afloat=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&wet[index(x,y)]>1.15;
   return {sheet,afloat};
-}
-
-// Average the adjacent solid cells at each vertex. A short skirt hides the
-// stair-steps of the collision grid without moving the crest or its shadow.
-export function hills(map,hash){
-  const b=new Builder(),{relief}=map.land,w=map.w;
-  const heights=new Float32Array(relief.length);
-  for(let i=w+1;i<relief.length;i++){
-    const sum=relief[i]+relief[i-1]+relief[i-w]+relief[i-w-1];
-    if(!sum)continue;
-    const x=i%w,y=Math.floor(i/w);
-    heights[i]=sum*.025*(1+.11*roll(x*.57,y*.71)+.04*hash(x,y));
-  }
-  for(let i=w+1;i<relief.length-w-1;i++){
-    if(!(heights[i]||heights[i+1]||heights[i+w]||heights[i+w+1]))continue;
-    const base=b.p.length/3;
-    for(const j of [i+w,i+w+1,i+1,i]){
-      const x=j%w,y=Math.floor(j/w),z=heights[j];
-      const dx=heights[j-1]-heights[j+1],dy=heights[j-w]-heights[j+w],n=Math.hypot(dx,2,dy);
-      const shade=.78+.19*hash(y,x)+Math.min(.15,z*.07);
-      b.p.push(x+.22*(hash(x,y)-.5),z||-.08,y+.22*(hash(y,x)-.5));
-      b.n.push(dx/n,2/n,dy/n);b.uv.push(0,0);b.c.push(shade,shade,shade);
-    }
-    b.i.push(base,base+1,base+2,base,base+2,base+3);
-  }
-  return b;
 }

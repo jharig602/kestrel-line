@@ -1,9 +1,11 @@
 // Independent of loot and bot RNG. Pick two reliable ways out on different
 // bearings first. Shorter timed/paid routes are opportunities, never mandatory.
+import { assignments } from './longRoutes.js';
 import { makeRng } from '../shared/core/rng.js';
 import { findPath, navFor } from '../shared/world/nav.js';
 
 export function rotatingExits(map,x,y,seed,role='pmc') {
+  if(map.land)return assignments(map,x,y,seed,role);
   const rng=makeRng(seed ^ 0x3194d1);
   const nav=navFor(map), from={x,y,z:0};
   const slots=map.active || 4, count=role==='scav'?Math.max(3,slots-1):slots;

@@ -37,7 +37,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[] }) {
   }).filter(j=>j.left.length).slice(0, 3);
   // No ways out on it: which of them are open is settled when you arrive.
   const small = innerHeight <= 460, map = loadMap(o.map), stars = questsFor(side).filter((q) => me.quests[q.id]?.s === 'active').flatMap((q) => q.goals.filter((g, i) => g.zone && (!g.map || g.map === o.map) && me.quests[q.id].g[i] < (g.n || 1)));
-  const plan = mapPlan(map, null, [], stars, small ? 4 : Math.max(8, Math.floor(Math.min(innerWidth * 0.5 / map.w, innerHeight * 0.5 / map.h))), small);
+  const plan = mapPlan(map, null, [], stars, map.land ? Math.min(4,Math.floor(2900/Math.max(map.w,map.h))) : small ? 4 : Math.max(8, Math.floor(Math.min(innerWidth * 0.5 / map.w, innerHeight * 0.5 / map.h))), small);
   const skills = scav ? [['Reputation', p.scav.rep], ['Wait for the next coat', `${coatOf(p).wait} min`]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b)))
     : [];
   const stamp=h('b',{},'Deploying'), clock=h('strong.ld-clock',{hidden:true});

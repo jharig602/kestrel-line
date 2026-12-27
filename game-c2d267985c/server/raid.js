@@ -1,4 +1,3 @@
-import { rotatingExits } from './exitRotation.js';
 import { stepBorder } from './border.js';
 import { prepareWork,finishWork } from './fieldWork.js';
 import { handOver } from './aid.js';
@@ -31,6 +30,8 @@ import { toss, stepThrows, throwView, evade } from '../shared/sim/grenades.js';
 import { gunXP, SKILLS, trainingOf } from '../shared/data/training.js';
 import { makeActor, TEAM, STANCE } from '../shared/sim/actor.js';
 import { sanitiseCommand, emptyCommand, BTN } from '../shared/sim/commands.js';
+import { rotatingExits } from './exitRotation.js';
+import { assignments, forestPosts } from './longRoutes.js';
 import { BOSSES, threat } from '../shared/data/threat.js';
 import { loadMap, mapDef, spawnPointIn } from '../shared/world/maps/index.js';
 import { makeSnapshot, packMate, S2C, EVENT } from '../shared/net/protocol.js';
@@ -194,6 +195,7 @@ function populate(raid) {
   // Two ways in are kept properly clear, and pickSpawn prefers them. All of them, and there
   // would be nowhere left for anybody to be. Never one with guards posted beside it.
   const due = threat(map), held = due.posts.length > 0 && rng.chance(due.chance);
+  if(held && map.land?.hides.length)due.posts=forestPosts(map,due.posts,rng);
   const guarded = (s) => (held ? Math.min(...due.posts.map((p) => Math.hypot(p.x - s.x, p.y - s.y))) < RAID.SPAWN_CLEAR : false);
   const ways = [...map.spawns];
   rng.shuffle(ways);
@@ -264,7 +266,9 @@ function spawnSquad(raid, size, run) {
   }
   const squad = raid.nextSquad++, lead = spawnBot(raid,'contractor',at,squad);
   joinRun(lead,run);
-  lead.leaveAt = raid.rng.range(...RAID.LEAVE_AT);
+  // Leave a walking allowance for AI contractors plus a minute to disengage.
+  const allowance=(Math.hypot(raid.map.w,raid.map.h)/MOVE.SPEED_WALK+60)*SIM.HZ/raid.map.durationTicks;
+  lead.leaveAt = Math.min(raid.rng.range(...RAID.LEAVE_AT),1-allowance);
   if (size > 1) {
     for(let k=0; k<16; k++) {
       const p = randomPoint(nav,raid.rng,{near:at,range:3});
@@ -386,7 +390,12 @@ function woundVoice(raid, a) {
 function openGrid(raid, c, p = null) {
   if (!c.grid) {
     const have = p && new Set([...everyItem({ inv: p.inv })].map((it) => it.id));
-    c.grid = fillContainer(c, raid.rng, raid.map.danger, p?.lacks.filter((id) => !have.has(id)), {mapId:raid.mapId,seed:raid.seed});
+    // A long crossing can take more time than the first thirst interval.
+    // These lockers can be depleted by earlier visitors like all other loot.
+    if(c.rations){
+      c.grid=makeInvGrid(c.gw,c.gh);
+      for(const id of ['l-water','l-rusks'])addToGrid(c.grid,makeItem(id,{fir:true}));
+    }else c.grid = fillContainer(c, raid.rng, raid.map.danger, p?.lacks.filter((id) => !have.has(id)), {mapId:raid.mapId,seed:raid.seed});
   }
   return c.grid;
 }
@@ -500,7 +509,11 @@ function pickSpawn(raid) {
   // any that still is, or failing that the one with the most room.
   const room = (s) => Math.min(...raid.bots.filter((b) => b.actor.alive).map((b) => Math.hypot(b.actor.x - s.x, b.actor.y - s.y)), 99);
   const free = raid.map.spawns.filter((s) => !used.has(s.id)), all = free.length ? free : raid.map.spawns;
-  const clear = all.filter((s) => room(s) >= RAID.SPAWN_CLEAR);
+  const occupied=[...raid.players.values()].map(p=>p.actor).filter(a=>a.alive);
+  const apart=s=>Math.min(...occupied.map(a=>Math.hypot(s.x-a.x,s.y-a.y)));
+  const separation=raid.map.land?Math.min(150,Math.hypot(raid.map.w,raid.map.h)*.14):0;
+  const spread=all.filter(s=>apart(s)>=separation);
+  const clear = (spread.length?spread:all).filter((s) => room(s) >= RAID.SPAWN_CLEAR);
   if (clear.length) return clear[raid.rng.int(0, clear.length - 1)];
   return all.reduce((a, b) => (room(b) > room(a) ? b : a));
 }
@@ -549,7 +562,7 @@ export function joinRaid(raid, conn, name, { inv = null, role = 'pmc', scavRep=0
     fight: { hits: 0, hurt: 0, taken: 0, unseen: 0, off: 0, seen: false, first: null, most: 0, blows: [], runTick: -1, lastTick: -1e9, openAt: -999, shotAt: -999, foes: 0, others: 1, health: 1 },
     startTick: raid.world.tick, cameIn: { x, y, z },
     own: broughtIn(kit),
-    exits: first ? first.exits : raid.map.active ? rotatingExits(raid.map,x,y,raid.seed,role) : exitsFor(raid.map,x,y),
+    exits: first ? first.exits : raid.map.active ? rotatingExits(raid.map,x,y,raid.seed,role) : exitsFor(raid.map, x, y),
   };
   // How many of them there were, for the raid log. Somebody who goes home early was still there.
   player.party = mates.length + 1; for (const q of mates) q.party = Math.max(q.party, player.party);
@@ -571,6 +584,7 @@ export function joinRaid(raid, conn, name, { inv = null, role = 'pmc', scavRep=0
  * and never fewer than two in all, however far off the farthest is.
  */
 export function exitsFor(map, x, y) {
+  if(map.land)return assignments(map,x,y);
   const far = map.extracts.map((e) => [e, Math.hypot(e.x - x, e.y - y)]).sort((a, b) => b[1] - a[1]);
   // Pick two different free approaches first. Also offer a paid shortcut
   // and a timed alternative when they aren't on top of the spawn.
@@ -1379,7 +1393,8 @@ function stepPlayer(raid, p) {
   if (zone !== p.zone) { p.zone = zone; p.extract = 0; }
   if (zone && !extractBlocked(raid, p, zone)) {
     p.extract += SIM.DT;
-    if (p.extract >= RAID.EXTRACT_SECONDS) finish(raid, p, 'extracted', { via: zone.id, name: zone.name, fee: p.role === 'scav' ? 0 : zone.require?.fee || 0 });
+    // Seven seconds at 30 Hz accumulates to 6.999999999999985. Honour the final tick.
+    if (p.extract + 1e-9 >= RAID.EXTRACT_SECONDS) finish(raid, p, 'extracted', { via: zone.id, name: zone.name, fee: p.role === 'scav' ? 0 : zone.require?.fee || 0 });
   } else p.extract = 0;
 
   if (raid.world.tick % 15 === 0) {

@@ -13,7 +13,7 @@ import { MAT, isSolid } from '../../shared/sim/materials.js';
 import { surfaceAt } from '../../shared/world/floors.js';
 import { makeRng } from '../../shared/core/rng.js';
 
-const PATCH = 24;                                   // metres of plants that are drawn, or not, together
+const PATCH = 48;                                   // metres of plants that are drawn, or not, together
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const rgb = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const SNOW = rgb('#cfdae6'), SNOW_SHADE = rgb('#9fb2c8'), BARK = rgb('#4a3a2e'), BIRCH = rgb('#b9b6ae'), RED = rgb('#b0452f'), STRAW = rgb('#a08a58'), STONE = '#737a84';
@@ -243,7 +243,7 @@ export function undergrowth(map, wild) {
   const clear = [...map.spawns, ...map.extracts, ...map.containers].filter((q) => !q.z);
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
     if (isSolid(at(x, y)) || surfaceAt(map, x + 0.5, y + 0.5, 0) !== 'snow') continue;
-    if (map.core && (x>=map.core.w || y>=map.core.h) && hash(x+4,y)>.021) continue;
+    if(map.land && hash(x-62,y+2)>.028)continue;
     if (clear.some((q) => Math.hypot(q.x - x - 0.5, q.y - y - 0.5) < 1.8)) continue;
     const by = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => isSolid(at(x + a, y + b))), tree = by.some(([a, b]) => at(x + a, y + b) === MAT.TREE);
     const thick = Math.sin(x * 0.31 + 2) * Math.cos(y * 0.27 + x * 0.09) * 0.5 + 0.5;       // it grows in patches

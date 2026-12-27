@@ -26,6 +26,7 @@ export const FLASHES = 4;
 export const U = {
   /** red: how well you are looking at it. green: whether anything at all is in the way. */
   uVis: { value: null },
+  uWindow: { value: new THREE.Vector4(0,0,1,1) },
   uSize: { value: new THREE.Vector2(1, 1) },
   /** x, y, lamp strength, lamp reach */
   uNight: { value: 0 },
@@ -49,7 +50,7 @@ export const U = {
 
 const list = (a) => a.map((v) => Number(v).toFixed(2)).join(',');
 const HEAD = /* glsl */`
-uniform sampler2D uVis; uniform sampler2D uLamp; uniform sampler2D uDetail; uniform sampler2D uCloud;
+uniform vec4 uWindow; uniform sampler2D uVis; uniform sampler2D uLamp; uniform sampler2D uDetail; uniform sampler2D uCloud;
 uniform float uNight; uniform vec2 uSize; uniform vec4 uMe; uniform vec4 uBeam; uniform vec4 uFlash[${FLASHES}]; uniform float uTerrain; uniform float uDim; uniform float uTime;
 uniform vec2 uFocus; uniform vec4 uHaze; uniform float uIn; uniform float uLid; uniform sampler2DArray uMat; uniform float uLayer;
 varying vec3 vW; varying vec2 vFaceUV;
@@ -66,7 +67,7 @@ uniform sampler2D uBase; uniform sampler2D uSnow; uniform sampler2D uMarks;
 const float ROUGH[11] = float[11](${list(ROUGH)}); const float RELIEF[11] = float[11](${list(RELIEF)});
 vec3 kN = vec3(0., 1., 0.); vec2 kSlope = vec2(0.); float kRough = .8; float kPool = 0.; float kLip = 0.; vec3 kFace;
 // What you can see of a place. Past the edge of the map, whatever you can see of the edge.
-vec2 sight(vec2 p) { return texture2D(uVis, uSize.y>240. || uSize.x>400. ? (p-uMe.xy)/160.+.5 : clamp(p, vec2(2.6), uSize - 2.6) / uSize).rg; }
+vec2 sight(vec2 p) { return texture2D(uVis, (clamp(p, vec2(2.6), uSize - 2.6)-uWindow.xy)/uWindow.zw).rg; }
 // The baked lamp atlas stops at the grid. Clamping its last texel would
 // project lit stripes and room masks all the way to the horizon.
 float lampReach(vec2 p) {

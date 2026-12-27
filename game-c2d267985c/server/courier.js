@@ -1,9 +1,9 @@
 // Per-raid dispatch. A squad shares destinations but each person owns their
 // progress and extraction. No changes to container loot, locks or the raid RNG.
 import { makeRng } from '../shared/core/rng.js';
-import { ACTION, SIM } from '../shared/tuning.js';
+import { ACTION, SIM, MOVE } from '../shared/tuning.js';
 import { canTouch } from '../shared/sim/vision.js';
-import { navFor, pointOf, snap } from '../shared/world/nav.js';
+import { navFor, pointOf, snap, findPath } from '../shared/world/nav.js';
 import { mapIds } from '../shared/world/maps/index.js';
 import { S2C } from '../shared/net/protocol.js';
 
@@ -39,7 +39,9 @@ export function dispatch(raid,p,first) {
     const candidates=choices.filter(c=>gap(last,c.at)>18&&legs.every(l=>gap(l.at,c.at)>18&&(!l.room||l.room!==c.room)));
     if(!candidates.length)return;
     const local=candidates.filter(c=>gap(last,c.at)<(i===0?55:90)&&c.room);
-    legs.push(rng.pick(local.length?local:candidates));
+    // On an outlying spur the next stop should still be in the district.
+    const fallback=raid.map.land?candidates.sort((a,b)=>gap(last,a.at)-gap(last,b.at)).slice(0,4):candidates;
+    legs.push(rng.pick(local.length?local:fallback));
   }
   return {legs,stage:0};
 }
@@ -70,11 +72,23 @@ export function atDispatch(raid,p) {
   const c=raid.containers.get(leg.id);
   return !!c&&sameFloor(c,p.actor)&&gap(c,p.actor)<=12;
 }
+// Keep the original three-minute sprint for short legs. For longer legs
+// include time for the actual path around water, a search and a brief fight.
+export function dropSeconds(map,from,to){
+  if(!map.land)return 180;
+  const path=findPath(navFor(map),from,to);
+  let metres=0;
+  if(path){
+    for(let i=1;i<path.length;i++)metres+=path[i].z===path[i-1].z?gap(path[i],path[i-1]):6;
+  }else metres=gap(from,to)*1.5;
+  return Math.max(180,Math.ceil((60+metres*1.25/MOVE.SPEED_WALK)/15)*15);
+}
 export function finishStop(raid,p,c,relay=false) {
   expireDispatch(raid,p);
   if(!active(p)||!runSearch(p,c))return;
   const {stage,legs}=p.courier;
   if((stage===1)!==relay)return;
+  const seconds=stage===1?dropSeconds(raid.map,legs[1].at,legs[2].at):0;
   for(const q of raid.players.values()){
     const d=q.courier;
     if(!d||d.legs!==legs||stage!==d.stage||!active(q)||d.closed)continue;
@@ -82,7 +96,7 @@ export function finishStop(raid,p,c,relay=false) {
     expireDispatch(raid,q);
     if(d.closed)continue;
     d.stage++;
-    if(d.stage===2)d.until=Math.min(raid.world.tick+180*SIM.HZ,raid.map.durationTicks);
+    if(d.stage===2)d.until=Math.min(raid.world.tick+seconds*SIM.HZ,raid.map.durationTicks);
     else delete d.until;
     const prefix=q===p?'':p.name+' · ';
     notice(q,prefix+['Dispatch found · Extract for 2,500 mk or find the relay',

@@ -45,7 +45,17 @@ const RUNS = {
 
 export function supplyRuns(map,rng) {
   const nav=navFor(map), runs=[];
-  for(const ids of rng.shuffle([...(RUNS[map.id] || [])]).slice(0,3)) {
+  const routes=rng.shuffle([...(RUNS[map.id] || [])]).slice(0,3);
+  if(map.land){
+    const sites=map.zones.filter(q=>q.id?.startsWith('outer-') && q.name!==map.land.hub);
+    const pool=rng.shuffle(sites.slice());
+    for(let i=1;i<3&&pool.length>=3;i++){
+      const first=pool.pop();
+      pool.sort((a,b)=>Math.hypot(b.x0-first.x0,b.y0-first.y0)-Math.hypot(a.x0-first.x0,a.y0-first.y0));
+      routes[i]=[first,pool.pop(),pool.pop()].map(q=>q.id);
+    }
+  }
+  for(const ids of routes) {
     const points=[];
     for(const id of ids) {
       const q=map.zones.find(z=>z.id===id);

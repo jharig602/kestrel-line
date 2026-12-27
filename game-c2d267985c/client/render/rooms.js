@@ -26,6 +26,7 @@ export function dress(map, z, b, { busy }) {
   const open = (x, y) => inside(x, y) && !isSolid(at(x, y)) && !busy.has(y * W + x);
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if(map.land && (!f.deck[y*W+x]||!z && map.land.surface[y*W+x]||hash(x+100,y)>.48))continue;
     if (!inside(x, y) || isSolid(at(x, y)) && at(x, y) !== MAT.LOW) continue;
     if (map.id==='checkpoint' && z===0 && x>=147 && x<=162 && y>=29 && y<=44) continue;
     const kind = floor(x, y), low = at(x, y) === MAT.LOW;

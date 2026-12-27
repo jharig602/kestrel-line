@@ -129,6 +129,14 @@ export function stepActor(actor, cmd, grid, dt = SIM.DT) {
     const factor = sprinting ? 1 : directionalFactor(actor.aim, moveAngle);
     // Injuries and the weight of what you are wearing, flattened onto the actor as a single
     // multiplier by whoever owns them. Movement itself stays ignorant of why you are slow.
+    if(grid.relief){
+      const elevation=t=>{
+        const x=Math.floor(actor.x+Math.cos(moveAngle)*t),y=Math.floor(actor.y+Math.sin(moveAngle)*t);
+        return grid.relief[y*grid.w+x]||0;
+      };
+      const grade=(elevation(3)-elevation(-3))/60;
+      speed*=1-Math.min(.16,Math.max(-.04,grade*.45));
+    }
     const target = speed * factor * (actor.mobility ?? 1) * Math.min(1, mag);
     desiredX = Math.cos(moveAngle) * target;
     desiredY = Math.sin(moveAngle) * target;

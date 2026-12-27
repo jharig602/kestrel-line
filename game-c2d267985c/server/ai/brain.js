@@ -150,6 +150,7 @@ function shout(raid, bot, tag) {
  */
 function holds(raid, bot, p, slack = 0) {
   const h = bot.home, size = (q) => (q.x1 - q.x0) * (q.y1 - q.y0);
+  if(h.forest)return (p.z||0)===0 && gap(p,bot.actor)<=105+slack && gap(p,h)<=165+slack;
   bot.hold ??= raid.map.zones.filter((q) => (q.z || 0) === h.z && h.x >= q.x0 && h.x < q.x1 + 1 && h.y >= q.y0 && h.y < q.y1 + 1).sort((a, b) => size(a) - size(b))[0] || false;
   if (gap(p, h) > LEASH) return false;
   const q = bot.hold;
@@ -861,8 +862,15 @@ function decide(raid, bot) {
     return;
   }
   if (bot.home) {
+    if(bot.home.forest && gap(bot.actor,bot.home)<12 && raid.rng.chance(.58)){
+      const stops=raid.map.land.hides.filter(q=>gap(q,bot.home)>5&&gap(q,bot.home)<330);
+      if(stops.length)bot.home={...bot.home,...raid.rng.pick(stops)};
+    }
     let p = null;
-    for (let k = 0; k < 8 && !(p && holds(raid, bot, p)); k++) p = randomPoint(nav, raid.rng, { near: bot.home, range: 7 });
+    if(bot.home.forest && gap(bot.home,bot.actor)>70){
+      go(raid,bot,bot.home,'walk');bot.until=t+5;return;
+    }
+    for (let k = 0; k < 8 && !(p && holds(raid, bot, p)); k++) p = randomPoint(nav, raid.rng, { near: bot.home, range: bot.home.forest?18:7 });
     if (p && holds(raid, bot, p)) go(raid, bot, p, 'walk');
     // Radio checks. A guarded room can be heard from outside it, by whoever stops to listen.
     if (raid.rng.chance(0.3)) shout(raid, bot, SHOUT.ON_POST);

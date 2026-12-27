@@ -4,9 +4,11 @@ const sectors = {
   checkpoint:[1,0,6,0], freight:[1,2,2,6], mill:[7,7,7,7], blackpine:[0,7,0,7],
   resort:[5,3,3,5], quarry:[4,7,4,4], relay:[1,5,5,1], tunnels:[4,6,4,6]
 };
+const longSides={freight:[1,2,2,0],relay:[5,5,5,1]};
+const sides=map=>map.land&&longSides[map.id]||sectors[map.id];
 const directions = [[0,-1],[1,0],[0,1],[-1,0]];
 export function boundarySites(map) {
-  if(!sectors[map.id]) return [];
+  if(!sides(map)) return [];
   const {w,h,grid:{cells}}=map, used=new Uint8Array(w*h), result=[];
   const at=(x,y)=>x<0||x>=w||y<0||y>=h ? MAT.VOID : cells[y*w+x];
   // Prefer straight sections over corners. In the mine only mark the
@@ -23,7 +25,7 @@ export function boundarySites(map) {
       if(at(x+dx*d,y+dy*d)!==MAT.VOID)continue;
       // Avoid misleading pointers at the actual extraction markers.
       if(map.extracts.some(e=>Math.hypot(x+.5-e.x,y+.5-e.y)<5))continue;
-      const kind=sectors[map.id][side];
+      const kind=sides(map)[side];
       result.push({x,y,dx,dy,kind,rock:m===MAT.ROCK});
       for(let j=Math.max(0,y-13);j<=Math.min(h-1,y+13);j++)
         for(let i=Math.max(0,x-13);i<=Math.min(w-1,x+13);i++)if((i-x)**2+(j-y)**2<169)used[j*w+i]=1;
@@ -41,7 +43,7 @@ export function dangerRim(map) {
   const {w,h,grid:{cells}}=map;
   const run=new Uint8Array(w*h);
   rims.set(map,run);
-  if(!sectors[map.id]?.some(k=>k<2))return run;
+  if(!sides(map)?.some(k=>k<2))return run;
   const at=(x,y)=>x<0||x>=w||y<0||y>=h?MAT.VOID:cells[y*w+x];
   const sites=boundarySites(map).filter(q=>!q.rock);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -50,7 +52,7 @@ export function dangerRim(map) {
     for(const [side,[dx,dy]] of directions.entries()){
       if(at(x+dx,y+dy)!==MAT.VOID)continue;
       outer=true;
-      if(sectors[map.id][side]<2)rim=true;
+      if(sides(map)[side]<2)rim=true;
     }
     if(!outer)continue;
     let nearest=Infinity,kind=-1;
@@ -78,7 +80,7 @@ export function dangerRim(map) {
 export const PAD=13, MINES=1, SNIPERS=2;
 export function installBorder(map){
   const {w,h,grid}=map;
-  if(!sectors[map.id]?.some(k=>k<2))return;
+  if(!sides(map)?.some(k=>k<2))return;
   const W=w+2*PAD,H=h+2*PAD,field=new Uint8Array(W*H),queue=[];
   const seed=(x,y,kind)=>{
     const i=(y+PAD)*W+x+PAD;

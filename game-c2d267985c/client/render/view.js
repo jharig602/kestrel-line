@@ -128,6 +128,8 @@ export function makeView(canvas) {
   const kept = new WeakSet();
   const keep = () => { for (const p of gl.info.programs) if (!kept.has(p)) { kept.add(p); p.usedTimes++; } };
   view.warm = (map) => {
+    // Expanded districts are already prepared once during the countdown.
+    if(map.land)return;
     if (view.level) return;
     const at = map.spawns[0], x = (at.x0 !== undefined ? (at.x0 + at.x1) / 2 : at.x) || map.w / 2, y = (at.y0 !== undefined ? (at.y0 + at.y1) / 2 : at.y) || map.h / 2;
     const me = { id: -1, x, y, z: 0, aim: 0, vx: 0, vy: 0, stance: 0, alive: true, zoomBy: 1 };
@@ -240,6 +242,7 @@ export function makeView(canvas) {
     U.uIn.value = 0; view.level.shelter(-1, -1, dt);
     view.target.set(map.w * (0.5 + Math.sin(t) * 0.26), 0, map.h * (0.5 + Math.cos(t * 1.3) * 0.2));
     aimCamera(view.target.x, view.target.z, LOOK.dist * 1.1);
+    U.uWindow.value.set(0,0,map.w,map.h);
     gl.setRenderTarget(mask); gl.setClearColor(0xffffff, 1); gl.clear(); gl.setRenderTarget(null);
     view.fx.base = 0; view.fx.update(dt, view.target, gl.domElement.height);
     finish.begin(); gl.setClearColor(0, 1); gl.render(scene, cam); finish.finish(now, cam);
@@ -302,8 +305,12 @@ export function makeView(canvas) {
     U.uMe.value.x = eye.x; U.uMe.value.y = eye.y;
     U.uIn.value = damp(U.uIn.value, view.level.shelter(me.x, me.y, dt) ? 1 : 0, 8, dt);
     const grid = wallsOf(map, me.z);
+    // Render the visibility mask around the eye. Sampling over the whole
+    // district would turn a one-metre door into less than one pixel on mobile.
+    if(map.land)U.uWindow.value.set(eye.x-64,eye.y-64,128,128);
+    else U.uWindow.value.set(0,0,map.w,map.h);
     fan(cone.geometry, grid, eye, me.aim - VISION.CONE_HALF_ANGLE, me.aim + VISION.CONE_HALF_ANGLE, VISION.CONE_RANGE, LOOK.coneRays, map);
-    fan(all.geometry, grid, eye, 0, Math.PI * 2, map.core?130:map.w + map.h, LOOK.allRays, map);
+    fan(all.geometry, grid, eye, 0, Math.PI * 2, map.land ? 94 : map.w + map.h, LOOK.allRays, map);
     fan(round.geometry, grid, eye, 0, Math.PI * 2, VISION.AWARENESS_RADIUS, LOOK.roundRays, map);
     gl.setRenderTarget(mask); gl.setClearColor(0, 1); gl.clear(); gl.render(maskScene, maskCam);
     soften(gl);
@@ -350,7 +357,8 @@ export function makeView(canvas) {
 function fan(geo, grid, me, from, to, range, n, map) {
   const a = geo.attributes.position.array, room = a.length / 3 - 1;
   let count = 0;
-  const put = (x, y) => { a[count * 3] = map.core?(x-me.x)/80:x / map.w * 2 - 1; a[count * 3 + 1] = map.core?(y-me.y)/80:y / map.h * 2 - 1; a[count * 3 + 2] = 0; count++; };
+  const frame=U.uWindow.value;
+  const put = (x, y) => { a[count * 3] = (x-frame.x) / frame.z * 2 - 1; a[count * 3 + 1] = (y-frame.y) / frame.w * 2 - 1; a[count * 3 + 2] = 0; count++; };
   const look = (t) => {
     const dx = Math.cos(t), dy = Math.sin(t), hit = castRay(grid, me.x, me.y, dx, dy, range, isOpaque);
     // Straight into the wall, however glancing the look, so its whole top is lit and nothing behind.

@@ -60,6 +60,7 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board)
     g.fillStyle=c;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y);
   };
   for(const q of map.zones){
+    if(q.id?.startsWith('out-'))continue;
     if(!q.name||(q.z||0)!==z)continue;
     const p=screen({x:(q.x0+q.x1+1)/2,y:(q.y0+q.y1+1)/2});
     const task=tasks.some(t=>t.zone===q.id);
@@ -239,14 +240,14 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     level.textContent=recon?(map.id==='tunnels'?'Tunnel scan':'Aerial recon'):z===map.basement?'Basement · ↑ to surface':z?'Upper floor':map.light==='dark'?'Underground':'Ground level';
     scale.textContent=result.step+' m';scale.style.width=result.step*cam.k+'px';
     ratio.textContent=Number(zoom.toFixed(1))+'×';
-    minus.disabled=reset.disabled=zoom===1;plus.disabled=zoom>=(map.core?32:10);
+    minus.disabled=reset.disabled=zoom===1;plus.disabled=zoom>=(map.land?32:10);
   }
   function change(value,centre=focus){
-    zoom=clamp(value,1,map.core?32:10);focus=centre;dirty=true;redraw();
+    zoom=clamp(value,1,map.land?32:10);focus=centre;dirty=true;redraw();
   }
   function move(from,to,factor){
     if(!cam)return;
-    const p=cam.world(from),v=clamp(zoom*factor,1,map.core?32:10),k=cam.k*v/zoom;
+    const p=cam.world(from),v=clamp(zoom*factor,1,map.land?32:10),k=cam.k*v/zoom;
     change(v,{x:p.x-(to.x-width/2)/k,y:p.y-(to.y-height/2)/k});
   }
   const local=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};

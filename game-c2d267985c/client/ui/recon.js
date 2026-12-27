@@ -1,4 +1,4 @@
-import { terrainChart } from './terrainChart.js';
+import {longSurvey} from "./longSurvey.js";
 import { boundarySites,bandAt,MINES,PAD } from '../../shared/world/border.js';
 
 // One current district. Never photograph a live scene or cache raid state.
@@ -9,20 +9,9 @@ export function survey(map){
   if(current?.map===map)return current;
   const w=map.w+32,h=map.h+32,image=new Image();
   const chart={map,x:-16,y:-16,w,h,sites:boundarySites(map).filter(s=>s.kind<2)};
-  if(map.core) {
-    Object.assign(chart,terrainChart(map,0,null));
-    chart.ready=new Promise(resolve=>{
-      image.onload=()=>{
-        const {canvas:c,x,y,w,h}=chart,ctx=c.getContext('2d'),k=c.width/w;
-        ctx.save();ctx.setTransform(k,0,0,k,-x*k,-y*k);
-        ctx.beginPath();ctx.rect(0,0,map.core.w,map.core.h);ctx.clip();
-        ctx.drawImage(image,-16,-16,map.core.w+32,map.core.h+32);
-        ctx.restore();resolve(true);
-      };
-      image.onerror=()=>resolve(true);
-    });
-    image.src=new URL('../recon/'+map.id+'.webp',import.meta.url).href;
-    current=chart;return chart;
+  if(map.land){
+    Object.assign(chart,{x:0,y:0,w:map.w,h:map.h,canvas:longSurvey(map),ready:Promise.resolve(true)});
+    return current=chart;
   }
   chart.ready=new Promise(resolve=>{
     image.onload=()=>{
