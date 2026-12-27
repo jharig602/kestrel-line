@@ -6,13 +6,33 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
-## v1.71 • Squad routes
+## v1.71 • Squad routes, Quartermaster and Dead straight
+
+The combined build is **v1.71 / e903**. Before starting a squad, refresh in the lobby and check that everyone has the same four-character build ID.
+
+### Squad routes
 
 Open the raid map with at least one teammate. **Squad routes** shows each member's courier leg, who is in range for shared credit, and who needs to catch up. You must be on the same leg and floor and within 12 metres of the stop. A disconnected or downed player cannot share progress.
 
 Choose an exit and select **Suggest**. A number beside each name shows that player's preferred exit. **Track** previews the route on your map. **Agree** adds your vote. You can change your suggestion after five seconds or withdraw at any time while standing. Each player keeps control of their own route. Vote totals never start deployment or extraction, waive a fee or open a closed exit. A suggestion for an emergency exit expires with the event.
 
 While squad terrain loads, the host allows up to two minutes for a slow device. Once everyone has loaded, the usual connection timeout applies. The squad leader still has to press **Start raid**.
+
+### Quartermaster
+
+- Choose a weapon at the Gunsmith bench. Each socket filters parts. Try a part, rotate the gun and use Original and Show trial to compare the two configurations from the same angle. The white tick marks the original stat on changed bars. The part list shows percentage changes relative to the current setup. Zoom is the resulting magnification. A preview never buys or equips a part.
+- Search the stash by name, type, caliber or mounted part. Fits gun highlights compatible stacks and containers. Fits kit in Handlers checks every equipped weapon. The equipment card appears when there is enough room beside the inventory.
+- In raids the HUD distinguishes a missing magazine, empty weapon, jam and reload. The bar under the clock shows time remaining. Urgent wounds take priority over dispatch notices. The Port Window, Alpine Glass and Watchtower Glass have distinct aiming marks.
+- Display settings control contrast, item labels, shortcut hints and menu motion for this browser.
+- Revised daylight reflections, local character lighting and edge sharpening. The Cleaning Kit has its own artwork. Gun and attachment icons use the bench renderer.
+
+### Dead straight
+
+- **Your first shot goes where you aim.** Recoil used to throw off the very bullet that caused it. Marksman rifles, heavy pistols and revolvers gain the most.
+- **Sights are worth the money.** A scope now steadies recoil and walking too, so bursts stay much closer together.
+- **Shotguns hold a tighter pattern.**
+- **The aiming ring is honest.** It shows where the next bullet can go.
+- **Enemies get the same guns**, so don't stand in the open.
 
 ## v1.70 • Dead drops and Out of your corner
 

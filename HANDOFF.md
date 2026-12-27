@@ -250,12 +250,34 @@ Gameplay PR #72 combines v1.69 graphics from PR #73 (5677690), enemy AI from cla
 - Contractor dispatches use the normal search command and a server-timed relay. Tracking follows the next stop. Only the current destination travels to the client. Squad credit requires the same leg, same floor, a standing connected player and at most 12 m. The last leg lasts up to three minutes. Only the highest reached tier pays at extraction. The optional courierLog profile field records full deliveries by district. Existing profiles need no migration.
 - All 94 Node 24 test scripts passed on this combined tree, including enemyLobs, AI behavior, all eight district edges and 96 courier routes. Chromium ran a populated raid and a controlled touch-emulated three-stop extraction with payouts. Test profiles from v1.68, v1.69 and the AI-only v1.70 kept their identity, equipment, stash, money and XP. A new preset survived reload. More browser checks are recorded in PR #72. Physical phone performance and live internet squads remain unverified.
 
+## v1.71 • Dead straight
+
+Gun accuracy on `claude/ai-overhaul`, requested by the user, merged onto v1.70 main `e0c2d61` from PR #72. Folder `game-d20168b4a9` carries the complete b394 tree forward. Previous folders stay intact.
+
+- Changed: shared/sim/weapon.js (`preKick`, `spreadOf`), shared/tuning.js (`RECOIL.FELT`, `RECOIL.SIGHTS_STEADY`), test/enemyLobs.mjs, client/version.js. New: test/aim.mjs. No weapon or attachment numbers changed, and no graphics, interface, map or save changes.
+- A round no longer includes its own recoil in its spread. This applied only to the .338 rifles before. The crosshair ring now matches the next round for every gun.
+- While aiming, an optic's `ads` value also reduces recoil bloom and walking spread. When adding guns or optics, judge `spread` as the real first-shot cone and `recoilPerShot` as the cost of the next shot.
+- The rule is the same for AI. Their hit rate in the open is still limited by `SKILL.aim`. Shotguns land about twice as many pellets at 10 m for both sides.
+- All 95 Node 24 scripts passed on this folder.
+
+## v1.71 • Quartermaster integration
+
+Graphics and UI work based on the combined v1.70 commit e0c2d6163abf453d7d5cf0890e635f623abdca64. Game tree 0b99aee3d738609ab3191209db9b79c9f5182dc0. Only client and test files changed. The browser preference key is kestrel.display. No career, AI, networking, gameplay or economy changes.
+
+All 95 Node 24 scripts passed after corrections. The first run found a DOM array converted to text in the stash and a supply test expecting the former two drawing categories. The stash now inserts each part separately and omits the spare row for fixed feeds. The test now expects precisely the Cleaning Kit in addition to ammunition and magazines. Both failed scripts passed on rerun. The menu simulation covered ten save states and 3,918 button presses.
+
 ## v1.71 • Squad routes
 
-Gameplay branch `gameplay/squad-rally` follows published v1.70 (PR #72, e0c2d61). The new candidate is `game-4fc8724de6`. Prior releases remain intact. No changes to AI, renderer, player movement, stored profiles, extraction requirements, or the manual start rule.
+Gameplay branch `gameplay/squad-rally` follows published v1.70 (PR #72, e0c2d61). The initial squad candidate was `game-4fc8724de6`. Prior releases remain intact. No changes to AI, renderer, player movement, stored profiles, extraction requirements, or the manual start rule.
 
 - client/main.js, client/ui/{raidAtlas,rally}.js, client/winter.css and client/version.js add the raid-map roster, tracking and exit suggestions. Each player selects their own route. Suggestions expire with an emergency exit. A vote does not buy passage, change a personal pin or trigger extraction.
 - server/{raid,courier,rally}.js send squad-only status changes and validate votes. The current leg, range eligibility, connection status and exit choice are shared. The route's later stops remain private. test/rally.mjs covers team isolation, voting, withdrawal, cooldown, reconnection, the shared 12 m check, different floors, emergency expiry and departure.
 - server/{squads,net,assembly}.js and test/squads.mjs address slow terrain loading. The worker's normal 20-second heartbeat limit could expire while two clients were loading at once. The host now gives participants up to the existing 120-second deployment deadline. Explicit disconnects still take effect immediately. The allowance clears when the squad finishes loading or cancels. The leader still starts the raid.
 - In local two-browser testing the guest initially lost connection during terrain loading. A reduced graphics test also accidentally toggled off the guest's inherited ready state. Reproduced the disconnect with warmup enabled, then retested after the fix with warmup enabled and no extra ready click. Desktop host and touch-emulated guest reached planning, started manually, both voted, and the guest withdrew without changing the host's pin. The test used simulated local transport, manual rendering steps and no bots. A phone screenshot showed a truncated contractor name, so long names now wrap. No physical phone or real internet co-op test.
 - All 95 Node 24 test scripts passed on the final candidate. The second full two-browser run on that build also passed, including the phone name width check.
+
+## v1.71 • Integrated release • e903
+
+PR #74 combines Squad routes with the Quartermaster package and the Dead straight release on main at dfc673d. The active game folder is `game-e903162d6d`. All published folders, including game-d20168b4a9, are retained. The Quartermaster patch was applied to b394 and verified byte for byte against its ZIP, with tree 0b99aee3d7. Only the version file overlapped between the three updates, and its contents agreed. The full shared tree matches dfc673d. The version tag alone cannot distinguish these builds. Check the four-character build ID when joining a squad.
+
+- All 97 Node 24 scripts passed together, including the accuracy, Quartermaster, courier, squad, rally and AI checks. The menu test covered 3,918 presses across ten profiles. Chromium covered the Gunsmith trial toggle, stash search, handler compatibility and display settings at desktop and landscape phone sizes. A populated raid reached debrief, a controlled dispatch paid out, and test profiles from b394, Dead straight and Quartermaster retained their gear, stash, XP and money after upgrading and saving a preset. Physical phone performance and real internet co-op remain untested.
