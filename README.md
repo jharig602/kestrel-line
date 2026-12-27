@@ -6,6 +6,28 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.54 • Sidearms and weapon switching
+
+Keep your primary and secondary weapons. The new **Sidearm** slot accepts only handguns, revolvers and the two sawed-offs. Existing equipment stays where you left it. To move an old pistol, drag it to the holster or choose **Equip as sidearm**. Quick pickup favors the empty holster. You can deploy with just a sidearm.
+
+Press **1** for primary, **2** for secondary or **3** for sidearm. On touch and controller, **Swap** cycles through occupied slots. These controls also work at the range.
+
+Drawing a sidearm takes a little less time than a full reload of the gun in hand. Changing to a slung long gun takes longer, even compared with a drum reload from your bag. You lower one weapon, reach for the other and raise it before you can fire. Watch the countdown. Movement slows the remaining work. Parts and magazines on both guns add weight, which you can check under **Gunsmith → Parts**.
+
+Under **Handlers → Vessel**, filter by **Sidearms**. Guns from the counter arrive empty. Buy matching ammunition and load them in Gunsmith.
+
+| Family | Models | Ammunition |
+| --- | --- | --- |
+| Revolvers | Wren 38, Marshal Six | .38 Special |
+| Heavy pistols | Union .45, Fjord 10, Gilt .50 | .45 ACP, 10mm, .50 AE respectively |
+| Sawed-offs | Stub Twelve, Twin Jack | 12g |
+| Soviet style | Zarya 33, Volna K | 7.62×25, 9mm |
+| Chinese style | Jade 54, Crane 92 | 7.62×25, 9mm |
+| European style | Morava 75, Adler 45 | 9mm, .45 ACP |
+| Original pistol | Vessel Mk3 | 9mm |
+
+7.62×25 pistol rounds are separate from 7.62 rifle rounds. The revolvers and sawed-offs load one round at a time. Sidearms take optics, muzzle devices, lights and lasers.
+
 ## Phone controls
 
 **With a controller** (a PS5 or Xbox pad, or a Steam Controller): plug it in or pair it and press any button.
@@ -94,7 +116,7 @@ Select a station in the cabin or use the buttons below it. The cabin reflects 27
 Choose **Bivouac → Enter range** or **Test at range** in Gunsmith. Practice uses a temporary copy of your selected gun with free refills. A loaner is available if you own no guns. No ammo, wear, XP or raid stats carry over.
 
 - The range uses the raid camera, movement, stamina, cover, projectile simulation, recoil and controls. Walk east from the firing line. Target labels show your current distance. Start with paper at the 10 and 25 m rows. Upgrade once for steel and the 50 m row, then again for moving plates and the 20-second drill. The timer starts on the first shot.
-- On a phone, use your normal two sticks, aim-edge or Fire, Focus, and Reload. On PC, move with WASD, aim with the mouse, hold right click to focus, left click to shoot and press R to reload. Switch firing mode with B and switch equipped guns with 1 or 2.
+- On a phone, use your normal two sticks, aim-edge or Fire, Focus, and Reload. On PC, move with WASD, aim with the mouse, hold right click to focus, left click to shoot and press R to reload. Switch firing mode with B and switch equipped guns with 1, 2 or 3.
 - Press **P**, or the button at the top right, for full screen. The same again to leave. An iPhone does not allow it.
 - Press **Esc** or tap **Menu** to pause, change the gun or exercise, reset the score or exit. Each shot scores up to ten points based on how close it passed to the center of a target. Only the best pellet counts for a shotgun.
 
@@ -109,8 +131,8 @@ Drag the weapon in Gunsmith to inspect it from different angles. On PC you can a
 - **Parts** previews changes to zoom, spread, noise and recoil. Fit, replace or remove optics, muzzle devices, lasers and compatible grips and stocks. You can buy additional parts before deployment.
 - **Builds** saves three configurations per gun model. Apply uses loose parts and matching magazines in your gear or stash. Each magazine keeps its own ammo. If a part is missing or there is no room to return one, your original setup stays intact.
 - You can reload on the move. Walking takes 20% longer and sprinting takes 50% longer. Slowing down speeds up the remaining work without restarting the reload.
-- **Reload** or **R** takes the fullest compatible packed spare. NEXT shows the rounds in that spare. Keep loose rounds to refill magazines in your bag. The three shotguns keep their original fixed loads and reload from loose shells.
-- Each of the other twelve weapons has standard and higher-capacity XL magazines. Look for the orange stripe on XL magazines. New starting kits get two packed spares. When loading an older save the game retains the loaded rounds and adds one empty spare for the equipped gun if space permits.
+- **Reload** or **R** takes the fullest compatible packed spare. NEXT shows the rounds in that spare. Keep loose rounds to refill magazines in your bag. Shotguns and revolvers reload from loose ammunition.
+- Each magazine-fed weapon has standard and higher-capacity XL magazines. Look for the orange stripe on XL magazines. New starting kits get two packed spares. When loading an older save the game retains the loaded rounds and adds one empty spare for the equipped gun if space permits.
 
 ## Combat feedback
 
@@ -146,7 +168,7 @@ Six AI scavengers start on each map. Up to two can arrive per wave. The target r
 
 Three of five supply routes draw patrols each raid. These link areas such as the ship’s bridge, open hold and engine room on Freight Yard. Two player entry areas stay clear at the start. Late reinforcements must be at least 34 meters from living players.
 
-Run `node game-7500277d0a/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
+Run `node game-a5283d3896/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
 
 ### Finding your way
 
@@ -166,15 +188,15 @@ On smaller screens, match the numbered exits on the map to the list. Choose **Zo
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-7500277d0a/test/touch.mjs` and `node game-7500277d0a/test/assist.mjs` for input and aim assist checks. Run `node game-7500277d0a/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-7500277d0a/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-7500277d0a/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-7500277d0a/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-7500277d0a/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-7500277d0a/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-a5283d3896/test/sidearms.mjs` for holster and swap timing checks. Run `node game-a5283d3896/test/touch.mjs` and `node game-a5283d3896/test/assist.mjs` for input and aim assist checks. Run `node game-a5283d3896/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-a5283d3896/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-a5283d3896/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-a5283d3896/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-a5283d3896/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-a5283d3896/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-7500277d0a/test/grenades.mjs` for throws in raids and practice. Run `node game-7500277d0a/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-a5283d3896/test/grenades.mjs` for throws in raids and practice. Run `node game-a5283d3896/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-7500277d0a/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-a5283d3896/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
 
-Run `node game-7500277d0a/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-7500277d0a/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
+Run `node game-a5283d3896/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-a5283d3896/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
 
 ## Playing with friends
 

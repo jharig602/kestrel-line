@@ -1,0 +1,260 @@
+/** Hand targets in chest space. The simulation owns all clocks and outcomes. */
+import { WEAPONS } from '../../shared/items/weapons.js';
+import { THREE, Builder, matrixAt } from './surface.js';
+
+const V = THREE.Vector3;
+const smooth = (lo,hi,t) => {
+  const k=Math.min(1,Math.max(0,(t-lo)/(hi-lo)));
+  return k*k*(3-2*k);
+};
+const pulse = (a,b,c,d,t) => smooth(a,b,t)*(1-smooth(c,d,t));
+const TAU=2*Math.PI;
+const metal='#667887', ink='#273039', tape='#eee5c8', brass='#e4ae50', red='#ce4932';
+const props=new Map(), cylinder=new THREE.CylinderGeometry(.5,.5,1,10);
+
+// One draw per occupied hand, shared shapes and the same floor lighting as clothing.
+function prop(name) {
+  if (props.has(name)) return props.get(name);
+  const b=new Builder();
+  const box=(w,h,d,c,y=0,x=0,z=0)=>b.box(x,y-h/2,z,w,h,d,c);
+  const can=(d,h,c,y=0)=>b.add(cylinder,matrixAt(0,y,0,d,h,d),c,.24);
+  switch(name) {
+    case 'drink':
+      can(.094,.165,'#5397ad'); can(.098,.052,tape,.03); can(.067,.037,'#83bfc4',.091);
+      can(.045,.035,'#213e54',.124); break;
+    case 'eat':
+      box(.132,.104,.068,'#cd8846'); box(.137,.072,.073,'#985134',-.025);
+      box(.14,.016,.075,tape,-.006); break;
+    case 'pills':
+      can(.072,.105,tape); can(.076,.038,red,.049); can(.074,.031,'#678ba6',-.013); break;
+    case 'mag':
+      box(.083,.196,.048,ink); box(.09,.022,.055,metal,-.093);
+      box(.085,.026,.051,brass,-.047); box(.065,.021,.027,brass,.1); break;
+    case 'round': case 'shell':
+      box(.095,.029,.025,name==='round'?brass:red); box(.02,.032,.03,brass,0,-.05); break;
+    case 'defib':
+      box(.12,.042,.096,metal,-.04); box(.126,.025,.104,'#e9a337',-.02);
+      box(.04,.05,.105,ink,.004); break;
+    case 'stim': case 'revive':
+      can(.042,.143,'#a6e8cf'); can(.055,.045,red,.062); can(.023,.052,metal,-.085); break;
+    case 'splint':
+      box(.073,.295,.044,'#eba458'); for (const y of [-.1,.1]) box(.08,.05,.049,ink,y); break;
+    case 'tighten':
+      box(.11,.068,.082,ink); box(.15,.024,.035,red,.044); box(.046,.072,.085,metal); break;
+    case 'stitch':
+      box(.026,.176,.022,metal); box(.04,.094,.036,'#409f95',.035); break;
+    case 'wrap':
+      can(.107,.094,tape); can(.06,.098,metal); box(.1,.125,.015,tape,-.047,0,-.044); break;
+    case 'dress':
+      box(.11,.129,.082,tape); box(.086,.02,.084,red); box(.02,.087,.084,red); break;
+    case 'drone':
+      for (const s of [-1,1]) box(.3,.018,.03,metal,0,0,s*.064);
+      box(.134,.064,.14,ink); box(.095,.016,.05,brass,.035); break;
+    case 'take': case 'drop':
+      box(.142,.115,.103,'#94815c'); box(.03,.119,.11,tape); break;
+  }
+  const geometry=b.build();
+  props.set(name,geometry);
+  return geometry;
+}
+
+// Bind coordinates must match the sculpt. +x faces forward, +z is the right arm.
+export function armLayout(id,len) {
+  const short=WEAPONS[id]?.sidearm, far=short ? .35 : id ? Math.min(.72,.58+(len || .6)*.12) : .4;
+  return [
+    [[-.005,1.325,.196],[.08,1.085,.275],[.33,1.145,.055],1],
+    [[.005,1.325,-.196],[.27,1.105,-.235],[far,1.15,short?.015:.038],-1],
+  ];
+}
+
+function makeArm([S,E,H,side],upper,lower) {
+  const local=([x,y,z])=>new V(x,y-1,z);
+  const s=local(S),e=local(E),h=local(H);
+  const u=e.clone().sub(s),v=h.clone().sub(e),a=u.length(),b=v.length();
+  u.normalize(); v.normalize();
+  const grip=h.clone(); grip.y-=.2;
+  const goal=new V(),elbow=new V(),dir=new V(),pole=new V(),tmp=new V();
+  function place(bone,from,start,to,end) {
+    bone.quaternion.setFromUnitVectors(from,tmp.subVectors(end,to).normalize());
+    bone.position.copy(start).applyQuaternion(bone.quaternion).negate().add(to);
+  }
+  return {goal,elbow,grip,solve() {
+    dir.subVectors(goal,s);
+    const d=Math.max(Math.abs(a-b)+.004,Math.min(a+b-.001,dir.length()));
+    dir.normalize();
+    goal.copy(s).addScaledVector(dir,d);
+    // Bend down and out. Stay on this side of the chest even when reaching across.
+    pole.set(-.22,-1,side*.69);
+    pole.addScaledVector(dir,-pole.dot(dir));
+    if (pole.lengthSq()<.0001) pole.set(-1,0,0).addScaledVector(dir,dir.x);
+    const along=(a*a-b*b+d*d)/(2*d);
+    elbow.copy(s).addScaledVector(dir,along).addScaledVector(pole.normalize(),Math.sqrt(Math.max(0,a*a-along*along)));
+    place(upper,u,s,s,elbow);
+    place(lower,v,e,elbow,goal);
+  }};
+}
+
+const legPart = part => /Thigh|Calf|Foot/.test(part);
+const ground = kind => ['take','search','drop','revive','defib'].includes(kind);
+export function bend(g) {
+  if (!g || !(ground(g.kind) || legPart(g.part))) return 0;
+  return pulse(0,.23,.79,1,g.t)*(g.kind==='drop'?.55:1);
+}
+
+export function makeHands(bones,layout) {
+  const [,chest,head,gun]=bones, mag=bones[14];
+  const arms=layout.map((data,i)=>makeArm(data,bones[10+2*i],bones[11+2*i]));
+  const [right,left]=arms, R=right.goal,L=left.goal;
+  const tmp=new V(),point=new V(),other=new V(),offset=new V(),inv=new THREE.Quaternion();
+  // Convert a point on the moving leg back to chest space, before root scale,
+  // prone and world transforms. Both arms then solve in the same local frame.
+  function legTarget(part,side) {
+    const index=side===1 ? 4 : 7;
+    const segment=part.endsWith('Foot') ? 2 : part.endsWith('Calf') ? 1 : 0;
+    point.set(.083,[-.235,-.17,.036][segment],side*.015);
+    for (let j=segment;j>=0;j--) point.applyQuaternion(bones[index+j].quaternion).add(bones[index+j].position);
+    return point.applyQuaternion(bones[0].quaternion).add(bones[0].position)
+      .sub(chest.position).applyQuaternion(inv.copy(chest.quaternion).invert());
+  }
+
+  return function animate(p,g,material) {
+    for (const item of p.tools) if (item) item.visible=false;
+    mag.position.set(0,0,0);
+    let t=g?.t ?? 0, k=g?.kind, mix=pulse(0,.16,.83,1,t);
+    const reload=k==='reload' || k==='shell';
+    if (g) {
+      if (reload) {
+        gun.rotation.x-=.88*mix; gun.rotation.y+=.27*mix;
+        gun.rotation.z+=mix*(.18-.065*Math.sin(TAU*t));
+        gun.position.x-=.098*mix; gun.position.y+=.037*mix;
+      } else if (k==='draw' || k==='sling') {
+        const slung=k==='sling';
+        mix=pulse(0,.44,.55,1,t);
+        gun.rotation.z-=mix*(slung?1.43:1.13)*(1-.66*p.prone);
+        gun.position.z+=mix*(slung ? .25 : .18);
+        gun.position.x-=mix*(slung ? .24 : .1);
+        gun.position.y-=mix*.08;
+        if(slung) gun.rotation.y+=.55*mix;
+      } else {
+        // Sling to the outside hip. Clear the whole workspace between the hands.
+        gun.rotation.z+=(-1.42-.23*p.prone-.29*p.crouch-gun.rotation.z)*mix;
+        gun.rotation.y*=1-mix; gun.position.z+=mix*.296;
+        gun.position.x+=mix*(.035-.11*p.prone); gun.position.y+=mix*.13;
+      }
+      head.rotation.z-=.23*mix;
+    }
+    for (const a of arms) a.goal.copy(a.grip).applyQuaternion(gun.quaternion).add(gun.position);
+    if (k==='sling') {
+      // Release the fore-end and reach over the shoulder for the back sling.
+      L.lerp(point.set(-.16,.19,-.26),pulse(.18,.43,.56,.83,t));
+      right.solve(); left.solve(); return;
+    }
+    if (!g || mix<=0 || k==='draw') { right.solve(); left.solve(); return; }
+    const reach=(hand,x,y,z,w=mix)=>hand.lerp(tmp.set(x,y,z),w);
+    const hold=(hand,name,tilt=0,roll=0,scale=1)=>{
+      const i=hand===R?0:1;
+      let m=p.tools[i];
+      if (!m) {
+        m=p.tools[i]=new THREE.Mesh(prop(name),material);
+        chest.add(m); m.renderOrder=2;
+      }
+      m.geometry=prop(name); m.material=material; m.name=name;
+      m.rotation.set(roll,0,tilt); m.scale.setScalar(scale*mix); m.visible=true;
+    };
+    const wave=Math.sin(TAU*p.age*1.4);
+    if (reload) {
+      const shell=k==='shell', pistol=WEAPONS[p.look?.[2]]?.sidearm;
+      const draw=shell ? 1-smooth(.2,.77,t) : pulse(.16,.4,.48,.71,t);
+      const rack=shell ? 0 : pulse(.72,.79,.851,.93,t);
+      const well=pistol ? .33 : .5;
+      // The actual skinned magazine follows the support hand out to the pouch
+      // and back, including extended magazines and drums.
+      point.set(well,pistol?-.135:-.115,.05).applyQuaternion(gun.quaternion).add(gun.position);
+      other.set(.205,-.059,-.251).lerp(point,1-draw);
+      other.y-=.107*Math.sin(Math.PI*draw);
+      if (!shell) {
+        mag.position.subVectors(other,point).applyQuaternion(inv.copy(gun.quaternion).invert());
+        if (pistol && draw>.03) hold(L,'mag',-.19,0,.74);
+        if (rack) other.lerp(tmp.set(.45-.123*smooth(.79,.85,t),.035,-.021)
+          .applyQuaternion(gun.quaternion).add(gun.position),rack);
+      } else if (t<.75) hold(L,'shell');
+      L.lerp(other,mix);
+    } else if (k==='eat'||k==='drink'||k==='pills') {
+      const drink=k!=='eat', sip=drink ? pulse(.13,.36,.7,.88,t)
+        : pulse(.13,.29,.35,.49,t)+pulse(.52,.66,.73,.9,t);
+      const tilt=drink ? 1.69*sip : .43*sip;
+      head.rotation.z+=sip*(drink?.55:.19)+wave*sip*.028;
+      reach(R,.35-.054*sip,.12+sip*(drink?.36:.302),.109-.094*sip);
+      reach(L,.285,.082+.084*(1-sip),-.114);
+      hold(R,k,tilt);
+    } else if (k==='pack'||k==='unload'||k==='exchange') {
+      const push=k==='exchange' ? pulse(.12,.39,.52,.85,t) : (1-Math.cos(TAU*g.beat))*.5;
+      reach(L,.356,.107-.024*push,-.064);
+      reach(R,.235+.121*push,.033+.19*push+.084*Math.sin(push*Math.PI),.204-.225*push);
+      hold(L,'mag',-.12);
+      if (k==='exchange') hold(R,'mag',.18);
+      else if ((k==='pack') === (g.beat<.5)) hold(R,'round');
+    } else if (k==='throw') {
+      const swing=smooth(.08,.63,t);
+      reach(R,-.089+.68*swing,.424+.27*Math.sin(Math.PI*swing)-.29*swing,.334-.247*swing);
+      reach(L,.366-.24*swing,.112,-.36);
+    } else if (k==='drone') {
+      reach(R,.25+t*.3,.22+t*.29,.1); reach(L,.25+t*.3,.22+t*.29,-.1);
+      if (t<.62) hold(R,'drone');
+    } else if (['search','sort','take','drop'].includes(k)) {
+      const search=k==='search', h=search ? .5+wave*.5 : smooth(.21,.78,k==='drop'?1-t:t);
+      reach(R,.49-.29*h,-.18+.27*h,.126+.073*wave);
+      reach(L,.42+.1*h,-.078-.144*h,-.17+.062*wave);
+      if ((k==='take' || k==='drop') && h>.06) hold(R,k,-.4);
+    } else {
+      const revive=k==='defib'||k==='revive';
+      const part=g.part || 'leftUpperArm', side=part.startsWith('right') ? 1 : -1;
+      const active=side===1 ? L : R, brace=side===1 ? R : L;
+      const twist=t*TAU*(k==='stitch'?8:3);
+      const jab=pulse(.26,.37,.63,.8,t);
+      if (revive || g.other) {
+        const y=revive || legPart(part) ? -.18 : /head|neck/.test(part) ? .435 : .187;
+        point.set(.49,y,side*.092);
+        reach(brace,.469,y-.02,-side*.115);
+        if (k==='defib') hold(brace,k);
+      } else if (legPart(part)) {
+        legTarget(part,side);
+        brace.lerp(tmp.copy(point).add(offset.set(-.044,.058,side*.084)),mix);
+      } else if (/Shoulder|Arm|Hand|Forearm/.test(part)) {
+        reach(brace,.32,.179,-side*.038);
+        const arm=brace===R?right:left;
+        arm.solve();
+        if (part.endsWith('Hand')) point.copy(brace);
+        else if (part.endsWith('Forearm')) point.lerpVectors(arm.elbow,brace,.58);
+        else point.lerpVectors(tmp.set(0,.325,.196*side),arm.elbow,part.endsWith('Shoulder')?.11:.58);
+        point.x+=.091; point.y+=.047;
+      } else {
+        const y={head:.536,neck:.388,thorax:.23,stomach:.021}[part] ?? .21;
+        point.set(y>.32?.154:.237,y,0);
+        reach(brace,point.x+.031,y-.091,-.113);
+      }
+      let tilt=0;
+      switch(k) {
+        case 'wrap': point.y+=.067*Math.sin(twist); point.z+=.069*Math.cos(twist); tilt=twist; break;
+        case 'tighten': point.z-=side*.136*pulse(.36,.61,.67,.8,t); tilt=-.47*jab; break;
+        case 'splint': point.y+=.105*Math.cos(t*TAU); tilt=-.28; break;
+        case 'stitch': point.y+=.073*Math.abs(Math.sin(twist)); point.z+=.03*Math.cos(twist); tilt=.33; break;
+        case 'stim': case 'revive': point.y+=.22-.133*jab; tilt=-.36; break;
+        case 'defib': point.y+=.125*(1-jab); break;
+        default: point.x+=.04*(1+Math.cos(twist)); tilt=.13*wave;
+      }
+      active.lerp(point,mix); hold(active,k,tilt);
+    }
+    // While prone the chest faces the ground. Bring the work forward
+    // past the elbows instead of sending the wrists through the floor.
+    if (p.prone && !reload) {
+      const w=p.prone*mix;
+      for (const hand of [R,L]) {
+        hand.x+=(Math.min(.154,hand.x)-hand.x)*w;
+        if (!legPart(g.part)) hand.y+=w*(ground(k) ? .79 : .167);
+      }
+    }
+    right.solve(); left.solve();
+    for (let i=0;i<2;i++) if (p.tools[i]?.visible) p.tools[i].position.copy(arms[i].goal);
+  };
+}
