@@ -6,9 +6,19 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.76 • Beyond the signs
+
+Refresh in the lobby and look for **v1.76 / 9f25** before starting a squad.
+
+**Watch the warning signs.** You can cross into sniper territory and minefields at Customs, Freight Yard, Blackpine and Summit Relay. Turn back when you hear the warning shot or see the danger message. Stay exposed and the sniper fires again. A mine detonates if you keep going or linger in the marked area. Neither route is an extraction. Ordinary fences, buildings, cliffs and unmarked water still block movement.
+
+**Open the map** during planning or in a raid. The aerial view shows the district from overhead in daylight. Zoom in for individual trees, roofs, rail lines and roads. Red hatching and symbols show danger zones. Choose **Floor plan** to inspect the rooms under those roofs and **Recon** to switch back. Upper floors and basements use floor plans. The Tunnel Complex shows an overhead cutaway. These are static images of the scenery, with live squad, exit and objective markers overlaid.
+
+**Clear doorways.** The supply crate at the Watch House now sits beside the entrance. Searchable containers leave room to move through doorways throughout the eight districts.
+
 ## v1.75 • Make supplies
 
-Refresh in the lobby and check that everyone in your squad sees **v1.75 / 19c8**.
+Make supplies shipped in build 19c8.
 
 In a raid, open your bag and choose **Make supplies**. Ready recipes come first. Stay still and keep your hands free. Moving, firing, reloading, taking damage or pressing **Cancel** stops work and leaves the ingredients intact.
 
