@@ -6,6 +6,10 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## Map preview • Long raids
+
+Under Locations, choose **Switch to long raids** before forming a squad. Change back there for standard raids. Each long map has two free extraction routes at minimum. Other exits can require money or a wait. The new open fields, rail crossings and ridges leave space to choose between a direct crossing and a covered approach.
+
 ## v1.77 • Harder ground
 
 - **Every map is harder than the one before it**, from the Customs Checkpoint to the Tunnel Complex.
