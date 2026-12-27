@@ -1,0 +1,14 @@
+// The main cloth follows the player's dye. Handles, shearling, webbing and soles keep their colour.
+const details = {
+  'legs-logger':['#655243','#bc863a'],'coat-ranger':['#2b493b','#ca964e'],'feet-marsh':['#344135','#9ca978'],
+  'coat-issue': ['#303d39', '#a59770'], 'coat-parka': ['#435260', '#c6b291'],
+  'coat-smock': ['#364846', '#ddd9c4'], 'coat-rigger': ['#393536', '#b59460'],
+  'legs-issue': ['#303d39', '#95957f'], 'legs-carpenter': ['#59493a', '#c1a069'],
+  'legs-cargo': ['#394139', '#a59f83'], 'legs-freight': ['#303842', '#b49a6a'],
+  'feet-issue': ['#36302c', '#978d7c'], 'feet-felt': ['#726b5e', '#afa38c'],
+  'feet-mountain': ['#714b33', '#bc965c'],
+};
+export function materials(id) {
+  const [panel,tab] = details[id] || ['#323a3d','#ada88d'];
+  return {panel,tab};
+}
