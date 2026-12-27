@@ -6,9 +6,18 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
-## v1.78 • Open Season and long raids
+## v1.79 • Raid districts and field care
 
-[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. Everyone should see **v1.78 / fde3** and use the same scale. A long-raid invite carries the scale with it.
+[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. Everyone should see **v1.79 / 2b00** and use the same scale. A long-raid invite carries the scale with it.
+
+- **Scavenger sectors.** In long raids, the amber line marks the edge of the scavenger sector. Cross it as a scavenger and you’ll hear a warning shot. Turn back immediately. At 4 metres or 1.2 seconds you take a hit. At 8 metres or 2.35 seconds the next shot is fatal. Quest locations and assigned exits stay within the sector. Contractors can travel across the whole district.
+- **District updates.** All eight long raids use revised routes and fit within ten times the standard map footprint. Follow the reconnected roads and marked crossings. Cars, buses, covered trucks, rail wagons and snowcats have distinct profiles. Look for new machinery, awnings, service entrances, roof details and tunnel fittings.
+- **Mixed ammo stacks.** Drag identical ammunition onto another stack to combine found and non-found rounds. The mixed stack loses its Found in Raid checkmark when the first round moves. Any rounds left in the source keep their status. In raids, cancel before the first transfer to keep both stacks unchanged. At home, stacking is instant. Automatic pickup and sorting keep the two origins separate.
+- **H / Heal** stops heavy bleeds first, then light bleeds. Next it restores HP, repairs blacked-out limbs and sets fractures. Food and water come last, starting with the lower meter. If you lack the supplies for one step, Heal looks for the next thing you can treat.
+- Within each step, Heal prioritizes the head, neck, chest, legs (thighs and calves), hands, feet and then all other areas, in that order. Between equally important parts, the lower percentage of health goes first. Squad aid uses the same order. You can still drag medicine onto a specific wound.
+- A kit continues on the same region only while restoring HP there is still the priority. Press Heal again to treat another area. Quick healing also finds medicine in worn rigs and recognizes the Cadet Pouch.
+
+## v1.78 • Open Season and long raids
 
 - **Eight expanded maps.** Start at one of 46 entry points. You get at least two free ways out. Your exits depend on where you start and change between raids. The extraction hold takes seven seconds.
 - **Raid timers.** Customs Checkpoint runs 36 minutes, Freight Yard 38, Millrace 31, Blackpine Reserve 48, Kestrelhorn Hotel 46, Redwater Quarry 35, Summit Relay 38 and Tunnel Complex 25. Standard timers stay the same.
