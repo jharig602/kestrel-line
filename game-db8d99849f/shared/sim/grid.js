@@ -136,7 +136,7 @@ export function lineOfSight(g, ax, ay, bx, by) {
  * a 0.35m radius, so there is a 2x margin. test/suites/movement.js asserts it, because
  * the day someone adds a vehicle or a sprint buff is the day bodies start tunnelling.
  */
-export function resolveCircle(g, x, y, r) {
+export function resolveCircle(g, x, y, r, blocks = isSolid) {
   for (let pass = 0; pass < COLLIDE.PASSES; pass++) {
     let moved = false;
     const minX = Math.floor(x - r), maxX = Math.floor(x + r);
@@ -144,7 +144,7 @@ export function resolveCircle(g, x, y, r) {
 
     for (let ty = minY; ty <= maxY; ty++) {
       for (let tx = minX; tx <= maxX; tx++) {
-        if (!solidAt(g, tx, ty)) continue;
+        if (!blocks(matAt(g, tx, ty))) continue;
 
         // Closest point on the tile axis-aligned box to the circle centre.
         const cx = x < tx ? tx : x > tx + 1 ? tx + 1 : x;

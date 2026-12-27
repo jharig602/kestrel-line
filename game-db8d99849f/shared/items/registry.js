@@ -136,9 +136,9 @@ for (const [model,name,speed,seconds,kg,price] of [
 ]) for (const strike of [false,true]) {
   const battery = strike ? Math.floor(seconds*.6) : seconds;
   put('d-'+model+(strike?'-strike':''), {
-    type:'drone',tag:'military',atVessel:true,model,speed,battery,strike,
+    type:'drone',modeled:true,tag:'military',atVessel:true,model,speed,battery,strike,
     name:name+' · '+(model==='moth'?'Flyer':'Rover')+(strike?' HE':' Scout'),
-    w:2,price:price+(strike?6700:0),kg:kg+(strike?.32:0),rarity:strike?2:1,
+    w:2,price:price+(strike?6700:0),kg:kg+(strike ? .32 : 0),rarity:strike?2:1,
     desc:'Launch from your raid bag. Move to steer, park to watch on the move. One use · '+battery+' s · 55 m link.'+
       (strike?' Remote blast hits everyone within 5 m, including you.':'')
   });

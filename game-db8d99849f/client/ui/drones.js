@@ -20,10 +20,11 @@ function thermal(canvas,map,d) {
   g.save();g.translate(w/2,h/2);g.scale(unit,unit);g.translate(-d.x,-d.y);
   const x0=Math.floor(d.x-r),y0=Math.floor(d.y-r*.6);
   // Shade the blind side of walls, leaving just their ridges in silhouette.
+  const rim=[];
   g.beginPath();
   for(let i=0;i<128;i++){
     const a=i*Math.PI/64, hit=castRay(grid,d.x,d.y,Math.cos(a),Math.sin(a),r,isOpaque);
-    g.lineTo(hit.x,hit.y);
+    rim.push(hit);g.lineTo(hit.x,hit.y);
   }
   g.closePath();g.save();g.clip();
   for(let y=y0;y<=y0+Math.ceil(1.2*r);y++) for(let x=x0;x<=x0+2*r;x++) {
@@ -51,9 +52,9 @@ function thermal(canvas,map,d) {
   }
   g.restore();
   g.lineWidth=.08;g.strokeStyle='#9dbeb6';g.beginPath();
-  for(let i=0;i<=128;i++){
-    const a=i*Math.PI/64, hit=castRay(grid,d.x,d.y,Math.cos(a),Math.sin(a),r,isOpaque);
-    if(!hit.hit || i===0) g.moveTo(hit.x,hit.y); else g.lineTo(hit.x,hit.y);
+  for(let i=0;i<=rim.length;i++){
+    const hit=rim[i%rim.length];
+    if(!hit.hit || !rim[i-1]?.hit) g.moveTo(hit.x,hit.y); else g.lineTo(hit.x,hit.y);
   }
   g.stroke();
   if(d.goal){
@@ -102,7 +103,7 @@ export function remotePanel(ui,ask,blocked) {
     charge.textContent=confirm==='detonate'?'Confirm':'Blast';
     end.textContent=confirm==='end'?'Discard?':'End';
     help.textContent=current.offline?'Return to the same floor within 55 m':confirm==='detonate'?'5 m blast · Allies and you can be hit':
-      pilot?'Move to steer · Tap feed to send & park':current.goal?'Moving to point':'Parked';
+      pilot?'Steer or tap a point to park':current.goal?'Moving to point':'Parked';
     model.textContent=spec.name.split(' · ')[0]+(spec.strike?' HE':'');
   }
   screen.onclick=async e=>{

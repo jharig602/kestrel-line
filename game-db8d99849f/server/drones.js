@@ -1,3 +1,4 @@
+import { MAT, isSolid } from '../shared/sim/materials.js';
 import { SIM } from '../shared/tuning.js';
 import { wallsOf } from '../shared/world/floors.js';
 import { lineOfSight, resolveCircle, castRay } from '../shared/sim/grid.js';
@@ -5,6 +6,9 @@ import { itemDef } from '../shared/items/registry.js';
 import { locate, takeItem } from '../shared/items/inventory.js';
 import { GRENADES, obscured } from '../shared/sim/throws.js';
 
+// The flyer clears waist-high crates. The rover needs a path around them.
+const overhead = material => material!==MAT.LOW && isSolid(material);
+const barrier = d => itemDef(d.id).model==='moth' ? overhead : isSolid;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const linked = (a,d) => a.z===d.z && distance(a,d)<=55;
 const available = p => !p.over && !p.awayAt && p.actor.alive && !p.actor.health.down;
@@ -30,7 +34,7 @@ export function remoteAction(raid,p,m) {
     const {x,y}=m;
     if (!Number.isFinite(x) || !Number.isFinite(y) || distance(d,m)>14) return 'Pick a closer point';
     const angle=Math.atan2(y-d.y,x-d.x);
-    if (castRay(wallsOf(world.map,d.z),d.x,d.y,Math.cos(angle),Math.sin(angle),distance(d,m)).hit)
+    if (castRay(wallsOf(world.map,d.z),d.x,d.y,Math.cos(angle),Math.sin(angle),distance(d,m),barrier(d)).hit)
       return 'No clear route';
     d.goal={x,y};
     return null;
@@ -47,7 +51,7 @@ export function remoteAction(raid,p,m) {
 function travel(world,d,mx,my) {
   const step=itemDef(d.id).speed*SIM.DT;
   d.angle=Math.atan2(my,mx);
-  [d.x,d.y]=resolveCircle(wallsOf(world.map,d.z),d.x+mx*step,d.y+my*step,.2);
+  [d.x,d.y]=resolveCircle(wallsOf(world.map,d.z),d.x+mx*step,d.y+my*step,.2,barrier(d));
 }
 
 // Commands carry the same normalized stick as walking. Never repeat an old

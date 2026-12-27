@@ -42,6 +42,10 @@ for(const id of ['d-moth','d-badger','d-moth-strike','d-badger-strike']){
   assert.equal(last(messages).camera.id,id);
   assert(!last(other).camera);
   grid.cells.fill(0);
+  grid.cells[5*grid.w+7]=MAT.LOW;
+  assert.equal(!!send('go',{x:9,y:5.5}),itemDef(id).model==='badger');
+  assert(!send('park'));
+  grid.cells.fill(0);
   p.actor.clouds=[{x:9,y:5.5,z:0,radius:1}];
   assert.equal(camera().heat.length,1);
   p.actor.clouds=[];

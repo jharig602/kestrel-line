@@ -12,7 +12,8 @@ import { practice } from '../client/practice.js';
 const files=new Map();
 useStore({read:k=>files.get(k),write:(k,v)=>files.set(k,v)});
 const deals=itemsWhere(d=>d.modeled||d.reserve);
-assert.equal(deals.length,31);
+assert.equal(deals.filter(d=>d.type!=='drone').length,31);
+assert.equal(deals.filter(d=>d.type==='drone').length,4);
 for (const d of deals) {
   const p=newProfile('Tester');
   p.money=500000;
@@ -68,4 +69,4 @@ assert.equal(modEffects(sim.actor.weapon,itemDef).loud,.21);
 assert.equal(modEffects(sim.actor.weapon,itemDef).zoom,1.3);
 const ids=[...everyItem(profile)].map(q=>q.uid);
 assert.equal(new Set(ids).size,ids.length);
-console.log('Passed 31 purchases, 15 magazine families, six-slot fitting, removal, saved builds, profile and range.');
+console.log('Passed 35 purchases, 15 magazine families, six-slot fitting, removal, saved builds, profile and range.');

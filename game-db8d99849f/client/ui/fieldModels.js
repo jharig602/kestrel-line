@@ -25,7 +25,8 @@ export const finishes = {
 const dark=0x222a30, black=0x10171c, edge=0xbcc5c6, brass=0xd4a460, blue=0x455764;
 export function fieldModel(item, partOnly=false) {
   const {id,mods={}}=item;
-  const [length,wood,metal,depth,kind]=finishes[id];
+  const drone=id.startsWith('d-');
+  const [length,wood,metal,depth,kind]=drone?[]:finishes[id];
   const faces=[];
   const panel=(outline,width,color,z=0,grain=false)=>{
     const u=outline.map(([x,y])=>[x,y,z+width/2]);
@@ -52,6 +53,33 @@ export function fieldModel(item, partOnly=false) {
   function stud(x,y,z,r=2,c=edge) {
     const oct=Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4)]);
     panel(oct,z*2,c);
+  }
+  if(drone) {
+    const band=id.endsWith('-strike')?0xfa7e32:0x4be2d2;
+    panel([[-37,-9],[-30,-15],[20,-15],[32,-9],[32,9],[-32,9]],32,blue);
+    box(-27,7,50,7,29,edge);
+    box(-24,7,11,8,31,band);
+    box(-28,-14,9,22,34,band);
+    for(let i=-13;i<=4;i+=4) box(i,-5,2,10,34,black);
+    tube(23,-2,13,13,dark);tube(36,-2,4,11,edge);tube(40,-2,3,9,black);
+    tube(43,-2,2,6,0x4cbbdb);tube(45,0,1,3,0xa9faff);
+    if(id.startsWith('d-moth')) {
+      for(const a of [-1,1]) for(const b of [-1,1]) {
+        const x=a*42,z=b*28;
+        box(Math.min(0,x),0,42,5,7,blue,z*.65);
+        box(x-3,0,6,5,16,dark,z*.82);
+        box(x-5,-2,10,10,10,black,z);box(x-5,6,10,3,10,band,z);
+        box(x-18,10,36,2,5,edge,z);box(x-3,9,6,5,6,dark,z);
+      }
+    } else {
+      for(const z of [-19,19]) {
+        box(-39,-21,77,19,10,black,z);
+        for(let i=-38;i<38;i+=6)box(i,-23,4,24,12,dark,z);
+      }
+      for(let x=-28;x<=28;x+=14){stud(x,-12,26,7,blue);stud(x,-12,27,3,edge);}
+      box(-32,7,2,24,2,edge);box(-33,30,4,5,4,band);
+    }
+    return faces;
   }
   const pistol=kind==='pistol', compact=kind==='compact'||kind==='wire';
   const shotgun=kind==='double'||kind==='pump', long=kind==='hunter';
@@ -381,6 +409,7 @@ export function fieldModel(item, partOnly=false) {
 }
 
 export function partModel(id) {
+  if (id.startsWith('d-')) return fieldModel({id},true);
   const stock=['mod-stock','mod-wire','mod-cheek'].includes(id);
   return fieldModel({id:'carbine-line',mods:{[stock?'stock':'part']:{id}}},true);
 }

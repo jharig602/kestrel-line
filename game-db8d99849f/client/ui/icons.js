@@ -156,27 +156,6 @@ const LOOT = {
 };
 
 const TYPE = {
-  drone: (g,w,h,d) => {
-    g.save(); g.translate(w*.5,h*.5); g.rotate(-.1);
-    const band=d.strike?'#ed834d':'#64c8c2';
-    const steel=g.createLinearGradient(0,-10,0,10);
-    ['#cad3ca','#596766','#303c40','#111b21'].forEach((c,i)=>steel.addColorStop(i/3,c));
-    if(d.model==='moth') for(const a of [-1,1]) for(const b of [-1,1]){
-      const x=a*24,y=b*10;
-      line(g,[[0,0],[x,y]],'#222c2e',6);
-      line(g,[[0,-2],[x,y-1]],'#879194',2);
-      disc(g,x,y,9,'#202729');disc(g,x,y,7.5,'#829396');disc(g,x,y,6.5,'#192327');
-      line(g,[[x-5,y-a*b*4],[x+5,y+a*b*4]],'#b8c2bd',2);
-      disc(g,x,y,2,band);
-    } else for(const b of [-1,1]){
-      box(g,-25,b*11-5,50,10,'#141e23',4);
-      for(let i=-22;i<=22;i+=4) box(g,i,b*11-4,2,8,'#728080',1);
-    }
-    box(g,-19,-9,38,18,steel,5);box(g,-12,-9,5,18,band,1);
-    for(let x=-4;x<5;x+=3)box(g,x,-5,1.6,10,'#152329',0);
-    disc(g,14,0,8,'#141b1d');disc(g,14,0,6,'#63777e');disc(g,14,0,5,'#071820');
-    disc(g,15,-1,3,'#3688a2');disc(g,16,-2,1.4,'#d6fffc');g.restore();
-  },
   grenade: (g,w,h,d) => {
     const frag=d.id==='g-frag', smoke=d.id==='g-smoke', band=frag?'#ff9d48':smoke?'#76e1d0':'#ffdb59';
     g.save(); g.translate(w*.5,h*.52); g.rotate(-.28); g.scale(w/40,h/40);

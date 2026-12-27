@@ -721,7 +721,7 @@ section.loading:before {bottom:auto;height:clamp(102px,33dvh,400px);background:l
 .remote button.charge {color:#ffd2ac;background:#633122;border-color:#a05b3a}
 .remote[hidden],.remote button[hidden],body:not(.raid) .remote {display:none}
 @media(max-height:560px) {
-  .remote:not(.piloting) {width:158px;top:5px;left:calc(50% - 86px)}
+  .remote:not(.piloting) {width:150px;top:58px;left:8px;transform:none}
   .remote:not(.piloting) small {display:none}
   .remote header,.remote small {font:11px/1.2 var(--mono)}
   .remote button {font-size:13px;min-height:32px}
