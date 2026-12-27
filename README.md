@@ -6,9 +6,15 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.79 • Raid first aid
+
+- **H / Heal** stops heavy bleeds first, then light bleeds. Next it restores HP, repairs blacked-out limbs and sets fractures. Food and water come last, starting with the lower meter. If you lack the supplies for one step, Heal looks for the next thing you can treat.
+- Within each step, the head takes priority, followed by the neck and chest, then other injuries. Between equally important parts, the lower percentage of health goes first. Squad aid uses the same order. You can still drag medicine onto a specific wound.
+- A kit continues on the same region only while restoring HP there is still the priority. Press Heal again to treat another area. Quick healing also finds medicine in worn rigs and recognizes the Cadet Pouch.
+
 ## v1.78 • Open Season and long raids
 
-[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. Everyone should see **v1.78 / fde3** and use the same scale. A long-raid invite carries the scale with it.
+[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. Everyone should see **v1.79 / d0db** and use the same scale. A long-raid invite carries the scale with it.
 
 - **Eight expanded maps.** Start at one of 46 entry points. You get at least two free ways out. Your exits depend on where you start and change between raids. The extraction hold takes seven seconds.
 - **Raid timers.** Customs Checkpoint runs 36 minutes, Freight Yard 38, Millrace 31, Blackpine Reserve 48, Kestrelhorn Hotel 46, Redwater Quarry 35, Summit Relay 38 and Tunnel Complex 25. Standard timers stay the same.
