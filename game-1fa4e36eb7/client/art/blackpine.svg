@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#142238"/><stop offset=".42" stop-color="#668a95"/><stop offset=".66" stop-color="#d7b380"/><stop offset="1" stop-color="#344d59"/></linearGradient>
+<radialGradient id="haze"><stop stop-color="#ffcd85" stop-opacity=".7"/><stop offset="1" stop-color="#e59255" stop-opacity="0"/></radialGradient>
+<path id="fir" d="M0 0l-6 25 4-2-12 20 7-2-13 23 11-5-16 24 10-3-14 22 18-7-22 29 17-6-20 30 33-15v34h6v-34l29 11-17-26 14 6-17-30 16 7-14-22 10 3-14-23 10 5-15-25 8 5-10-22 4 3Z"/>
+<g id="stand"><use xlink:href="#fir" transform="translate(0 20) scale(.84)"/><use xlink:href="#fir" x="28"/><use xlink:href="#fir" transform="translate(60 34) scale(.7)"/><use xlink:href="#fir" x="80" y="10"/><use xlink:href="#fir" transform="translate(110 48) scale(.6)"/><use xlink:href="#fir" x="135" y="-16"/></g>
+<pattern id="line" width="160" height="220" patternUnits="userSpaceOnUse"><use xlink:href="#stand" y="22"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h1200v440H0z"/>
+<ellipse fill="url(#haze)" cx="820" cy="232" rx="360" ry="190"/>
+<path fill="#425668" d="M0 170L232 57l89 67 88-29 205 138 66-33 73 20 50-40 38 15 90-34 76 13 193-91v357H0Z"/>
+<path fill="#334953" d="M0 156l296 75 144-64 235 103 204-40 136-51 51 2 134-44v303H0Z"/>
+<g fill="#253e43" transform="translate(0 193) scale(.66)"><path d="M0 91h1900v250H0z"/><path fill="url(#line)" color="#263c42" d="M0 0h1900v160H0z"/></g>
+<path fill="#344b4f" d="M0 219l325 46 251-16 233 48 391-88v231H0Z"/>
+<g stroke="#1a2528" stroke-width="9" fill="none"><path d="M827 413l30-213m78 213-32-213m-52 15 69 112h-80l68-112m-65 112 77 72m0-72-82 72"/><path d="M881 140V61" stroke-width="3"/></g>
+<path fill="#172328" d="M809 198h137v10H809zm20-53h101v53H829zm-12 0 64-25 61 25Z"/>
+<path stroke="#ffc472" stroke-width="18" stroke-dasharray="13 5" d="M838 161h86"/>
+<circle fill="#ff5932" cx="881" cy="61" r="4"/><circle fill="url(#haze)" cx="876" cy="159" r="86"/>
+<g fill="#122a2f"><use xlink:href="#stand" x="476" y="220"/><use xlink:href="#stand" x="631" y="252"/><use xlink:href="#stand" x="759" y="305"/><use xlink:href="#stand" x="929" y="224"/><use xlink:href="#stand" x="1083" y="178"/></g>
+<g fill="#0c191d"><path d="M0 222l482 78 299 90 419-88v138H0Z"/><use xlink:href="#stand" transform="translate(12 -12) scale(3)"/><use xlink:href="#stand" transform="translate(440 90) scale(2)"/><use xlink:href="#stand" transform="translate(994 60) scale(2.32)"/></g>
+</svg>
