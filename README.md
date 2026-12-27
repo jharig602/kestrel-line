@@ -6,6 +6,14 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.71 • Squad routes
+
+Open the raid map with at least one teammate. **Squad routes** shows each member's courier leg, who is in range for shared credit, and who needs to catch up. You must be on the same leg and floor and within 12 metres of the stop. A disconnected or downed player cannot share progress.
+
+Choose an exit and select **Suggest**. A number beside each name shows that player's preferred exit. **Track** previews the route on your map. **Agree** adds your vote. You can change your suggestion after five seconds or withdraw at any time while standing. Each player keeps control of their own route. Vote totals never start deployment or extraction, waive a fee or open a closed exit. A suggestion for an emergency exit expires with the event.
+
+While squad terrain loads, the host allows up to two minutes for a slow device. Once everyone has loaded, the usual connection timeout applies. The squad leader still has to press **Start raid**.
+
 ## v1.70 • Dead drops and Out of your corner
 
 The combined build shows **v1.70 / b394**. Refresh in the lobby before starting a squad so everyone has the same build.
