@@ -190,3 +190,13 @@ Gameplay candidate on `gameplay/compact-audio`, based on v1.65 main `4addfb6bcc7
 - Shared UI changes are in client/ui/squad.js and client/field.css. client/main.js and client/solo.js support a temporary invite when persistent storage fails and allow guests to re-share the host's public link. The host identity, signing algorithm and save format are unchanged.
 - All 86 Node 24 scripts passed, including test/compactAudio.mjs. Full audio decodes retained stereo and track durations within 10 ms. Chromium played all 14 streams including handoffs and verified all six loop points.
 - Chromium checks at 1280×800 and 844×390 touch emulation covered both buttons, reload persistence, denied clipboard, invalid input, blocked invite storage, joining by direct URL, pasted invite or code and guest sharing. The two browsers used a local simulated data channel. Native peer attempts timed out because the test environment returned no ICE candidates. Verify a real two-device connection on separate networks after deployment.
+
+## v1.67 • Enemies that fight back
+
+Enemy AI on `claude/ai-overhaul`, based on v1.66 main `1883a09` from PR #70. Folder `game-e7303dc608` carries the complete v1.66 tree forward. Previous folders stay intact.
+
+- Changed: server/ai/brain.js, server/ai/tactics.js, server/raid.js, shared/tuning.js, shared/sim/strain.js (a comment), client/version.js. New: server/ai/supplies.js and test/enemyAi.mjs. No change to graphics, interface, items, maps or the save format.
+- Enemies now use up real rounds, magazines, medicine, food and water from their own pockets, with the same timings as players. If you add a magazine, a medical item or a food, they use it without further work. If you change `swap`, `locate`, `treat` or the item fields they read (heals, bleed, food, water, magazine), run test/enemyAi.mjs.
+- New numbers are in `BOT` in shared/tuning.js. `RAID.MERCY`, `RAID.BOT_WILD` and `RAID.ARRIVAL_NOTICE` changed. Enemies are harder on purpose, at the owner's request. Please do not change these in a gameplay or art branch.
+- `raid.bots[n].state` has three new values: flee, rally and huddle.
+- All 87 Node 24 scripts passed, along with a browser raid on the packaged game.
