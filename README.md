@@ -15,7 +15,7 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 
 ## v1.78 • Open Season and long raids
 
-[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. Everyone should see **v1.79 / e286** and use the same scale. A long-raid invite carries the scale with it.
+[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. Everyone should see **v1.79 / b1a8** and use the same scale. A long-raid invite carries the scale with it.
 
 - **Eight expanded maps.** Start at one of 46 entry points. You get at least two free ways out. Your exits depend on where you start and change between raids. The extraction hold takes seven seconds.
 - **Raid timers.** Customs Checkpoint runs 36 minutes, Freight Yard 38, Millrace 31, Blackpine Reserve 48, Kestrelhorn Hotel 46, Redwater Quarry 35, Summit Relay 38 and Tunnel Complex 25. Standard timers stay the same.

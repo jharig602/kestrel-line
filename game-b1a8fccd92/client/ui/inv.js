@@ -294,10 +294,6 @@ function aim() {
     else if (stackable(item, on.item) && on.item.n < d.stack) {
       ok = true;
       drag.to = { c: g.dataset.c, x: cx, y: cy, r };
-      if (!!item.fir !== !!on.item.fir) {
-        const top = drag.y < 72 ? drag.y + 32 : drag.y - 64;
-        document.body.append(h('div.mark.mix-note', { style: `--mix-x:${drag.x}px;top:${top}px` }, 'Mixed stack loses Found in Raid'));
-      }
     }
     if (ok) { mark(g, on.x, on.y, ...sizeOf(on.item, on.r), true); return; }
   }
