@@ -455,7 +455,6 @@ const bagHost = {
     if (at?.root === 'loot') rows.push(['Take', () => doing('take', { uid: item.uid })]);
     if (d.type === 'med' && !d.revive) rows.push(['Use', () => doing('heal', { uid: item.uid })]);
     if (d.eat && at?.root !== 'loot') rows.push([d.eat.food > 0 ? 'Eat' : 'Drink', () => doing('eat', { uid: item.uid })]);
-    if (item.cash > 0) rows.push(['Take the money out', () => doing('move', { uid: item.uid, to: { c: 'out' } })]);
     if (at?.root !== 'loot') rows.push(['Drop', () => doing('drop', { uid: item.uid })]);
     return rows;
   },

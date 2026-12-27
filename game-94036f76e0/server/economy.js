@@ -70,6 +70,7 @@ export function sell(profile, traderId, uid) {
   if (!t || !knows(profile, t.id)) return STRANGER;
   const at = locate(ctxOf(profile), uid);
   if (!at) return 'That is no longer there';
+  if (at.item.funds?.length || at.item.cash) return 'Empty the wallet first';
   if (at.item.keys?.length) return KEYS_ON;
   const price = sellPrice(profile, t, at.item);
   if (price === null) return `${t.name} does not buy that`;
@@ -256,6 +257,7 @@ export function fleaList(profile, uid, price) {
   if (locked(profile)) return locked(profile);
   const at = locate({ stash: profile.stash }, uid);
   if (!at) return 'List things from your stash';
+  if (at.item.funds?.length || at.item.cash) return 'Empty the wallet first';
   if (at.item.keys?.length) return KEYS_ON;
   if (isFull(at.item)) return 'Empty it first';
   if (!at.item.fir) return 'Only things found in a raid can be listed';

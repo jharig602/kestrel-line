@@ -19,7 +19,7 @@
  * Besides the five below, a grid may be 'pack:<uid>', the inside of a backpack nobody is wearing, or 'loot:<area>' on a body.
  */
 
-import { ITEMS, itemDef, fitsPart, weightOf, newUid, valueOf } from './registry.js';
+import { CURRENCIES, ITEMS, itemDef, fitsPart, weightOf, newUid, valueOf } from './registry.js';
 
 export const EQUIP_SLOTS = ['primary', 'secondary', 'helmet', 'body', 'backpack'];
 const SLOT_TYPE = { primary: 'weapon', secondary: 'weapon', helmet: 'helmet', body: 'body', backpack: 'backpack' };
@@ -175,18 +175,36 @@ export function allowedIn(c, item, holder = null) {
   return !slot || slot === type;
 }
 
+// Keep original stacks so a found coin retains its identity and raid checkmark.
+// Foreign balances share the existing 50,000-unit limit with marks.
+export const walletUnits = wallet => (wallet.cash || 0) + (wallet.funds || []).reduce((n,e)=>n+e.item.n,0);
+export function accepts(holder, item) {
+  const holds = itemDef(holder.id).holds;
+  return !!holds && (holds === itemDef(item.id).type || holds === 'cash' && CURRENCIES.includes(item.id));
+}
 /** How much more of `item` this wallet or key ring will take. 0 if it is no such thing. */
 export function roomIn(holder, item) {
   const d = itemDef(holder.id);
-  if (!d.holds || itemDef(item.id).type !== d.holds) return 0;
-  return Math.max(0, d.room - (d.holds === 'cash' ? holder.cash || 0 : holder.keys.length));
+  if (!accepts(holder,item)) return 0;
+  return Math.max(0, d.room - (d.holds === 'cash' ? walletUnits(holder) : holder.keys.length));
 }
 /** Put as much of it in as goes. Returns true if that was all of it. Taking it from where it was is up to you. */
 function putIn(holder, item, n = item.n) {
   const take = Math.min(roomIn(holder, item), n);
   if (take <= 0) return false;
   if (holder.keys) { holder.keys.push(item); return true; }
-  holder.cash = (holder.cash || 0) + take; item.n -= take;
+  if (item.id === 'cash') holder.cash = (holder.cash || 0) + take;
+  else {
+    const funds = holder.funds ||= [];
+    let left = take;
+    for (const e of funds) if (stackable(e.item,item)) {
+      const transfer = Math.min(itemDef(item.id).stack-e.item.n,left);
+      e.item.n += transfer; left -= transfer;
+      if (!left) break;
+    }
+    if (left) funds.push({item:{...item,n:left,uid:take === item.n ? item.uid : newUid()}});
+  }
+  item.n -= take;
   return item.n <= 0;
 }
 
@@ -194,7 +212,8 @@ function putIn(holder, item, n = item.n) {
 export function* unpacked(ctx) {
   for (const it of everyItem(ctx)) {
     if (it.cash === undefined && !it.keys) { yield it; continue; }
-    yield { ...it, cash: 0, keys: undefined };
+    yield { ...it, cash: 0, keys: undefined, funds: undefined };
+    for (const e of it.funds || []) yield e.item;
     if (it.cash) yield { id: 'cash', uid: `${it.uid}-cash`, n: it.cash, fir: true };
     if (it.keys) yield* it.keys;
   }
@@ -242,12 +261,30 @@ function move(ctx, uid, to, n) {
 
   if (to.c === 'in') {
     const into = locate(ctx, to.uid)?.item;
-    if (!into || into === item || itemDef(into.id).holds !== def.type) return 'That does not go in there';
+    if (!into || into === item || !accepts(into,item)) return 'That does not go in there';
     if (!roomIn(into, item)) return `The ${itemDef(into.id).name} is full`;
     if (def.type === 'key') { detach(ctx, at); putIn(into, item); } else if (putIn(into, item, n && n < item.n ? Math.max(1, Math.floor(n)) : item.n)) detach(ctx, at);
     return null;
   }
   if (to.c === 'out') {
+    if (def.type !== 'wallet') return 'That is not a wallet';
+    if (to.id && to.id !== 'cash') {
+      let moved = false;
+      for (const e of [...(item.funds || [])]) {
+        if (e.item.id !== to.id) continue;
+        for (const g of new Set([at.grid, ctx.inv?.pockets, ctx.inv?.bag])) {
+          if (!g || (g === at.grid && !allowedIn(at.c,e.item,holderOf(ctx,at.c)))) continue;
+          const had = e.item.n;
+          if (addToGrid(g,e.item)) {
+            item.funds.splice(item.funds.indexOf(e),1);
+            moved = true;
+            break;
+          }
+          if (had !== e.item.n) moved = true;
+        }
+      }
+      return moved ? null : 'No room or no such currency';
+    }
     if (!item.cash) return 'There is no money in it';
     let any = false;
     for (const g of [at.grid, ctx.inv?.pockets, ctx.inv?.bag]) while (g && item.cash > 0) {
@@ -349,7 +386,7 @@ export function topUp(ctx, uid) {
   if (!at) return 'That is no longer there';
   let want = topUpRoom(ctx, at.item);
   if (!want) return at.item.n >= (itemDef(at.item.id).stack || 1) ? 'That stack is full' : 'No more of those in the stash';
-  const same = (e) => !!e.item.fir === !!at.item.fir, from = [...gridsIn({ stash: ctx.stash })].flatMap(([, g]) => g.items.filter((e) => e.item.id === at.item.id).map((e) => ({ g, e, item: e.item }))).sort((a, b) => same(b) - same(a) || a.item.n - b.item.n);
+  const same = (e) => !!e.item.fir === !!at.item.fir, from = withFunds([ctx.stash],at.item.id).flatMap(g => g.items.filter((e) => e.item.id === at.item.id).map((e) => ({ g, e, item: e.item }))).sort((a, b) => same(b) - same(a) || a.item.n - b.item.n);
   for (const e of from) {
     if (!want) break;
     const take = Math.min(want, e.item.n);
@@ -377,7 +414,7 @@ export function stow(ctx, item, order = ['pockets', 'bag', 'secure']) {
     }
   }
   // Money goes into a wallet and keys onto a ring, wherever you carry it, before they take up a pocket.
-  if (ctx.inv && (def.type === 'cash' || def.type === 'key')) for (const c of ['pockets', 'bag', 'secure']) for (const e of ctx.inv[c]?.items || []) if (putIn(e.item, item)) return true;
+  if (ctx.inv && (def.type === 'cash' || def.type === 'key' || CURRENCIES.includes(item.id))) for (const c of ['pockets', 'bag', 'secure']) for (const e of ctx.inv[c]?.items || []) if (putIn(e.item, item)) return true;
   for (const c of order) {
     const g = gridOf(ctx, c);
     if (g && allowedIn(c, item) && addToGrid(g, item)) return true;
@@ -387,9 +424,15 @@ export function stow(ctx, item, order = ['pockets', 'bag', 'secure']) {
 
 /** How many of an item are carried in the bags. Ammo in the stash does not count. */
 export const countCarried = (inv, id) => countIn([inv.pockets, inv.bag, inv.secure], id);
+// Counting, topping up and exchanging all operate on the same stack objects.
+function withFunds(grids,id) {
+  const all = andPacks(grids);
+  if (!CURRENCIES.includes(id)) return all;
+  return all.concat(all.flatMap(g=>g.items.filter(e=>e.item.funds?.length).map(e=>({items:e.item.funds}))));
+}
 export function countIn(grids, id) {
   let n = 0;
-  for (const g of andPacks(grids)) for (const e of g.items) n += e.item.id === id ? e.item.n : (e.item.keys || []).filter((k) => k.id === id).length;
+  for (const g of withFunds(grids,id)) for (const e of g.items) n += e.item.id === id ? e.item.n : (e.item.keys || []).filter((k) => k.id === id).length;
   return n;
 }
 
@@ -397,7 +440,7 @@ export function countIn(grids, id) {
 export function consume(grids, id, n, firOnly = false) {
   let left = n;
   const hits = [];
-  for (const g of andPacks(grids)) for (const e of g.items) if (e.item.id === id && (!firOnly || e.item.fir) && !isFull(e.item)) hits.push([g, e]);
+  for (const g of withFunds(grids,id)) for (const e of g.items) if (e.item.id === id && (!firOnly || e.item.fir) && !isFull(e.item)) hits.push([g, e]);
   hits.sort((a, b) => a[1].item.n - b[1].item.n);
   for (const [g, e] of hits) {
     if (left <= 0) break;

@@ -13,7 +13,7 @@ import { touchLayout } from '../touch.js';
 import { h, mk } from './dom.js';
 import { icon, CELL, RARITY_COLOUR, RARITY } from './icons.js';
 import { capacityOf, fitsMag, fitsPart, itemDef, valueOf, weightOf } from '../../shared/items/registry.js';
-import { everyItem, sizeOf, canPlace, findSpot, roomIn, entryAt, allowedIn, holderOf, inPack, makeInvGrid, locate, EQUIP_SLOTS } from '../../shared/items/inventory.js';
+import { everyItem, sizeOf, canPlace, findSpot, accepts, walletUnits, roomIn, entryAt, allowedIn, holderOf, inPack, makeInvGrid, locate, EQUIP_SLOTS } from '../../shared/items/inventory.js';
 import { openBench } from './gunsmith.js';
 import { weapon, modEffects } from '../../shared/items/weapons.js';
 import { ARMOUR_ITEMS } from '../../shared/items/armour.js';
@@ -42,7 +42,7 @@ export function itemTile(item, r = 0, extra = {}) {
   const img = h('div.pic', { style: `width:${d.w * CELL}px;height:${d.h * CELL}px;background-image:url(${icon(item.id,item)});${r ? `transform:translate(${w * CELL / 2 - d.w * CELL / 2}px,${hh * CELL / 2 - d.h * CELL / 2}px) rotate(90deg)` : ''}` });
   el.append(img);
   if (item.pack?.items.length) el.append(h('b.n.in', { title: 'Things in it' }, item.pack.items.length));
-  if (d.holds) el.append(h('b.n', {}, item.keys ? `${item.keys.length}/${d.room}` : item.cash >= 1000 ? `${Math.floor(item.cash / 100) / 10}k` : item.cash || 0));
+  if (d.holds) el.append(h('b.n', {}, item.keys ? `${item.keys.length}/${d.room}` : walletUnits(item) >= 1000 ? `${Math.floor(walletUnits(item) / 100) / 10}k` : walletUnits(item)));
   if (d.stack > 1) el.append(h('b.n', {}, item.n));
   if (d.type === 'weapon') el.append(h('b.n', {}, item.magazine === null ? 'NO MAG' : `${item.mag}/${capacityOf(item)}`));
   if (d.type === 'magazine') {
@@ -241,7 +241,7 @@ function aim() {
   let ok = false;
   if (on && on.item !== item) {
     const od = itemDef(on.item.id);
-    if (od.holds && od.holds === d.type) { ok = roomIn(on.item, item) > 0; if (ok) drag.to = { c: 'in', uid: on.item.uid }; }
+    if (accepts(on.item,item)) { ok = roomIn(on.item, item) > 0; if (ok) drag.to = { c: 'in', uid: on.item.uid }; }
     else if (od.grid && g.dataset.c !== 'bag' && !inPack(g.dataset.c)) { const c = `pack:${on.item.uid}`; ok = allowedIn(c, item, on.item) && !!findSpot(inside(on.item), item); if (ok) drag.to = { c }; }
     else if (d.type === 'mod' && od.type === 'weapon' && fitsPart(on.item,item) && !on.item.mods?.[d.slot]) { ok = true; drag.to = { c: 'mod', uid: on.item.uid }; }
     else if (d.type === 'magazine' && fitsMag(on.item, item)) { ok = true; drag.to = { insert: on.item.uid }; }
@@ -306,6 +306,13 @@ function openMenu(e, item, finger = false) {
   refreshMenu();
 }
 
+function balances(wallet) {
+  const result = new Map();
+  if (wallet.cash) result.set('cash',wallet.cash);
+  for (const {item} of wallet.funds || []) result.set(item.id,(result.get(item.id)||0)+item.n);
+  return result;
+}
+
 /** Rounds that would go into this, by kind. Only the kind that is in it already, if any is. */
 function roundsFor(ctx, item) {
   const d = itemDef(item.id), spec = weapon(d.gunId || item.id);
@@ -326,6 +333,12 @@ export function refreshMenu() {
   if (opens(item, at)) rows.unshift([`Open${item.pack?.items.length ? ` (${item.pack.items.length})` : ''}`, () => openPack(item.uid), true]);
   if (item.n > 1 && at?.grid) rows.push(['Split in half', () => host.move(item.uid, { c: at.c }, Math.floor(item.n / 2))]);
   if (item.mods && at) for (const m of Object.values(item.mods)) if (m) rows.push([`Take off ${itemDef(m.id).name}`, () => host.move(m.uid, { c: at.root === 'loot' ? 'loot' : at.root === 'stash' ? 'stash' : 'pockets' })]);
+  if (at && item.id === 'wallet') {
+    for (const [id,n] of balances(item)) rows.unshift(['Take out '+n+' '+itemDef(id).name,()=>host.move(item.uid,{c:'out',id})]);
+  } else if (at && host.move && accepts({id:'wallet'},item)) {
+    const wallet = [...everyItem(host.ctx())].find(w=>w.id==='wallet' && roomIn(w,item)>0 && locate(host.ctx(),w.uid).root !== 'loot');
+    if (wallet) rows.unshift(['Put in wallet',()=>host.move(item.uid,{c:'in',uid:wallet.uid})]);
+  }
   if (at) for (const k of item.keys || []) rows.push([`Take off ${itemDef(k.id).name}`, () => host.move(k.uid, { c: at.c })]);
   if (touchLayout && at?.entry && itemDef(item.id).w !== itemDef(item.id).h) {
     const {x, y, r} = at.entry;
@@ -388,7 +401,10 @@ export function describe(item) {
     out.push(h('div.sub', {}, (item.mag || 0) + '/' + d.capacity + ' · ' + (item.mag ? itemDef(item.ammoId).name : 'Empty')));
   } else if (d.type === 'ammo') { const a = ammo(item.id); out.push(bar('Damage', a.damage / 100, a.damage), bar('Penetration', a.pen / 62, a.pen), a.pen >= 16 && h('div.sub', {}, `Reliably beats class ${Math.floor((a.pen - 6) / 10)}`)); }
   else if (ARMOUR_ITEMS[item.id]) { const a = ARMOUR_ITEMS[item.id]; out.push(bar('Class', a.class / 6, a.class), bar('Condition', item.durability / a.maxDurability, `${Math.round(item.durability)}/${Math.round(item.maxDurability)}`), h('div.sub', {}, `Covers ${a.covers.map((c) => partName(c).toLowerCase()).join(', ')}`)); }
-  else if (d.type === 'wallet') out.push(h('div.sub', {}, `${mk(item.cash || 0)} in it. Room for ${mk(d.room)}`));
+  else if (d.type === 'wallet') {
+    out.push(h('div.sub', {}, walletUnits(item)+' / '+d.room+' units'));
+    for (const [id,n] of balances(item)) out.push(h('div.sub', {}, itemDef(id).name+' × '+n));
+  }
   else if (d.type === 'keyring') out.push(h('div.sub', {}, item.keys?.length ? item.keys.map((k) => itemDef(k.id).name).join(', ') : `No keys on it. Room for ${d.room}`));
   else if (d.grid) out.push(h('div.sub', {}, `Holds ${d.grid[0]} x ${d.grid[1]}${item.pack?.items.length ? ` · ${item.pack.items.length} things in it, ${item.pack.items.reduce((n, e) => n + weightOf(e.item), 0).toFixed(1)} kg` : ''}`));
   else if (d.type === 'med') out.push(h('div.sub', {}, `${d.level ? `Level ${d.level} · ` : ''}${d.time} s${d.pool ? ` · up to ${d.each} health a go · ${Math.ceil(item.left ?? d.pool)} of ${d.pool} left` : d.uses > 1 ? ` · ${item.left ?? d.uses} uses left` : ''}${d.revive ? ' · for a friend who is down' : ''}`));

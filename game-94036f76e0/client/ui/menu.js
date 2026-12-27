@@ -161,7 +161,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onVisit, onContro
     modal(h('div.moneybox', {}, h('h3', {}, 'Your money'), h('div.sum', {}, h('b', {}, mk(p.money)), h('span', {}, other ? `${mk(p.money + other)} with everything changed` : 'Marks. What everything here costs')),
       all.map((c) => row(h('img', { src: icon(c.id), alt: '' }), itemDef(c.id).name, c.n.toLocaleString('en-US'), c.n ? `worth ${mk(c.worth)}` : `${mk(rateOf(c.id))} each`,
         h('button.small', { disabled: !c.n, onclick: async () => { const r = await want('exchange', { id: c.id }, 'cash'); if (!r.err) moneyBox(); } }, 'Change to marks'))),
-      h('p.hint', {}, 'Dollars, euros and Dogecoin turn up wherever banknotes do. A whole Bitcoin or Ethereum is very rare. Until you change them they are in your stash, or on you.')));
+      h('p.hint', {}, 'Dollars, euros and Dogecoin turn up wherever banknotes do. A whole Bitcoin or Ethereum is very rare. Balances include the currencies inside your wallets.')));
   }
 
   async function repairBox(item) {

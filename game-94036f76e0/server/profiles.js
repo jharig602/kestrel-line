@@ -6,7 +6,7 @@
  */
 
 import { retrofit } from '../shared/items/magazines.js';
-import { makeItem, hasItem, itemDef, newUid, defaultAmmo } from '../shared/items/registry.js';
+import { CURRENCIES, makeItem, hasItem, itemDef, newUid, defaultAmmo } from '../shared/items/registry.js';
 import { quest } from '../shared/data/quests.js';
 import { makeInventory, makeInvGrid, addToGrid, stow } from '../shared/items/inventory.js';
 import { wholeBody, mendBody } from '../shared/data/recovery.js';
@@ -166,7 +166,18 @@ export function mend(p) {
       it.mag = Math.min(d.capacity, Math.max(0, Math.floor(count(it.mag, 0))));
     }
     if (d.grid && it.pack) { it.pack = grid(it.pack, null); if (it.pack) [it.pack.w, it.pack.h] = d.grid; else delete it.pack; } else delete it.pack;
-    if (d.type === 'wallet') it.cash = Math.min(d.room, Math.max(0, Math.floor(count(it.cash, 0))));
+    if (d.type === 'wallet') {
+      it.cash = Math.min(d.room, Math.max(0, Math.floor(count(it.cash, 0))));
+      let room = d.room - it.cash;
+      if (it.funds) it.funds = list(it.funds).flatMap(e => {
+        const coin = e?.item;
+        if (!room || !CURRENCIES.includes(coin?.id)) return [];
+        const n = Math.min(room,itemDef(coin.id).stack,Math.floor(count(coin.n,0)));
+        if (n <= 0) return [];
+        room -= n;
+        return [{item:{id:coin.id,uid:coin.uid || newUid(),n,fir:!!coin.fir}}];
+      });
+    } else delete it.funds;
     if (d.type === 'keyring') it.keys = list(it.keys).filter((k) => sound(k) && itemDef(k.id).type === 'key').slice(0, d.room);
     if (d.type === 'weapon') {
       retrofit(it);

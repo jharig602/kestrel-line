@@ -60,6 +60,7 @@ export const trader = (id) => TRADERS.find((t) => t.id === id);
 /** What a handler pays for this, at a loyalty: their own trade pays well, a few other things like scrap, and null is no thank you. Money fetches the same everywhere. */
 export function offerFor(t, loyalty, it) {
   const d = itemDef(it.id), among = (l) => l.includes(d.type) || l.includes(d.tag);
+  if (it.funds?.length || it.cash) return null;
   if (CURRENCIES.includes(it.id)) return Math.round((it.n || 1) * rateOf(it.id));
   const share = among(t.likes) ? 0.54 + loyalty * 0.03 : among(t.takes) ? 0.3 : 0;
   return share ? Math.round(valueOf(it) * share) : null;

@@ -156,12 +156,13 @@ put('med-defib', { type: 'med', name: 'Field Defibrillator', w: 2, h: 2, price: 
 // --- keys -----------------------------------------------------------------------------
 // Money you can pick up. All of it is banked the moment you are home, so there is never any in the stash.
 put('cash', { type: 'cash', name: 'Banknotes', price: 1, stack: 5000, kg: 0.00002, desc: 'Added to your money when you get home.' });
+export const CURRENCIES = ['usd', 'eur', 'l-doge', 'l-btc', 'l-eth'];
 // Other people's money. It stays what it is until you change it: shared/data/money.js.
 put('usd', { type: 'money', name: 'US Dollars', price: 10, stack: 1000, kg: 0.00002, desc: 'Good anywhere. Change it for marks from your money at the top of the screen.' });
 put('eur', { type: 'money', name: 'Euros', price: 11, stack: 1000, kg: 0.00002, desc: 'Crisp, and from somewhere with working lights. Change it for marks from your money at the top of the screen.' });
 put('l-doge', { type: 'money', name: 'Dogecoin', price: 2, stack: 5000, kg: 0.00002, desc: 'Much coin. Very mountain. Change it for marks from your money at the top of the screen.' });
 // Things that hold other things. `holds` is the type of what goes in, `room` how much of it.
-put('wallet', { type: 'wallet', tag: 'house', name: 'Hide Wallet', price: 2400, kg: 0.12, holds: 'cash', room: 50000, desc: 'Banknotes you pick up go straight into it.' });
+put('wallet', { type: 'wallet', tag: 'house', name: 'Hide Wallet', price: 2400, kg: 0.12, holds: 'cash', room: 50000, desc: 'Holds marks, dollars, euros and all three coins. Pickups go straight in. Tap to withdraw by currency.' });
 put('keyring', { type: 'keyring', tag: 'house', name: 'Key Ring', price: 3800, rarity: 1, kg: 0.06, holds: 'key', room: 8, desc: 'Keys you pick up go straight onto it, and open doors from there.' });
 put('key-registry', { type: 'key', name: 'Registry Safe Key', price: 42000, rarity: 3, kg: 0.05, desc: 'Customs Checkpoint. Opens the strongbox upstairs in the customs hall.' });
 put('key-suite', { type: 'key', name: 'Suite 9 Key', price: 48000, rarity: 3, kg: 0.05, desc: 'Ski Resort. Opens the strongbox in the top-floor suite.' });
@@ -356,6 +357,7 @@ export function valueOf(it) {
   }
   if (it.mag) v += itemDef(it.ammoId).price * it.mag;
   v += it.cash || 0;
+  for (const entry of it.funds || []) v += valueOf(entry.item);
   for (const k of it.keys || []) v += valueOf(k);
   return Math.max(1, Math.round(v));
 }
@@ -363,6 +365,7 @@ export function valueOf(it) {
 export function weightOf(it) {
   const d = itemDef(it.id);
   let kg = d.kg * (it.n || 1);
+  for (const entry of it.funds || []) kg += weightOf(entry.item);
   if (it.mag) kg += it.mag * itemDef(it.ammoId).kg;
   if (d.magId) kg += (it.magazine ? itemDef(it.magazine.id).kg : 0) - itemDef(d.magId).kg;
   if (it.mods) for (const m of Object.values(it.mods)) if (m) kg += itemDef(m.id).kg;
