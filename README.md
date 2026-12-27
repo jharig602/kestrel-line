@@ -6,9 +6,24 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.75 • Make supplies
+
+Refresh in the lobby and check that everyone in your squad sees **v1.75 / 19c8**.
+
+In a raid, open your bag and choose **Make supplies**. Ready recipes come first. Stay still and keep your hands free. Moving, firing, reloading, taking damage or pressing **Cancel** stops work and leaves the ingredients intact.
+
+| Make | Ingredients | Time | Result |
+|---|---|---:|---|
+| Field dressing | Wool Mittens | 4s | One use for a light bleed |
+| Splint | Coil of Wire and Insulating Tape | 6s | One use for a fracture |
+| Cleaning kit | Scarlet Thread and Bar of Soap | 7s | One kit for the existing Clean action |
+| Heat and eat stew | Tinned Stew and Storm Matches | 8s | Eat immediately for up to 40 warmth, 55 food and 12 water |
+
+Only loose supplies in your bag and pockets count. A ✓ means you would spend a found-in-raid item. Other copies go first. Finished items replace an ingredient in place, even with a full pack. They do not count as fresh loot. You can pass a dressing or splint to a nearby squadmate who requested medicine. Secure cases, open containers and the stash are untouched.
+
 ## v1.74 • Fieldcraft
 
-Refresh in the lobby before you start a squad. Check that everyone sees **v1.74 / 1346**.
+Fieldcraft shipped in build 1346.
 
 Odile’s jacket and trouser dyes now matter in a raid. Try Moss in Blackpine, Snow at the Resort or Slate on a metal deck. Crouch or lie still against a matching surface to give yourself a little more time before a patrol recognises you. The same rule applies to other people and bots.
 
