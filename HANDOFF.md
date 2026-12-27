@@ -241,3 +241,11 @@ Enemy AI on `claude/ai-overhaul`, merged onto v1.69 main `5677690` from PR #73. 
 - AI keeps the timed stoppage from v1.68. It also presses reload on a stoppage of 9, because it can pick up a jammed gun from a dead player.
 - AI does not feel the v1.68 cold and blood loss. The blizzard limits both sides.
 - All 93 Node 24 scripts passed on this folder. Browser raids were run before and after the v1.68 merge. Raids are somewhat harder: a scripted player got out of Checkpoint 40% of the time, down from 56%, and Mill 25%, down from 32%.
+
+## v1.70 • Integrated release • b394
+
+Gameplay PR #72 combines v1.69 graphics from PR #73 (5677690), enemy AI from claude/systems (c00a4d0) and the Dead drops work from gameplay/radio-runs. Both the AI release and the combined build use v1.70. The combined folder is `game-b3948890e9`. The release retains all published directories including `game-4f9ca21b84`. Neither of the earlier PR #72 preview folders was published.
+
+- Merged server/raid.js with both the AI grenade changes and the courier changes. The entire server/ai and shared trees are identical to c00a4d0. client/render matches game-1bf92602fd. Compared with the AI release, changes are client/main.js, client/ui/{courier,exfil,hud,operations,raidAtlas}.js, client/winter.css, server/{contracts,courier,raid,session}.js and test/courier.mjs. No manual planning or Gunsmith changes.
+- Contractor dispatches use the normal search command and a server-timed relay. Tracking follows the next stop. Only the current destination travels to the client. Squad credit requires the same leg, same floor, a standing connected player and at most 12 m. The last leg lasts up to three minutes. Only the highest reached tier pays at extraction. The optional courierLog profile field records full deliveries by district. Existing profiles need no migration.
+- All 94 Node 24 test scripts passed on this combined tree, including enemyLobs, AI behavior, all eight district edges and 96 courier routes. Chromium ran a populated raid and a controlled touch-emulated three-stop extraction with payouts. Test profiles from v1.68, v1.69 and the AI-only v1.70 kept their identity, equipment, stash, money and XP. A new preset survived reload. More browser checks are recorded in PR #72. Physical phone performance and live internet squads remain unverified.

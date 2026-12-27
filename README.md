@@ -6,7 +6,27 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
-## v1.70 • Out of your corner
+## v1.70 • Dead drops and Out of your corner
+
+The combined build shows **v1.70 / b394**. Refresh in the lobby before starting a squad so everyone has the same build.
+
+### Dead drops
+
+Open the map in a contractor raid and select **Track** under **Dispatch**. Use the normal interaction control at each marked container. Each raid has a new route and each leg replaces the previous payout. Leave alive to collect. The dispatch does not take inventory space.
+
+| Stop | What to do | Extraction payout |
+|---|---|---:|
+| Dispatch | Search the marked container. | 2,500 mk and 80 XP |
+| Relay | Transmit for six seconds. Moving out of reach, taking damage, firing or reloading interrupts the transmission. You can retry. | 6,500 mk and 180 XP |
+| Dead drop | Finish searching the final container within three minutes of transmission and before the raid ends. Missing this deadline preserves the relay reward. | 12,500 mk and 325 XP |
+
+Squadmates on the same leg share progress if they are standing within 12 m of the stop on the same floor. Downed, dead and disconnected players do not advance. Anyone who misses a stop can catch up, even if the container was emptied. Each contractor has to extract to get paid.
+
+**Tasks → Contracts → Dead drops** lists completed runs in each district. Your first full delivery in each district pays an extra 5,500 mk and 150 XP. Finish all eight for another 21,000 mk and 600 XP.
+
+**Map tracking** follows the next courier stop automatically. Select Track on a marked event or a visit task to follow it instead. The HUD shows walking distance and stair directions. Select an exit to switch back to extraction guidance.
+
+### Out of your corner
 
 - Contractors, guards and bosses can carry grenades. They throw a frag or a flashbang if you hide round a corner or stay in one place too long, and may rush in after the flash. Hurt, they may throw smoke and slip away behind it.
 - You can hear them getting one ready. Move. At most one frag or flash every 25 seconds in the whole raid, and never in your first moments. Any they did not use are yours to loot.
