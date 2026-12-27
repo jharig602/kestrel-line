@@ -342,3 +342,15 @@ Difficulty only, on `claude/release` from main 141c39a (Beyond the signs #78), w
 - test/equals.mjs now expects contractors and boss chance never to fall as map level rises. test/enemyLobs.mjs uses more seeds, because enemies on the Checkpoint pause longer between bursts.
 - Measured with an automated player that takes cover, heals and loots, 60 raids a map. Starting kit: 62% out alive on the Checkpoint, 12% in the Tunnels. A usual mid-level kit: 92% and 35%.
 - If you change map geometry, spawns, armor, ammunition or how enemies notice people, say so here so the numbers can be measured again.
+
+## v1.78 • Open Season • 86f9
+
+Gameplay on `gameplay/open-season` from v1.77 Harder ground 025f6c0. Candidate folder `game-86f94681f0`. Keeps Claude’s difficulty, boss chances, roster and all prior builds.
+
+- One of each raid’s two scheduled calls is an ambush, two-stop emergency convoy or contested uplink. Existing patrols can respond. The convoy uses timed freight deliveries, radio updates and a moving objective marker. There are no new vehicle assets or spawns.
+- Stabilize spends a dressing or tourniquet charge and adds 30 seconds once per knockdown. Carry moves faster than drag and ends on damage. The existing revive is still required.
+- Contractor hits and reloads train ten levels per firearm model in addition to overall and class skills. Handlers rotate a rationed shortage, a surplus and a wanted item at midnight UTC, including preset purchases. Open Season pays out six contractor objectives in order, with equipment in Mail and three permanent Bivouac bonuses.
+- Existing saves start new counters at zero. Optional fields include skills keyed by model ID, stations.dispatch, ration and extra mate status. No new item IDs. See README for controls.
+- Map work remains separate. No changes to shared/world, geometry, exit rules or survey images. Draft #79 at 78e4fe9 stays a preview. A three-way file check against that draft merged client/main.js, client/ui/hud.js, client/ui/menu.js and server/raid.js without conflicts after relocating two imports. When combining the branches, select the new version and rebuild the game tree and root links together. Door and power interactions are deferred for the expanded geometry. Combined long-raid gameplay is untested.
+- Node 24 passed all 104 scripts, including ten saves and 3,918 menu presses. Also checked 42 days of trading and 24 populated event starts. The new test initially imported a browser-only module and then compared two guns in different classes. Corrected the fixture and reran the full suite. Chromium checked desktop and touch menus, raid entry and debrief, plus a simulated two-client ready, manual launch, stabilize, carry, release and revive sequence.
+- Files include client/main.js, version, winter.css and UI for HUD, menu, operations, range, stock and training. Server changes cover radio events, patrol response, contracts, mates, raid, trading, loadouts, profiles and session. Shared changes cover progression, trading, training and mate snapshots. Added test/openSeason.mjs and updated the root index, README and handoff.

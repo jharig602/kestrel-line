@@ -6,6 +6,14 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.78 • Open Season
+
+- **Radio events.** One of the two radio calls in each raid now brings an ambush warning, an emergency convoy or a contested uplink. Track the call on your map. Patrols can move in from nearby positions. The convoy delivers medicine first and combat gear at a second stop 55 seconds later. For an uplink, keep it in sight within 5 m for eight seconds. Rivals pause the upload. Leaving the circle resets it.
+- **Squad rescue.** Open your bag near a downed teammate. Stabilize spends one dressing or tourniquet charge to stop bleeding and add 30 seconds once per knockdown. You can drag right away or carry a stabilized teammate at a faster pace. Use the interact control to let go. Taking damage interrupts a carry. You still need a revive kit to get them up.
+- **Weapon mastery.** Bivouac → Skills → Mastery shows ten levels for each firearm model. Train by hitting targets and finishing reloads in contractor raids and at the range. Each model level adds 1% less recoil buildup and 0.25% less reload time alongside general and class skills.
+- **Handler supply.** Every midnight UTC a new shortage raises one price 18% and limits purchases to three per profile. A surplus drops another price 15%. Find the requested loot and sell to an interested handler for 35% extra.
+- **Open Season.** Under Tasks → Contracts, complete six stages in order, one per successful contractor extraction. Collect equipment in Mail. The salvage bench speeds up searches, the trauma bay speeds up treatment, and the porter rack adds 2 kg to your carry threshold.
+
 ## v1.77 • Harder ground
 
 - **Every map is harder than the one before it**, from the Customs Checkpoint to the Tunnel Complex.
