@@ -6,9 +6,17 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.72 • Field supplies
+
+Refresh in the lobby before you start a squad. Everyone should see **v1.72 / 59da**.
+
+In a raid, open your bag and choose **Need ammo** with the gun you want to resupply in hand, or choose **Need meds**. Your squad sees the request in their bags and on the map. Reopen the bag to cancel. A request expires after one minute or clears on the first successful handoff.
+
+To help, stand beside the requester on the same floor with a clear path and both players' hands free. Right-click a matching item in your rig, pockets or bag, or hold it on a touchscreen. Choose **Pass** beside their name. You can pass up to 20 matching loose rounds or one medical item, including a partly used kit. If the full amount won't fit, you keep it and the request stays open. Secure cases and loot containers stay out of the exchange.
+
 ## v1.71 • Squad routes, Quartermaster and Dead straight
 
-The combined build is **v1.71 / e903**. Before starting a squad, refresh in the lobby and check that everyone has the same four-character build ID.
+This release combined Squad routes, Quartermaster and Dead straight in build e903.
 
 ### Squad routes
 
