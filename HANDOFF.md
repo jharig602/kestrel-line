@@ -153,3 +153,11 @@ Graphics and UI on art/horizon, PR #65, approved for publication. After #66 ship
 
 - The Customs highway, goods line, river traffic, gondolas, watchtowers and braced tunnel closures extend the view beyond the playable boundary. Mine and sniper boards warn about areas beyond the existing barriers. They do no damage. The collision grid, extractions, visibility, server, network and saves are unchanged.
 - All 81 Node 24 scripts passed, including 439 sign placements across eight districts, field use, squad planning and 3,878 menu presses. Corrected signs obscured by the fence and the straight river seam during the original eight-district Chromium review. The combined release retains the same renderer. No physical phone or internet squad test.
+
+## v1.63 • Reusable squad links and stationary lean
+
+Gameplay on gameplay/squad-links. Reapplied the ten-file gameplay change from v1.61 to the complete v1.62 Horizon game-702f869b64 tree from #65. Only the version overlapped. The combined folder is game-2dc8339fc4. Keep the v1.61 planning and field use changes and v1.62 district scenery.
+
+- The host can copy a reusable squad URL, or reset it while alone. The private signing key remains in IndexedDB for the local character slot. The URL carries no save or login. The guest verifies the host and current channel before transferring guest data. Save backups exclude the key. Keep the typed code fallback. Client changes cover invite, main, peers, solo, menu and squad.
+- Movement retains an established lean while the same corner supports it, without altering the wire layout.
+- All 82 Node 24 scripts passed in the combined folder, including 439 perimeter signs, both lean directions, squad links, manual deployment and 3,878 menu presses. Chromium checked link reuse on restart and reload, join, reset, the old link going offline, clipboard fallback, pasted invites and typed codes at 1280×800 and 844×390. Two browser sessions used a local channel substitute after the direct WebRTC test exchanged offers and answers but failed to establish a connection. Live internet multiplayer, relay and physical phone checks remain unverified.
