@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { useStore, newProfile, saveProfile, loadProfile } from '../server/profiles.js';
+import { makeItem, itemDef } from '../shared/items/registry.js';
+import { makeInvGrid, addToGrid } from '../shared/items/inventory.js';
+import { mailItems, mailQuote } from '../shared/data/haul.js';
+import { settleMail } from '../server/economy.js';
+import { hello, ask } from '../server/session.js';
+
+const files = new Map();
+const store = { read: k => files.get(k) ?? null, write: (k,v) => files.set(k,v) };
+useStore(store);
+const p = newProfile('Post');
+const gun = makeItem('smg-cutter'), tape = makeItem('l-tape'), food = makeItem('l-rusks');
+p.stash = makeInvGrid(1,1);
+p.haul = [food];
+p.returns = [{from:'Marchetti',at:5,items:[gun]}, {from:'Flea market',at:42,items:[tape]}];
+const fit = {op:'fitMail',action:'fit',ids:[gun.uid,food.uid]};
+assert(settleMail(p,{op:'collect',action:'fit',uid:tape.uid},30));
+assert.equal(settleMail(p,fit,30),null);
+assert.equal(p.stash.items[0].item.uid,food.uid);
+assert.equal(mailItems(p,30)[0].item.uid,gun.uid);
+assert(settleMail(p,fit,30));
+const before = p.money, offer = mailQuote(p,tape,false);
+const sale = {op:'collect',action:'sell',uid:tape.uid,quoted:offer.price};
+assert(settleMail(p,sale,41));
+assert(settleMail(p,{...sale,quoted:offer.price+1},42));
+assert.equal(p.money,before);
+assert.equal(settleMail(p,sale,42),null);
+assert(settleMail(p,sale,42));
+assert.equal(p.money,before+offer.price);
+assert.equal(mailQuote(p,{...gun,pack:{items:[{item:tape}]}},true),null);
+p.stash = makeInvGrid(2,3);
+const place = {op:'collect',action:'place',uid:gun.uid,x:0,y:0,r:0};
+assert(settleMail(p,place));
+assert(settleMail(p,{...place,x:0.5,r:1}));
+assert.equal(settleMail(p,{...place,r:1}),null);
+assert.equal(p.stash.items[0].r,1);
+assert.equal(p.returns.length,0);
+
+// A partially mergeable stack must never leave free rounds on a failed transfer.
+p.stash = makeInvGrid(1,1);
+const max = itemDef('9mm-ball').stack;
+addToGrid(p.stash,makeItem('9mm-ball',{n:max-1}));
+const rounds = makeItem('9mm-ball',{n:5});
+p.haul = [rounds];
+const stash = {op:'haul',action:'fit',uid:rounds.uid};
+assert(settleMail(p,stash));
+assert.equal(p.stash.items[0].item.n,max-1);
+assert.equal(p.haul[0].n,5);
+p.stash.items[0].item.n = max-5;
+assert.equal(settleMail(p,stash),null);
+assert.equal(p.stash.items[0].item.n,max);
+
+const saved = newProfile('Archive');
+saved.haul = [gun];
+saved.returns = [{from:'Marchetti',at:1,items:[food]}, {from:'Flea market',at:Date.now()+90000,items:[tape]}];
+saved.mail = ['Sale received'];
+saveProfile(saved);
+useStore(store);
+const back = loadProfile(saved.id);
+const conn = {id:'mail-test',send(){},close(){}};
+hello(conn,{token:saved.id});
+ask(conn,{i:1,op:'mailRead'});
+assert.equal(back.mailSeen,1);
+assert.deepEqual(back.mail,saved.mail);
+assert.deepEqual(mailItems(back,Date.now()+1e12).map(r=>r.item.uid),[gun.uid,food.uid,tape.uid]);
+console.log('Mail: delivery, partial fit, rotation, prices, repeat requests, stacking, receipts and long-term storage passed.');
+
+// Take one first, review the remainder, then receive another delivery mid-sale.
+const bulk = newProfile('Bulk');
+const keep = makeItem('l-rusks'), found = makeItem('rig-canvas'), insured = makeItem('smg-cutter');
+const pending = makeItem('l-tape'), packed = makeItem('rig-canvas');
+packed.pack = {items:[{item:makeItem('l-tape')}]};
+bulk.haul = [keep,found,packed];
+bulk.returns = [{at:0,from:'Marchetti',items:[insured]}, {at:70,from:'Flea market',items:[pending]}];
+assert.equal(settleMail(bulk,{op:'haul',action:'fit',uid:keep.uid},60),null);
+const money = bulk.money;
+const offers = [mailQuote(bulk,found,true),mailQuote(bulk,insured,false)];
+const quoted = offers.reduce((n,o)=>n+o.price,0);
+const sellAll = {op:'sellMail',action:'sell',ids:[found.uid,insured.uid],quoted};
+const unchanged = JSON.stringify(bulk);
+for (const extra of [pending,keep,packed,found]) {
+  assert(settleMail(bulk,{...sellAll,ids:[...sellAll.ids,extra.uid]},60));
+}
+assert(settleMail(bulk,{...sellAll,quoted:quoted+10},60));
+assert.equal(JSON.stringify(bulk),unchanged);
+const spent = Object.fromEntries(Object.entries(bulk.traders).map(([id,t])=>[id,t.spent]));
+for (const o of offers) if (o.id) spent[o.id] += Math.round(o.price * .5);
+assert.equal(settleMail(bulk,sellAll,80),null);
+assert(settleMail(bulk,sellAll,80));
+assert.equal(bulk.money,money+quoted);
+for (const [id,value] of Object.entries(spent)) assert.equal(bulk.traders[id].spent,value);
+assert.deepEqual(mailItems(bulk,80).map(r=>r.item.uid),[packed.uid,pending.uid]);
+assert(bulk.stash.items.some(e=>e.item.uid===keep.uid));
+console.log('Bulk mail sale: exact payout, standing, duplicate requests, pending mail and protected containers passed.');
