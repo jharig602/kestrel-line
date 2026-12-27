@@ -1,0 +1,403 @@
+import { dump } from '../shared/items/dump.js';
+import { assemble } from './assembly.js';
+import { tidy } from '../shared/items/tidy.js';
+import { gameRecord } from '../shared/data/diversions.js';
+/**
+ * One connected person: who they are, and everything they can ask for outside a raid.
+ *
+ * Every request is { op, ... } and gets exactly one answer. Whatever changed is pushed as a
+ * whole fresh profile rather than a delta: a profile is a few kilobytes, and a menu that
+ * can never disagree with the server is worth more than the bytes.
+ */
+
+import { S2C } from '../shared/net/protocol.js';
+import { build } from './builds.js';
+import { service } from '../shared/items/magazines.js';
+import { itemDef, newUid } from '../shared/items/registry.js';
+import { makeInventory, moveItem, topUp, locate, stow, everyItem, takeItem, takeCash, EQUIP_SLOTS } from '../shared/items/inventory.js';
+import { mapIds, mapDef } from '../shared/world/maps/index.js';
+import { levelOf } from '../shared/data/traders.js';
+import { newProfile, loadProfile, saveProfile, hasSave, perksOf } from './profiles.js';
+import * as eco from './economy.js';
+import * as care from './care.js';
+import { broughtHome } from '../shared/data/recovery.js';
+import * as quests from './quests.js';
+import * as record from './record.js';
+import { SIM, SCAVENGER } from '../shared/tuning.js';
+import { routeAccess, lockReason } from '../shared/data/routes.js';
+import { whose, levelAs, coatOf, tally } from '../shared/data/sides.js';
+import { openRaid, raidWith } from './matchmaker.js';
+import * as squads from './squads.js';
+import { buyClothes, wearClothes } from './tailor.js';
+import { fitPockets, wornLook } from '../shared/data/clothing.js';
+import { joinRaid, rejoin, leaveRaid, raidAsk } from './raid.js';
+
+const online = new Map();
+const profileOf = (id) => loadProfile(id);
+/** Milliseconds other people get with your body before what is insured on it is sent home. */
+const PICKED_OVER = 90000;
+
+function boardChanged(except) {
+  for (const c of online.values()) if (c !== except && !c.raid) c.send({ t: S2C.FLEA_CHANGED });
+}
+function updateSeller(p) {
+  const seller = online.get(p.id);
+  if (seller) { seller.flushSave?.(); push(seller); }
+}
+function advanceBoard() {
+  let changed = false;
+  eco.tickMarket(Date.now(), Math.random, profileOf, p => { updateSeller(p); changed = true; });
+  if (changed) boardChanged();
+}
+
+export function hello(conn, m) {
+  let p = loadProfile(m.token);
+  const name = String(m.name || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18);
+  if (!p) {
+    p = newProfile(name || `Contractor ${Math.floor(Math.random() * 900 + 100)}`,
+      conn.localOwner && !m.token ? conn.startingCases : []);
+    if (hasSave(m.token)) { console.error(`[save] ${m.token} cannot be read; left where it is`); p.mail.push('Your old save could not be read. It has been kept, and this is a fresh start.'); }
+  }
+  // One body per person. A second window takes over from the first.
+  const other = online.get(p.id);
+  if (other && other !== conn) { const r = other.raid; other.profile = null; other.raid = null; if (r) leaveRaid(r, other, { linger: true }); other.close('opened somewhere else'); }
+  conn.profile = p;
+  online.set(p.id, conn);
+  record.arrived(p);
+  eco.openStall(p, conn.local || conn.guest);
+  advanceBoard();
+  push(conn);
+  if (p.fleaOffers.length) boardChanged(conn);
+  const live = raidWith(p.id);
+  if (live && rejoin(live, p.id, conn)) conn.raid = live;
+  squads.back(p.id);
+}
+
+export function goodbye(conn) {
+  if (conn.raid) leaveRaid(conn.raid, conn, { linger: true });
+  if (conn.profile && online.get(conn.profile.id) === conn) {
+    const p = conn.profile;
+    online.delete(p.id);
+    eco.closeStall(p.id);
+    if (p.fleaOffers.length) boardChanged(conn);
+    saveProfile(p);
+    squads.away(p.id);
+  }
+}
+
+/** What the client sees of a profile. The id doubles as the login, so it goes only to its owner. */
+function push(conn) {
+  const p = conn.profile;
+  conn.send({
+    t: S2C.PROFILE,
+    p: {
+      pastimes:p.pastimes, token: p.id, name: p.name, money: p.money, xp: p.xp, inv: p.inv, stash: p.stash, traders: p.traders, quests: p.quests,
+      builds: p.builds || {}, stations: p.stations, skills: p.skills, wardrobe: p.wardrobe, body: p.body, scav: p.scav, miner: p.miner, sides: p.sides, insured: p.insured, stats: p.stats, last: p.last || null, mail: p.mail || [], mailSeen: p.mailSeen || 0,
+      buybackCount:p.buyback.length, haul: p.haul, returns: p.returns, insureCost: eco.insuranceQuote(p),
+    },
+    now: Date.now(),
+  });
+}
+
+const OPS = {
+  gameRecord,
+  saveBuild: build, applyBuild: build,
+  move: (p, m) => moveItem({ inv: p.inv, stash: p.stash }, m.uid, m.to, m.n),
+  /** Shift-click: from the stash onto you, or from you into the stash. */
+  quick: (p, m) => {
+    const ctx = { inv: p.inv, stash: p.stash };
+    const at = locate(ctx, m.uid);
+    if (!at) return 'That is no longer there';
+    if (at.root !== 'stash') return moveItem(ctx, m.uid, { c: 'stash' });
+    const { grid, entry } = at;
+    grid.items.splice(grid.items.indexOf(entry), 1);
+    if (stow({ inv: p.inv }, at.item)) return null;
+    grid.items.push(entry);
+    return 'No room on you';
+  },
+  topUp: (p, m) => topUp({ inv: p.inv, stash: p.stash }, m.uid),
+  ...Object.fromEntries(['load', 'unload', 'insert', 'eject', 'fit', 'strip'].map(op =>
+    [op, (p, m) => service({ inv: p.inv, stash: p.stash }, op === 'unload' ? { ...m, one: true } : m)])),
+  sort: tidy, dump,
+  buy: (p, m) => eco.buy(p, m.from, m.id, m.n),
+  buyBack: eco.buyBack,
+  sell: (p, m) => eco.sell(p, m.to, m.uid),
+  sellBest: (p, m) => eco.sellBest(p, m.uid, m.quoted),
+  clothes: (p, m) => buyClothes(p, m.id),
+  wear: (p, m) => wearClothes(p, m.id, m.on),
+  exchange: (p, m) => eco.exchange(p, m.id),
+  haul: (p, m) => eco.settleMail(p, m),
+  sellMail: (p, m) => eco.settleMail(p, m),
+  fitMail: (p, m) => eco.settleMail(p, m),
+  repair: (p, m) => eco.repair(p, m.uid, !!m.kit),
+  insure: (p) => eco.insure(p),
+  collect: (p, m) => eco.settleMail(p, m),
+  // Up to now it mended at the old speed.
+  craft: (p,m) => eco.craft(p,m.id),
+  upgrade: (p, m) => { care.settle(p); return eco.upgrade(p, m.id); },
+  coins: (p) => eco.takeCoins(p),
+  heal: (p, m) => care.treat(p, m.uid),
+  eat: (p, m) => care.eat(p, m.uid),
+  patch: (p) => care.patch(p),
+  accept: (p, m) => quests.accept(p, m.id),
+  give: (p, m) => quests.handOver(p, m.id, m.goal),
+  finish: (p, m) => quests.turnIn(p, m.id),
+  fleaBuy: (p, m) => { const e = eco.fleaBuy(p, m.id, profileOf, updateSeller); eco.saveMarket(); return e; },
+  fleaList: (p, m) => { const e = eco.fleaList(p, m.uid, m.price); eco.saveMarket(); return e; },
+  mailRead: (p) => { p.mailSeen = p.mail.length; return null; },
+  rename: (p, m) => { const n = String(m.name || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18); if (!n) return 'Pick a name'; p.name = n; return null; },
+};
+
+/** Requests that only read. No save, no push. */
+const VIEWS = {
+  sales: p => ({sales:p.buyback}),
+  flea: (p) => { advanceBoard(); return { offers: eco.fleaView(p) }; },
+  /** Every raid they have been on, to be exported. */
+  report: (p) => record.report(p),
+  repairQuote: (p, m) => { const at = locate({ inv: p.inv, stash: p.stash }, m.uid); return { trader: at && eco.repairQuote(p, at.item, false), kit: at && eco.repairQuote(p, at.item, true) }; },
+};
+
+function teamMail(conn, m) {
+  const p = conn.profile, other = squads.teammate(p.id, m.code, m.seat);
+  if (!other?.profile) return 'Choose a connected squadmate';
+  const to = other.profile;
+  if (conn.raid || other.raid || raidWith(p.id) || raidWith(to.id)) return 'Both players must be out of raid';
+  const note = typeof m.note === 'string' ? m.note.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').trim() : '';
+  if (note.length > 160 || (!note && !m.uid)) return 'Send a short message or an item';
+  const from = 'Squad · ' + p.name;
+  const sender = {...p}, recipient = {...to};
+  let message = from;
+  if (m.uid != null) {
+    const at = locate({stash:p.stash}, m.uid);
+    if (!at?.entry || at.root !== 'stash') return 'Choose an item in your stash';
+    const it = at.item;
+    if (it.n !== m.quantity) return 'The stack changed. Choose it again';
+    if (it.pack?.items?.length || it.keys?.length || it.funds?.length || it.cash) return 'Empty it first';
+    // Cross-save items get fresh identities. Gifts do not count as raid finds.
+    const gift = structuredClone(it);
+    for (const part of [gift, gift.magazine, ...Object.values(gift.mods || {})]) {
+      if (part) { part.uid = newUid(); part.fir = false; }
+    }
+    sender.stash = structuredClone(p.stash);
+    if (!takeItem({stash:sender.stash}, it.uid, true)) return 'Empty it first';
+    message += ' sent ' + itemDef(it.id).name + (it.n > 1 ? ' × ' + it.n : '');
+    sender.insured = p.insured.filter(uid => uid !== it.uid);
+    recipient.returns = [...to.returns, {at:0,from,items:[gift]}];
+  }
+  recipient.mail = [...to.mail, message + (note ? ' — ' + note : '')];
+  try {
+    if (m.uid) saveProfile(sender);
+    saveProfile(recipient);
+  } catch {
+    // Restore both original saves if either local write failed.
+    try { if (m.uid) saveProfile(p); } catch {}
+    try { saveProfile(to); } catch {}
+    return 'Could not save this delivery';
+  }
+  Object.assign(p,sender);
+  Object.assign(to,recipient);
+  if (m.uid) { conn.flushSave?.(); push(conn); }
+  other.flushSave?.();
+  push(other);
+  return null;
+}
+
+export function ask(conn, m) {
+  const p = conn.profile;
+  const answer = (err, data) => conn.send({ t: S2C.ANSWER, i: m.i, err: err || undefined, data });
+  if (!p || typeof m.op !== 'string') return answer('Not signed in');
+
+  if (m.op === 'here') {
+    const me = conn.raid?.players.get(conn.id);
+    record.here(p, me && !me.over ? (conn.raid.world.tick - me.startTick) / SIM.HZ : 0);
+    return answer(null);
+  }
+  // How smoothly the raid that just ended ran on their machine. Allowed until they are back at the menu, and after.
+  if (m.op === 'ran') { record.ran(p, m.ran); return answer(null); }
+  if (conn.raid?.assembly) {
+    if (['loaded','planReady','sketch'].includes(m.op)) return answer(conn.raid.assembly.request(conn,m));
+    if (m.op==='cancelLoad' || m.op==='leave') {
+      conn.raid.assembly.cancel('Deployment cancelled. Back to the lobby.');
+      return answer(null);
+    }
+    return answer('Still loading');
+  }
+  if (m.op === 'recoverLobby' && conn.localOwner && !conn.raid) return answer(squads.restoreLobby(p,m));
+  if (m.op === 'squad') return answer(squads.squadAsk(p, m));
+  if (m.op === 'deploy') return answer(deploy(conn, m));
+  if (m.op === 'leave') { abandon(conn); return answer(null); }
+  if (m.op === 'teamMail') return answer(teamMail(conn, m));
+  if (conn.raid) return answer(raidAsk(conn.raid, conn, m));
+  if (Object.hasOwn(VIEWS, m.op)) {
+    const before = p.mail.length + p.returns.length, data = VIEWS[m.op](p, m);
+    if (p.mail.length + p.returns.length !== before) push(conn);
+    return answer(null, data);
+  }
+  if (!Object.hasOwn(OPS, m.op)) return answer('Unknown request');
+
+  let err;
+  try { err = OPS[m.op](p, m); } catch (e) { console.error(`[ask] ${m.op}`, e); err = 'That did not work'; }
+  if (!err) {
+    saveProfile(p);
+    if (['gameRecord','sort','dump','haul'].includes(m.op)) conn.flushSave?.();
+    if (m.op === 'fleaBuy' || m.op === 'fleaList') { conn.flushSave?.(); boardChanged(conn); }
+    push(conn);
+    if (['rename','move','quick','dump'].includes(m.op)) squads.changed(p.id);
+  }
+  answer(err);
+}
+
+/** Why they cannot go there, or null. */
+function cannot(p, map, scav = false) {
+  const def = mapDef(map);
+  const access = routeAccess(p, def)[scav ? 'scav' : 'contractor'];
+  if (!access.open) return lockReason(def, access);
+  if (scav && Date.now() < p.scav.at) return 'Nobody will lend you a coat yet';
+  return !scav && !p.inv.equip.primary && !p.inv.equip.secondary && !p.inv.equip.sidearm ? 'Take a weapon. Any weapon' : null;
+}
+squads.useSquads({ reach: (id) => online.get(id), load: (id) => loadProfile(id), mayGo: cannot });
+
+function deploy(conn, m) {
+  const p = conn.profile;
+  if (conn.raid) return 'Already deployed';
+  if (!mapIds().includes(m.map)) return 'No such place';
+  const scav = m.role === 'scav', side = scav ? 'scav' : 'contractor';
+  const why = (m.squad && squads.whyNot(p.id, m.map, scav ? 'scav' : 'pmc')) || cannot(p, m.map, scav);
+  if (why) return why;
+
+  if (m.ask) return null;                       // Only asking whether you could. They load the map first, then come back.
+
+  const hooks = { onEnd: ended, onProgress: progressed }, { raid, squad, total, reset } = m.squad ? squads.enter(p.id, hooks) : { raid: openRaid(m.map, { ...hooks, shared: !!m.shared }), squad: null };
+  if (total || (!squad && m.countdown && !raid.players.size && !raid.world.tick))
+    assemble(raid,total || 1,reset || (()=>{}));
+  conn.raid = raid;
+  // The raid gets its own copy. The one in the profile is what you get back if the server dies.
+  const inv = scav ? null : structuredClone(p.inv);
+  const coat = scav ? coatOf(p) : null;
+  const player = joinRaid(raid, conn, p.name, { inv, role: scav ? 'scav' : 'pmc', profileId: p.id, scavRep:p.scav.rep, level:levelAs(p,side), perks: perksOf(p, side), body: scav ? null : care.settle(p), grade: coat?.grade, finds: coat?.finds, lacks: quests.lacking(p), squad, wear: scav ? null : wornLook(p) });
+  player.raidRef = raid;
+  player.evidenceNeeded = quests.evidenceNeeded(p, side);
+  const commit=()=>{
+    if (scav) p.scav.at = Date.now() + coat.wait * 60000;
+    p.stats.raids++; p.sides[side].raids++;
+    saveProfile(p);
+    record.began(p, player, { map: m.map, touch: m.touch });
+  };
+  if (raid.assembly) player.commitEntry=commit;
+  else commit();
+  if (squad) squads.changed(p.id);
+  return null;
+}
+
+/** Back to the menu. Doing it while alive is leaving your body behind. */
+function abandon(conn) {
+  const raid = conn.raid;
+  if (!raid) return;
+  const me = raid.players.get(conn.id);
+  if (me && !me.over && me.actor.alive) { me.gaveUp = true; me.actor.health.alive = false; me.actor.health.causeOfDeath = 'thorax'; me.actor.alive = false; return; }
+  leaveRaid(raid, conn);
+  conn.raid = null;
+  push(conn); squads.changed(conn.profile?.id);
+}
+
+function progressed(player, what, info) {
+  const p = loadProfile(player.profileId);
+  if (p && quests.progress(p, what, info, player.pendingVisits, player.role === 'scav' ? 'scav' : 'contractor')) {
+    // The counts go along, or the list on the map would show what is already done until they are home.
+    const jobs = whose(p, player.role === 'scav' ? 'scav' : 'contractor').quests;
+    const report = what === 'visit' && info.map === 'checkpoint' && info.zone === 'warehouse' &&
+      player.pendingVisits.some(([id]) => id === 'm4');
+    const text = report ? 'Warehouse reached · Searches '+jobs.m4.g[1]+'/5 · Extract alive' :
+      what === 'visit' ? 'Been there. Now get out alive' : 'Task updated';
+    player.conn.send({ t: S2C.NOTE, text, soft: true, reached: player.pendingVisits, jobs: Object.fromEntries(Object.entries(jobs).filter(([, st]) => st.s === 'active').map(([id, st]) => [id, st.g])) });
+  }
+}
+
+const TRAINING = { endurance: (s) => s.seconds, marksman: (s) => s.damage, medic: (s) => s.healed, scavenge: (s) => s.opened };
+
+// A failed extraction keeps the contents, including nested keys and currency,
+// but they no longer qualify for hand-ins, construction or flea listings.
+function loseRaidStatus(it) {
+  if (!it) return;
+  it.fir = false;
+  for (const key of it.keys || []) loseRaidStatus(key);
+  for (const e of it.funds || []) loseRaidStatus(e.item);
+  for (const e of it.pack?.items || []) loseRaidStatus(e.item);
+  for (const mod of Object.values(it.mods || {})) loseRaidStatus(mod);
+  if (it.magazine) loseRaidStatus(it.magazine);
+}
+
+/** A raid is over for one person. Work out what they keep and tell them the whole story. */
+function ended(player, r) {
+  const p = loadProfile(player.profileId);
+  if (!p) return;
+  let haulIds;
+  const out = r.how === 'extracted';
+  const scav = player.role === 'scav';
+  const side = scav ? 'scav' : 'contractor', who = whose(p, side), before = levelOf(who.xp), rep = p.scav.rep;
+
+  // Notes are only notes out there. Dead, that leaves what was in the secure container.
+  r.detail.banked = takeCash(out ? [player.inv.pockets, player.inv.bag, player.inv.secure] : scav ? [] : [player.inv.secure]);
+  p.money += r.detail.banked;
+  if (out) {
+    if (scav) {
+      // Borrowed clothes come home with you. It all waits until they have said what to keep.
+      const haul=[...everyItem({inv:player.inv})].map(({pack,...it})=>it);
+      haulIds=haul.map(it=>it.uid);
+      p.haul.push(...haul); r.detail.haul = p.haul.length;
+    } else {
+      p.inv = player.inv;
+      if(r.detail.fee>0 && p.money>=r.detail.fee) p.scav.rep++;
+      p.money = Math.max(0, p.money - (r.detail.fee || 0));
+      // Still wearing it, so nothing to claim. Cover lasts one trip.
+    }
+    // Places you reached count now that you are back, for whichever side you went as.
+    quests.settleHeld(p, player.pendingVisits);
+    quests.progress(p, 'extract', { map: r.map, via: r.detail.via }, [], side);
+  } else {
+    if (!scav) {
+      const secure = player.inv.secure;
+      for (const e of secure.items) loseRaidStatus(e.item);
+      const left = [];
+      for (const s of EQUIP_SLOTS) if (player.inv.equip[s]) left.push(player.inv.equip[s]);
+      p.inv = makeInventory(); fitPockets(p);
+      p.inv.secure = secure;
+      const ids = p.insured.slice();
+      // Written down at once, so nothing that happens to the server in the next minute and a half can
+      // lose it. Where other people might get to the body first, what they took is crossed off later.
+      eco.claim(p, left, Date.now() + PICKED_OVER);
+      if ((player.raidRef.open || player.raidRef.party) && ids.length) setTimeout(crossOff, PICKED_OVER, p.id, ids, player.raidRef, r.corpseId);
+      r.detail.insured = left.filter((it) => ids.includes(it.uid)).length;
+    }
+  }
+  if (!scav) { p.insured = []; p.body = broughtHome(player.actor, Date.now()); }
+  who.xp += r.stats.xp;
+  for (const s of [p.stats, p.sides[side]]) tally(s, r.how, r.stats.kills.length, r.stats.looted);
+  if (scav) {
+    // Coming home is what they think well of you for. Killing one of them is what they do not.
+    const own=player.betrayals||0;
+    p.scav.rep = Math.max(-6, p.scav.rep + (out ? SCAVENGER.OUT : 0) - own * SCAVENGER.BETRAYED);
+  } else for (const [k, f] of Object.entries(TRAINING)) p.skills[k] = (p.skills[k] || 0) + f({ ...r.stats, seconds: r.seconds });
+
+  p.last = { ...r, role: player.role, at: Date.now(), levelUp: levelOf(who.xp) > before ? levelOf(who.xp) : 0, rep: p.scav.rep - rep };
+  saveProfile(p);
+  try { record.ended(p, player, r); } catch (e) { console.error('[record]', e); }
+  // Send the guest their updated save before they can leave the results screen.
+  player.conn.flushSave?.();
+  player.conn.send({ t: S2C.RESULT, r: p.last, haulIds });
+}
+
+/** Take off the delivery whatever is no longer on the body: somebody else is wearing it. */
+export function crossOff(id, insuredIds, raid, corpseId) {
+  const p = loadProfile(id), body = raid.ground.get(corpseId);
+  if (!p || !body) return;
+  const there = new Set([...everyItem({ loot: body.grid })].map((it) => it.uid));
+  for (const r of p.returns) r.items = r.items.filter((it) => !insuredIds.includes(it.uid) || there.has(it.uid));
+  p.returns = p.returns.filter((r) => r.items.length);
+  saveProfile(p);
+  const conn = online.get(id);
+  if (conn && !conn.raid) push(conn);
+}
+
+export function saveAll() { for (const c of online.values()) if (c.profile) saveProfile(c.profile); eco.saveMarket(); }
+
