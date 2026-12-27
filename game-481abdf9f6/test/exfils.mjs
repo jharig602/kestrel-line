@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { loadMap, mapIds } from '../shared/world/maps/index.js';
 import { circleFits } from '../shared/sim/grid.js';
-import { guide, distance } from '../client/ui/exfil.js';
+import { guide, exitDistance } from '../client/ui/exfil.js';
 import { createRaid, joinRaid, tickRaid, exitsFor, extractBlocked } from '../server/raid.js';
 import { RAID, SIM } from '../shared/tuning.js';
 import { exitState } from '../shared/world/exfils.js';
@@ -30,13 +30,13 @@ for (const id of mapIds()) {
     assert(available.some(e=>!e.require));
     assert(available.length>=3 && available.length<=4);
     for(const e of available){
-      assert(distance(s,e)>35);
+      assert(exitDistance(s,e)>35);
       assigned.add(e.id);
       const walk=guide(m,e);
       const route=walk(s,0);
-      assert.ok(route && route.metres>=distance(s,e)-1);
+      assert.ok(route && route.metres>=exitDistance(s,e)-1);
       const end=route.path.at(-1);
-      assert(distance(e,end)<.01);
+      assert(exitDistance(e,end)<.01);
       assert.equal(walk(end,5000).metres,0);
       paths++;
     }

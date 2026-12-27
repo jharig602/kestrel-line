@@ -1,7 +1,7 @@
 import { navFor, findPath, clearWalk } from '../../shared/world/nav.js';
 import { h, mk } from './dom.js';
 
-export const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+export const exitDistance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 export const status = e => e.blocked || (e.cost ? mk(e.cost) : 'Free');
 export const tint = e => e.blocked ? '#ffd078' : e.cost ? '#9edfff' : '#84efbe';
 
@@ -13,21 +13,21 @@ export function guide(map, e) {
   return (me, now=performance.now())=>{
     let best=Infinity;
     for(let i=Math.max(0,cursor-5);i<Math.min(path.length,cursor+16);i++){
-      const d=path[i].z===me.z?distance(path[i],me):Infinity;
+      const d=path[i].z===me.z?exitDistance(path[i],me):Infinity;
       if(d<best){best=d;cursor=i;}
     }
     if((best>2 || !clearWalk(nav,me,path[cursor])) && now-lastSearch>750){
       path=findPath(nav,me,e)||[];
       cursor=0; lastSearch=now;
       remaining=new Array(path.length).fill(0);
-      for(let i=path.length-2;i>=0;i--) remaining[i]=remaining[i+1]+(path[i].z===path[i+1].z?distance(path[i],path[i+1]):3);
+      for(let i=path.length-2;i>=0;i--) remaining[i]=remaining[i+1]+(path[i].z===path[i+1].z?exitDistance(path[i],path[i+1]):3);
     }
     const start=path[cursor];
     if(!start || start.z!==me.z) return null;
     let k=cursor;
     while(k+1<path.length && k<cursor+9 && clearWalk(nav,me,path[k+1])) k++;
     const stair=path[k+1] && path[k+1].z!==me.z;
-    return {path,cursor,target:path[k],metres:remaining[k]+distance(me,path[k]),
+    return {path,cursor,target:path[k],metres:remaining[k]+exitDistance(me,path[k]),
       turn:stair?(me.z===map.basement || path[k+1].z!==map.basement && path[k+1].z>me.z?'Stairs up':'Stairs down'):''};
   };
 }
@@ -46,7 +46,7 @@ export function drawWalk(g,route,z,k,scale) {
 
 export function routeCard(e,i,me,onPick) {
   const label = h('span',{},h('strong',{},e.name),h('small',{},e.approach||e.kind||''));
-  const range = me ? Math.round(e.walk??distance(me,e))+' m' : '';
+  const range = me ? Math.round(e.walk??exitDistance(me,e))+' m' : '';
   return h('button.exit-choice',{type:'button',style:'--signal:'+tint(e),onclick:()=>onPick(e)},
     h('i',{},String(i+1)),label,h('span',{},range,h('small',{},status(e))));
 }
@@ -55,7 +55,7 @@ export function exitRow(e,i,me,route) {
   const a=route?.target||e;
   const degrees = Math.atan2(a.y-me.y,a.x-me.x)*180/Math.PI+90;
   const label = route?.turn || e.name;
-  const detail = e.blocked || Math.round(route?.metres??distance(me,e))+' m';
+  const detail = e.blocked || Math.round(route?.metres??exitDistance(me,e))+' m';
   return h('div.exit-row'+(e.pinned?'.pinned':''),{style:'--signal:'+tint(e)},
     h('i',{style:'transform:rotate('+degrees+'deg)'},'↑'),
     h('span',{},(i+1)+' · '+label),h('em',{},detail));
@@ -66,7 +66,7 @@ export function drawExit(g,view,me,e,i,extracting) {
   const [x,y]=view.project(e.x,e.y,e.z,0);
   if(x < -80 || y < -80 || x>view.w+80 || y>view.h+80) return;
   g.save();g.shadowBlur=0;
-  const colour=tint(e), inside=distance(e,me)<=e.radius;
+  const colour=tint(e), inside=exitDistance(e,me)<=e.radius;
   // Project the real extraction circle onto the ground, including perspective.
   g.beginPath();
   let top=y;

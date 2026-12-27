@@ -1,4 +1,4 @@
-import { distance, guide, drawWalk, drawExit, routeCard, exitRow, status, tint } from './exfil.js';
+import { exitDistance, guide, drawWalk, drawExit, routeCard, exitRow, status, tint } from './exfil.js';
 import { timeText, phase } from '../../shared/world/day.js';
 /**
  * What you see over the world while you are in it.
@@ -168,7 +168,7 @@ export function makeHud(root) {
 
       el.mates.replaceChildren(...squadList(s.mates, me, s.map.basement)); el.mates.style.display = s.mates.length ? '' : 'none';
       const picked = s.exits.find(e=>e.pinned);
-      const primary = picked || s.exits.filter(e=>!e.blocked && !e.cost).sort((a,b)=>distance(me,a)-distance(me,b))[0] || s.exits[0];
+      const primary = picked || s.exits.filter(e=>!e.blocked && !e.cost).sort((a,b)=>exitDistance(me,a)-exitDistance(me,b))[0] || s.exits[0];
       el.exits.hidden = !primary || !!s.watching || !!s.down || s.dead;
       if(primary) {
         const list = touchLayout ? [primary] : [primary,...s.exits.filter(e=>e!==primary)];
