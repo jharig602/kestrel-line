@@ -28,7 +28,7 @@ function setup(...ids) {
   const { parts, ask, items: [tourniquet, bandage] } = setup('tourniquet', 'bandage');
   for (const k of ['rightFoot', 'thorax', 'neck', 'head']) parts[k].bleed = BLEED.HEAVY;
   parts.rightFoot.hp = 1;
-  parts.thorax.hp -= 2;
+  parts.thorax.hp = 5;
   parts.neck.hp -= 2;
   for (const part of ['head', 'neck', 'thorax', 'rightFoot']) {
     const a = ask();
@@ -41,6 +41,42 @@ function setup(...ids) {
   ask('cancel');
   parts.head.bleed = BLEED.NONE;
   assert.equal(ask().uid, bandage.uid);
+}
+
+// Both sides follow the same order even if a lower tier has less HP.
+// Within the leg tier, choose by HP percentage across thighs and calves.
+for (const side of ['left', 'right']) {
+  const other = side === 'left' ? 'right' : 'left';
+  for (const bleed of [BLEED.HEAVY, BLEED.LIGHT, BLEED.NONE]) {
+    const { parts, ask } = setup('tourniquet', 'bandage', 'tin');
+    const order = ['head', 'neck', 'thorax', side+'Calf', other+'Thigh', side+'Hand', other+'Foot', 'stomach'];
+    const fractions = [.98, .9, .8, .6, .7, .4, .3, .1];
+    for (const [i, part] of order.entries()) {
+      parts[part].hp = parts[part].max * fractions[i];
+      parts[part].bleed = bleed;
+    }
+    for (const part of order) {
+      assert.equal(ask().part, part);
+      ask('cancel');
+      parts[part].hp = parts[part].max;
+      parts[part].bleed = BLEED.NONE;
+    }
+  }
+}
+
+for (const [flag, kit] of [['blacked', 'mend'], ['fractured', 'splint']]) {
+  const { parts, ask } = setup(kit);
+  const order = ['rightThigh', 'leftHand', 'rightFoot', 'leftForearm'];
+  for (const part of order) {
+    parts[part][flag] = true;
+    if (flag === 'blacked') parts[part].hp = 0;
+  }
+  for (const part of order) {
+    assert.equal(ask().part, part);
+    ask('cancel');
+    parts[part][flag] = false;
+    parts[part].hp = parts[part].max;
+  }
 }
 
 // Even slight HP damage comes before surgery. Treat breaks before taking a snack.

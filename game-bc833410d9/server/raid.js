@@ -41,9 +41,9 @@ import { soundsFor, makeSound, strideFor, NOISE, WOUND, audibility } from '../sh
 import { makeRng, randomSeed } from '../shared/core/rng.js';
 import { applyMed, holdsStill, treats, usedUp, MED_FOR } from '../shared/sim/medicine.js';
 import { healthOf } from '../shared/data/recovery.js';
-import { makeHealth, damagePart, injuries, isVital, workOf, breathOf, BLEED } from '../shared/sim/health.js';
+import { makeHealth, damagePart, injuries, workOf, breathOf, BLEED } from '../shared/sim/health.js';
 import { stress, settle, needs, deafen, clearEars, tension, handsOf, thirsty, hungry, worthEating, swallow } from '../shared/sim/strain.js';
-import { PART, sameRegion, partName } from '../shared/items/body.js';
+import { kindOf, sameRegion, partName } from '../shared/items/body.js';
 import { PARTS } from '../shared/items/armour.js';
 import { weapon } from '../shared/items/weapons.js';
 import { cancelReload, retrofit, spareLocations, swap, service } from '../shared/items/magazines.js';
@@ -856,13 +856,15 @@ function finishEating(raid, p, act) {
 }
 
 // Raid priority is separate from Bivouac care. Compare injury type first,
-// then the head and other vital areas, then remaining health within a tier.
+// then body location, then remaining health within a tier.
 const TRIAGE = ['heavy-bleed', 'light-bleed', 'wounded', 'blacked', 'fracture'];
-const critical = (part) => part === PART.HEAD ? 0 : isVital(part) ? 1 : 2;
+// Feet are a separate priority even though kits can treat an entire leg.
+const BODY_PRIORITY = { head: 0, neck: 1, thorax: 2, thigh: 3, calf: 3, hand: 4, foot: 5 };
+const bodyPriority = (part) => BODY_PRIORITY[kindOf(part)] ?? 6;
 function triage(h) {
   const share = (part) => h.parts[part].hp / h.parts[part].max;
   return injuries(h).sort((a, b) => TRIAGE.indexOf(a.kind) - TRIAGE.indexOf(b.kind)
-    || critical(a.part) - critical(b.part) || share(a.part) - share(b.part));
+    || bodyPriority(a.part) - bodyPriority(b.part) || share(a.part) - share(b.part));
 }
 
 /** Pick the first treatable injury. An explicitly chosen item limits the search to that item. */
