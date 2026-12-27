@@ -26,3 +26,13 @@ For a new item, the gameplay chat records its stable ID, size, type and attachme
 - v1.52, PR #56 added the 4×3 Postmaster case for finishing Train 217. Unlocked cases carry over to new characters in the same browser. Contents stay with the old character.
 - v1.53, next/field-honors, game-7500277d0a adds achievements, pins, Odile’s reward filters, new clothing and dyes, inventory and loot finishes, character details and district materials. The catalog is in shared/data/honors.js. Six quest exclusives use existing quest IDs. Pins and clothes belong to one career across both roles. Keep medal IDs and earned rewards stable.
 - All 66 scripts passed on Node 24. Chromium checks included the 360 item icons, raid drops, the achievements screen and the tailor at desktop and phone sizes. No conflicts with v1.52. No further branches are assigned by this note.
+
+## v1.54 • Sidearms and sling changes
+
+Gameplay branch `gameplay/sidearms` is based on v1.53 main (`9aaaa3379f`, root tree `f81594dfb1`). The new build is `game-a5283d3896`. Prior folders stay intact. No overlapping open PRs were visible at the base check.
+
+- All 14 sidearms are 2×1 weapons. The holster uses the shared sidearm flag. Primary and secondary retain their old rules. Older saves get an empty holster. An invalid holster item goes to Lost property.
+- Revolvers are `revolver-wren` and `revolver-marshal`. The sawed-offs are `shotgun-stub` and `shotgun-twin`. All four use fixed feeds. Pistol IDs are `pistol-mk3` (existing), `pistol-union`, `pistol-fjord`, `pistol-gilt`, `pistol-zarya`, `pistol-volna`, `pistol-jade`, `pistol-crane`, `pistol-brno` and `pistol-adler`. Pistol magazines follow the existing mag-, long- and reserve- conventions. Every sidearm takes optic, muzzle, laser and light.
+- New cartridges are 38-lead, 38-plus, 45-ball, 45-hp, 10mm-ball, 10mm-core, 50-ball, 50-hp, 762x25-ball and 762x25-steel. The art, sounds, loot, trader stock, UI and controls are included.
+- Shared timing lives in shared/sim/weapon.js. The server and range exchange guns at the midpoint. A sling pose was appended after the existing network gestures. Keep the order of weapons and gestures stable. client/main.js, inputs and the loadout UI changed together.
+- All 67 Node 24 tests passed, including test/sidearms.mjs. Chromium checks covered a three-slot raid and the sidearm shelf, deploy and stash at 1280×800, 667×375 and 390×844. For release review, compare the new game directory to game-7500277d0a and rerun the suite if main has changed.
