@@ -392,12 +392,18 @@ Combined release from main 025f6c0, gameplay #80 ab91a0f and map expansion #81 e
 - Verified 107 Node 24 scripts against the assembled checkout and reran the patrol suite with long raids enabled. The compactAudio check used the original game tree's file names and byte counts for the 20 unchanged recordings. No audio playback checks. The 46 starts produced 191 assigned routes for the test seed.
 - Local Chromium with software WebGL entered expanded Customs at desktop size and in landscape touch emulation. The touch test used the in-game switch from standard. No physical phone, performance benchmark or internet squad test on this combined revision.
 
-## v1.79 • Raid first aid • bc83
+## v1.79 • Raid first aid and ammo stacking • e286
 
-Gameplay candidate on gameplay/raid-triage from v1.78 commit 8fd340f. Active directory game-bc833410d9. All published trees remain intact.
+Gameplay candidate on gameplay/raid-triage from v1.78 commit 8fd340f. Active directory game-e2865dfaf0. All published trees remain intact.
 
 - In server/raid.js the Heal command, standing teammate aid and automatic targeting for a selected item now rank treatable heavy bleeds, light bleeds, HP loss, blacked parts and fractures in that order. Thirst and hunger follow. Within a step the order is head, neck, chest, legs (thighs and calves), hands, feet and then all other areas. Lower HP percentage breaks ties. Explicit body targets, revive and stabilization stay manual.
 - Quick heal scans carried items including rig pockets. Cadet Pouches now appear among the eligible kits in shared/sim/medicine.js. A kit pauses between applications when a bleed or a higher priority region needs attention. Surgery pins the patient’s helper or the solo player even when the damaged limb also has a fracture. The HUD treats small wounds as injuries. Bivouac priorities, map layouts and saves are unchanged.
 - Added test/triage.mjs, updated client/ui/hud.js, client/version.js and the root build links and notes.
 - Before the body priority refinement, all 109 Node 24 scripts passed, including 3,918 menu actions. The raid triage test also passed on long raids. Separately verified 405 combinations of vital injuries and other wounds. Chromium entered standard desktop and expanded landscape touch Checkpoint, received snapshots and reached debrief using manual frame stepping. No physical phone test.
 - After refining the order, verified all 2,754 ordered combinations of two distinct locations with heavy bleeding, light bleeding or HP loss. Reran test/triage.mjs on both standard and long raids plus gestures, rations, aid, openSeason and rig tests. All passed.
+
+### Ammo stacking
+
+- Direct drops of matching ammo can mix Found in Raid and ordinary rounds. The target loses eligibility at the first transfer. The rest of the source remains unchanged. Stash top-ups share the transfer rule. Automatic placement preserves separate origins. No change to magazine unloading, stack limits, other item types or raid timings.
+- Updated shared/items/inventory.js, client/ui/inv.js, client/style.css and test/restack.mjs. The drag preview warns about losing the checkmark. Standard and long raid checks passed, including cancellation and partial transfers. Chromium tested six mouse and emulated touch drags with the real inventory grid, both directions and same-status stacks.
+- All 109 Node scripts passed including a rerun of names.mjs after moving the CSS clamp expression out of JavaScript.

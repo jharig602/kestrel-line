@@ -18,7 +18,7 @@ import { touchLayout } from '../touch.js';
 import { h, mk } from './dom.js';
 import { icon, CELL, RARITY_COLOUR, RARITY } from './icons.js';
 import { capacityOf, fitsMag, fitsPart, itemDef, valueOf, weightOf } from '../../shared/items/registry.js';
-import { everyItem, fitsOpenPack, sizeOf, canPlace, findSpot, accepts, walletUnits, roomIn, entryAt, allowedIn, holderOf, inPack, makeInvGrid, locate, fitsSlot, WEAPON_SLOTS, EQUIP_SLOTS } from '../../shared/items/inventory.js';
+import { everyItem, stackable, roomForStack, fitsOpenPack, sizeOf, canPlace, findSpot, accepts, walletUnits, roomIn, entryAt, allowedIn, holderOf, inPack, makeInvGrid, locate, fitsSlot, WEAPON_SLOTS, EQUIP_SLOTS } from '../../shared/items/inventory.js';
 import { openBench } from './gunsmith.js';
 import { weapon, modEffects } from '../../shared/items/weapons.js';
 import { ARMOUR_ITEMS } from '../../shared/items/armour.js';
@@ -262,7 +262,7 @@ function aim() {
     const on = host.ctx().inv.equip[slot.dataset.slot];
     if (on && slot.dataset.slot === 'body' && itemDef(on.id).takes.includes(d.type)) {
       const grid = inside(on);
-      const ok = !!findSpot(grid, item) || grid.items.some(e => e.item.id === item.id && !!e.item.fir === !!item.fir && e.item.n + item.n <= d.stack);
+      const ok = roomForStack(grid, item);
       slot.classList.add(ok ? 'can' : 'cannot');
       if (ok) drag.to = { c: 'pack:' + on.uid };
       return;
@@ -291,7 +291,14 @@ function aim() {
     else if (d.type === 'mod' && od.type === 'weapon' && fitsPart(on.item,item) && !on.item.mods?.[d.slot]) { ok = true; drag.to = { c: 'mod', uid: on.item.uid }; }
     else if (d.type === 'magazine' && fitsMag(on.item, item)) { ok = true; drag.to = { insert: on.item.uid }; }
     else if (d.type === 'ammo' && ['weapon','magazine'].includes(od.type)) { ok = true; drag.to = { load: on.item.uid }; }
-    else if (on.item.id === item.id && !!on.item.fir === !!item.fir && on.item.n < d.stack) { ok = true; drag.to = { c: g.dataset.c, x: cx, y: cy, r }; }
+    else if (stackable(item, on.item) && on.item.n < d.stack) {
+      ok = true;
+      drag.to = { c: g.dataset.c, x: cx, y: cy, r };
+      if (!!item.fir !== !!on.item.fir) {
+        const top = drag.y < 72 ? drag.y + 32 : drag.y - 64;
+        document.body.append(h('div.mark.mix-note', { style: `--mix-x:${drag.x}px;top:${top}px` }, 'Mixed stack loses Found in Raid'));
+      }
+    }
     if (ok) { mark(g, on.x, on.y, ...sizeOf(on.item, on.r), true); return; }
   }
   ok = canPlace(grid, item, x, y, r, item.uid) && allowedIn(g.dataset.c, item, holderOf(host.ctx(), g.dataset.c)) && g.dataset.c !== `pack:${item.uid}`;

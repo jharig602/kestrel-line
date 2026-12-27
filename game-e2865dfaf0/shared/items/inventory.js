@@ -88,9 +88,22 @@ export function findSpot(grid, item) {
   return null;
 }
 
-/** Two stacks can merge if they are the same thing with the same provenance. */
+const sameOrigin = (a, b) => !!a.fir === !!b.fir;
+
+/** Only an intentional ammo merge may combine different origins. */
 export function stackable(a, b) {
-  return a !== b && a.id === b.id && !!a.fir === !!b.fir && itemDef(a.id).stack > 1;
+  if (a === b || a.id !== b.id) return false;
+  const d = itemDef(a.id);
+  return d.stack > 1 && (sameOrigin(a, b) || d.type === 'ammo');
+}
+
+// Only the rounds actually transferred lose their origin. A partial source
+// retains its status, including when an in-raid transfer is interrupted.
+function transferStack(target, source, n) {
+  if (n <= 0) return;
+  if (!sameOrigin(target, source)) target.fir = false;
+  target.n += n;
+  source.n -= n;
 }
 
 /** Add to a grid, topping up stacks first. Returns true if ALL of it went in. */
@@ -98,7 +111,8 @@ export function addToGrid(grid, item) {
   const max = itemDef(item.id).stack;
   if (max > 1) {
     for (const e of grid.items) {
-      if (!stackable(e.item, item)) continue;
+      // Auto-loot, purchases and sorting must preserve quest eligibility.
+      if (!sameOrigin(e.item, item) || !stackable(e.item, item)) continue;
       const take = Math.min(max - e.item.n, item.n);
       e.item.n += take; item.n -= take;
       if (item.n <= 0) return true;
@@ -390,7 +404,7 @@ function move(ctx, uid, to, n) {
   if (under && stackable(under.item, item)) {
     const take = Math.min(def.stack - under.item.n, part || item.n);
     if (take <= 0) return 'That stack is full';
-    under.item.n += take; item.n -= take;
+    transferStack(under.item, item, take);
     if (item.n <= 0) detach(ctx, at);
     return null;
   }
@@ -423,12 +437,12 @@ export function topUp(ctx, uid) {
   if (!at) return 'That is no longer there';
   let want = topUpRoom(ctx, at.item);
   if (!want) return at.item.n >= (itemDef(at.item.id).stack || 1) ? 'That stack is full' : 'No more of those in the stash';
-  const same = (e) => !!e.item.fir === !!at.item.fir, from = withFunds([ctx.stash],at.item.id).flatMap(g => g.items.filter((e) => e.item.id === at.item.id).map((e) => ({ g, e, item: e.item }))).sort((a, b) => same(b) - same(a) || a.item.n - b.item.n);
+  const same = (e) => sameOrigin(e.item, at.item), from = withFunds([ctx.stash],at.item.id).flatMap(g => g.items.filter((e) => e.item.id === at.item.id).map((e) => ({ g, e, item: e.item }))).sort((a, b) => same(b) - same(a) || a.item.n - b.item.n);
   for (const e of from) {
     if (!want) break;
     const take = Math.min(want, e.item.n);
-    if (!same(e)) delete at.item.fir;
-    at.item.n += take; e.item.n -= take; want -= take;
+    transferStack(at.item, e.item, take);
+    want -= take;
     if (!e.item.n) e.g.items.splice(e.g.items.indexOf(e.e), 1);
   }
   return null;
