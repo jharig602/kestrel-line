@@ -1,0 +1,70 @@
+import { makeRng } from '../shared/core/rng.js';
+import { navFor, indexOf } from '../shared/world/nav.js';
+
+// One flood per insertion, not a separate search per exit. Distances are actual
+// metres walked along a shortest-step route. Do not cut corners or use a hazard.
+export function assignments(map,x,y,seed=0,role='pmc'){
+ const count=role==='scav'?Math.max(3,map.active-1):map.active;
+ const rng=makeRng(seed^0x3194d1);
+ const nav=navFor(map),{n,w,main}=nav;
+ const start=indexOf(nav,x,y,0);
+ if(!main[start])throw Error('Insertion outside the connected floor');
+ const cache=nav.exitDistances ||= new Map();
+ let distances=cache.get(start);
+ if(!distances){
+   const dist=new Float32Array(n), queue=new Uint32Array(n);
+   let tail=1;
+   queue[0]=start;dist[start]=1;
+   const offsets=[1,w,-1,-w,1+w,w-1,-1-w,1-w];
+   for(let k=0;k<tail;k++){
+     const i=queue[k];
+     for(let j=0;j<8;j++){
+       const next=i+offsets[j];
+       if(dist[next]||!main[next]||next>=n)continue;
+       if(j>=4&&(!main[i+offsets[j-4]]||!main[i+offsets[(j-3)%4]]))continue;
+       queue[tail++]=next;
+       dist[next]=dist[i]+(j<4?1:Math.SQRT2);
+     }
+   }
+   distances=map.extracts.map(e=>({e,d:dist[indexOf(nav,e.x,e.y,0)]-1}));
+   cache.set(start,distances);
+ }
+ const span=Math.hypot(w,map.h),min=span*.235;
+ const eligible=distances
+  .filter(({e,d})=>d>=min&&Math.hypot(x-e.x,y-e.y)>=min*.85);
+ const selected=[];
+ function take(filter){
+  let score=-1, best;
+  for(const {e,d} of eligible){
+    if(selected.includes(e)||!filter(e))continue;
+    const separation=Math.min(span*.52,...selected.map(a=>Math.hypot(e.x-a.x,e.y-a.y)));
+    const value=(separation+Math.min(d,span*.8)-Math.max(0,d-span*.87))*rng.range(.79,1.21);
+    if(value>score){best=e;score=value}
+  }
+  if(best)selected.push(best);
+ }
+ take(e=>!e.require);take(e=>!e.require);
+ if(count>3||rng.chance(.5))take(e=>e.require?.fee);
+ if(selected.length<count)take(e=>e.require?.after);
+ for(let i=selected.length;i<count;i++)take(()=>true);
+ if(selected.filter(e=>!e.require).length<2||selected.length<count)throw Error('Too few reachable exits for '+map.id);
+ return selected;
+}
+
+// Keep the rotating crew and its normal appearance odds. Choose the ground
+// afresh every raid and offset each guard onto a different connected tile.
+export function forestPosts(map,posts,rng){
+ const points=map.land?.hides;
+ if(!points?.length)return posts;
+ const home=rng.chance(.8)?rng.pick(points.slice(0,5).concat(points[6])):rng.pick([points[5],points[7],points[8]]);
+ const nav=navFor(map),used=[];
+ return posts.map((p,i)=>{
+  let a=home;
+  for(let j=0;i&&j<80;j++){
+   const x=home.x+rng.int(-8,8),y=home.y+rng.int(-8,8);
+   if(nav.main[indexOf(nav,x,y,0)]&&used.every(q=>Math.hypot(q.x-x,q.y-y)>2)){a={x,y,z:0};break}
+  }
+  used.push(a);
+  return {...p,...a,forest:true};
+ });
+}
