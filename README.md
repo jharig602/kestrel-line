@@ -6,6 +6,23 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.78 • Open Season and long raids
+
+[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. Everyone should see **v1.78 / fde3** and use the same scale. A long-raid invite carries the scale with it.
+
+- **Eight expanded maps.** Start at one of 46 entry points. You get at least two free ways out. Your exits depend on where you start and change between raids. The extraction hold takes seven seconds.
+- **Raid timers.** Customs Checkpoint runs 36 minutes, Freight Yard 38, Millrace 31, Blackpine Reserve 48, Kestrelhorn Hotel 46, Redwater Quarry 35, Summit Relay 38 and Tunnel Complex 25. Standard timers stay the same.
+- **Route planning.** Check the map for the rail crossing at Customs, the Passageway through Kestrelhorn and side rooms off the tunnel galleries. Log Exchange is north on the expanded Millrace map. The Freight and Customs minefield marks the boundary between separate raids.
+- **Supplies.** Look for provision lockers on long outdoor routes. Long courier runs allow extra travel time after you transmit. Your raid clock still takes priority.
+- **Search points and cover.** Look for new container designs, construction sites, wrecks and inspection posts. The central Blackpine woods are a likely patrol area for the rotating boss crew.
+
+- **Roaming patrols.** Watch for groups of three to five. Road teams follow lanes and trails, recon teams stop to scan sightlines and military squads move between landmarks. An occasional sniper team watches an approach for 15–27 seconds before moving on. If the leader goes down, a survivor takes over. Standard raids keep their original contractor totals. Larger districts support more patrols and longer routes.
+- **Radio events.** One of the two radio calls in each raid now brings an ambush warning, an emergency convoy or a contested uplink. Track the call on your map. Patrols can move in from nearby positions. The convoy delivers medicine first and combat gear at a second stop 55 seconds later. For an uplink, keep it in sight within 5 m for eight seconds. Rivals pause the upload. Leaving the circle resets it.
+- **Squad rescue.** Open your bag near a downed teammate. Stabilize spends one dressing or tourniquet charge to stop bleeding and add 30 seconds once per knockdown. You can drag right away or carry a stabilized teammate at a faster pace. Use the interact control to let go. Taking damage interrupts a carry. You still need a revive kit to get them up.
+- **Weapon mastery.** Bivouac → Skills → Mastery shows ten levels for each firearm model. Train by hitting targets and finishing reloads in contractor raids and at the range. Each model level adds 1% less recoil buildup and 0.25% less reload time alongside general and class skills.
+- **Handler supply.** Every midnight UTC a new shortage raises one price 18% and limits purchases to three per profile. A surplus drops another price 15%. Find the requested loot and sell to an interested handler for 35% extra.
+- **Open Season.** Under Tasks → Contracts, complete six stages in order, one per successful contractor extraction. Collect equipment in Mail. The salvage bench speeds up searches, the trauma bay speeds up treatment, and the porter rack adds 2 kg to your carry threshold.
+
 ## v1.77 • Harder ground
 
 - **Every map is harder than the one before it**, from the Customs Checkpoint to the Tunnel Complex.
