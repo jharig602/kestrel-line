@@ -6,6 +6,17 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.74 • Fieldcraft
+
+Refresh in the lobby before you start a squad. Check that everyone sees **v1.74 / 1346**.
+
+Odile’s jacket and trouser dyes now matter in a raid. Try Moss in Blackpine, Snow at the Resort or Slate on a metal deck. Crouch or lie still against a matching surface to give yourself a little more time before a patrol recognises you. The same rule applies to other people and bots.
+
+- Close up, moving at a walk or firing, the colours give you no extra time. A patrol that has you in its sights can keep tracking you. Matching cloth does nothing to silence your steps.
+- Gear catches the light from the scene. Opponents no longer show through solid cover. Your own fallback silhouette and squad markers stay in place.
+- Smoke changes with the light and obscures nearby loot markers. Throws have distinct casings, and a short flash gives way to dust and falling fragments.
+- Look for scuffs along the machinery in the Mill, different place settings in the Quarry canteen and non-slip treads on industrial stairs.
+
 ## v1.73 • Even ground
 
 - **Everyone starts with the same aim**, on every map. Scavengers, guards and contractors no longer have hidden differences in how well they shoot.
@@ -15,7 +26,7 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 
 ## v1.72 • Field supplies
 
-Refresh in the lobby before you start a squad. Everyone should see **v1.72 / 59da**.
+Field supplies originally shipped as build 59da.
 
 In a raid, open your bag and choose **Need ammo** with the gun you want to resupply in hand, or choose **Need meds**. Your squad sees the request in their bags and on the map. Reopen the bag to cancel. A request expires after one minute or clears on the first successful handoff.
 

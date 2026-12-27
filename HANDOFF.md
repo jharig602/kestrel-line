@@ -300,3 +300,13 @@ Enemy balance on `claude/ai-overhaul`, requested by the user, merged onto v1.72 
 - Only a contractor's level also raises the `grade` passed to `makeKit()`. Scavengers stay weaker through the KITS table, so gear changes there now move difficulty directly.
 - Contractors win roughly 40 to 48% of one-on-one fights against a competent script (30% before). Whole raids are much harder for the clumsy script: 20% out alive, 34% before.
 - Please leave these numbers alone without the user's word. They asked for close fights that are not 50/50.
+
+## v1.74 • Fieldcraft
+
+Graphics and UI on art/fieldcraft. The first candidate was built on Field supplies (94f1be6). This combined build uses main d0e4481, including Even ground and Field supplies. The active directory is game-1346269aba. All published directories remain intact.
+
+- The cloth shader is shared between raid rendering and Inspect. A local fallback silhouette stays available behind foreground scenery. Remote meshes and the awareness material respect scene depth. The server’s visibility rules and squad indicators are unchanged.
+- The sole overlap with Even ground was server/ai/brain.js. Only the initial recognition rate changed. Keep the import and the multiplier in sense when merging. server/ai/camouflage.js samples the target’s ground material and the base colours from shared/data/fabric.js. The actor’s own face seed chooses undyed outfits without consuming raid randomness. Match strength is an approximation based on floor material and district. It does not sample the rendered scene or change gear automatically.
+- The rate reduction reaches at most 10% standing, 21% crouched or 28% prone. It scales down with movement or proximity and stops at 5 m, at 0.65 m/s, during a stance change, for one second after a shot, or when a bot is already tracking the target. The Even ground aim, levels, skills, equipment generation and tuning are intact.
+- The smoke pass uses only visible throw samples. Nearby loot and interaction marks have contrasting edges. Machine wear is baked into existing floor textures. Canteen furnishings and non-slip steps remain inside the original bounds.
+- The v1.72 tests passed, including a separate run of fieldSmoke. The combined build's controlled test measured initial recognition at 20 ticks for Snow versus 25 for Moss in Blackpine. Fire removed the difference and cover prevented detection. See the PR for the final suite and browser results. Physical phones and internet squads have not been tested.
