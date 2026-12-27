@@ -71,8 +71,17 @@ function pickIndex(weights, rng) {
   return weights.length - 1;
 }
 
-/** One of the streamers' things: one of `want` if there are any left to want, or any of them. */
-const keepsake = (rng, want) => makeItem(rng.pick(want?.length ? want : STREAMERS.map(([id]) => id)), { fir: true });
+// Each missing keepsake has at least three times the weight of a repeat.
+// Cap the entire repeat pool at one quarter until the collection is complete.
+// Selection still consumes one random draw, so the other loot rolls stay put.
+const guests = STREAMERS.map(([id]) => id);
+function keepsake(rng, want) {
+  if (!want?.length || want.length === guests.length) return makeItem(rng.pick(guests), {fir:true});
+  const missing = new Set(want);
+  const weight = Math.max(3, 3 * (guests.length - missing.size) / missing.size);
+  const id = rng.weighted(guests.map(id => [id, missing.has(id) ? weight : 1]));
+  return makeItem(id, {fir:true});
+}
 
 // A separate seeded stream leaves mission items, equipment, keepsakes and
 // subsequent rolls alone. Never retry, expand a box or displace an item.
