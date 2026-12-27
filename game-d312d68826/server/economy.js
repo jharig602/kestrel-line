@@ -137,8 +137,8 @@ export function buyBack(p, {id, quoted}) {
   p.stash.items = trial.items;
   p.money -= price;
   // Undo the original trade credit so repeated sales cannot farm loyalty.
-  const trader = handler && p.traders[handler];
-  if (trader) trader.spent = Math.max(0, trader.spent - Math.round(price * .5));
+  const account = handler && p.traders[handler];
+  if (account) account.spent = Math.max(0, account.spent - Math.round(price * .5));
   p.buyback.splice(index,1);
   return null;
 }
