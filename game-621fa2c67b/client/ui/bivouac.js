@@ -1,0 +1,161 @@
+import { games, visiblePrize } from '../../shared/data/diversions.js';
+import { workshop } from './workshop.js';
+import { h, mk } from './dom.js';
+import { STATIONS } from '../../shared/data/traders.js';
+import { itemDef } from '../../shared/items/registry.js';
+import { countIn } from '../../shared/items/inventory.js';
+import { cabin } from './cabin.js';
+import { icon } from './icons.js';
+import { mined } from '../../shared/data/miner.js';
+
+const anchors = { shelves:[221,478], infirmary:[406,359], bench:[873,479], radio:[698,359], range:[782,662], stove:[552,205], rack:[300,562], miner:[648,581] };
+const nextStep = {
+  range:['Set up steel plates and extend the lane.','Install the powered target rail.'],
+  shelves:['Build the first storage rack.','Add a second rack and floor locker.','Fill the upper tier with supply cases.'],
+  infirmary:['Replace the bedroll with a field cot.','Install a monitor and IV stand.'],
+  stove:['Fit an oven plate and hang a stock pot.','Add a water barrel and a larder.'],
+  bench:['Build a tool wall and a solid wood bench.','Add a press, task light and tool chest.'],
+  rack:['Hang a rail with a few decent coats.','Add boots, a mirror and a shelf of finds.','Put up a second rail and a locked trunk.'],
+  miner:['Bolt one rig to a frame and run a cable.','Add a second rig and a bigger fan.','Fill the frame and duct the heat outside.'],
+  radio:['Set up a receiver and signal monitor.','Install an aerial and a second receiver.'],
+};
+
+export function bivouac(p, state, want, record, onRange, gunsmith, care, now, shelter, playCabinet) {
+  const canvas=h('canvas',{'aria-label':'Cutaway of your winter shelter'});
+  const stage=h('div.camp-stage',{},canvas);
+  let illustrated=!shelter;
+  const aside=h('div.camp-info'), detail=h('div.camp-detail'), overview=h('div.camp-overview');
+  const menu=h('div.camp-tabs');
+  const pins=new Map(), levels=p.stations;
+  const level=k=>levels[k.id] || 0;
+  const built=STATIONS.reduce((sum,k)=>sum+level(k),0), max=STATIONS.reduce((sum,k)=>sum+k.cost.length,0);
+  const count=id=>countIn([p.stash],id);
+  /** What the miner has made, and when the next one is due. */
+  function coins() {
+    const m=mined(p.miner,levels.miner,now()), min=Math.ceil(m.next/60000), of=m.next ? m.done%1 : 1;
+    return h('div.camp-miner',{},h('div.camp-need',{},h('img',{src:icon('l-eth'),alt:''}),'Ethereum ready',h('b'+(m.ready?'.enough':''),{},m.ready+' / '+m.holds)),
+      h('div.xp',{},h('u',{style:'width:'+Math.round(of*100)+'%'})),
+      h('small',{},m.next ? 'Next one in '+(min>=60 ? Math.floor(min/60)+' h '+min%60+' min' : min+' min')+'. It runs while you are away' : 'Full. It has stopped until you collect'),
+      h('button.camp-enter',{disabled:!m.ready,onclick:()=>want('coins',{},'good')},'Collect to the stash'));
+  }
+  function prize(game) {
+    const {id,name,rule,goal}=game, best=p.pastimes?.[id]?.best || 0;
+    const visible=visiblePrize(p,id);
+    return h('div.trophy-game',{},
+      h('div',{},h('strong',{},name),h('small',{},'Best '+best+' / '+goal)),
+      h('p',{},rule),
+      h('div',{},h('span',{},game.prize),
+        best>=goal && h('button.small',{onclick:()=>want('gameRecord',{id,hidden:visible})},visible?'Hide':'Display'),
+        id!=='drive' && h('button.small',{onclick:()=>onRange(null,name)},'Play ›')));
+  }
+  function select(id) {
+    state.station=id;
+    for(const [key,pin] of pins) pin.setAttribute('aria-pressed',String(key===id));
+    for(const e of menu.children) e.setAttribute('aria-pressed',String(e.value===id));
+    const k=STATIONS.find(s=>s.id===id);
+    if(illustrated) cabin(canvas,levels,id,p);
+    record.hidden=!!k;detail.hidden=!k;
+    aside.scrollTop=0;
+    if(id==='arcade'){
+      record.hidden=true; detail.hidden=false;
+      detail.replaceChildren(h('div.camp-label',{},'Free play · 3 lives'),h('h2',{},'Night Shift'),
+        h('button.camp-enter',{onclick:playCabinet},'Play arcade  ›'),
+        h('p.hint',{},'Steer with the arrows or A / D. Finish a run to save your score.'),
+        prize(games[2]),h('button.recipe-link',{onclick:()=>select('range')},'Range challenges ›'));
+      return;
+    }
+    if(id==='craft'){
+      record.hidden=true;detail.hidden=false;
+      detail.replaceChildren(workshop(p,state,want,select));
+      return;
+    }
+    if (!k) return;
+    const n=level(k), cost=k.cost[n], needs=cost && Object.entries(cost[1]);
+    const ok=cost && cost[0]<=p.money && needs.every(([i,q])=>count(i)>=q);
+    const bar=h('div.camp-progress',{},k.cost.map((_,i)=>h(i<n?'i.on':'i')));
+    detail.replaceChildren(...[
+      h('div.camp-label',{},n?'Level '+n:id==='range'?'Open for practice':'Not installed',bar),
+      h('h2',{},k.name),
+      id==='range' && h('button.camp-enter',{onclick:()=>onRange()},'Enter range  ›'),
+      id==='range' && h('div.challenges',{},prize(games[0]),prize(games[1]),
+        h('button.recipe-link',{onclick:()=>select('arcade')},'Arcade cabinet ›')),
+      ['rack','bench','stove','infirmary'].includes(id) && h('button.recipe-link',{onclick:()=>{
+        state.recipeGroup={rack:'Armor',bench:'Guns',stove:'Meals',infirmary:'Medical'}[id];select('craft');
+      }},'Craft from stash ›'),
+      id==='bench' && gunsmith && h('button.camp-enter',{onclick:gunsmith},'Open Gunsmith  ›'),
+      (n || ['range','shelves','infirmary','stove'].includes(id)) ? h('div.camp-bonus',{},(['range','bench','radio'].includes(id) ? k.text.slice(id==='range'?0:1,n+1) : [k.text[n]]).join(' · ')) : null,
+      id==='miner' && n>0 && coins(),
+      cost ? h('div.camp-next',{},h('small',{},'Next upgrade'),h('b',{},k.text[n+1]),
+        h('p',{},nextStep[id][n]),h('small',{},'From your stash'),
+        needs.map(([i,q])=>h('div.camp-need',{style:'--stock:'+Math.min(100,100*count(i)/q)+'%'},h('img',{src:icon(i),alt:''}),itemDef(i).name,
+          h(count(i)>=q?'b.enough':'b',{},count(i)+' / '+q))),
+        h('button.camp-build',{disabled:!ok,onclick:async e=>{
+          e.currentTarget.disabled=true;
+          await want('upgrade',{id},'good');
+        }},n?'Upgrade':'Build',h('span',{},mk(cost[0]))),
+        cost[0]>p.money && h('small',{},mk(cost[0]-p.money)+' short')) : h('div.camp-complete',{},'Fully upgraded'),
+      (id==='infirmary' || id==='stove') && care()].filter(Boolean));
+  }
+  for(const k of STATIONS) {
+    const [x,y]=[anchors[k.id][0]/11,anchors[k.id][1]/7.6];
+    const pin=h('button.camp-pin',{'data-station':k.id, title:k.name,
+      'aria-label':k.name + (level(k) ? ', level '+level(k) : ''), style:'left:'+x+'%;top:'+y+'%',onclick:()=>select(k.id)},
+      h('i',{},level(k)|| (k.id==='range'?'›':'+')));
+    stage.append(pin); pins.set(k.id,pin);
+  }
+  const cabinet=h('button.camp-machine',{'data-station':'arcade',title:'Play Night Shift','aria-label':'Play Night Shift',onclick:()=>{select('arcade');playCabinet();}});
+  stage.append(cabinet);
+  for(const [value,title] of [['range','Range'],['arcade','Arcade'],['craft','Craft'],['shelves','Storage'],['infirmary','Sick Bay'],['stove','Stove'],['bench','Bench'],['radio','Radio'],['rack','Coats'],['miner','Miner'],['record','You']])
+    menu.append(h('button',{'data-station':value,value,onclick:()=>select(value)},title));
+  const visibility=h('button.camp-visibility',{onclick:()=>{
+    state.hidePins=!state.hidePins;
+    updatePins();
+  }});
+  function updatePins() {
+    visibility.textContent=state.hidePins?'Show markers':'Hide markers';
+    for (const pin of pins.values()) pin.hidden=!!state.hidePins;
+  }
+  updatePins();
+  overview.append(h('div.camp-head',{},h('strong',{},'Bivouac'),
+    h('span',{},built+' / '+max+' upgrades'),visibility,
+    h('div.camp-meter',{'aria-hidden':'true',style:'width:'+100*built/max+'%'})),
+    h('div.camp-view',{},stage),menu);
+  aside.append(detail,record);
+  select(state.station || 'range');
+  const root=h('div.camp',{},overview,aside);
+  if (state.built!=null && state.built<built) {
+    root.classList.add('camp-upgraded');
+    const pin=pins.get(state.station);
+    if (pin) {
+      const badge=h('div.camp-toast',{role:'status'},'Installed · Level '+levels[state.station]);
+      stage.append(badge);setTimeout(()=>badge.remove(),2400);
+    }
+  }
+  // The illustrated view stays usable while the 3D frame loads, or if it fails.
+  if (shelter) {
+    stage.setAttribute('aria-busy','true');
+    // A cached frame resolves before the next task. Skip painting the
+    // placeholder entirely in that case, including on return from the range.
+    const fallback=setTimeout(()=>{
+      if(!canvas.isConnected) return;
+      illustrated=true;
+      cabin(canvas,levels,state.station,p);
+    },0);
+    shelter(canvas,p).then(points=>{
+      if(!points) return;
+      clearTimeout(fallback);
+      illustrated=false;
+      if(points.arcade) {
+        cabinet.style.left=points.arcade[0]+'%'; cabinet.style.top=points.arcade[1]+'%';
+      }
+      for(const [key,pin] of pins) {
+        const [x,y]=points[key];
+        pin.style.left=x+'%';pin.style.top=y+'%';
+      }
+      stage.classList.add('camp-3d');
+    }).catch(error=>console.warn('Shelter view unavailable',error))
+      .finally(()=>stage.removeAttribute('aria-busy'));
+  }
+  state.built=built;
+  return root;
+}
