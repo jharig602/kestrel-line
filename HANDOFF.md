@@ -290,3 +290,13 @@ Gameplay and releases, `gameplay/field-supplies`, from main 0ad4aaf22043b758205e
 - client/main.js, client/ui/rally.js, client/field.css and client/version.js display calls on the map and in the bag, with a contextual Pass action. The two sessions share the same bag and map code. Port these edits when updating those interfaces.
 - All 98 Node 24 scripts passed on the release tree, including test/aid.mjs, test/incidents.mjs and 3,918 real menu presses. The initial incidents check caught a change in the existing radio wording. Restored “needs ammo” with the caliber after it and retested. An unarmed call now explains how to select a caliber without spending the cooldown.
 - Two Chromium clients tested manual launch, voting, withdrawal, an ammo request answered by desktop right-click and a medical request answered by touch long-press. The first script looked for the bandage after requesting supplies had closed the bag. Reopened the bag in the script, reran both directions and confirmed quantities, item ownership and cleared requests. This used local simulated transport, controlled nearby spawns, manual frame stepping and no bots. Real internet co-op and physical phones remain untested. No overlapping incoming changes found at the base check.
+
+## v1.73 • Even ground
+
+Enemy balance on `claude/ai-overhaul`, requested by the user, merged onto v1.72 main `94f1be6` from PR #75. Folder `game-d813434998` carries the complete v1.72 tree forward. Previous folders stay intact.
+
+- Changed: server/ai/brain.js (`HANDS`, `temper`), server/raid.js (`spawnBot` only), shared/tuning.js (`RAID.MERCY`, the last THREAT number, new `BOT` numbers, `RAID.CLOSE_WILD` so that contact fights last as long as before), test/enemyAi.mjs (larger sample), client/version.js. New: test/equals.mjs. No graphics, interface, item, map or save changes.
+- Scavengers, guards and contractors share one set of hands on every map. Every enemy gets a level (map level plus 0 to 9), and `actor.skill` and `actor.training` from it through the player's own `trainingOf()`. A new player skill that works through `actor.training` therefore also applies to enemies.
+- Only a contractor's level also raises the `grade` passed to `makeKit()`. Scavengers stay weaker through the KITS table, so gear changes there now move difficulty directly.
+- Contractors win roughly 40 to 48% of one-on-one fights against a competent script (30% before). Whole raids are much harder for the clumsy script: 20% out alive, 34% before.
+- Please leave these numbers alone without the user's word. They asked for close fights that are not 50/50.
