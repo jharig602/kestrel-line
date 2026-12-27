@@ -142,7 +142,7 @@ Six AI scavengers start on each map. Up to two can arrive per wave. The target r
 
 Three of five supply routes draw patrols each raid. These link areas such as the ship’s bridge, open hold and engine room on Freight Yard. Two player entry areas stay clear at the start. Late reinforcements must be at least 34 meters from living players.
 
-Run `node game-ea43cbaac0/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
+Run `node game-c90014861d/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
 
 ### Finding your way
 
@@ -162,15 +162,15 @@ On smaller screens, match the numbered exits on the map to the list. Choose **Zo
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-ea43cbaac0/test/touch.mjs` and `node game-ea43cbaac0/test/assist.mjs` for input and aim assist checks. Run `node game-ea43cbaac0/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-ea43cbaac0/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-ea43cbaac0/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-ea43cbaac0/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-ea43cbaac0/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-ea43cbaac0/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-c90014861d/test/touch.mjs` and `node game-c90014861d/test/assist.mjs` for input and aim assist checks. Run `node game-c90014861d/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-c90014861d/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-c90014861d/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-c90014861d/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-c90014861d/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-c90014861d/test/art.mjs` to check the 15 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-ea43cbaac0/test/grenades.mjs` for throws in raids and practice. Run `node game-ea43cbaac0/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-c90014861d/test/grenades.mjs` for throws in raids and practice. Run `node game-c90014861d/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-ea43cbaac0/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-c90014861d/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
 
-Run `node game-ea43cbaac0/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-ea43cbaac0/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
+Run `node game-c90014861d/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-c90014861d/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
 
 ## Playing with friends
 
