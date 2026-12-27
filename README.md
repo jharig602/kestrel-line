@@ -6,6 +6,15 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.80 • Raid districts
+
+[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or choose **Change location → Switch to long raids** before you form a squad. Match **v1.80 / 1171** with your team.
+
+- All eight long raids now fit within ten times the area of their standard maps. Follow the reconnected approach roads, marked crossings and service routes through the original districts.
+- Contractors can travel across the whole district. Scavengers share the raid and stay in a marked sector covering about half the map. Check your entry and exits on the planner. Quest locations for scavengers remain inside their sector.
+- An amber line marks the contractor zone for scavengers. Cross it and a sniper fires a warning shot. Turn back immediately. At 4 metres or 1.2 seconds you take a hit. At 8 metres or 2.35 seconds the next shot is fatal.
+- Look for distinct cars, covered trucks, buses, rail wagons and tracked snowcats. Buildings have district colours, covered entrances and more detailed roofs. New machinery and utility fixtures help identify each site.
+
 ## v1.78 • Open Season and long raids
 
 [Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. Everyone should see **v1.78 / fde3** and use the same scale. A long-raid invite carries the scale with it.

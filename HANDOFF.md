@@ -391,3 +391,12 @@ Combined release from main 025f6c0, gameplay #80 ab91a0f and map expansion #81 e
 - The new geometry, cover, patrols and exits change difficulty. Recheck survival rates with real squads and watch device memory, especially on Blackpine and Kestrelhorn.
 - Verified 107 Node 24 scripts against the assembled checkout and reran the patrol suite with long raids enabled. The compactAudio check used the original game tree's file names and byte counts for the 20 unchanged recordings. No audio playback checks. The 46 starts produced 191 assigned routes for the test seed.
 - Local Chromium with software WebGL entered expanded Customs at desktop size and in landscape touch emulation. The touch test used the in-game switch from standard. No physical phone, performance benchmark or internet squad test on this combined revision.
+
+## v1.80 • Raid districts • 1171
+
+The map and environment work in #84 uses main 8fd340f as its base. The active folder is game-1171bc762e. The four commits cover sectors, approach roads, the vehicle and building pass, and a closer detail pass. Old published folders are intact.
+
+- The shared map generator preserves the original quest IDs and the Millrace rotation. Standard scale remains the default. Scavenger pathfinding, valid entries, exit rotation, raid events and sniper enforcement share the sector boundary. Contractors keep full access.
+- Roads, gravel routes and rail markings use the same painter on the ground and the survey. The longRaids test checks the old district connections as well as the corridors outside them. Keep the expansion within ten times the standard area.
+- Vehicle geometry, awnings, facade trim and service equipment use existing footprints. Roof details use the same cutaway and sight mask as the roof. No new save format, audio assets or server dependencies.
+- When integrating the separate gameplay work in #83, port its changes to this tree and reconcile server/raid.js and client/ui/hud.js. Retain both the medical logic and sector checks. Use a new version and directory for the combined release.
