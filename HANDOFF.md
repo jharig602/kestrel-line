@@ -230,3 +230,14 @@ Graphics branch `art/district-continuity` starts from v1.68 (`27fef89ecb3ee11cbb
 - The renderer uses a shared grid around each district's actual contour. The ground shader carries the same cover, relief and time of day across the playable limit. Four districts have rippled channels and wooded or rocky shores. Alpine ridges meet the snow surface at shared cap heights. Only solid, off-map tunnel rock receives the dim striated finish. Ground and prop meshes are culled by sector.
 - Keep the contour, navigation grid and warning sites authoritative. Cover outside the perimeter is scenery. No change to visibility rules, hazard damage, server code, AI, saves or networking. test/country.mjs checks all eight grids for gaps, overlapping terrain, invalid normals, duplicate vertices, misplaced foliage and changes to playable cells.
 - Chromium checks covered all eight district edges, near and wide camera views, interiors, weapon light and landscape touch emulation. The first desktop pass exposed a shader conditional error and lamp streaking past the border. Both were corrected. Phone performance and live internet squads remain unverified.
+
+## v1.70 • Out of your corner
+
+Enemy AI on `claude/ai-overhaul`, merged onto v1.69 main `5677690` from PR #73. Folder `game-4f9ca21b84` carries the complete v1.69 tree forward. Previous folders stay intact.
+
+- Changed: server/ai/brain.js, server/ai/tactics.js, server/raid.js (a grenade in some pockets, and the throwing pose for AI), shared/sim/movement.js (one condition: AI may lean when `actor.leans` is set), shared/tuning.js (`BOT` only), client/version.js. New: server/ai/lobs.js and test/enemyLobs.mjs. No graphics, interface, item, map or save changes.
+- Contractors, guards and bosses can throw the existing frag, smoke and flash with the shared `toss()`. A new grenade type needs an entry in `pocketGrenades()` before they carry it. Changes to `GRENADES`, `trajectory`, `toss` or `stepLean` affect them too, so run test/enemyLobs.mjs.
+- AI used to aim at the feet of a leaning player, which are behind the wall. It now aims at the visible part. Leaning still cuts hits to about a third.
+- AI keeps the timed stoppage from v1.68. It also presses reload on a stoppage of 9, because it can pick up a jammed gun from a dead player.
+- AI does not feel the v1.68 cold and blood loss. The blizzard limits both sides.
+- All 93 Node 24 scripts passed on this folder. Browser raids were run before and after the v1.68 merge. Raids are somewhat harder: a scripted player got out of Checkpoint 40% of the time, down from 56%, and Mill 25%, down from 32%.
