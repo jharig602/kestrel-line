@@ -1,0 +1,64 @@
+/** On each raid, three supply runs draw extra traffic. Everyone else still uses the local
+ * rounds in tactics.js. Stops use real search points on the connected navigation graph.
+ * These are suggestions for the AI, never waypoints derived from a player's position. */
+import { navFor, randomPoint } from './nav.js';
+
+const RUNS = {
+  mill: [
+    ['payroll','mill','depot'], ['sorting','boiler','dispatch'], ['clinic','lodge','bakehouse'],
+    ['mail','laundry','pumps'], ['shed','sorting','depot'],
+  ],
+  blackpine: [
+    ['ranger','hides','orchard'], ['rescue','watch','mill'], ['payroll','mill','landing'],
+    ['bunk','tarn','seed'], ['outfit','shed','seed'],
+  ],
+  checkpoint: [
+    ['impound','customs','warehouse'], ['bondhouse','bazaar','police'],
+    ['bank','cinema','flats'], ['isolation','garage-row','coach'],
+    ['mail','warehouse','print'],
+  ],
+  freight: [
+    ['dispatch','bond','depot'], ['sorting','union','clinic'],
+    ['bridge','hold','engine'], ['auction','distillery','tackle'],
+    ['foundry','netaid','boatyard'],
+  ],
+  resort: [
+    ['restaurant','lobby','kitchen'], ['annex','spa','tavern'],
+    ['skate','stands','glasshouse'], ['pine','hare','club','festival'],
+    ['lodge','rental','garage'],
+  ],
+  relay: [
+    ['batteries','broadcast','aerial'], ['records','aid','weather'],
+    ['summit','plates','cryolab'], ['astronomy','parachute','rectifier'],
+    ['winch','rescue','stores-south','motor'],
+  ],
+  tunnels: [
+    ['barracks','generators','comms'], ['workshop','pumps','cistern'],
+    ['refit','reserves','winding'], ['sump','vaulted','pump-hall'],
+    ['gallery','turbines','sluice','refuge-b'],
+  ],
+};
+
+export function supplyRuns(map,rng) {
+  const nav=navFor(map), runs=[];
+  for(const ids of rng.shuffle([...(RUNS[map.id] || [])]).slice(0,3)) {
+    const points=[];
+    for(const id of ids) {
+      const q=map.zones.find(z=>z.id===id);
+      if(!q) continue;
+      const loot=map.containers.filter(c=>c.z===(q.z||0) && c.x>=q.x0 && c.x<q.x1+1 && c.y>=q.y0 && c.y<q.y1+1);
+      const stop=(loot.length && randomPoint(nav,rng,{near:rng.pick(loot),range:2})) || randomPoint(nav,rng,{zone:q});
+      if(stop) points.push(stop);
+    }
+    if(points.length>1) runs.push(rng.chance(.5)?points:points.reverse());
+  }
+  return runs;
+}
+
+// Join at the nearest stop. A squadmate follows the leader as usual.
+export function joinRun(bot,run) {
+  if(!run) return;
+  const a=bot.actor, distance=p=>Math.hypot(a.x-p.x,a.y-p.y);
+  bot.beat=run;
+  bot.stop=run.reduce((i,p,j)=>distance(p)<distance(run[i])?j:i,0);
+}
