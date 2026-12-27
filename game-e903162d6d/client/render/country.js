@@ -1,0 +1,117 @@
+// One sheet follows the actual deck, including bays cut into the rectangular
+// grid. Each corner has one height, normal and shore sample on both sides
+// of the old map rectangle. Nothing here participates in the simulation.
+import { Builder } from './surface.js';
+import { roll } from './wild.js';
+import { verge } from './horizon.js';
+import { MAT } from '../../shared/sim/materials.js';
+import { DECK } from '../../shared/sim/deck.js';
+
+export const apron=40;
+export const hasRiver=id=>['mill','quarry','blackpine','freight'].includes(id);
+
+/** The rim is one broken ridge, not a row of blocks: its height belongs to corners, not tiles. */
+export function ridge(map, x, y, hash) {
+  const south = y >= map.h - 2;
+  return (south ? 0.85 : 2.35) + roll(x * 0.9, y * 1.1) * (south ? 0.22 : 0.5) + hash(x, y) * (south ? 0.25 : 0.75);
+}
+
+export function country(map,wild,hash){
+  const {w,h,id}=map,deck=map.floors[0].deck;
+  const mine=map.light==='dark',river=hasRiver(id), alpine=id==='resort'||id==='relay';
+  const R=apron,W=w+2*R+1,H=h+2*R+1;
+  const index=(x,y)=>(y+R)*W+x+R;
+  const inside=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&(!map.contour||deck[y*w+x]!==DECK.NONE);
+  const dist=new Float32Array(W*H).fill(1e4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(inside(x,y)){
+    const i=index(x,y);
+    dist[i]=dist[i+1]=dist[i+W]=dist[i+W+1]=0;
+  }
+  // Two passes give an approximate distance in metres to the nearest
+  // playable corner. A peninsula thus gets its own shore on both sides.
+  for(const s of [1,-1]){
+    for(let y=s>0?1:H-2;y>=1&&y<H-1;y+=s)for(let x=s>0?1:W-2;x>=1&&x<W-1;x+=s){
+      const i=y*W+x;
+      dist[i]=Math.min(dist[i],dist[i-s]+1,dist[i-s*W]+1,Math.min(dist[i-s*W-1],dist[i-s*W+1])+1.414);
+    }
+  }
+  const heights=new Float32Array(W*H), wet=new Float32Array(W*H);
+  for(let y=-R;y<=h+R;y++)for(let x=-R;x<=w+R;x++){
+    const i=index(x,y), d=dist[i];
+    const hill=roll(.24*x,.31*y),ridge=roll(.83*x,.76*y);
+    // Taper the slope facing the camera. Keep road, tracks and cables clear.
+    const lane=verge(map,x,y)&&y<0, cable=alpine&&y<=0&&y>=-7;
+    const coast=river?d-8-3.2*hill-1.1*ridge:d;
+    const rise=Math.max(0,coast);
+    const grade=(.18+(alpine?.15:0)+hill*.1+ridge*.087);
+    const lift=Math.min(y>=h?1.3:4.6,rise*grade);
+    heights[i]=mine?1.99+Math.min(1,d*.38)*(.23+hill*.42+ridge*.37)
+      :lane?-.12:river?-.26+lift:Math.min(cable?.89:5,lift)*Math.min(1,d*.36);
+    // A continuous scalar for the shader to break up into shingle,
+    // shallows and deep water. Do not flood the northern railway.
+    wet[i]=river&&!lane?Math.min(d+0.35,1-coast):0;
+  }
+  if(alpine){
+    // Join snow to the backs of cliffs. Pin the lip to the exact cap
+    // vertices and feather its elevation into the hill over six metres.
+    const lip=new Float32Array(W*H);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      if(map.grid.cells[y*w+x]!==MAT.ROCK)continue;
+      for(let a=x;a<=x+1;a++)for(let b=y;b<=y+1;b++){
+        if(inside(a-1,b-1)&&inside(a,b-1)&&inside(a,b)&&inside(a-1,b))continue;
+        const i=index(a,b);
+        if(lip[i])continue;
+        lip[i]=ridge(map,a,b,hash);
+        for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){
+          const j=i+dy*W+dx;
+          if(dist[j]===0||dist[j]>6)continue;
+          const t=Math.max(0,1-Math.sqrt(dx*dx+dy*dy)/6);
+          const rise=lip[i]*t*(2-t)+.17*roll(a+dx,b+dy);
+          heights[j]=Math.max(heights[j],rise);
+        }
+      }
+    }
+    for(let i=0;i<lip.length;i++)if(lip[i])heights[i]=lip[i];
+  }
+  const sheet=new Builder(),lookup=new Int32Array(W*H).fill(-1);
+  const far=(a,b)=>a===-R+1?a-96:a===b+R-1?a+96:a;
+  function vertex(x,y){
+    const i=index(x,y);
+    if(lookup[i]!==-1)return lookup[i];
+    const dx=heights[i-1]-heights[i+1], dz=heights[i-W]-heights[i+W];
+    const len=Math.hypot(dx,2,dz);
+    const n=sheet.p.length/3;
+    // Stretch only the last ring for ultrawide windows. UVs for the
+    // material come from world position, independent of mesh density.
+    sheet.p.push(far(x,w),heights[i],far(y,h));
+    sheet.n.push(dx/len,2/len,dz/len);
+    sheet.uv.push(wet[i],Math.min(12,dist[i]));
+    const shade=.94+.095*roll(x*.37,y*.42);
+    sheet.c.push(shade,shade,shade);
+    return lookup[i]=n;
+  }
+  for(let y=1-R;y<h+R-1;y++)for(let x=1-R;x<w+R-1;x++){
+    if(inside(x,y))continue;
+    const a=vertex(x,y+1),b=vertex(x+1,y+1),c=vertex(x+1,y),e=vertex(x,y);
+    sheet.i.push(a,b,c,a,c,e);
+    const i=index(x,y),d=dist[i];
+    if(mine||d>35||verge(map,x,y)||(alpine&&y<0&&y>=-7))continue;
+    const k=hash(x+77,y+77),u=.14+.72*hash(x,y),v=.14+.72*hash(y+11,x);
+    const X=x+u,Y=y+v;
+    // Barycentric interpolation on the same diagonal as the two faces.
+    const at=f=>f[i+W]*(1-u)+f[i+1]*u+(u+v-1)*(u+v>1?f[i+W+1]-f[i+1]:f[i+W]-f[i]);
+    const water=at(wet),up=at(heights);
+    if(water>.86)continue;
+    const cluster=.5+.5*roll(X*.29,Y*.31);
+    if(d>3.6&&water<.03&&k<.028+.104*cluster&&!(y>=h&&y<h+6)){
+      wild.tree(X,Y,up-.15,true);
+    }else if(k<.12+.15*cluster&&d>0){
+      const rock=water>.03||id==='quarry'||(alpine&&k<.09);
+      const kind=rock?'stone':['juniper','thicket','grass','stone'][Math.floor(hash(x+3,y+8)*4)];
+      wild.add(kind,X,Y,up-.06,{size:(rock?1.23:.82)+hash(y+4,x)*.85});
+    }
+  }
+  // The same samples keep boats off dry islands and out of the shallows.
+  const afloat=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&wet[index(x,y)]>1.15;
+  return {sheet,afloat};
+}
