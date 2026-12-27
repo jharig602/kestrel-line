@@ -140,11 +140,14 @@ assert.deepEqual(recovered.builds,p.builds);
 assert.equal(recovered.inv.equip.primary.mag,29);
 assert.equal(capacityOf(recovered.inv.equip.primary),30);
 
-// The raid swaps in a full XL, then a standard spare after the next shot.
+// Stock the rig with the XL and one standard. A full backpack spare must wait.
 const kit=newProfile('Reload').inv;
 const carbine=kit.equip.primary, originalMag=carbine.magazine.uid;
 const extra=makeItem(itemDef(carbine.id).extendedId,{mag:30});
-assert(addToGrid(kit.bag,extra));
+const rig = kit.equip.body.pack;
+const backup = rig.items.pop().item;
+assert(addToGrid(kit.bag,backup));
+assert(addToGrid(rig,extra));
 const raid=createRaid('freight',479,{populate:false});
 const conn={id:2,send(){}};
 const {actor}=joinRaid(raid,conn,'XL',{inv:kit});
@@ -161,4 +164,6 @@ for(const expected of [30,20]) {
 }
 assert.equal(locate({inv:kit},originalMag).item.mag,19);
 assert.equal(locate({inv:kit},extra.uid).item.mag,29);
+assert.equal(locate({inv:kit},backup.uid).root,'bag');
+assert.equal(locate({inv:kit},backup.uid).item.mag,20);
 console.log('Passed 19 station upgrades, practice with every gun, 12 XL magazines, parts, build rollback and persistence.');
