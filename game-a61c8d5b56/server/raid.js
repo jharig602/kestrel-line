@@ -1035,7 +1035,9 @@ function stepPlayer(raid, p) {
   p.wasReloading = !!(w && w.reloading > 0);
   if (w && w.justFired) {
     p.stats.shots++;
-    p.kg = Math.max(0, p.kg - itemDef(w.ammoId).kg);
+    p.kg = Math.max(0, p.kg - itemDef(w.firedAmmo || w.ammoId).kg);
+    if (w.firedAmmo && w.firedAmmo !== w.ammoId && !itemDef(w.id).magId && a.reserve !== null)
+      a.reserve = countCarried(p.inv,w.ammoId);
   }
 
   a.burden = a.stim > 0 ? 0 : (1 + Math.max(0, p.kg - MOVE.FREE_KG - (p.perks.carry || 0)) * MOVE.DRAIN_PER_KG) * (p.perks.stamina || 1) * breathOf(a.health) * (thirsty(a) ? NEEDS.DRY_BREATH : 1);

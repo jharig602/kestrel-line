@@ -1,9 +1,10 @@
 import { capacityOf, fitsMag, fitsPart, itemDef, makeItem, hasItem, newUid } from './registry.js';
+import { loadOrder, pushRounds, popRound } from './feed.js';
 import { WEAPONS } from './weapons.js';
 import { AMMO } from './ammo.js';
 import { everyItem, locate, findSpot, addToGrid, consume, moveItem } from './inventory.js';
 
-// While seated, the weapon's mag and ammoId are the only round counters.
+// While seated, the weapon holds the round count, next round and mixed load.
 // Keep identity and provenance with the magazine through every swap.
 export function retrofit(gun) {
   if (!gun || !WEAPONS[gun.id] || !itemDef(gun.id).magId || gun.magazine !== undefined) return;
@@ -16,7 +17,7 @@ export function spares(inv, gun) {
 }
 
 function removed(gun) {
-  return gun.magazine && { ...gun.magazine, n: 1, mag: gun.mag, ammoId: gun.ammoId };
+  return gun.magazine && { ...gun.magazine, n: 1, mag: gun.mag, ammoId: gun.ammoId, ...(gun.layers ? {layers:gun.layers} : {}) };
 }
 export function swap(gun, at) {
   if (!at?.entry || !fitsMag(gun, at.item)) return 'Select a matching magazine';
@@ -24,6 +25,7 @@ export function swap(gun, at) {
   if (old) at.entry.item = old;
   else at.grid.items.splice(at.grid.items.indexOf(at.entry), 1);
   gun.magazine = { id: next.id, uid: next.uid, fir: next.fir };
+  if (next.layers) gun.layers=next.layers; else delete gun.layers;
   gun.mag = next.mag; gun.ammoId = next.ammoId;
   return null;
 }
@@ -74,7 +76,7 @@ export function service(ctx, m) {
   if (m.op === 'eject' && d.magId) {
     if (!it.magazine) return 'No magazine fitted';
     if (!returnItem(grids, removed(it))) return 'Make room for the magazine';
-    it.magazine = null; it.mag = 0;
+    it.magazine = null; it.mag = 0; delete it.layers;
     return null;
   }
   if (d.magId && !it.magazine) return 'Insert a magazine first';
@@ -82,24 +84,28 @@ export function service(ctx, m) {
     if (!it.mag) return 'Already empty';
     // A drum can hold more than one stack. Preflight the entire operation
     // before moving a round, preserving the original grid and item references.
-    const count = m.one ? 1 : it.mag, max = itemDef(it.ammoId).stack, stacks = [];
-    for (let n = count; n > 0; n -= max) stacks.push(makeItem(it.ammoId, { n: Math.min(n, max) }));
+    const stacks = [];
+    const order = m.one ? [[it.ammoId,1]] : loadOrder(it).slice().reverse();
+    for (const [id,count] of order) {
+      const max = itemDef(id).stack;
+      for (let n=count; n>0; n-=max) stacks.push(makeItem(id,{n:Math.min(n,max)}));
+    }
     if (stacks.length > 1) {
       const trial = grids.map(g => ({ ...g, items: g.items.map(e => ({ ...e, item: { ...e.item } })) }));
       if (!stacks.every(s => returnItem(trial, { ...s }))) return 'Make room for the rounds';
     }
     for (const stack of stacks) if (!returnItem(grids, stack)) return 'Make room for the rounds';
-    it.mag -= count;
+    if (m.one) popRound(it);
+    else { it.ammoId=order.at(-1)[0]; it.mag=0; delete it.layers; }
     return null;
   }
   if (m.op !== 'load') return 'That does not fit';
   const spec = WEAPONS[d.gunId || it.id];
   if (!hasItem(m.ammo) || AMMO[m.ammo]?.calibre !== spec.calibre) return 'Wrong calibre';
-  if (it.mag && it.ammoId !== m.ammo) return 'Unload before changing ammunition';
   const room = capacityOf(it) - it.mag;
   if (room <= 0) return 'Already full';
   const n = consume(grids, m.ammo, m.one ? 1 : room);
   if (!n) return 'No matching rounds';
-  it.ammoId = m.ammo; it.mag += n;
+  pushRounds(it,m.ammo,n);
   return null;
 }

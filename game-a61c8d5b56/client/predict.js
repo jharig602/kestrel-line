@@ -93,7 +93,7 @@ export function holdWeapon(pred, item, switchTime = 0) {
   if (!item) { pred.me.weapon = null; return; }
   if (old && old.uid === item.uid) {
     if (item.cooldown > old.cooldown) old.cooldown = item.cooldown;
-    Object.assign(old, { magazine: item.magazine, ammoId: item.ammoId, mods: item.mods, durability: item.durability, maxDurability: item.maxDurability, mode: item.mode });
+    Object.assign(old, { magazine: item.magazine, ammoId: item.ammoId, layers:item.layers, mag:item.mag, mods: item.mods, durability: item.durability, maxDurability: item.maxDurability, mode: item.mode });
     return;
   }
   pred.me.weapon = { ...item, cooldown: old ? switchTime : 0, reloading: 0, recoil: 0, sinceShot: 999, justFired: false, triggerHeld: true, jam: 0 };
@@ -150,6 +150,8 @@ export function applySnapshot(pred, snap, map, nowMs) {
     // on ours - and an ammo counter that disagrees with reality is worse than a late one.
     if (pred.me.weapon) {
       pred.me.weapon.mag = snap.weapon.mag;
+      pred.me.weapon.ammoId = snap.weapon.ammoId || pred.me.weapon.ammoId;
+      pred.me.weapon.layers = snap.weapon.layers;
       pred.me.weapon.reloading = snap.weapon.reloading;
       pred.me.weapon.durability = snap.weapon.durability;
       pred.me.weapon.mode = snap.weapon.mode;

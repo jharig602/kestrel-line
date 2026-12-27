@@ -735,3 +735,5 @@ section.loading:before {bottom:auto;height:clamp(102px,33dvh,400px);background:l
 @media(max-height:350px) {
   .remote:not(.piloting) canvas {height:14vh}
 }
+
+.gs-list p.gs-order {font:12px/1.5 var(--mono);color:#a4eadc;border-left:2px solid #60c4b0;background:#123237;padding:6px 10px;margin:0 0 6px;max-height:5.5em;overflow:auto}

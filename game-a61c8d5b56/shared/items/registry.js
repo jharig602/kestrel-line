@@ -16,6 +16,7 @@ import { finds } from './finds.js';
 
 import { STREAMERS } from './streamers.js';
 import { WEAPONS, carryWeapon } from './weapons.js';
+import { loadOrder } from './feed.js';
 import { AMMO } from './ammo.js';
 import { ARMOUR_ITEMS, wearArmour } from './armour.js';
 
@@ -369,7 +370,7 @@ export function valueOf(it) {
     if (d.magId) v += (it.magazine ? itemDef(it.magazine.id).price : 0) - itemDef(d.magId).price;
     for (const m of Object.values(it.mods || {})) if (m) v += itemDef(m.id).price;
   }
-  if (it.mag) v += itemDef(it.ammoId).price * it.mag;
+  if (it.mag) for (const [id,n] of loadOrder(it)) v += itemDef(id).price * n;
   v += it.cash || 0;
   for (const entry of it.funds || []) v += valueOf(entry.item);
   for (const k of it.keys || []) v += valueOf(k);
@@ -380,7 +381,7 @@ export function weightOf(it) {
   const d = itemDef(it.id);
   let kg = d.kg * (it.n || 1);
   for (const entry of it.funds || []) kg += weightOf(entry.item);
-  if (it.mag) kg += it.mag * itemDef(it.ammoId).kg;
+  if (it.mag) for (const [id,n] of loadOrder(it)) kg += n * itemDef(id).kg;
   if (d.magId) kg += (it.magazine ? itemDef(it.magazine.id).kg : 0) - itemDef(d.magId).kg;
   if (it.mods) for (const m of Object.values(it.mods)) if (m) kg += itemDef(m.id).kg;
   for (const k of it.keys || []) kg += itemDef(k.id).kg;

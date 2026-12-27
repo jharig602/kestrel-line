@@ -5,8 +5,10 @@
  * a server crash mid-raid costs you nothing. Dying costs you everything; crashing does not.
  */
 
+import { validateFeed } from '../shared/items/feed.js';
+import { WEAPONS } from '../shared/items/weapons.js';
 import { retrofit } from '../shared/items/magazines.js';
-import { CURRENCIES, makeItem, hasItem, itemDef, newUid, defaultAmmo } from '../shared/items/registry.js';
+import { capacityOf, CURRENCIES, makeItem, hasItem, itemDef, newUid, defaultAmmo } from '../shared/items/registry.js';
 import { quest } from '../shared/data/quests.js';
 import { makeInventory, makeInvGrid, addToGrid, stow } from '../shared/items/inventory.js';
 import { wholeBody, mendBody } from '../shared/data/recovery.js';
@@ -187,6 +189,8 @@ export function mend(p) {
       it.mag = Math.max(0, count(it.mag, 0)); it.reloading = 0; it.jam = 0;
       for (const [slot, m] of Object.entries(it.mods || {})) if (m && !hasItem(m.id)) { lost.push(m); it.mods[slot] = null; }
     }
+    if (it.layers && (d.type==='magazine' || d.type==='weapon'))
+      validateFeed(it,WEAPONS[d.gunId || it.id].calibre,capacityOf(it));
     return it;
   };
   const grid = (g, like) => {

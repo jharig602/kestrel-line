@@ -9,6 +9,7 @@
  *   { ctx(), move(uid,to,n), quick(uid), drop?(uid), load(uid,ammo), menu(item, at) -> [[label, fn]] , price?(item) }
  */
 
+import { feedText } from '../../shared/items/feed.js';
 import { touchLayout } from '../touch.js';
 import { h, mk } from './dom.js';
 import { icon, CELL, RARITY_COLOUR, RARITY } from './icons.js';
@@ -317,7 +318,7 @@ function balances(wallet) {
 function roundsFor(ctx, item) {
   const d = itemDef(item.id), spec = weapon(d.gunId || item.id);
   if (d.magId && !item.magazine || item.mag >= capacityOf(item)) return [];
-  return [...new Set([...everyItem({ inv: ctx.inv, stash: ctx.stash })].map((i) => i.id))].filter((id) => itemDef(id).type === 'ammo' && ammo(id).calibre === spec.calibre && (!item.mag || item.ammoId === id));
+  return [...new Set([...everyItem({ inv: ctx.inv, stash: ctx.stash })].map((i) => i.id))].filter((id) => itemDef(id).type === 'ammo' && ammo(id).calibre === spec.calibre);
 }
 
 /**
@@ -403,12 +404,13 @@ export function describe(item) {
   for (const w of host?.wanted?.(item) || []) out.push(h(`div.wants.${w.kind}`, {}, marks([w]), h('span', {}, needText(w))));
   if (d.type === 'weapon') {
     const w = weapon(item.id), fx = modEffects(item, itemDef);
+    if (item.layers) out.push(h('div.sub', {}, 'Fires first · '+feedText(item)));
     out.push(h('div.sub', {}, `${w.calibre} · ${w.modes.map((m) => (m === 'auto' ? 'automatic' : 'single')).join(' / ')} · ${item.magazine === null ? 'No magazine' : item.mag ? itemDef(item.ammoId).name : 'Empty'}`),
       bar('Accuracy', 1 - w.spread * fx.spread * fx.ads / 0.075, `${(w.spread * fx.spread * fx.ads * 57.3).toFixed(1)}°`), bar('Fire rate', w.rpm / 900, `${w.rpm} rpm`),
       bar('Recoil', w.recoilPerShot * fx.recoil / 0.09, w.recoilPerShot * fx.recoil < 0.018 ? 'low' : w.recoilPerShot * fx.recoil < 0.032 ? 'medium' : 'high'), bar('Handling', w.ergonomics, ''),
       bar('Condition', item.durability / 100, `${Math.round(item.durability)}/${Math.round(item.maxDurability)}`));
   } else if (d.type === 'magazine') {
-    out.push(h('div.sub', {}, (item.mag || 0) + '/' + d.capacity + ' · ' + (item.mag ? itemDef(item.ammoId).name : 'Empty')));
+    out.push(h('div.sub', {}, (item.mag || 0) + '/' + d.capacity + ' · ' + (item.layers ? 'First · '+feedText(item) : item.mag ? itemDef(item.ammoId).name : 'Empty')));
   } else if (d.type === 'ammo') { const a = ammo(item.id); out.push(bar('Damage', a.damage / 100, a.damage), bar('Penetration', a.pen / 62, a.pen), a.pen >= 16 && h('div.sub', {}, `Reliably beats class ${Math.floor((a.pen - 6) / 10)}`)); }
   else if (ARMOUR_ITEMS[item.id]) { const a = ARMOUR_ITEMS[item.id]; out.push(bar('Class', a.class / 6, a.class), bar('Condition', item.durability / a.maxDurability, `${Math.round(item.durability)}/${Math.round(item.maxDurability)}`), h('div.sub', {}, `Covers ${a.covers.map((c) => partName(c).toLowerCase()).join(', ')}`)); }
   else if (d.type === 'wallet') {

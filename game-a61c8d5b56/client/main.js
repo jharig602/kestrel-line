@@ -354,8 +354,10 @@ function onSnapshot(snap) {
   pace.heard();
   applySnapshot(pred, snap, game.map, performance.now());
   const held = game.inv?.equip[game.hand];
-  if (held && snap.weapon && held.mag !== snap.weapon.mag) {
+  if (held && !w && snap.weapon && (held.mag !== snap.weapon.mag || held.ammoId !== snap.weapon.ammoId)) {
     held.mag = snap.weapon.mag;
+    held.ammoId = snap.weapon.ammoId || held.ammoId;
+    held.layers = snap.weapon.layers;
     if (game.bagOpen) drawBag();
   }
   if (w) { const a = snap.actors.find((q) => q.id === pred.youId); if (a) Object.assign(pred.me, { aim: a.aim, x: a.x, y: a.y, vx: a.vx, vy: a.vy, stance: a.stance, sprinting: a.sprinting }); w.to = { x: pred.me.x, y: pred.me.y, aim: pred.me.aim }; w.at = performance.now(); }

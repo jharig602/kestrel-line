@@ -1,3 +1,4 @@
+import { feedText } from '../../shared/items/feed.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { modelKey, previewGun } from './armory.js';
@@ -46,6 +47,8 @@ export function openBench(host, uid) {
     const unloading = busy && host.unloading?.();
     // Rounds are moving: change the numbers and leave the buttons where they are, or a click on Stop finds nothing under it.
     if (busy && live?.uid === uid && live.tab === tab && live.unloading === unloading) {
+      if (live.order) live.order.textContent = item.mag ? 'Fires first · '+feedText(item) : 'Empty';
+      live.next.textContent = item.mag ? itemDef(item.ammoId).name : 'Empty';
       live.count.textContent = item.mag; [...live.meter.children].forEach((c, i) => c.classList.toggle('filled', i < item.mag));
       for (const [id, el] of live.piles) el.textContent = [...everyItem(ctx)].reduce((n, i) => n + (i.id === id ? i.n : 0), 0) + ' loose';
       return;
@@ -107,6 +110,7 @@ export function openBench(host, uid) {
     }
     const hint = text => h('p', {}, text);
     if (tab === 'Ammo') {
+      if (seated) list.append(h('p.gs-order',{}, item.mag ? 'Fires first · '+feedText(item) : 'Last round loaded fires first.'));
       const piles = new Map();
       for (const i of owned) if (AMMO[i.id]?.calibre === spec.calibre)
         piles.set(i.id, (piles.get(i.id) || 0) + i.n);
@@ -119,13 +123,12 @@ export function openBench(host, uid) {
         list.append(row);
       } else {
         if (item.mag && !busy) list.append(line({ id: item.ammoId }, itemDef(item.ammoId).name,
-          item.mag + ' loaded', button('Unload', () => act('unload'))));
+          item.mag + (item.layers ? ' mixed' : ' loaded'), button('Unload', () => act('unload'))));
         for (const [ammo, n] of piles) {
-          const mixed = item.mag > 0 && item.ammoId !== ammo;
-          const row = line({ id: ammo }, itemDef(ammo).name, n + ' loose' + (mixed ? ' · Unload first' : ''),
-            button('+1', () => act('load', { ammo, one: true }), mixed || full),
-            busy ? button('Stop', () => { host.stop(); draw(); }) : button('Fill', () => act('load', { ammo }), mixed || full));
-          if (!mixed) row.querySelector('small').dataset.ammo = ammo;
+          const row = line({ id: ammo }, itemDef(ammo).name, n + ' loose',
+            button('+1', () => act('load', { ammo, one: true }), full),
+            busy ? button('Stop', () => { host.stop(); draw(); }) : button('Fill', () => act('load', { ammo }), full));
+          row.querySelector('small').dataset.ammo = ammo;
           list.append(row);
         }
         if (!piles.size) list.append(hint(stash ? 'No loose rounds. Check Vessel’s stock.' : 'No matching loose rounds in your gear.'));
@@ -136,10 +139,10 @@ export function openBench(host, uid) {
           button(g.magazine ? 'Swap' : 'Insert', () => act('insert', { uid: g.uid, part: uid }))));
     } else if (tab === 'Mags') {
       if (seated) list.append(line(item.magazine, 'Fitted · ' + item.mag + '/' + capacity,
-        item.mag ? itemDef(item.ammoId).name : 'Empty', button('Eject', () => act('eject'))));
+        item.layers ? feedText(item) : item.mag ? itemDef(item.ammoId).name : 'Empty', button('Eject', () => act('eject'))));
       const mags = owned.filter(i => fitsMag(item, i));
       for (const m of mags) list.append(line(m, location(m) + ' · ' + m.mag + '/' + capacityOf(m),
-        m.mag ? itemDef(m.ammoId).name : 'Empty',
+        m.layers ? feedText(m) : m.mag ? itemDef(m.ammoId).name : 'Empty',
         stash && locate(ctx, m.uid).root === 'stash' && button('Take', () => act('quick', { uid: m.uid })),
         button('Pack', () => { parent = uid; select(m.uid, 'Ammo'); }),
         button(seated ? 'Swap' : 'Insert', () => act('insert', { part: m.uid }))));
@@ -187,7 +190,7 @@ export function openBench(host, uid) {
       h('div.gs-status', { role: 'status' }, host.swapping?.() || (unloading && 'Unloading rounds') || message || (tab === 'Parts' ? 'Tap a part icon to preview it on your gun' : stash ? 'Gear and stash' : 'Carried gear only · Raid still running')));
     if (card.dataset.tab === tab) list.scrollTop = scroll;
     card.dataset.tab = tab;
-    if (busy) live = { uid, tab, unloading, count: card.querySelector('.gs-count b'), meter: card.querySelector('.gs-meter'), piles: tab !== 'Ammo' ? [] : [...card.querySelectorAll('[data-ammo]')].map((e) => [e.dataset.ammo, e]) };
+    if (busy) live = { uid, tab, unloading, next:card.querySelector('.gs-count small'), order:card.querySelector('.gs-order'), count: card.querySelector('.gs-count b'), meter: card.querySelector('.gs-meter'), piles: tab !== 'Ammo' ? [] : [...card.querySelectorAll('[data-ammo]')].map((e) => [e.dataset.ammo, e]) };
   }
   active = { root, draw };
   draw();

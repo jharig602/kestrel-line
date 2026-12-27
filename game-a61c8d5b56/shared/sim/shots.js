@@ -34,7 +34,7 @@ export function onFire(raid, actor, cmd, other = null, advance = null) {
     const angle = actor.aim + (world.rng.next() * 2 - 1) * spread;
     const p = makeProjectile({
       x: mx, y: my, z: actor.z, angle,
-      ammoId: actor.weapon.ammoId,
+      ammoId: w.firedAmmo || w.ammoId,
       ownerId: actor.id,
       velocityFactor: def.velocityFactor,
       tick: world.tick,

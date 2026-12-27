@@ -47,6 +47,8 @@ export function rangeGuns(profile,chosen) {
 function copyGun(item) {
   const gun=structuredClone(item);
   if(gun.magazine===null) gun.magazine={id:itemDef(gun.id).magId};
+  // Practice tops up beneath the player's chosen firing order.
+  if(gun.layers) gun.layers[0][1]+=capacityOf(gun)-gun.mag;
   return Object.assign(gun,{mag:capacityOf(gun),cooldown:0,reloading:0,triggerHeld:false,
     jam:0,recoil:0,loaded:0,sinceShot:999,justFired:false,swapPending:false});
 }

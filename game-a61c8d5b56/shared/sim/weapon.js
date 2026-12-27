@@ -17,6 +17,7 @@
  * That is why `stepWeapon` returns whether a shot happened but never produces a projectile.
  */
 
+import { pushRounds, popRound } from '../items/feed.js';
 import { MOVE, RECOIL, NEEDS } from '../tuning.js';
 import { BTN, held } from './commands.js';
 import { STANCE } from './actor.js';
@@ -48,7 +49,7 @@ export function stepWeapon(actor, cmd, dt) {
   if (!w) return 0;
   const def = weapon(w.id);
 
-  w.justFired = false;
+  w.justFired = false; w.firedAmmo = null;
 
   if (w.cooldown > 0) w.cooldown = Math.max(0, w.cooldown - dt);
   if (w.jam > 0) w.jam = Math.max(0, w.jam - dt);
@@ -74,13 +75,13 @@ export function stepWeapon(actor, cmd, dt) {
         // The server exchanges the actual items after the tick. Prediction
         // only needs the next count until the matching kit update arrives.
         if (actor.inv) w.swapPending = true;
-        else w.mag = actor.reserve;
+        else { w.mag = actor.reserve; delete w.layers; }
         w.triggerHeld = held(cmd, BTN.FIRE);
         return 0;
       }
       const room = capacityOf(w) - w.mag;
       const n = Math.min(def.shellTime ? 1 : room, room, actor.reserve ?? room);
-      w.mag += n;
+      pushRounds(w,w.ammoId,n);
       // The server takes these out of your pockets. See server/raid.js.
       w.loaded = (w.loaded || 0) + n;
       if (actor.reserve !== null) actor.reserve -= n;
@@ -117,7 +118,7 @@ export function stepWeapon(actor, cmd, dt) {
   // commitment rather than a free movement upgrade.
   if (actor.sprinting) return 0;
 
-  w.mag -= 1;
+  w.firedAmmo = popRound(w);
   w.cooldown = fireInterval(def);
   w.recoil = Math.min(def.recoilMax, w.recoil + def.recoilPerShot * modEffects(w, itemDef).recoil * (actor.health ? kickOf(actor.health) : 1));
   w.sinceShot = 0;
