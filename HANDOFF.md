@@ -301,9 +301,9 @@ Enemy balance on `claude/ai-overhaul`, requested by the user, merged onto v1.72 
 - Contractors win roughly 40 to 48% of one-on-one fights against a competent script (30% before). Whole raids are much harder for the clumsy script: 20% out alive, 34% before.
 - Please leave these numbers alone without the user's word. They asked for close fights that are not 50/50.
 
-## v1.73 • Fieldcraft with Even ground
+## v1.74 • Fieldcraft
 
-Graphics and UI on art/fieldcraft. The first candidate was built on Field supplies (94f1be6). This combined build uses main d0e4481, including Even ground and Field supplies. The active directory is game-fe8083effd. All published directories remain intact.
+Graphics and UI on art/fieldcraft. The first candidate was built on Field supplies (94f1be6). This combined build uses main d0e4481, including Even ground and Field supplies. The active directory is game-1346269aba. All published directories remain intact.
 
 - The cloth shader is shared between raid rendering and Inspect. A local fallback silhouette stays available behind foreground scenery. Remote meshes and the awareness material respect scene depth. The server’s visibility rules and squad indicators are unchanged.
 - The sole overlap with Even ground was server/ai/brain.js. Only the initial recognition rate changed. Keep the import and the multiplier in sense when merging. server/ai/camouflage.js samples the target’s ground material and the base colours from shared/data/fabric.js. The actor’s own face seed chooses undyed outfits without consuming raid randomness. Match strength is an approximation based on floor material and district. It does not sample the rendered scene or change gear automatically.

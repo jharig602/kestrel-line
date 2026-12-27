@@ -6,11 +6,9 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
-## v1.73 • Fieldcraft and Even ground
+## v1.74 • Fieldcraft
 
-Refresh in the lobby before you start a squad. Check that everyone sees **v1.73 / fe80**.
-
-### Fieldcraft
+Refresh in the lobby before you start a squad. Check that everyone sees **v1.74 / 1346**.
 
 Odile’s jacket and trouser dyes now matter in a raid. Try Moss in Blackpine, Snow at the Resort or Slate on a metal deck. Crouch or lie still against a matching surface to give yourself a little more time before a patrol recognises you. The same rule applies to other people and bots.
 
@@ -19,7 +17,7 @@ Odile’s jacket and trouser dyes now matter in a raid. Try Moss in Blackpine, S
 - Smoke changes with the light and obscures nearby loot markers. Throws have distinct casings, and a short flash gives way to dust and falling fragments.
 - Look for scuffs along the machinery in the Mill, different place settings in the Quarry canteen and non-slip treads on industrial stairs.
 
-### Even ground
+## v1.73 • Even ground
 
 - **Everyone starts with the same aim**, on every map. Scavengers, guards and contractors no longer have hidden differences in how well they shoot.
 - **Enemy levels count.** A higher level gives them the same skills it would give you. Harder maps have higher levels.
