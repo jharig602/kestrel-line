@@ -726,3 +726,12 @@ section.loading:before {bottom:auto;height:clamp(102px,33dvh,400px);background:l
   .remote header,.remote small {font:11px/1.2 var(--mono)}
   .remote button {font-size:13px;min-height:32px}
 }
+.remote.piloting {z-index:12}
+.touch #ui:has(.remote.piloting:not([hidden])) .touch-controls :is(.tc-fire,.tc-throw,.tc-point,.tc-use) {visibility:hidden}
+@media(max-height:560px) {
+  .remote:not(.piloting) {top:73px;width:146px}
+  .remote:not(.piloting) canvas {height:min(20vh,78px);object-fit:cover}
+}
+@media(max-height:350px) {
+  .remote:not(.piloting) canvas {height:14vh}
+}
