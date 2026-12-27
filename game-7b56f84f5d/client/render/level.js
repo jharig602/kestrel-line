@@ -370,6 +370,9 @@ function beyondTheMap(map, land, wild) {
   const high = (x, y) => {
     if (!out) return 2.08;
     const d = Math.max(-x, -y, x - map.w, y - map.h, 0);
+    // Meet the low shoreline at the first ring of vertices. A high lip here
+    // leaves a gap between the water and the distant bank at oblique angles.
+    if (map.contour && d <= 1) return -0.26;
     // The south side is between you and the camera, so everything there lies low.
     if (y > map.h) return 0.95 + roll(x * 0.5, y * 0.5) * 0.3;
     if (d < 1.5) return 1.9;                               // tucked under the rim
