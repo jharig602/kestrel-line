@@ -102,3 +102,26 @@ Gameplay branch `gameplay/outpost-audio` integrates the unpublished gameplay wor
 - Player lean is calculated in shared movement. The head, fog, hit tests, aim and muzzle follow the offset. Snapshot flags 13–16 carry signed lean. Keep client prediction, rewind and the chest rig in sync. No save migration. Shared graphics edits include client/main.js, input, render/people, view, markings, icons, lootArt and fieldModels. The Alpine Signal lobby, inspector, district work and styles are preserved.
 - All 76 Node 24 scripts passed in the combined build including 50 equipped models and 3,907 menu presses. Chromium decoded the five-second sample bank, played distinct takes and scheduled one double tap for two simultaneous objectives on desktop and phone layouts. The first audio harness checked frequency before scheduled automation took effect. Checking oscillator start times instead verified both taps.
 - Chromium checked insurance renewal and guest magazine recovery at 1280×800, 844×390 and 390×844. The Anvil LMG loaded in Outpost Inspect at 1280×800 and 844×390. Physical phones and a live squad over the internet remain untested.
+
+## v1.59 • Shockwave candidate
+
+Gameplay branch gameplay/shockwave, based on v1.58 main c7c0e49b, game-7c60da6f01. At packaging, art/fieldkit and main matched with no open PRs. Recheck before release, particularly HUD, loot and inventory changes. No change to saves or the network layout. The new weapons append sound IDs 50–59. Preserve the order, with 64 reserved as the suppressed flag.
+
+| Type | IDs and grid sizes | Ammunition |
+| --- | --- | --- |
+| Carbine and AR | carbine-rook 4×2, carbine-basin 5×2 | 300-ball, 300-core |
+| SMG | smg-spur 3×2, smg-kite 3×2 | .45 ACP, 10mm respectively |
+| Shotgun | shotgun-boar 5×2 | 12ga |
+| DMR and sniper | rifle-rampart 5×2, rifle-ash 5×2 | 7.62, .338 respectively |
+| LMG | rifle-hail 5×2 | 5.56 |
+| Sidearm | revolver-torch 2×1, revolver-bison 3×1 | 357-flat, 357-jacket |
+
+- All eight main guns have six slots. The two revolvers omit grip and stock. mod-mantle is a 2×1 muzzle part for the .300 pair and mod-finch a 1×1 grip for the new SMGs. Ammo and mags are 1×1. Prefix the weapon IDs with mag-, long- or reserve- for all except the fixed tube and cylinders.
+- Keep the order of shared/items/finds.js dispatch consistent with client/art/dispatch.webp and the inventory icons. All 25 are 1×1 loot. Prefix each suffix below with l-.
+  - Quarry — pitcap, manometer, sheave, copper, cutout
+  - Relay — cassette, scanner, studio, triode, headset
+  - Tunnels — rescuer, pitlamp, wheel, lanyard, spanner
+  - Resort — visor, fob, beacon, scarf, scent
+  - Freight — punch, capsule, bondlock, manifest, redlamp
+- Check shared weapon, item, trader, quest and server loot changes together with client audio, synth, reports, icons, loot art, weapon art and field models during integration. The reports.mp3 sample bank supplements the synth. Keep the synth fallback for decode failures.
+- Node 24 passed all 78 scripts, including dispatch, shockwave, 3,878 menu presses and 240 audio renders. The first feedback run flagged similar suppressed voices for Spur and Kite. Retuned both and reran without changing thresholds. Chromium exercised quest selection and model drawing at 1280×800, 844×390 and 390×844. Web Audio rendered the shot and grenade sequence at both landscape sizes. Physical phones and live internet squads remain untested.
