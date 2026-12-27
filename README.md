@@ -6,6 +6,20 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.61 • Field use and manual raid starts
+
+After the map loads, plan for as long as you need within the ten-minute planning window. **Start raid** begins the ten-second countdown. **Pause & plan** stops the countdown so you can keep drawing. If planning times out, you return to the lobby.
+
+In a squad, the leader controls the countdown. Lobby readiness carries over. If you need more time, choose **Cancel ready** while planning, then **Ready** when you finish. The leader can start once everyone is loaded and ready.
+
+Right-click loot in a container or on a searched body. On touchscreens, hold an item still and release it to see the same actions. A quick tap or Shift-click still takes the item.
+
+- **Eat**, **Drink**, **Heal** or **Use** works directly from the loot panel, even with a full inventory. Drag medicine onto a wound to choose the treatment area. Unused portions stay where you found them.
+- **Take magazine** takes the detachable magazine with its remaining rounds. The gun stays behind.
+- **Unload ammo** takes loose rounds from a gun. **Unpack magazine** does the same for a loose magazine. Make room for the rounds first. If you stop halfway, you keep the rounds already removed.
+
+Stay in reach and keep the loot panel open until the action finishes.
+
 ## v1.60 • Field Kit
 
 In a raid the HUD groups wounds, stamina and supplies on the left and your weapon and ammunition on the right. Open your bag to see time left, free pack squares and injuries. On small screens tap the injury count to move between medical care and equipment. A search shows progress without giving away the contents. Use Shift-click or tap to take loot. Drag gear to the ground panel to leave it behind.
@@ -14,7 +28,7 @@ The task journal marks new jobs in amber, active work in blue, hand-ins in viole
 
 Find the red seats and lit aisles of Aurora Cinema in Customs. Look for the glazed arcade between the print works and the telegraph office, the passage between the sawmill and payroll, and the cut through the rock by the filter vault. Each district has a new connection. Several loading courts now have side alleys, and there is more room to cross the market.
 
-Run `node game-58cc8f7230/test/fieldDistricts.mjs` to check floor connectivity, passages, alleys, cinema seating and interior fixtures.
+Run `node game-735c6fa5c4/test/fieldDistricts.mjs` to check floor connectivity, passages, alleys, cinema seating and interior fixtures.
 
 ## v1.59 • Shockwave
 
@@ -37,13 +51,13 @@ Vessel stocks all ten. Fit the Mantle .300 to either new .300 rifle or the Finch
 
 ## v1.58 • Raid audio, persistent insurance and primary weapons
 
-Listen for a grunt when someone takes damage and strained breaths when a wound is bleeding. Heavier bleeding means quicker breaths. Walls and distance soften nearby voices. A metallic double tap marks a completed objective, including hand-ins and visits credited on extraction. Run `node game-58cc8f7230/test/woundAudio.mjs` to check the cues.
+Listen for a grunt when someone takes damage and strained breaths when a wound is bleeding. Heavier bleeding means quicker breaths. Walls and distance soften nearby voices. A metallic double tap marks a completed objective, including hand-ins and visits credited on extraction. Run `node game-735c6fa5c4/test/woundAudio.mjs` to check the cues.
 
 Once you meet Marchetti, choose **Insure gear** on the deploy screen. You pay once per item. Gear you extract with or leave in your stash stays insured. If you lose an item, its coverage ends. If it comes back, equip it and choose **Insure gear** again. The price covers only uninsured gear in your kit.
 
-If you extract while reloading, the magazine stays in place until a swap actually completes. You can unload, refill or eject it immediately in Gunsmith. The same protection applies to guns recovered from bodies. Run `node game-58cc8f7230/test/reloadRecovery.mjs` to check the guest and loot cases.
+If you extract while reloading, the magazine stays in place until a swap actually completes. You can unload, refill or eject it immediately in Gunsmith. The same protection applies to guns recovered from bodies. Run `node game-735c6fa5c4/test/reloadRecovery.mjs` to check the guest and loot cases.
 
-Ready up once in the lobby. When the leader launches, the ten-second countdown starts after everyone loads. Any routes drawn in the lobby come along. A teammate who chooses **Cancel ready** during loading can finish drawing and press **Ready** without resetting anyone else.
+Ready up once in the lobby. Once everyone loads, the leader can start the countdown from the planning map. Any routes drawn in the lobby come along. A teammate who chooses **Cancel ready** during loading can finish drawing and press **Ready** without resetting anyone else.
 
 Search Vessel by weapon type or caliber. Each pair shares ammunition and one specialist attachment. Detachable magazines fit their own model. The two shotguns feed from internal tubes. Standard optics, muzzle devices, grips, stocks, lights and lasers are still available in Gunsmith.
 
@@ -59,19 +73,19 @@ Walk past a corner or aim down sights near its edge to lean toward the opening. 
 
 Bots react to visible muzzle flashes and nearby rounds, change direction when hit and stop tracking when you break sight. A patrol may still suppress a last known position.
 
-Run `node game-58cc8f7230/test/insurance.mjs`, `node game-58cc8f7230/test/squads.mjs`, `node game-58cc8f7230/test/primaries.mjs`, `node game-58cc8f7230/test/firefight.mjs` and `node game-58cc8f7230/test/corners.mjs` for the new gameplay checks.
+Run `node game-735c6fa5c4/test/insurance.mjs`, `node game-735c6fa5c4/test/squads.mjs`, `node game-735c6fa5c4/test/primaries.mjs`, `node game-735c6fa5c4/test/firefight.mjs` and `node game-735c6fa5c4/test/corners.mjs` for the new gameplay checks.
 
 ## v1.57 • Outpost
 
 Stash, Handlers, Flea Market, Tasks, Bivouac, Stats and Settings share the Deploy screen's alpine artwork and typography. Inspect your kit or open Gunsmith from Stash. The locked market offers a shortcut to Handlers.
 
-The armory adds details to equipped weapons, dropped gear, inventory icons and rotating previews. Additional models for ten planned guns and five parts are ready for the corresponding gameplay update. Run `node game-58cc8f7230/test/armoryArt.mjs` to check the models.
+The armory adds details to equipped weapons, dropped gear, inventory icons and rotating previews. Additional models for ten planned guns and five parts are ready for the corresponding gameplay update. Run `node game-735c6fa5c4/test/armoryArt.mjs` to check the models.
 
 ## v1.56 • Timberline
 
 Look for the red cross on the ambulance roof and the torn-open bus at Customs. Storehouses have glazed skylights, zinc and slate roofs, intake grilles and weathered trim. The forest changes with the district, from golden birch sprays on thawed ground to snow-laden firs above the resort. Contractors wear reflective goggles, stitched gear and a headset that moves with the head.
 
-Run `node game-58cc8f7230/test/timberline.mjs` to check vehicle footprints, roof meshes, seasonal trees, operator rigs and the terrain fallback.
+Run `node game-735c6fa5c4/test/timberline.mjs` to check vehicle footprints, roof meshes, seasonal trees, operator rigs and the terrain fallback.
 
 ## v1.55 • Alpine Signal
 
@@ -79,7 +93,7 @@ Deploy shows the selected district, an available or active task, the weapon in h
 
 **Loadout** shows equipped slots, including the holster. **Inspect** shows your saved outfit and gear from four angles. Select a weapon and drag it or use the arrow keys to rotate it. Select **Gunsmith** to work on the weapon. The large mountain illustration stays the same when you change gear.
 
-Run `node game-58cc8f7230/test/alpineSignal.mjs` for the kit viewer, animation poses and district paint. The illustration and icons ship with the game.
+Run `node game-735c6fa5c4/test/alpineSignal.mjs` for the kit viewer, animation poses and district paint. The illustration and icons ship with the game.
 
 ## v1.54 • Sidearms and weapon switching
 
@@ -243,7 +257,7 @@ Six AI scavengers start on each map. Up to two can arrive per wave. The target r
 
 Three of five supply routes draw patrols each raid. These link areas such as the ship’s bridge, open hold and engine room on Freight Yard. Two player entry areas stay clear at the start. Late reinforcements must be at least 34 meters from living players.
 
-Run `node game-58cc8f7230/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
+Run `node game-735c6fa5c4/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
 
 ### Finding your way
 
@@ -263,15 +277,15 @@ On smaller screens, match the numbered exits on the map to the list. Choose **Zo
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-58cc8f7230/test/sidearms.mjs` for holster and swap timing checks. Run `node game-58cc8f7230/test/touch.mjs` and `node game-58cc8f7230/test/assist.mjs` for input and aim assist checks. Run `node game-58cc8f7230/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-58cc8f7230/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-58cc8f7230/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-58cc8f7230/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-58cc8f7230/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-58cc8f7230/test/art.mjs` to check the 40 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-735c6fa5c4/test/sidearms.mjs` for holster and swap timing checks. Run `node game-735c6fa5c4/test/touch.mjs` and `node game-735c6fa5c4/test/assist.mjs` for input and aim assist checks. Run `node game-735c6fa5c4/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-735c6fa5c4/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-735c6fa5c4/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-735c6fa5c4/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-735c6fa5c4/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-735c6fa5c4/test/art.mjs` to check the 40 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-58cc8f7230/test/grenades.mjs` for throws in raids and practice. Run `node game-58cc8f7230/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-735c6fa5c4/test/grenades.mjs` for throws in raids and practice. Run `node game-735c6fa5c4/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-58cc8f7230/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-735c6fa5c4/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
 
-Run `node game-58cc8f7230/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-58cc8f7230/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
+Run `node game-735c6fa5c4/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-735c6fa5c4/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
 
 ## Playing with friends
 
