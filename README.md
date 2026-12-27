@@ -8,6 +8,7 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 
 ## v1.78 • Open Season
 
+- **Roaming patrols.** Watch for groups of three to five. Road teams follow lanes and trails, recon teams stop to scan sightlines and military squads move between landmarks. An occasional sniper team watches an approach for 15–27 seconds before moving on. If the leader goes down, a survivor takes over. Standard raids keep their original contractor totals. Larger districts support more patrols and longer routes.
 - **Radio events.** One of the two radio calls in each raid now brings an ambush warning, an emergency convoy or a contested uplink. Track the call on your map. Patrols can move in from nearby positions. The convoy delivers medicine first and combat gear at a second stop 55 seconds later. For an uplink, keep it in sight within 5 m for eight seconds. Rivals pause the upload. Leaving the circle resets it.
 - **Squad rescue.** Open your bag near a downed teammate. Stabilize spends one dressing or tourniquet charge to stop bleeding and add 30 seconds once per knockdown. You can drag right away or carry a stabilized teammate at a faster pace. Use the interact control to let go. Taking damage interrupts a carry. You still need a revive kit to get them up.
 - **Weapon mastery.** Bivouac → Skills → Mastery shows ten levels for each firearm model. Train by hitting targets and finishing reloads in contractor raids and at the range. Each model level adds 1% less recoil buildup and 0.25% less reload time alongside general and class skills.

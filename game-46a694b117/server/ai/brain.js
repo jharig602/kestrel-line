@@ -37,6 +37,7 @@ import { PART, PARTS } from '../../shared/items/armour.js';
 import { BLEED } from '../../shared/sim/health.js';
 import { angleDelta, wrapAngle, clamp } from '../../shared/core/mathx.js';
 import { mercyOn } from '../../shared/data/threat.js';
+import { followRoute, regroup } from './sections.js';
 import { navFor, findPath, clearWalk, randomPoint } from './nav.js';
 import { sees, openWay, coverFrom, campFrom, lootFor, wayOut, flankOf, quietRoute, hidingPlaces, beatsFor, awayFrom, friendFor } from './tactics.js';
 import { flushOut, throwFromHere, screen, stepWindup } from './lobs.js';
@@ -852,6 +853,10 @@ function decide(raid, bot) {
     const p = g && !g.touched && gap(g, a) < 40 && randomPoint(nav, raid.rng, { near: g, range: 1.6 });
     if (p && go(raid, bot, p, 'loot', quietRoute(raid, bot, p, g))) { bot.looting = g.id; bot.rummage = 3; bot.handsIn = false; return; }
   }
+  if(bot.section){
+    followRoute(raid,bot,t,go,arrivals);
+    return;
+  }
   if (lead) {
     const l = lead.actor;
     if (gap(l, a) > 4.5 || l.z !== a.z) go(raid, bot, randomPoint(nav, raid.rng, { near: l, range: 3 }) || l, 'walk');
@@ -987,6 +992,7 @@ export function driveBot(raid, bot) {
   const a = bot.actor, t = now(raid), dt = SIM.DT;
   const cmd = { seq: a.lastSeq + 1, mx: 0, my: 0, aim: a.aim, buttons: 0 };
   if (!a.alive) return cmd;
+  if(bot.section)regroup(bot.section);
   stepKit(raid, bot);
   if (patrolDue(raid,bot,t)) { sense(raid, bot); decide(raid, bot); }
 
@@ -1033,6 +1039,7 @@ export function driveBot(raid, bot) {
       bot.lastX = a.x; bot.lastY = a.y;
     }
   } else if (bot.state === 'idle') {
+    if(bot.section&&bot.crouch)cmd.buttons|=BTN.CROUCH;
     // Stand and look about, at places somebody could come from. Not while a noise has their attention.
     if (t >= bot.glanceAt && !bot.errand && !bot.seen && !(bot.leader?.actor.alive)) { bot.look = openWay(raid, a); bot.glanceAt = t + raid.rng.range(2, 4.5); }
     want = bot.look + Math.sin(t * 0.6 + bot.phase) * 0.7;

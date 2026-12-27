@@ -64,10 +64,18 @@ export const canShoot = (bot) => { const a = bot.actor, w = a.weapon; return !!w
 /** Worth starting a reload: what goes in is a good deal more than what comes out. Otherwise two half-full magazines take turns for ever. */
 export const worthReloading = (bot) => { const a = bot.actor, w = a.weapon; return a.reserve === null || (itemDef(w.id).magId && w.magazine !== undefined ? a.reserve >= w.mag + Math.max(3, weapon(w.id).magSize * 0.25) : a.reserve > 0); };
 
-/** Every tick: rounds leave the pocket they came from, and an unsteady hand drops one now and then. */
+/** Debit loose rounds as soon as they enter the gun, before combat can drop this kit. */
+export function settleLoad(bot) {
+  const a = bot.actor, w = a.weapon;
+  if (!a.inv || !w?.loaded) return;
+  if (a.reserve !== null) consume(carriedGrids(a.inv), w.ammoId, w.loaded);
+  w.loaded = 0;
+  takeStock(bot);
+}
+
+/** Every tick: exchange magazines and account for unsteady hands. */
 export function stepKit(raid, bot) {
   const a = bot.actor, w = a.weapon; if (!a.inv) return;
-  if (w?.loaded) { if (a.reserve !== null) consume(carriedGrids(a.inv), w.ammoId, w.loaded); w.loaded = 0; takeStock(bot); }
   if (w?.swapPending) { delete w.swapPending; const next = spareLocations(a.inv, w)[0]; if (next) swap(w, locate({ inv: a.inv }, next.item.uid)); takeStock(bot); }
   const reloading = w?.reloading > 0;
   if (reloading && !bot.wasReloading) {

@@ -224,7 +224,7 @@ const HOT = { '.300':'300-core', '10mm':'10mm-core', '.45 ACP':'45-hp', '5.56':'
  * Dress somebody. The result is an ordinary inventory: it is exactly what you will find. `grade` is for a
  * player borrowing a coat (shared/data/sides.js); everybody else gets what they always got.
  */
-export function makeKit(kind, rng, bossId = null, grade = 0, finds = 0) {
+export function makeKit(kind, rng, bossId = null, grade = 0, finds = 0, issue = null) {
   const inv = makeInventory();
   if (kind === 'scav') inv.secure = null;
   const put = (it) => stow({ inv }, it, ['bag', 'pockets']);
@@ -233,10 +233,13 @@ export function makeKit(kind, rng, bossId = null, grade = 0, finds = 0) {
   const pick = (t) => t[pickIndex(t.map(([id, w]) => w * (id === null ? SCAVENGER.NOTHING ** grade : (1 + SCAVENGER.RARER * grade) ** ITEMS[id].rarity)), rng)][0];
   const cond = () => (boss ? rng.range(0.85, 1) : Math.min(0.98, rng.range(...k.cond) + SCAVENGER.SOUNDER * grade));
 
-  const gun = makeItem(boss ? boss.weapon : pick(k.weapon), { condition: cond(), fir: true });
+  const assigned=issue==='sniper'?'rifle-cirque':issue==='military'?'carbine-talus':
+    issue==='recon'?'carbine-marker':null;
+  const gun = makeItem(boss ? boss.weapon : assigned||pick(k.weapon), { condition: cond(), fir: true });
   const cal = WEAPONS[gun.id].calibre;
   gun.ammoId = boss ? boss.ammo : rng.chance(k.hot) ? HOT[cal] : ODD[cal] && rng.chance(k.odd) ? rng.pick(ODD[cal]) : gun.ammoId;
-  if (rng.chance(k.optic)) gun.mods.optic = makeItem(!itemDef(gun.id).sidearm && rng.chance(0.22) ? 'mod-scope' : 'mod-reflex', { fir: true });
+  if(issue==='sniper')gun.mods.optic=makeItem('mod-scope',{fir:true});
+  else if (rng.chance(k.optic)) gun.mods.optic = makeItem(!itemDef(gun.id).sidearm && rng.chance(0.22) ? 'mod-scope' : 'mod-reflex', { fir: true });
   if (rng.chance(k.muzzle)) gun.mods.muzzle = makeItem(rng.pick(['mod-brake', 'mod-can']), { fir: true });
   inv.equip.primary = gun;
   for (const [slot, id] of [['body', boss ? boss.body : pick(k.body)], ['helmet', boss ? boss.helmet : pick(k.helmet)], ['backpack', boss ? boss.bag : pick(k.bag)]]) {

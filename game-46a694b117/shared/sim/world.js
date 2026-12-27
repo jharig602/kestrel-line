@@ -137,7 +137,10 @@ export function stepWorld(world, commandFor, dt = SIM.DT, hooks = {}) {
 
     emitFootsteps(world, a, cmd, Math.hypot(a.x - px, a.y - py));
 
-    if (a.alive && a.weapon && stepWeapon(a, cmd, dt) > 0) shots.push({ actor: a, cmd });
+    if (a.alive && a.weapon) {
+      if (stepWeapon(a, cmd, dt) > 0) shots.push({ actor: a, cmd });
+      if (a.weapon.loaded && hooks.onLoad) hooks.onLoad(a);
+    }
   }
 
   // Firing is collected and then resolved, rather than resolved inline, so that every shot

@@ -20,14 +20,24 @@ export function patrol(def,now=Date.now()){
 /** How much slower and wilder everybody is about a player here. */
 export const mercyOn = (map) => (RAID.MERCY[map.danger] || 1) * (RAID.THREAT[map.id] || RAID.THREAT.else)[2];
 
+// Scale by crossing distance. Eight additional four-person teams is the
+// simulation ceiling even when the district has a million open tiles.
+export function extraSections(map){
+  const area=map.contour?.area??map.w*map.h;
+  return area>64000?Math.min(8,Math.ceil((Math.sqrt(area)-250)/125)):0;
+}
+
 /** { contractors, guards, boss: name or null, chance: of the boss and those guards being in } for a map. */
 export function threat(def,now=Date.now()) {
   const [contractors, chance] = RAID.THREAT[def.id] || RAID.THREAT.else, posts=patrol(def,now), bosses=posts.filter(p=>p.role==='boss').map(p=>BOSSES[p.id]);
-  return { contractors, posts, guards: posts.filter((p) => p.role === 'guard').length, boss: bosses.join(' & ') || null, chance };
+  return { contractors:contractors+4*extraSections(def), posts, guards: posts.filter((p) => p.role === 'guard').length, boss: bosses.join(' & ') || null, chance };
 }
 const often = (c) => (c >= 1 ? '' : c > 0.65 ? ', most raids' : c > 0.45 ? ', every other raid' : ', some raids');
 /** The same in words: how many contractors, then whoever else. */
 export function threatText(def) {
   const t = threat(def), men = t.guards===1?'1 guard':t.guards ? `${t.guards} guards` : '';
-  return [`${t.contractors} contractors`, t.boss ? `${t.boss}${men && ` and ${men}`}${often(t.chance)}` : men ? men + often(t.chance) : 'No boss'];
+  // The long-raid preview sends the original district to the lobby.
+  // Until the scaled terrain is compiled only its minimum is known.
+  const minimum=!def.w&&new URLSearchParams(globalThis.location?.search).get('scale')==='long';
+  return [`${t.contractors}${minimum?'+':''} contractors`, t.boss ? `${t.boss}${men && ` and ${men}`}${often(t.chance)}` : men ? men + often(t.chance) : 'No boss'];
 }

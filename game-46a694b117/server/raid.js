@@ -56,9 +56,10 @@ import { dressing, stabilize, crewOf, isDown, stepDown, mateAt, raise, reviverIn
 import { onFire, onActorHit, onProjectileEvent, onDeath, onSegment, recordHit } from './combat.js';
 import { fillContainer, looseItem, makeKit } from './loot.js';
 import { navFor, randomPoint, clearWalk, pointOf } from './ai/nav.js';
+import { roster, muster, organize } from './ai/sections.js';
 import { joinRun, supplyRuns } from './ai/patrols.js';
 import { makeBot, driveBot, hear, onHurt, witness } from './ai/brain.js';
-import { provision, takeStock, short, wants, canShoot } from './ai/supplies.js';
+import { provision, takeStock, settleLoad, short, wants, canShoot } from './ai/supplies.js';
 import { pocketGrenades } from './ai/lobs.js';
 
 let nextRaidId = 1;
@@ -126,12 +127,12 @@ export function createRaid(mapId, seed = randomSeed(), opts = {}) {
 // Filling the map
 // ---------------------------------------------------------------------------
 
-function spawnBot(raid, kind, at, squad, { home = null, leader = null, bossId = null } = {}) {
+function spawnBot(raid, kind, at, squad, { home = null, leader = null, bossId = null, issue = null } = {}) {
   const scav = kind !== 'contractor', face = faceOf(raid, nextActorId);
   // A level is worth what yours is, in skills, whoever they are. Only a contractor's also buys better gear:
   // that, and not their hands, is what makes a local the easier fight.
   const level = mapDef(raid.mapId).level + face % 10;
-  const inv = makeKit(kind, raid.rng, bossId, scav ? 0 : Math.min(BOT.GEAR_MOST, level * BOT.GEAR));
+  const inv = makeKit(kind, raid.rng, bossId, scav ? 0 : Math.min(BOT.GEAR_MOST, level * BOT.GEAR),0,issue);
   const actor = addActor(raid.world, makeActor({
     id: nextActorId++, kind, team: scav ? TEAM.SCAVENGER : TEAM.CONTRACTOR,
     name: bossId ? NAMES.boss[bossId] : nameFor(raid, scav ? 'scav' : 'contractor'),
@@ -207,9 +208,32 @@ function populate(raid) {
   }
   for (let i=0; i<RAID.LOCALS_START; i++) spawnLocal(raid,0,raid.runs[i]);
 
-  for (let left = due.contractors + raid.more, i = 0; left > 0; i++) {
-    // Spread the first teams across the active districts. Leave other squads free to roam.
-    left -= spawnSquad(raid, left > 1 && rng.chance(RAID.PAIRS) ? 2 : 1, raid.runs[i]);
+  const plans=roster(map,raid.seed,due.contractors);
+  const patrolRng=makeRng(raid.seed^0x719db6);
+  raid.sections=[];
+  let run=0;
+  // Keep three different supply routes staffed, including on small maps.
+  const regular=due.contractors+raid.more-plans.reduce((n,p)=>n+p.size,0);
+  for(let left=regular;left>0;){
+    const seats=Math.max(1,raid.runs.length-run);
+    left-=spawnSquad(raid,left>seats&&rng.chance(RAID.PAIRS)?2:1,raid.runs[run++]);
+  }
+  for(const plan of plans){
+    const places=muster(raid,plan,patrolRng,nearEntry);
+    if(!places){
+      // Preserve the population and protected starts even on a custom map
+      // without a clear area large enough for an entire formation.
+      for(let left=plan.size;left>0;)left-=spawnSquad(raid,Math.min(2,left),raid.runs[run++]);
+      continue;
+    }
+    const squad=raid.nextSquad++,members=[],leaveAt=rng.range(...RAID.LEAVE_AT);
+    for(const [i,p] of places.entries()){
+      const issue=i===0?plan.role:null;
+      const bot=spawnBot(raid,'contractor',p,squad,{leader:members[0]||null,issue});
+      bot.leaveAt=leaveAt;
+      members.push(bot);
+    }
+    raid.sections.push(organize(raid,plan,members,patrolRng));
   }
 
   // Thin only the initial loose spawns. Containers, quest placements and drops stay intact.
@@ -1618,6 +1642,10 @@ export function tickRaid(raid) {
     }
     return driveBot(raid, d);
   }, SIM.DT, {
+    onLoad: (actor) => {
+      const driver = raid.drivers.get(actor.id);
+      if (driver?.skill) settleLoad(driver);
+    },
     onFire: (actor, cmd) => onFire(raid, actor, cmd),
     onActorHit: onActorHit(raid),
     onProjectileEvent: onProjectileEvent(raid),

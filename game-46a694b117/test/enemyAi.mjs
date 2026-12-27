@@ -28,8 +28,15 @@ const calm = (b) => Object.assign(b, { path: null, state: 'idle', until: 0, targ
   for (let seed = 1; seed <= 14; seed++) {
     const raid = alone('checkpoint', seed, (b) => b.kind === 'contractor' && !b.leader), bot = raid.bots[0]; raid.bots = [bot];
     for (const [id, a] of raid.world.actors) if (a !== bot.actor) raid.world.actors.delete(id);
-    const p = joinRaid(raid, conn(), 'Target', { inv: newProfile('x').inv }), at = randomPoint(navFor(raid.map), raid.rng, { near: bot.actor, range: 9 });
-    if (!at || at.z !== bot.actor.z || !sees(raid, bot.actor, at)) continue;
+    const p = joinRaid(raid, conn(), 'Target', { inv: newProfile('x').inv });
+    // The population rolls change between builds. Give every seed a visible
+    // target as in the cover test, away from the shooter's collision circle.
+    let at;
+    for(let k=0;k<32&&!at;k++){
+      const q=randomPoint(navFor(raid.map),raid.rng,{near:bot.actor,range:9});
+      if(q&&q.z===bot.actor.z&&gap(bot.actor,q)>2&&sees(raid,bot.actor,q))at=q;
+    }
+    if(!at)continue;
     drop(bot, (d) => d.type === 'weapon' && d.sidearm && bot.actor.inv.equip.primary?.id !== d.id);
     Object.assign(p.actor, { x: at.x, y: at.y, z: at.z }); p.startTick = -9999; tried++;
     const had = roundsLeft(bot); let shots = 0, was = false, held = 0;
@@ -38,8 +45,9 @@ const calm = (b) => Object.assign(b, { path: null, state: 'idle', until: 0, targ
       const w = bot.actor.weapon; if (w.justFired) shots++; if (w.reloading && !was) reloads++; was = !!w.reloading;
       held = w.mag === 0 && bot.actor.reserve > 0 && !bot.job ? held + 1 : 0; assert(held < 12 * SIM.HZ, 'a reload ends with a loaded gun');
       // Nobody opens a box here, so what they have can only go one way.
+      assert.equal(w.loaded || 0, 0, 'loose rounds leave the pocket on the same tick');
       assert(bot.looting || roundsLeft(bot) <= had, 'rounds do not appear from nowhere');
-      if (!bot.looting && !bot.passed.size) assert.equal(roundsLeft(bot) + shots + (w.loaded || 0), had, 'and every one fired is one fewer');
+      if (!bot.looting && !bot.passed.size) assert.equal(roundsLeft(bot) + shots, had, 'and every one fired is one fewer');
     });
     fired += shots; if (!canShoot(bot)) dry++;
   }
