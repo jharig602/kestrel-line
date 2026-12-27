@@ -88,6 +88,15 @@ async function play(name, dress, seed) {
     assert.equal(p.haul.length, 13);
     ui.querySelector('.later').click();
   }
+  if (name === 'hurt') {
+    // Cover the paid treatment even when the sweep spends its clicks on supplies.
+    ui.querySelector('.carestrip').click();
+    const bill=ui.querySelector('.care .go');
+    assert(bill && !bill.disabled && !bill.hidden);
+    bill.click(); await beat(); await beat();
+    assert(asked.has('patch'));
+    ui.querySelector('.modal .x')?.click();
+  }
   if (name === 'done') {
     const insure = ui.querySelector('.ins');
     assert(insure && !insure.disabled);
