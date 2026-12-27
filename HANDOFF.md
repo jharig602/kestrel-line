@@ -290,3 +290,10 @@ Gameplay and releases, `gameplay/field-supplies`, from main 0ad4aaf22043b758205e
 - client/main.js, client/ui/rally.js, client/field.css and client/version.js display calls on the map and in the bag, with a contextual Pass action. The two sessions share the same bag and map code. Port these edits when updating those interfaces.
 - All 98 Node 24 scripts passed on the release tree, including test/aid.mjs, test/incidents.mjs and 3,918 real menu presses. The initial incidents check caught a change in the existing radio wording. Restored “needs ammo” with the caliber after it and retested. An unarmed call now explains how to select a caliber without spending the cooldown.
 - Two Chromium clients tested manual launch, voting, withdrawal, an ammo request answered by desktop right-click and a medical request answered by touch long-press. The first script looked for the bandage after requesting supplies had closed the bag. Reopened the bag in the script, reran both directions and confirmed quantities, item ownership and cleared requests. This used local simulated transport, controlled nearby spawns, manual frame stepping and no bots. Real internet co-op and physical phones remain untested. No overlapping incoming changes found at the base check.
+
+## v1.72 • Fieldcraft graphics candidate
+
+The graphics pass on top of Field supplies (94f1be6) is game-5a28044d06. This is the v1.72 comparison build. For integration with Even ground use the newer candidate on art/fieldcraft.
+
+- Cloth shading, cover occlusion, scene props, smoke, the fitting room and nearby markers changed. Initial AI recognition uses base garment dyes and floor material. No changes to profile storage, the network protocol, shooting or map geometry.
+- All 100 Node 24 scripts passed, including a separate run of fieldSmoke. The controlled camo test at 15 m recorded 35 ticks in snow gear versus 40 in Moss on grass. These are test conditions, not fixed in-game delays.
