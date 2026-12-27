@@ -249,3 +249,13 @@ Gameplay PR #72 combines v1.69 graphics from PR #73 (5677690), enemy AI from cla
 - Merged server/raid.js with both the AI grenade changes and the courier changes. The entire server/ai and shared trees are identical to c00a4d0. client/render matches game-1bf92602fd. Compared with the AI release, changes are client/main.js, client/ui/{courier,exfil,hud,operations,raidAtlas}.js, client/winter.css, server/{contracts,courier,raid,session}.js and test/courier.mjs. No manual planning or Gunsmith changes.
 - Contractor dispatches use the normal search command and a server-timed relay. Tracking follows the next stop. Only the current destination travels to the client. Squad credit requires the same leg, same floor, a standing connected player and at most 12 m. The last leg lasts up to three minutes. Only the highest reached tier pays at extraction. The optional courierLog profile field records full deliveries by district. Existing profiles need no migration.
 - All 94 Node 24 test scripts passed on this combined tree, including enemyLobs, AI behavior, all eight district edges and 96 courier routes. Chromium ran a populated raid and a controlled touch-emulated three-stop extraction with payouts. Test profiles from v1.68, v1.69 and the AI-only v1.70 kept their identity, equipment, stash, money and XP. A new preset survived reload. More browser checks are recorded in PR #72. Physical phone performance and live internet squads remain unverified.
+
+## v1.71 • Dead straight
+
+Gun accuracy on `claude/ai-overhaul`, requested by the user, merged onto v1.70 main `e0c2d61` from PR #72. Folder `game-d20168b4a9` carries the complete b394 tree forward. Previous folders stay intact.
+
+- Changed: shared/sim/weapon.js (`preKick`, `spreadOf`), shared/tuning.js (`RECOIL.FELT`, `RECOIL.SIGHTS_STEADY`), test/enemyLobs.mjs, client/version.js. New: test/aim.mjs. No weapon or attachment numbers changed, and no graphics, interface, map or save changes.
+- A round no longer includes its own recoil in its spread. This applied only to the .338 rifles before. The crosshair ring now matches the next round for every gun.
+- While aiming, an optic's `ads` value also reduces recoil bloom and walking spread. When adding guns or optics, judge `spread` as the real first-shot cone and `recoilPerShot` as the cost of the next shot.
+- The rule is the same for AI. Their hit rate in the open is still limited by `SKILL.aim`. Shotguns land about twice as many pellets at 10 m for both sides.
+- All 95 Node 24 scripts passed on this folder.
