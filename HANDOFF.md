@@ -791,3 +791,15 @@ All 148 active test/*.mjs scripts passed on Node 24, including 3,918 menu action
 Kestrel Crossing duo sessions covered either player loading first, both bunks, neither bunk, leader only, partner only and leader opt-out. Checked the actual lobby, planning and raid messages from both clients. Desktop and emulated touch Chromium fixtures searched the trader and deployed with the 8×8 pack, class 6 suit, class 6 helmet and two solo hires. No physical device or live internet match. The original score inventory test used Git paths and lengths for unchanged recordings, without playback. Register checks matched 616 game files plus three root entries.
 
 From 2,000 kits each, new loyalty 4 gear appeared on 0 scavengers, 14 ordinary contractors, 9 guards and 461 Wardens. Loose loot had 40 in 100,000. The initial Warden sample was over 57% before reducing the substitution chance. Treat those rates as controlled samples. Original top-tier items are outside these counts.
+
+## v1.96 • Equipment models • game-5e7ebf180a
+
+Graphics branch art/equipment-models is based on gameplay/equipment-and-duo-crew at a9d0fb54b7fe (#105). Keep this combined loader and every previous folder during integration. The v1.95 build already includes the earlier canopy and district work alongside the longer fights update. There are no server, shared data, collision, inventory rules, item ID or save changes in this graphics pass.
+
+The v1.95 temporary art column is superseded for all 30 IDs. The character worker uses the actual item IDs. Equipment faces in millimetres feed the armory rasterizer, floor geometry and actor skin. Body rigs and backpacks follow the chest, helmets follow the head, and the Bulwark cuffs and thigh plates follow the limbs. The art represents gameplay coverage without changing hit detection. The old atlas remains available for legacy items.
+
+Early local checks caught a repeated silhouette and a helper name hidden by the clothing binding. The Gantry radio now has a distinct outline and the helper name is unique. The single-row cap test now uses the same oversampling as the inventory. The final icon check uses the real registry and verifies untouched edges at both tested cell sizes.
+
+Chromium checked all 30 icons and pickup meshes on desktop and emulated touch. A separate studio pass inspected the character from both sides. No physical handset or live multiplayer session. Unchanged music size checks used Git metadata. The register covers all 618 game files and three root files. Commercial review remains open.
+
+All 149 active Node 24 scripts passed, including equipment fitting and wear, 30 distinct silhouettes, 60 inventory renders, 30 pickup geometries, 20 full loadouts, both duo deployment orders and 3,918 menu presses across ten saves.
