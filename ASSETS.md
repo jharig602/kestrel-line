@@ -1,0 +1,210 @@
+# Kestrel Line asset register
+
+**Commercial review remains open.** HOLD means obtain evidence or replace the material before sale. The source column records the nearest verified source. A project file, a contributor name or a tool credit alone cannot establish commercial rights. Use **unknown** where the record stops. NOTICE means keep the indicated copyright and license with the files.
+
+The file register covers the game used by the root index, including both map sizes, all packed tiles and procedural assets. Paths start inside that build unless marked `root/`. Source baseline is [v1.83](https://github.com/jharig602/kestrel-line/tree/14b8ca28562898d7d7abbf0718f1728cad6db69a/game-695e93b13b). Older published game folders and Git history remain intact. Treat **all earlier builds as HOLD**. They can contain retired artwork, real names and older music. Package only a separately reviewed current build if a sale is ever approved.
+
+## Before adding or changing material
+
+1. Record the file or group, exact source or receipt reference, creator and any AI tool, what it generated or edited, applicable license, sale permission, and required credits. Never put private receipts, credentials or contact details here. Keep evidence with the owner.
+2. Update the component notes for additions inside atlases, sample banks, code and procedural models. Keep the original input rights separate from generated changes. If a license prohibits sale write **no** and **HOLD**. Missing evidence stays **unknown** and **HOLD**.
+3. Run `node check-assets.mjs` from the repository root with the full active build. It reports missing files and changed groups. Review the change before recording its new fingerprint. Re-run until all files match. A pass establishes coverage only. No automatic license approval.
+4. Recheck all names, likenesses, logos, sound samples and model silhouettes before distribution. Include new assets, removed files and remaining holds in each handoff.
+
+## Redesign additions
+
+| File or folder | Source and content | Creator or AI | License | Sale | Action |
+| --- | --- | --- | --- | --- | --- |
+| `client/ui/keepsakes.js` and `client/art/loot2.webp` cells 0–6 | Seven original Line radio gifts drawn in Canvas code for this branch and packed into the existing atlas. No outside portraits, logos or reference images. | OpenAI ChatGPT (Codex), Chromium rasterization | unknown | unknown | HOLD |
+| `client/ui/menu.js`, `client/ui/raidAtlas.js`, `client/ui/waybill.js`, `client/ui/hud.js`, `client/main.js`, `client/style.css`, `shared/data/quests.js`, `shared/items/streamers.js` | Line 217 field guidance, ticket treatment, dialogue and collectible copy. Existing material separately covered below. | OpenAI ChatGPT (Codex) for this change | unknown | unknown | HOLD |
+| `check-assets.mjs` and regression tests | Project-specific inventory checker and gameplay checks | OpenAI ChatGPT (Codex) for this change | unknown | unknown | HOLD |
+| Remaining changed gameplay and text files in this branch | Map display titles, item and market labels, quest instructions and version | OpenAI ChatGPT (Codex) for edits, earlier creators unknown | unknown | unknown | HOLD |
+
+## Priority review
+
+- **Music and performances.** All 20 score recordings, four gun transients, the blast, four pain takes and two breaths need source and commercial records. Check composition, recording, voices, edits and any generator terms independently. HANDOFF records compression in v1.66. The earlier file titled Field Shelter Loop has no verified mapping to a current recording. No authorship assigned from filenames.
+- **Artwork and models.** Check input art, generation history, model references and original files, starting with portraits, the cover and the atlas sheets. Both map sizes use recon renders of game scenes. Review the underlying textures and geometry as well. No standalone model files occur in this build.
+- **Code.** Original project authorship and rights need documentation. The bundled third-party code and font have separate notices. Keep the [MIT text](https://opensource.org/license/mit) and [OFL text](https://openfontlicense.org/open-font-license-official-text/) with the corresponding files. Oswald may be bundled with the game under the OFL. Keep it under the OFL and do not sell the font by itself. Its internal copyright identifies the Oswald Project Authors. The bundled notice also says Google Inc. Preserve both.
+- **Team credits.** The owner will ask Ginger, Muffinmam, GordyT, Jakiepoobear, BuckysBacon, LuBu, Higalig, Alleona, Muck, HonoWondo and BogFather. Permission for each name and associated gift is unknown. HOLD each until verified. Rename only the values in `guestCredits` in `shared/items/streamers.js` and check the matching atlas and fallback artwork separately. Slots 0–6 now represent fictional radio guests. The legacy storage keys never supply the display names.
+
+## Components within files
+
+Each component below inherits its file row unless the additions table gives more specific credits.
+
+| File or folder | Coverage |
+| --- | --- |
+| `client/art/` and `client/ui/lootArt.js` | The ordered atlas lists assign each of the 25 cells per sheet, including aliases and repurposed evidence art. The remaining sheets cover menus, regions, controls and materials. |
+| `client/art/contacts.webp` and `client/ui/portraits.js` | Vessel, Ridgeway, Marchetti, the Cousin, Halvard, Odile, Maren and the letter. Check likenesses separately. |
+| `client/recon/`, `client/recon/long/` and `tools/recon.js` | Standard and long overhead views, including storey variants. Rendered from map definitions and client scenes. |
+| `client/render/` | Code-built 3D characters, clothing, firearms, fittings, hands, drops, crates, vehicles, furnishings, buildings, environment, props, plants, weather, lighting, shaders, materials, effects, range and shelter. Includes generated textures and geometry. |
+| `client/ui/` | Inventory and floor art, individual equipment models, portraits, clothing, medals, inline drawings, maps, HUD, waybills and menu scenes. Includes the embedded SVG constructed in kitGuide.js. |
+| `client/audio.js`, `synth.js`, `synthwork.js`, `reports.js`, `combatCues.js`, `raidMix.js`, `acoustics.js` under `client/` | Each weapon profile and suppressed variant, reflections, room and weather beds, gunfire, cracks, handling, reloads, impacts, explosions, footsteps by surface, wounds, voice and radio cues, power, doors, personal cues, quest completion and interface effects. Includes generated fallback sound. |
+| `client/score.js` and `client/score/` | Six scene loops and two location recordings each for seven map IDs. Individual recorded files are listed below. |
+| `client/*.css`, `client/ui/`, `client/render/` | CSS shapes, SVG, lettering and Canvas text. System requests include Arial, Arial Narrow, Segoe UI, Georgia, Consolas, Times New Roman and generic system, serif, sans and monospace families. Local device fonts only. Supplier, license and redistribution rights unknown. HOLD any plan to ship those font files. |
+| `shared/world/`, `shared/items/`, `shared/data/`, `shared/sim/` | Floor layouts, site data, weapon specifications, item descriptions, animation and equipment inputs, handlers, story, faction, quest, clothing and sound definitions. |
+
+## Names for owner review
+
+Screening list only. Brand ownership, affiliation and clearance are unknown. Review the public names, short forms, marks, controller glyphs, imagery and internal identifiers before sale.
+
+| Files | Names and subjects | Action |
+| --- | --- | --- |
+| `client/padmap.js`, `deck.js`, `steampad.js`, `gamepad.js`, `ui/padPage.js` | Steam, Steam Deck, Steam Input, Steam Controller, Valve, Xbox, Sony, PlayStation, PS4, PS5, DualShock, DualSense, Windows, Linux, Android, Chrome OS, Chrome and controller labels | HOLD for compatibility and mark review |
+| `client/solo.js`, `client/peers.js`, `shared/number.js` | Firefox, Discord, PeerJS broker, Google and Cloudflare STUN, Metered relay. External service rights and terms unknown. Browser APIs and remote services are separate from the shipped three.js library. | HOLD for service and brand review |
+| `shared/items/registry.js`, `shared/data/money.js`, `client/ui/bivouac.js`, art and currency icons | Bitcoin, Ethereum, Dogecoin, dollar and euro imagery and names | HOLD for mark and symbol review |
+| `shared/world/maps/`, `shared/data/`, `client/ui/` | Kestrel Line, Train 217, Kestrel Crossing, Freight Yard, Millrace, Blackpine Timberlands, Kestrelhorn Hotel, Redwater Quarry, Summit Relay, Tunnel Complex, Line Exchange, all handler, gang and boss names and radio guests | HOLD for title, character and resemblance review |
+| `shared/items/`, `client/render/`, `client/ui/fieldModels.js`, `client/synth.js` | The project describes the models as fictional. Review Brno in the internal pistol ID, Adler, numbered models, visual resemblance to actual products, model names and all ammunition labels. No manufacturer attribution is inferred. | HOLD for firearm and brand review |
+
+### Weapon register
+
+Includes all current models so that unresolved similarities stay visible. Source is `shared/items/weapons.js`. Calibres are the game's own labels.
+
+| Calibre | Display name and stable ID |
+| --- | --- |
+| .300 | Rook 18 (`carbine-rook`), Basin AR (`carbine-basin`) |
+| .338 | Cirque .338 (`rifle-cirque`), Spire S8 (`rifle-spire`), Ash .338 (`rifle-ash`) |
+| .357 | Torch .357 (`revolver-torch`), Bison Seven (`revolver-bison`) |
+| .38 Special | Wren 38 (`revolver-wren`), Marshal Six (`revolver-marshal`) |
+| .45 ACP | Union .45 (`pistol-union`), Adler 45 (`pistol-adler`), Spur .45 (`smg-spur`) |
+| .50 AE | Gilt .50 (`pistol-gilt`) |
+| 10mm | Fjord 10 (`pistol-fjord`), Kite 10 (`smg-kite`) |
+| 12g | Farm Double (`shotgun-farm`), Drover Repeater (`shotgun-drover`), Bell Twelve (`shotgun-bell`), Cairn Guide (`shotgun-cairn`), Heath Side-by-side (`shotgun-heath`), Freight Marshal (`shotgun-patrol`), Stub Twelve (`shotgun-stub`), Twin Jack (`shotgun-twin`), Boar 12 (`shotgun-boar`) |
+| 20g | Alder Twenty (`shotgun-alder`), Weir Eight (`shotgun-weir`) |
+| 5.45 | Marker Carbine (`carbine-marker`), Line Carbine (`carbine-line`), Rime Scout (`carbine-rime`), Switchback (`carbine-switch`), Spruce Ranger (`carbine-spruce`), Slate Patrol (`carbine-slate`), Larch Match (`carbine-larch`) |
+| 5.56 | Talus AR (`carbine-talus`), Summit AR (`carbine-summit`), Hail 50 (`rifle-hail`) |
+| 5.7 | Shrew PDW (`smg-shrew`), Swift 40 (`smg-swift`) |
+| 6.8 | Anvil LMG (`rifle-anvil`), Sleet LMG (`rifle-sleet`) |
+| 7.62 | Kestrel Pattern Rifle (`rifle-kestrel`), Drift Automatic (`rifle-drift`), The Final Stamp (`rifle-registrar`), Signal Seven (`rifle-signal`), Heron Patrol (`rifle-heron`), Pike Eight (`rifle-pike`), Breakwater (`rifle-breakwater`), Rampart DMR (`rifle-rampart`) |
+| 7.62×25 | Zarya 33 (`pistol-zarya`), Jade 54 (`pistol-jade`) |
+| 9mm | Vessel Mk3 (`pistol-mk3`), Cutter SMG (`smg-cutter`), Rattle Gun (`smg-rattle`), Pipit Compact (`smg-pipit`), Wasp Nine (`smg-wasp`), Dart Courier (`smg-dart`), Harbour Tug (`smg-tug`), Volna K (`pistol-volna`), Crane 92 (`pistol-crane`), Morava 75 (`pistol-brno`) |
+
+Accessory names from `shared/items/registry.js` and related item definitions include Mantle .300, Finch Palm Rest, Talon 5.56 Comp, Skate Handstop, Willow 20 Choke, Watchtower Glass, Trestle Support, Port Window, Alpine Glass, Ember Vent, Hollow Silencer, Dock Hook, Ridge Palm Grip, Ashwood Stock, Tern Folding Stock, Rose Pointer, Lime Tracker, Platform Flood, Tower Lamp, Bark Palm Rest, Dawn Lamp, Baffle Shroud, Cinder Laser, Fern Laser, Glacier Laser, Lantern Floodlight, Spire Spotlight, Fin Compensator, Dusk Flash Hider, Reed Silencer, Midnight Silencer, Wedge Grip, Hauler Grip, Summit Cheek Rest, Halo Sight, Trail Handstop, Anchor Grip, Ridge Stock, Wire Stock, Ember Laser, Frost Prism, Short Hush, Baffle Can, Slotted Brake, Reflex Sight, Survey Scope. Review ammunition variants including +P, AP, ACP, AE, 12ga and 20ga.
+
+## File register
+
+Each code wildcard covers one directory only. The fingerprint covers relative names and Git blob IDs. For mixed rows, unknown refers to the unverified portions. See the additions table for known contributions.
+
+| File or folder | Source and content | Creator or AI | License | Sale | Action | Fingerprint |
+| --- | --- | --- | --- | --- | --- | --- |
+| `client/art/Oswald-LICENSE.txt` | Oswald SemiBold 4.103, embedded font metadata and companion notice | The Oswald Project Authors, 2016 | SIL OFL 1.1 | yes | NOTICE | `b43a7fb970e46c29` |
+| `client/art/oswald-latin-600-normal.woff2` | Oswald SemiBold 4.103, embedded font metadata and companion notice | The Oswald Project Authors, 2016 | SIL OFL 1.1 | yes | NOTICE | `d09b0d0529bd509a` |
+| `node_modules/three/LICENSE` | Bundled three.js r188 library or notice | three.js authors, 2010–2026 | MIT | yes | NOTICE | `fcb9c35ddfb9186f` |
+| `node_modules/three/build/three.core.js` | Bundled three.js r188 library or notice | three.js authors, 2010–2026 | MIT | yes | NOTICE | `ba5fd90fc0e0a8dd` |
+| `node_modules/three/build/three.module.js` | Bundled three.js r188 library or notice | three.js authors, 2010–2026 | MIT | yes | NOTICE | `ca31bfae5265051a` |
+| `client/reports.mp3` | v1.83 effects bank, four gun transients and explosion. Original source unknown | unknown | unknown | unknown | HOLD | `2d5b01cec27fc4c9` |
+| `client/score/blackpine-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `6408169610c7fbbb` |
+| `client/score/blackpine-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `f81fda6072a952dc` |
+| `client/score/checkpoint-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `c33ed79952e215df` |
+| `client/score/checkpoint-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `f090cd69041138dd` |
+| `client/score/deploy.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `94a4b1151c2acda7` |
+| `client/score/extracted.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `c2bbfb4206765ad9` |
+| `client/score/freight-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `bf82ea8d9c8681df` |
+| `client/score/freight-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `dfebc8adbace613a` |
+| `client/score/killed.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `f030cf270382c937` |
+| `client/score/lobby.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `090167004f663880` |
+| `client/score/mill-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `09c4cd71e845d08a` |
+| `client/score/mill-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `a0d2723e3f8ca873` |
+| `client/score/missing.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `94b71e25c5c5a41f` |
+| `client/score/relay-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `89d43c762263e4a5` |
+| `client/score/relay-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `9952e333d5d4b51d` |
+| `client/score/resort-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `409a269e085bb264` |
+| `client/score/resort-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `70f6ba18a4c82e75` |
+| `client/score/shelter.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `83704474625433ce` |
+| `client/score/tunnels-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `5ebc5a17493d24ce` |
+| `client/score/tunnels-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `38bda3bec2bf1b72` |
+| `client/wounds.mp3` | v1.83 voice bank, four pain and two breath clips. Original source unknown | unknown | unknown | unknown | HOLD | `c81cca790621af28` |
+| `client/art/bench.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `fccf1d1552ddabf0` |
+| `client/art/blackpine.svg` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `86a8482cc2883482` |
+| `client/art/cache.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `9ee54274ddc5902f` |
+| `client/art/checkpoint.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `5206d3094a72c487` |
+| `client/art/contacts.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `4a39ab57fd1fdacf` |
+| `client/art/dispatch.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `dc05a04e7b43a8e7` |
+| `client/art/districts.svg` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `28485ca2bbb3b162` |
+| `client/art/equipment.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `3b86fb578b8b01fe` |
+| `client/art/finds1.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `d5aad6d3cdc1261e` |
+| `client/art/finds2.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `1fb4fbf8706247d3` |
+| `client/art/kit.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `3daeb45402714afe` |
+| `client/art/lodge.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `90810bea6a605148` |
+| `client/art/loot1.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `4f2313eb073367a1` |
+| `client/art/loot2.webp` | New cells 0–6 above. Cells 7–24 carried from v1.83, original source unknown | OpenAI ChatGPT (Codex) for 0–6, remainder unknown | unknown | unknown | HOLD | `19297d7b8cd18474` |
+| `client/art/loot3.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `30c24ffdfe3def4b` |
+| `client/art/lowlands.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `516338aff3239c73` |
+| `client/art/mill.svg` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `d10b91596f0e7d99` |
+| `client/art/north.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `2aec4853ea06f6fd` |
+| `client/art/outpost.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `17cb233f21d6915b` |
+| `client/art/redwater.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `c451c2c9ac7b2cfb` |
+| `client/art/region.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `c2cba12e90a947c1` |
+| `client/art/routes.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `ca650fdacdff3638` |
+| `client/art/signal.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `154c1529bcfd7c75` |
+| `client/art/station.svg` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `037d4c0dacb13a2c` |
+| `client/art/supplies.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `727e15bf95fbfdd2` |
+| `client/art/terrain.webp` | Generated four-material sheet per HANDOFF. Original inputs unknown | unknown | unknown | unknown | HOLD | `4e119f3503f6938f` |
+| `client/recon/blackpine-0.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `ea9506c2b2326cea` |
+| `client/recon/blackpine-1.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `2c6cddcbc8bec2b6` |
+| `client/recon/blackpine.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `ac0002e558d3789d` |
+| `client/recon/checkpoint-0.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `f385bcdf9ceb75a3` |
+| `client/recon/checkpoint-1.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `504815358bcf0ca4` |
+| `client/recon/checkpoint-2.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `2fb6bbad507f4934` |
+| `client/recon/checkpoint.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `c687f5345e82a17c` |
+| `client/recon/freight-0.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `5b64f13fb89924e1` |
+| `client/recon/freight-1.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `f19c6b295d1701d4` |
+| `client/recon/freight.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `3da6399588f1e60d` |
+| `client/recon/long/blackpine-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `ff7afbae330ee712` |
+| `client/recon/long/blackpine-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `4ab213b03dd931fb` |
+| `client/recon/long/blackpine.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `57d4a0f332696394` |
+| `client/recon/long/checkpoint-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `28e705b1990de074` |
+| `client/recon/long/checkpoint-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `f4319f7d2f80d24d` |
+| `client/recon/long/checkpoint-2.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `942088b30151e3d4` |
+| `client/recon/long/checkpoint.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `42a6804db7e46d9f` |
+| `client/recon/long/freight-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `2bdf640af1b4e96d` |
+| `client/recon/long/freight-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `444fd61252460730` |
+| `client/recon/long/freight.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `392d5c391cc0fc14` |
+| `client/recon/long/mill-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `b1136eaf55b6a105` |
+| `client/recon/long/mill-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `b45f83d6f98f63e8` |
+| `client/recon/long/mill.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `71e7221e8dd35803` |
+| `client/recon/long/quarry-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `69ceee0505d65920` |
+| `client/recon/long/quarry-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `1e8f09635b37d4f7` |
+| `client/recon/long/quarry.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `0144ea819ada5682` |
+| `client/recon/long/relay-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `b7981323083b0cb6` |
+| `client/recon/long/relay-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `d698a344d3262e57` |
+| `client/recon/long/relay.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `82b7374420402828` |
+| `client/recon/long/resort-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `1b2bb1ace9e39eae` |
+| `client/recon/long/resort-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `547e810c797dd34e` |
+| `client/recon/long/resort-2.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `ee935912bda49518` |
+| `client/recon/long/resort.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `ecec2eb538cbc908` |
+| `client/recon/long/tunnels.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `bf124990d36c1518` |
+| `client/recon/mill-0.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `9ec6ead5400c95dc` |
+| `client/recon/mill-1.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `a2f4ee819daf3ab7` |
+| `client/recon/mill.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `c7d79ed899054153` |
+| `client/recon/quarry-0.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `2469965bfc9917e1` |
+| `client/recon/quarry-1.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `dd6e236bd58c5553` |
+| `client/recon/quarry.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `23efc08d3e5601cb` |
+| `client/recon/relay-0.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `9e22ba9c101fbc9b` |
+| `client/recon/relay-1.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `ed3498a32164b963` |
+| `client/recon/relay.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `d87d2356a460119c` |
+| `client/recon/resort-0.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `80f4b46a3529ffaa` |
+| `client/recon/resort-1.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `0e013f61b1e1b8de` |
+| `client/recon/resort-2.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `81b9ca97ae605787` |
+| `client/recon/resort.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `43e6d317b9621a33` |
+| `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
+| `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `e4d06d6ce59af25d` |
+| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `1663ad282a0aacc9` |
+| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `600dda651b0bedf4` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `86ea08008b5ce9d6` |
+| `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
+| `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `33d003711083e5ae` |
+| `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `7f41a74cf3f43978` |
+| `shared/*.js` | Game rules and common helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `9e6eb3de8d10579c` |
+| `shared/core/*.js` | Math and random number helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d124a27f39829469` |
+| `shared/data/*.js` | Stories, contacts, lore, gameplay data and rewards. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `3d6e077c0dd461af` |
+| `shared/items/*.js` | Item, weapon and inventory libraries, gift credits. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `be3d563d311981c2` |
+| `shared/net/*.js` | Game network protocol. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `b5dc33f7587d763a` |
+| `shared/rules/*.js` | Damage rules. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `172aec1636d10c73` |
+| `shared/sim/*.js` | Simulation and audio event data. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `be592d4aff3003af` |
+| `shared/world/*.js` | World compilation, materials, navigation and boundaries. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `72095a7ceb8e36d5` |
+| `shared/world/maps/*.js` | Map geometry, locations, routes and district definitions. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `49e512fa72d3c370` |
+| `shared/world/maps/art/*.js` | Floor plans for the crossing, hotel and tunnels. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `03499fbb1184cf1e` |
+| `test/*.mjs` | Tests, fixture data and test utilities. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `74cdce7aa83640ef` |
+| `tools/*.js` | Scene capture tool for recon imagery. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `ecf0ef566e52373f` |
+| `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `ccfd732ca465e4d1` |
+| `root/*.mjs` | New inventory checker | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `5baeafdd091812a5` |

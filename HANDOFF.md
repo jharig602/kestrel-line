@@ -4,6 +4,8 @@
 
 Fetch main and read the root index.html to identify the current game folder. Check open pull requests and branch notes for work in progress. This document is a shared record. Separate chats need to read updates from GitHub. They do not receive live messages from this document.
 
+Read [ASSETS.md](ASSETS.md) before adding or changing any picture, audio, font, model, code library or generated asset. Include the entry with the change. Run `node check-assets.mjs` at the repository root on a complete checkout. Resolve missing entries and review changed groups. Never promote an unknown right to approved from a test result.
+
 ## Who handles what
 
 | Work | Branch pattern | Scope |
@@ -490,3 +492,27 @@ Enemy AI only, on `claude/release` from main fe8b4b2 (#93), which it keeps in fu
 - New test/ambushed.mjs measures what somebody does when shot at from outside their view. It fails on v1.80 and passes here. test/firefight.mjs has a wall on the camper's covered side.
 - Out alive in automated raids is about the same as v1.80: 58% against 59% over five maps.
 - All pictures from v1.82 are byte for byte the same.
+
+## v1.84 candidate • Night shift • 7a8c
+
+Gameplay branch `gameplay/guest-shelf` based on v1.83 at `14b8ca28562898d7d7abbf0718f1728cad6db69a`. Candidate folder `game-7a8c4d27cf`. No deployment or sale decision. All earlier release folders stay intact. This pass keeps the current geometry and the v1.83 AI update. It overlaps graphics in client/main.js, client/ui, client/style.css, client/art/loot2.webp and two map display titles. Port those edits when combining the new maps. Never replace a newer layout with this branch's map definitions.
+
+### Save agreement for Claude and gameplay
+
+- **No migration in this change.** Keep all 18 keys and indices in shared/items/streamers.js unchanged. Internally the first seven still have their legacy IDs. Only display names, copy, atlas cells 0–6 and their fallback drawings changed. Keep the same UIDs, costs, footprints, rarity, raid-find flags and stash placement. Friend name values live only in guestCredits. The owner will check permissions.
+- The final scavenger job is still s13. Its per-goal progress lives in p.scav.quests.s13.g by position. Preserve the full vector and the active or completed state. Never reorder it to match alphabetical display order. A migration is needed if that contract ever changes. Agree the conversion, including stored items and partial progress, here with Claude **before** changing any key or index.
+- Display names Kestrel Crossing and Blackpine Timberlands retain map IDs checkpoint and blackpine. Line Exchange and Raid find retain existing market protocols and the fir flag. No new profile fields. Tests in test/guestShelf.mjs round-trip all 18 items and a partly delivered shelf, check for duplicate consumption and a second payout.
+- Optional hire AI, enemy revives, difficulty, balance, tests and save ownership remain with Claude after the maps and quests. No hire fields agreed yet. Agree names and ownership here before any implementation. Future presentation work covers the roster, screens, downed state and optional dialogue. Extend the existing infirmary station, displayed as Sick Bay. Leave shared/tuning.js THREAT, MERCY, SQUAD and BOT to Claude.
+
+### Map and quest integration
+
+- The punched gold KL 217 waybill connects handler letters, recon surveys and the deployment desk. The live guide only runs for new profiles at the crossing during the first two career starts, for up to 15 minutes per run. It uses the existing map, container styles, sector checks and real exit state. It never reads hidden loot, assigns a tracked destination, grants credit or writes a save. Test search and door prompts from different facings on keyboard and touch.
+- When new geometry lands, keep a sheltered first search near every spawn, ordinary medical supplies along the mail route, more than four reachable containers and a free way out. Keep a useful second route around the Parcel Office. Recheck v1, line01 and s1 with a new solo character and a squad. Give each player access to quest evidence. Keep old job IDs and earned credit when relocating it.
+- Reserve distinct story stops across each map. Follow the postbag at Kestrel Crossing, cargo seals at Freight Yard, watermarks at Millrace, ranger dispatches at Blackpine, guest registers at Kestrelhorn, shift tallies at Redwater, missing transmissions at Summit and delivery receipts underground. Pair each with themed loot on a second route. These are design leads for the new layouts. Revalidate evidence, boss files and district jobs on every playable floor of both scales after the redesign. Refresh recon images and the register together.
+- Allow groups of 3–5 through doors, stairs and corridors. Check flanking entrances, cover spaced 5–10 m on main routes and near loot, sheltered recovery spots, and squad spawns concealed from guard posts. The owner plans to retire the scavenger boundary with redesigned maps. Retest side access after that change.
+
+### Checks and pending review
+
+- Node 24 ran all 124 scripts, including 3,918 real menu presses. The audio inventory used the Git tree's paths and lengths for 20 unchanged music files. A focused fixture initially carried a previous search into a fresh scavenger visit. Resetting it made both scale runs pass. After a phone check exposed a competing door prompt, added an interaction regression and reran both scale checks.
+- Chromium desktop and landscape phone runs checked the letters, map header, risk ticket and input-specific cues. A controlled run placed the player beside a cabinet to check actual opening, the loot panel and treatment prompt. Music playback and a first-time human playtest remain unverified.
+- Checked all 526 candidate blobs against the staged files and base. The register covers 528 files including the root loader and checker. Local disk scanning flags the 20 music files absent on this machine. The full Git inventory matches. Asset rights remain open. See ASSETS.md for third-party notices and all holds.
