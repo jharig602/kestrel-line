@@ -455,3 +455,14 @@ The combined build is game-363a2a1b41. It integrates #87 at eda1160 with #88 at 
 - Node 24 passed all 113 checks. The soundtrack inventory test read file names and sizes from the Git tree, with all 20 music files unchanged. Local Chromium ran without the soundtrack. Desktop interaction closed and reopened a steel door on standard Checkpoint. Landscape touch controls cut and restored power on long Checkpoint using fixed test spawns.
 - The controls suite passed both scales. The weapon suite verified 60 guns, 46 attachments, 135 magazines and 2,162 compatible combinations. The eight long raid scenery checks passed. All 469 game files were checked against the combined source and original asset hashes.
 - Standard raids remain the default. Use the same build and scale on all squad clients. Reload between raids.
+
+## v1.81 gameplay candidate • Night Line • e812
+
+Gameplay owns gameplay/night-line, based on main at bc0f48ad29c7552b425551103ab776a5e834ea52 (v1.80 / 363a). Candidate game-e812c78aae keeps the previous game folders and the integrated #88 weapon graphics. No new map geometry or AI changes.
+
+- 41 district jobs and eight Night Line chapters span all eight maps. Objectives cover 115 named outer districts on long raids and 111 distinct places on standard. Prior Train 217 rewards, route gates and save IDs remain in place. The two scales use the same objective slots.
+- Living squad members within 45 m of a target share objective and hunt credit. The original killer keeps the kill statistic. Three 1×1 quest items use the existing document art and have no attachment slots. Each eligible player gets a personal pocket search for proof-pass (Registrar), proof-room (Concierge) or proof-signal (Tunnel Warden).
+- Contractors with the case can complete recurring eight-map circuits in any order. Each leg needs both visits, the extra objective and extraction in one raid. New clothing IDs are feet-nine, legs-nine, coat-nine and coat-express. Nine Names uses the current patrol schedule. Older saves can recover only boss IDs present in the last debrief. Earlier raid records lack names.
+- Shared graphics files include people.js for the mantle shoulder bars, lootArt.js for evidence, winter.css for the checklist, and the menu, planner and atlas UI. Reconcile these against any concurrent art work before release.
+- All 116 Node 24 tests passed, including 3,918 menu presses across ten saves. The soundtrack inventory test used the published tree’s names and lengths for the 20 unchanged tracks. Local Chromium checked Tasks, Contracts and the boss roster at desktop and landscape phone sizes. The squad checks used simulated clients. A three-person session verified both eligible players received live circuit progress and extraction rewards.
+- No known conflicts on the current base. Pending merge and live verification. Use matching builds and scales across the squad.

@@ -6,6 +6,15 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.81 • Night Line
+
+Squads should use the same raid scale and build **v1.81 / e812**. Reload between raids.
+
+- **Tasks** adds 32 contractor jobs and nine scavenger jobs. They open gradually from levels 2–11. Long raids send you across all 115 named outer districts. Standard raids use their own locations. Changing scale preserves completed objectives.
+- **Night Line** follows the missing passengers across eight maps. Start with The Other Platform after the first Train 217 chapter at contractor level 2. Boss and guard kills count for living squadmates within 45 m of the target. Each player with a pending hand-in can search the boss’s pockets and extract with a separate copy. The original story and case unlock still work independently.
+- **Contracts → Postmaster** opens when you own the Postmaster Case. Choose any uncleared map, visit both stops and hit the target in one successful contractor raid. Finish all eight for an extra 100,000 mk, 2,500 XP and gear in Mail. Each new circuit changes the assignment. Difficulty increases through the fourth circuit. There is no deadline.
+- **Achievements → Nine Names** shows where each boss is assigned. Three different bosses earn Blackwatch Boots. Twelve guards earn Blackwatch Cargos. Defeat all nine bosses, including both Vales, to unlock the Nine Names Mantle. The first Postmaster circuit awards the Express Oilskin. Equip rewards at Odile’s.
+
 ## v1.80 • Steel doors, local power and the long roads
 
 Use **Change location → Switch to long raids** to explore the expanded districts. Squad members should use the same scale and build **v1.80 / 363a**. Standard raids remain the default.
