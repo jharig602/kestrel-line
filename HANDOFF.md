@@ -614,3 +614,27 @@ The item painter is shared by floor relief and inventory. The journal gets the i
 Chromium decoded 74 images and checked 525 inventory icons and pickup geometries. Fourteen reserve magazine icons had opaque pixels on the border before the change. None did after it on desktop or emulated touch. Reviewed two weather or lighting views per district, the three equipment marks in the studio, raid entry, journal tracking and section changes. Verified both stash columns at 1150×700, 1348×889 and 1440×740. Physical phones, live squads and music playback were not tested.
 
 The first pass exposed a browser-only icon import in atlas, districtJobs and nightLine and a supply painter contract failure in raidRendering. Moved icon injection to the browser entry and evidence selection to stockArt. All 142 Node 24 test scripts passed after correction, including the 3,918 menu presses. Rechecked affected tests after final alignment and stash adjustments. The score size test used Git names and byte lengths for 20 unchanged recordings. Asset coverage uses Git blob IDs for those files and local hashes for the remaining files. Existing commercial review holds remain.
+
+## v1.93 • Longer fights • game-5f45fd2023
+
+Claude, from main at `34c88a7`. The owner asked for fights with contractors that last, for scavengers that are not dumb, and for a jog sideways and backwards.
+
+### Enemies
+
+- `RAID.TEAM` replaces `RAID.PAIRS`: contractors outside a section come in teams of 3 to 5. Head counts are the same. A patrol route can now be empty, so do not assume each run has a contractor.
+- `BOT.STAND` in shared/tuning.js holds the tempo: seconds out, seconds behind cover, how near they stay, how long they keep at it. `stands`, `shift`, `brief`, `succeed` and `lastOne` in server/ai/brain.js. `coverFrom(..., { safe })` in server/ai/tactics.js picks cover by how much open ground is on the way.
+- Scavengers with some nerve shoot back on their way to cover (`BOT.BRAVE`, `BACKWARDS`) and do not run down an open line (`BARE`). `BOT.PLAIN` and `SLOW_EYES`: a forgiving map no longer makes them slow to notice gunfire near them.
+- Outlaws: `excused` and `RAID.STRAY` in server/raid.js. Self-defense, a squadmate and one stray burst no longer make a scavenger player hostile to all. test/kinship.mjs.
+- `THREAT` is reset for every map. It stays with Claude.
+
+### Movement, for everybody
+
+- Sprint held while facing more than `MOVE.SPRINT_AIM_CONE` away from the way you move is a jog: `actor.jogging`, `MOVE.SPEED_JOG`, `JOG_BREATH`, `SOUND.LOUD_JOG`. It is not in snapshots. The client predicts it with the same code. Drawing: legs at 3 to 3.5 m/s with the body turned need a side and a backward gait, if you have time for one.
+- `STRAFE_FACTOR` .82 to .9, `BACKPEDAL_FACTOR` .62 to .75, `SPEED_ADS` 1.7 to 2.1.
+
+### Checks
+
+- Usual gear, alone, 64 raids each: Crossing 84, Freight 73, Mill 58, Blackpine 72, Hotel 63, Quarry 41, Relay 38, Tunnels 13% out. An earlier 64 gave Tunnels 27, so read each as give or take 10.
+- Fights with contractors in the same simulation: half of them last over 28 to 50 seconds depending on the map (15 to 27 on v1.90), and a quarter over 64 to 82 (28 to 54). Few reach two minutes.
+- All test scripts pass, with the new test/jog.mjs. The old test/run.js suites were failing in 24 files before this and still are. The movement ones are up to date.
+- Not tried: a real phone, a real controller, two real players.
