@@ -638,3 +638,18 @@ Claude, from main at `34c88a7`. The owner asked for fights with contractors that
 - Fights with contractors in the same simulation: half of them last over 28 to 50 seconds depending on the map (15 to 27 on v1.90), and a quarter over 64 to 82 (28 to 54). Few reach two minutes.
 - All test scripts pass, with the new test/jog.mjs. The old test/run.js suites were failing in 24 files before this and still are. The movement ones are up to date.
 - Not tried: a real phone, a real controller, two real players.
+
+## v1.97 • Scavengers dig in • game-8366a96b5b
+
+Claude, from main at `730301e`. The owner asked for scavengers who react more like contractors, less grouped, less tactical, with a small chance to run.
+
+- `BOT.LOCAL` in shared/tuning.js is the scavenger version of `BOT.STAND`. `pace(bot)` in server/ai/brain.js picks one. `stands` is now true for scavengers too, so do not use it to mean contractor.
+- `BOT.RUNS`: the chance that one who has lost their nerve runs. test/enemyAi.mjs sets it to 1 to test how they run.
+- `RAID.LOCALS_TOGETHER` .6 to .5, `LOCALS_THREE` .35 to .15. Head counts are the same.
+- `hear` no longer drops a magazine being filled for an empty gun, or for every shot of a fight already known about. `BOT.HANDS_FULL`, `STARTLED`, `SETTLE`.
+- server/ai/sections.js: followers head for where their place is about to be.
+- `THREAT` changed for quarry and relay. It stays with Claude.
+- Enemies changing their mind seven or more times in three seconds: 473 cases in 64 raids before, about 180 after.
+- Usual gear, alone, 64 raids each, give or take 10: Crossing 91, Freight 75, Mill 66, Blackpine 64, Hotel 55, Quarry 43 (135 raids), Relay about 40, Tunnels 20% out.
+- Trial merge with art/equipment-models (18f36a5): no conflicts, and difficulty holds (91, 81, 73, 59, 70, 44, 28, 27).
+- Not tried: a real phone, a real controller, two real players.
