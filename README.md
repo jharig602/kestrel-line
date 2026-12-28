@@ -6,6 +6,10 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.88 • Insurance shields
+
+A mint shield with a check marks each item covered by Marchetti. Look for it on your loadout, in storage and in your raid inventory. The plain check still means raid find. Coverage follows that specific item through successful raids. A returned item needs a new policy before its shield reappears.
+
 ## v1.87 • From Millrace to the turbine hall
 
 - Millrace has a red wheel in the mill channel, marked lifting spans and a timber weir. At Blackpine Timberlands, follow the creek to the canoe landing or take the fire tower stairs above the burn scar.
