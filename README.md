@@ -6,6 +6,12 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.85 • Crossing and Dock 9
+
+- **Kestrel Crossing** has three crossings, a rebuilt town, Aurora Cinema and the customs lanes. **Freight Yard** has a drained Dock 9, four gangways, a freighter with three playable levels and a rail overpass.
+- Walk up or down stairs on these two maps. Both roles can explore the whole district. The two designs are the same on both scale settings. Freight opens at level 3. The remaining six locations retain their previous layouts and controls.
+- The map draws from your current floor. Existing profiles and quest credit carry over. Begin a fresh raid after updating.
+
 ## v1.84 • Night shift
 
 - **First run.** Look for the punched KL 217 ticket on the deployment desk, on handler letters and on the raid map. At Kestrel Crossing it gives short, live directions to cover, a searchable container, treatment and an exit. The route follows your raid layout. You can always choose your own task or exit.
