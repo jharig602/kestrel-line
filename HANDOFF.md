@@ -588,3 +588,19 @@ Claude, from main at `26030d4`, folder `game-51677ec4e4`. Everything up to that 
 - tools/questAudit.mjs and tools/lootReview.mjs are packed by tools/build-web.mjs from now on.
 - Not tried: a real phone, a real controller, two real players with a hire.
 - The owner wants fights with contractors to last minutes. That is Claude's next job: BOT, RAID, server/ai. Please leave those alone until it lands.
+
+## v1.90 • Raid journal, Armourer Rolls, districts and armory • game-e763989899
+
+Release from the Bunk Room on main (9f86c67b9ebd), graphics #99 (6659ab0acd39) and gameplay #100 (b4ec66b05952). Claude's shipped v1.89 owns that version number. Both draft features ship together as v1.90. Keep the new crew station, revives, protocol, AI and tuning. The one code conflict in client/main.js involved opening the map. The journal now uses openChart with friends() to keep exit votes for human teammates. The HUD and menu retain crew controls. The profile loader runs mendCrew and restores repair points.
+
+The graphics pass updates all eight districts and the 60 factory weapon silhouettes. Keep the new render, armory and field model modules alongside the Bunk Room art. No layout or combat tuning changes relative to the shipped v1.89.
+
+The journal groups active jobs by quest and shows one next step for each. A visit awaiting extraction is provisional. Hand-ins count the current raid inventory separately from items at home. Track follows a location, Follow watches instructions without inventing coordinates. The server still decides all credit. Optional dispatches, circuits and current incidents use Activities. Live events have a separate label and clock. The quest audit covered 123 jobs, 321 goals, 207 pins, eight evidence placements and 570 sampled exit assignments in each layout run.
+
+The existing 2×1 tool l-repairkit uses the existing item.left field. One roll starts at 150. Restoring damage spends points rounded up, using the shortest rolls first. Wear is calculated on treated damage only. Insufficient stock produces a partial repair. Paid repair terms are unchanged. Legacy uncharged rolls load full with their UID and raid-find status intact. Recipes and station upgrades still consume the item. Preserve this narrow item normalization when combining with other profile work.
+
+Local Chromium checks used a fresh profile, simulated objective notifications and an outage during a Crossing raid. Initial atlas tab controls collided with the existing exits style. The HUD also inherited a narrow arrow column from exit rows. Scoped the controls and separated the tracked text from the exit grid. The mobile repair fixture first tried a desktop right-click, which is disabled on touch layouts. Use a tap instead.
+
+Release checks on the combined tree passed all 141 Node 24 scripts, including import checks for 348 modules, 3,918 menu presses on ten saves, 60 distinct weapon silhouettes, 2,162 attachment fits, 123 jobs and 321 goals. The audit covered 207 pins, eight evidence placements and 570 sampled exit assignments per run. The asset register matched 604 game files and three root files using the Git inventory. The inherited score checks used Git filenames and lengths.
+
+Desktop and emulated touch Chromium both deployed with two hires on a local test profile. The journal advanced to extraction and switched between quests, activities and exits. The tracked text and both hire indicators fit on the HUD. Roll repairs went from 150 to 140 points on both layouts. No physical handset, live friend session or music playback check. The published root keeps every previously shipped game folder and adds only the combined release. The two unpublished draft builds remain in their original commits.

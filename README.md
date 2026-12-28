@@ -6,6 +6,15 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.90 • Raid journal, reusable Armourer Rolls and new weapon art
+
+- Press **M** or tap **Map**. **Quests** lists accepted jobs by handler and shows your next step. **Activities** separates optional runs and live events. **Exits** keeps the escape routes together.
+- Use **Track** for a map marker or **Follow** for a goal you can complete in different places. Watch the HUD for the next step, including when to extract or turn in supplies back at base.
+- Each Armourer Roll starts with 150 repair points. The repair preview shows how many you’ll spend and what will remain. You can make a partial repair with the last few points. Existing unused rolls start full. Crafting and station upgrades still take a whole roll.
+- Compare the redesigned guns in the stash and on the inspection bench. All 60 have distinct side profiles. The same furniture and finishes appear on carried weapons and ground loot.
+- Look for the windsocks at Summit Relay, red valve wheels at Redwater Quarry and a new light ring in Turbine Hall. All eight districts have new landmark details, worn thresholds and surface work. Tall gantries clear a wider view around your character.
+- Insurance shields carry over from v1.88. Your hired crew and Bunk Room upgrades carry over from v1.89.
+
 ## v1.89 • Bunk room
 
 - **Contractors who come with you.** Build the Bunk Room in the Bivouac by handing over a gun, a vest, a helmet and a bag you found in raid. One contractor moves in, then a second. The last level gives them better guns and armor.
