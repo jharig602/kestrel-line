@@ -6,6 +6,12 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.89 • Districts and armory
+
+- Compare the redesigned guns in the stash and on the inspection bench. All 60 have distinct side profiles. The same furniture and finishes appear on carried weapons and ground loot.
+- Look for the windsocks at Summit Relay, red valve wheels at Redwater Quarry and a new light ring in Turbine Hall. All eight districts have new landmark details, worn thresholds and surface work. Tall gantries clear a wider view around your character.
+- Insurance shields carry over from v1.88. Gun stats, item IDs, map layouts and save data are unchanged.
+
 ## v1.88 • Insurance shields
 
 A mint shield with a check marks each item covered by Marchetti. Look for it on your loadout, in storage and in your raid inventory. The plain check still means raid find. Coverage follows that specific item through successful raids. A returned item needs a new policy before its shield reappears.
