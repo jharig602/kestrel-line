@@ -212,4 +212,4 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `a3cbd2dafe36a00a` |
 | `root/*.mjs` | New inventory checker | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `5baeafdd091812a5` |
 | `tools/*.mjs` | Quest audits and offline loot review | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `8cbb72b2e859ca78` |
-| `root/QUESTS.md` | Analysis of the prototype and new endgame writing | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `e2a7efaa1c139153` |
+| `root/QUESTS.md` | Analysis of the prototype and new endgame writing | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `e3154456647b7f04` |

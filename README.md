@@ -6,7 +6,7 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
-## v1.84 candidate • Night shift
+## v1.84 • Night shift
 
 - **First run.** Look for the punched KL 217 ticket on the deployment desk, on handler letters and on the raid map. At Kestrel Crossing it gives short, live directions to cover, a searchable container, treatment and an exit. The route follows your raid layout. You can always choose your own task or exit.
 - **The Guest Shelf.** Seven radio guests sent new gifts to Maren’s canteen. The other eleven remain. Previous finds and hand-ins count. Bring one raid find from each guest to finish the last scavenger job.

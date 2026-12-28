@@ -19,7 +19,7 @@ The strongest opportunity is vertical exploration. Of 77 named areas above or be
 | Summit Relay | 74 | 8 | 32 | 16 | 11 |
 | Tunnel Complex | 46 | 3 | 27 | 12 | 3 |
 
-The prototype has 543 accessible ordinary boxes, 56 safes and 37 ration caches. The candidate’s standard layout has 1,316 ordinary boxes and its long layout has 1,620. The footprints and room designs also changed. Use time to the next useful find during testing before setting a target density.
+The prototype has 543 accessible ordinary boxes, 56 safes and 37 ration caches. The v1.84 standard layout has 1,316 ordinary boxes and its long layout has 1,620. The footprints and room designs also changed. Use time to the next useful find during testing before setting a target density.
 
 Four jobs target Broadcast Hall or Cable Station at Summit Relay, which have the same mapped footprint. At Blackpine, both the visit and the search in The Long Line lead to Canoe Hire under different zone IDs. These are valid interactions, but the player can finish two intended stops without moving. The audit groups identical bounds on the same floor so alternate names do not inflate coverage.
 
