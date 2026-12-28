@@ -479,3 +479,14 @@ Gameplay on gameplay/grid-recovery from main 6134d4434390d9c9bc9e3e8d303d1aee8ec
 - Merge coordination covers server/raid.js, server/incidents.js, client/main.js, client/render/controls.js, client/ui/hud.js and client/version.js. Preserve outage in WELCOME and CONTROLS and the restart flag in operate. Use matching builds and scales. The weapon polish from #88 is already integrated in the base.
 - Node 24 passed the previous 119 tests and both new scripts. After tightening the four-second boundary and safe access, 26 relevant scripts passed again. The soundtrack inventory used unchanged Git tree names and sizes. Both roles passed generator access checks across both scales. Local Chromium with a forced outage verified the Contracts panel and in-raid generator restart using keyboard and phone touch controls. Squad behavior was tested with simulated players.
 - No known merge conflicts against this base. Pending release approval and live deployment checks.
+
+## v1.83 • Wake up • 695e
+
+Enemy AI only, on `claude/release` from main fe8b4b2 (#93), which it keeps in full. Active folder `game-695e93b13b`. No art, items, saves, protocol or map geometry changed.
+
+- The owner reported that enemies do not sprint and seem clueless when shot at. The map's forgiveness (RAID.MERCY times THREAT) also slowed them down while under fire. It now stops for BOT.STUNG seconds towards the incoming rounds.
+- server/ai/brain.js: `sense` (firedOn), `driveBot` (sprint by distance left, no aiming down sights on the way to cover), `takeCover`, `onHurt`, `nearMiss` and the new `flatOut`. Sections, forest sentries, doors and camouflage are untouched.
+- shared/tuning.js: new BOT.RUN_OVER, BACK_OFF, STUNG and STUNG_CONE. Relay forgiveness 0.7 to 0.95, because it had become harder than the Tunnels.
+- New test/ambushed.mjs measures what somebody does when shot at from outside their view. It fails on v1.80 and passes here. test/firefight.mjs has a wall on the camper's covered side.
+- Out alive in automated raids is about the same as v1.80: 58% against 59% over five maps.
+- All pictures from v1.82 are byte for byte the same.
