@@ -6,6 +6,12 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.92 • Evidence and equipment
+
+- Open the raid map and choose Quests. Hand-in steps now show the same item you look for in a container. The eight field clues and three boss records each have their own artwork and number.
+- Look for the Courier Rolltop’s envelope patch, the Trail Helmet’s twin stripes and the Quay Guard Vest’s reflective band. Small labels leave more of the loot visible. Reserve magazines fit their slots.
+- Both stash columns scroll to the bottom on wide screens. Mail and Tidy scroll away so the search bar stays clear. The change includes the layout fix prepared for v1.91 in #101. Existing saves, combat and quest progress carry over.
+
 ## v1.90 • Raid journal, reusable Armourer Rolls and new weapon art
 
 - Press **M** or tap **Map**. **Quests** lists accepted jobs by handler and shows your next step. **Activities** separates optional runs and live events. **Exits** keeps the escape routes together.
