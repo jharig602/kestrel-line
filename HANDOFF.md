@@ -416,3 +416,42 @@ Combined gameplay #83 at 5bcae08 and graphics #84 at 02edd4b on top of v1.78 at 
 - Preserved both changes to server/raid.js and client/ui/hud.js, with the release number set to 1.79. Injury priority and silent mixed ammo stacking are included. The existing enemy scaling formula is unchanged. Different terrain dimensions can change the actual patrol count.
 - The long-raid patrol, medical and stacking tests passed on the same server and simulation sources used by the final graphics pass. Test scavenger boundaries with test/scavSectors.mjs and route connectivity with test/longRaids.mjs and test/longRoutes.mjs.
 - The shared generator preserves the quest IDs and Millrace rotation. The road and rail painter serves both the ground and the survey. New geometry uses existing footprints. Roof details follow the cutaway and sight masks. The sector boundary applies to entry selection, pathfinding, exits, raid events and sniper enforcement. No new save format, audio assets or server dependencies.
+
+## v1.80 • The long roads • 7510
+
+Graphics candidate on art/full-raid-detail, based on main 774c2a2. The entry point uses game-7510f25d35. All earlier releases are intact. Route selection, AI, profiles, inventory, server code and audio assets carry over from v1.79.
+
+- Shared map changes affect collision and cover. Use identical builds for host and players. The banks, old district edges, new groves, original loose cover, seven tunnel stations and 391 pieces of new low cover are in shared/world/maps. Keep the coordinate turn for Millrace and the existing container IDs. The 223 building approaches follow the compiled grid on both survey and ground.
+- Ground detail, interior dressing, tree understory, snowbanks, pitched roofs, lights and shadow passes run across the long districts. The ground atlas is bounded at 4096 pixels per side. Reused stamps, instancing and batched shadows help control preparation cost.
+- Node 24 ran 111 test scripts. 110 passed. The local source checkout has the Git references for the 20 recordings, so compactAudio.mjs failed its on-disk file check. Verified that client/score has exactly the v1.79 Git tree f7f5484cc187a0831409db0a4abf8f02a405b1ea. Rerun that check with the recordings present before publishing.
+- New test/longScenery.mjs checks every expanded district for disconnected slivers of water, fence fragments, approaches, room designs, cover footprints and crossing geometry. Long raid navigation, exit routes and scavenger sectors passed after the cover changes. Chromium software WebGL checks covered all eight expanded districts, player-camera views and survey renders. Physical phone performance is unmeasured. Check loading time and memory on target hardware before release.
+
+### Armory graphics • d912
+
+The new graphics candidate on art/armory-finish builds on the long map pass from #86 at 9879659. The root now uses game-d912f446b4. Keep the earlier folders intact. Gameplay #87 is a separate branch. In a combined release merge client/render/level.js, client/render/view.js and server/raid.js against v1.79 before hashing the new game folder.
+
+- The armory, held weapon and floor loot use the same locally authored parts. The studio and ground receive bevels. The character uses the same profiles in its existing skinned draw, including the magazine bone. No second renderer or network asset downloads.
+- shared/items/registry.js distinguishes extended and removed magazines alongside the existing reserve and drum profiles. server/raid.js adds optional parts and magShape fields to visible weapon drops. These contain the public part design IDs and magazine silhouette only. No inventory UIDs, round counts or hidden contents. Use matching host and client builds. No balance, control, save or weapon simulation changes.
+- Node 24 ran all 112 scripts. 111 passed. The compactAudio disk inventory failed on this checkout because the recordings are Git references only. Independently verified the unchanged score subtree and all 20 expected filenames and nonempty sizes from the matching Git metadata. No audio changes or playback test.
+- test/weaponFinish.mjs covers all 60 guns, 46 attachments, 135 magazine variants and 2,162 compatible mounts, along with equipped geometry, magazine animation bindings and a real raid drop message. test/alpineSignal.mjs now checks the visual difference between regular, extended and empty. Rechecked the affected art and character tests after the last reload adjustment.
+- Chromium rendered 241 distinct inventory icons, rotating previews at 1260×760 and 844×390, five character loadouts, and standard and long raids with dropped gear. Physical mobile hardware and a live multiplayer session remain untested.
+
+## v1.80 gameplay candidate • Doors and local power • e5e0
+
+Gameplay branch `gameplay/doors-power` from v1.79 main `774c2a2`. Candidate folder `game-e5e0a3d821` preserves all previous builds.
+
+- Use F, E or the touch interaction near an opening or wall panel. Steel shutters take 0.4 seconds and use sheet-metal penetration. Clear the threshold before closing. Patrols reopen shutters when walking through them. Nearby players and AI can hear both mechanisms.
+- Local breakers take 1.35 seconds. Each light belongs to the nearest breaker on its floor within 21 metres. The light atlas and halos update together. Enemy recognition range falls by up to 32% at night or underground. Extraction beacons, emergency stair lamps and the safe generator quest are separate.
+- The server checks reach, sector, action state, damage, occupancy and the requested position. Reliable control updates and the welcome state keep the squad in sync. The shared survey and navigation graph stay unchanged. No save migration.
+- Both scales passed the new control suite across eight locations. Standard raids have 383 doors and 185 circuits in total. Long raids have 1,347 doors and 417 circuits. Two-player tests included simultaneous uses, blocked thresholds, reconnects, action interruption and sound delivery. Restoring a circuit reproduced the full light atlas byte for byte.
+- Chromium with fixed test spawns at Customs Hall verified the keyboard door and breaker interactions on desktop. On a landscape phone, cutting and restoring the lights worked with long raids and the graphics changes from #86 at 9879659 applied locally. The branch here is gameplay only. The shared renderer file client/render/level.js merged cleanly in that check. Combine active trees and refresh the root files before publishing the two candidates together. The combined local build also passed names, controls on both scales, longScenery, scavSectors, raidRendering, sections, longRaids and raidInteriors.
+- All 111 Node 24 scripts passed after correcting an imported-name collision. The compactAudio directory and size checks used the published Git tree metadata for all 20 music files. The game tree reuses all original audio and art blobs. No music playback test was performed.
+
+## v1.80 • Steel doors, local power and the long roads • 363a
+
+The combined build is game-363a2a1b41. It integrates #87 at eda1160 with #88 at 12d667e, which includes #86 at 9879659. The previous live version was v1.79 at 774c2a2. Published game directories are unchanged. This section supersedes the integration notes for those candidates.
+
+- The renderer keeps both the expanded scenery and the local circuit lighting. Client view and server raid code include both door state and visible equipment details on dropped weapons.
+- Node 24 passed all 113 checks. The soundtrack inventory test read file names and sizes from the Git tree, with all 20 music files unchanged. Local Chromium ran without the soundtrack. Desktop interaction closed and reopened a steel door on standard Checkpoint. Landscape touch controls cut and restored power on long Checkpoint using fixed test spawns.
+- The controls suite passed both scales. The weapon suite verified 60 guns, 46 attachments, 135 magazines and 2,162 compatible combinations. The eight long raid scenery checks passed. All 469 game files were checked against the combined source and original asset hashes.
+- Standard raids remain the default. Use the same build and scale on all squad clients. Reload between raids.
