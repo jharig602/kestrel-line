@@ -6,6 +6,12 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.90 • Raid journal and reusable Armourer Rolls
+
+- Press **M** or tap **Map**. **Quests** lists accepted jobs by handler and shows your next step. **Activities** separates optional runs and live events. **Exits** keeps the escape routes together.
+- Use **Track** for a map marker or **Follow** for a goal you can complete in different places. Watch the HUD for the next step, including when to extract or turn in supplies back at base.
+- Each Armourer Roll starts with 150 repair points. The repair preview shows how many you’ll spend and what will remain. You can make a partial repair with the last few points. Existing unused rolls start full. Crafting and station upgrades still take a whole roll.
+
 ## v1.89 • Districts and armory
 
 - Compare the redesigned guns in the stash and on the inspection bench. All 60 have distinct side profiles. The same furniture and finishes appear on carried weapons and ground loot.
