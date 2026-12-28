@@ -1,10 +1,20 @@
 # KESTREL LINE
 
-A top-down extraction shooter that runs in the browser. Take gear you own over the Line, look for better gear, and try to leave with it. Die and it is gone.
+A top-down extraction shooter that runs in the browser. Take gear you own over the Line, look for better gear, and try to leave with it. If you die, your kit drops. Contractors keep the contents of their secure case, which lose their raid-find stamp.
 
 Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
+
+## v1.84 • Night shift
+
+- **First run.** Look for the punched KL 217 ticket on the deployment desk, on handler letters and on the raid map. At Kestrel Crossing it gives short, live directions to cover, a searchable container, treatment and an exit. The route follows your raid layout. You can always choose your own task or exit.
+- **The Guest Shelf.** Seven radio guests sent new gifts to Maren’s canteen. The other eleven remain. Previous finds and hand-ins count. Bring one raid find from each guest to finish the last scavenger job.
+- **Names on the board.** The opening map is Kestrel Crossing and the fourth is Blackpine Timberlands. Trade at the Line Exchange. A check mark identifies a raid find.
+- **Personal evidence.** The map and planning board guide each eligible player to the container by its visible name. Each squadmate can take a separate copy. Take it out alive and report to the handler.
+- **People on the Line.** Seven contacts remember signed-off jobs. Check in at the counter, Odile’s workshop or Maren’s task letters.
+- **Map authors.** See [QUESTS.md](QUESTS.md) for the prototype route review and proposed endgame. From the active build run `node test/questAudit.mjs` to check campaign gates, both layout flags, pickup routes and exits. Run `node tools/lootReview.mjs` to find areas with no direct objectives.
+- **For contributors.** Read [ASSETS.md](ASSETS.md) before changing art, audio, names, models, fonts or dependencies. Record new material and run `node check-assets.mjs` on the complete checkout.
 
 ## v1.83 • Wake up
 
@@ -66,7 +76,7 @@ Use **F** or **E** near a steel shutter or breaker. On a touchscreen, tap the ac
 
 - **Scavenger sectors.** In long raids, the amber line marks the edge of the scavenger sector. Cross it as a scavenger and you’ll hear a warning shot. Turn back immediately. At 4 metres or 1.2 seconds you take a hit. At 8 metres or 2.35 seconds the next shot is fatal. Quest locations and assigned exits stay within the sector. Contractors can travel across the whole district.
 - **District updates.** All eight long raids use revised routes and fit within ten times the standard map footprint. Follow the reconnected roads and marked crossings. Cars, buses, covered trucks, rail wagons and snowcats have distinct profiles. Look for new machinery, awnings, service entrances, roof details and tunnel fittings.
-- **Mixed ammo stacks.** Drag identical ammunition onto another stack to combine found and non-found rounds. The mixed stack loses its Found in Raid checkmark when the first round moves. Any rounds left in the source keep their status. In raids, cancel before the first transfer to keep both stacks unchanged. At home, stacking is instant. Automatic pickup and sorting keep the two origins separate.
+- **Mixed ammo stacks.** Drag identical ammunition onto another stack to combine found and non-found rounds. The mixed stack loses its raid-find checkmark when the first round moves. Any rounds left in the source keep their status. In raids, cancel before the first transfer to keep both stacks unchanged. At home, stacking is instant. Automatic pickup and sorting keep the two origins separate.
 - **H / Heal** stops heavy bleeds first, then light bleeds. Next it restores HP, repairs blacked-out limbs and sets fractures. Food and water come last, starting with the lower meter. If you lack the supplies for one step, Heal looks for the next thing you can treat.
 - Within each step, Heal prioritizes the head, neck, chest, legs (thighs and calves), hands, feet and then all other areas, in that order. Between equally important parts, the lower percentage of health goes first. Squad aid uses the same order. You can still drag medicine onto a specific wound.
 - A kit continues on the same region only while restoring HP there is still the priority. Press Heal again to treat another area. Quick healing also finds medicine in worn rigs and recognizes the Cadet Pouch.
@@ -74,8 +84,8 @@ Use **F** or **E** near a steel shutter or breaker. On a touchscreen, tap the ac
 ## v1.78 • Open Season and long raids
 
 - **Eight expanded maps.** Start at one of 46 entry points. You get at least two free ways out. Your exits depend on where you start and change between raids. The extraction hold takes seven seconds.
-- **Raid timers.** Customs Checkpoint runs 36 minutes, Freight Yard 38, Millrace 31, Blackpine Reserve 48, Kestrelhorn Hotel 46, Redwater Quarry 35, Summit Relay 38 and Tunnel Complex 25. Standard timers stay the same.
-- **Route planning.** Check the map for the rail crossing at Customs, the Passageway through Kestrelhorn and side rooms off the tunnel galleries. Log Exchange is north on the expanded Millrace map. The Freight and Customs minefield marks the boundary between separate raids.
+- **Raid timers.** Kestrel Crossing runs 36 minutes, Freight Yard 38, Millrace 31, Blackpine Timberlands 48, Kestrelhorn Hotel 46, Redwater Quarry 35, Summit Relay 38 and Tunnel Complex 25. Standard timers stay the same.
+- **Route planning.** Check the map for the rail crossing at Kestrel Crossing, the Passageway through Kestrelhorn and side rooms off the tunnel galleries. Log Exchange is north on the expanded Millrace map. The Freight and Kestrel Crossing minefield marks the boundary between separate raids.
 - **Supplies.** Look for provision lockers on long outdoor routes. Long courier runs allow extra travel time after you transmit. Your raid clock still takes priority.
 - **Search points and cover.** Look for new container designs, construction sites, wrecks and inspection posts. The central Blackpine woods are a likely patrol area for the rotating boss crew.
 
@@ -88,8 +98,8 @@ Use **F** or **E** near a steel shutter or breaker. On a touchscreen, tap the ac
 
 ## v1.77 • Harder ground
 
-- **Every map is harder than the one before it**, from the Customs Checkpoint to the Tunnel Complex.
-- **The first maps are kinder.** Checkpoint, Freight Yard, Millrace and Blackpine Reserve give you more time, so a starting kit has a fair chance.
+- **Every map is harder than the one before it**, from Kestrel Crossing to the Tunnel Complex.
+- **The first maps are kinder.** Kestrel Crossing, Freight Yard, Millrace and Blackpine Timberlands give you more time, so a starting kit has a fair chance.
 - **The last maps are not.** Take a starting kit to Redwater Quarry, Summit Relay or the Tunnels and you will probably lose it.
 - **Bosses turn up more often** on the last three maps. There are no more of them than before.
 - Everybody on a map still has the same aim. Contractors still win on gear.
@@ -98,7 +108,7 @@ Use **F** or **E** near a steel shutter or breaker. On a touchscreen, tap the ac
 
 Refresh in the lobby and look for **v1.76 / 9f25** before starting a squad.
 
-**Watch the warning signs.** You can cross into sniper territory and minefields at Customs, Freight Yard, Blackpine and Summit Relay. Turn back when you hear the warning shot or see the danger message. Stay exposed and the sniper fires again. A mine detonates if you keep going or linger in the marked area. Neither route is an extraction. Ordinary fences, buildings, cliffs and unmarked water still block movement.
+**Watch the warning signs.** You can cross into sniper territory and minefields at Kestrel Crossing, Freight Yard, Blackpine and Summit Relay. Turn back when you hear the warning shot or see the danger message. Stay exposed and the sniper fires again. A mine detonates if you keep going or linger in the marked area. Neither route is an extraction. Ordinary fences, buildings, cliffs and unmarked water still block movement.
 
 **Open the map** during planning or in a raid. The aerial view shows the district from overhead in daylight. Zoom in for individual trees, roofs, rail lines and roads. Red hatching and symbols show danger zones. Choose **Floor plan** to inspect the rooms under those roofs and **Recon** to switch back. Upper floors and basements use floor plans. The Tunnel Complex shows an overhead cutaway. These are static images of the scenery, with live squad, exit and objective markers overlaid.
 
@@ -209,7 +219,7 @@ The signs still mark the limit of play. Routes, extraction points, loot and enem
 
 ### Rooms, boundaries and night lighting
 
-- Explore all eight districts. Look for the wing inlay at Customs, guest-floor runners and the burgundy lobby carpet at Kestrelhorn, a saw bench in Blackpine, and paper rolls in the mill. Different departments have their own furniture, light and floor finishes.
+- Explore all eight districts. Look for the wing inlay at Kestrel Crossing, guest-floor runners and the burgundy lobby carpet at Kestrelhorn, a saw bench in Blackpine, and paper rolls in the mill. Different departments have their own furniture, light and floor finishes.
 - Night falls off faster beyond the operator. Equip a weapon light and aim to use its beam. Fire, windows and service lamps still guide you. This changes rendering only. Detection, weapon ranges, AI and the day cycle use the same rules as v1.68.
 - Warning signs stand on posts or attach to the perimeter. Mine and sniper stretches have broken banks and small warning stakes. Ordinary fences remain. Warnings identify the edge of play. You cannot cross it.
 - Stairs have new steps, side supports and handrails. The climb and descend controls still work at the same positions.
@@ -248,10 +258,10 @@ Two different events are drawn per live raid. Look for a 30-second warning and c
 
 The v1.68 release includes the new raid graphics and preserves the v1.67 enemy AI changes. For a local session, extract the ZIP and follow **Running locally** below.
 
-- The slightly lower camera gives vehicles and cover more depth. Sun and moon shadows travel diagonally across the map. Look for puddles at Customs, overgrown banks in Blackpine and overlapping roof tiles at the hotel.
+- The slightly lower camera gives vehicles and cover more depth. Sun and moon shadows travel diagonally across the map. Look for puddles at Kestrel Crossing, overgrown banks in Blackpine and overlapping roof tiles at the hotel.
 - Searchable containers have new hardware. Look for the blue and brass seal on supply boxes, tool cabinets and safes. Loose items have larger silhouettes. Magazine markings give total capacity. The ammo count on the HUD still tells you how many rounds are loaded.
 - Type and caliber appear on ammunition cartons. The pack and raid share the same supply artwork. Existing saves, controls, item stats, multiplayer rules and compressed soundtrack are unchanged.
-- Run `node game-695e93b13b/test/raidRendering.mjs` to verify the new geometry bounds and supply artwork alongside the rest of the test suite.
+- Run `node game-a205d66126/test/raidRendering.mjs` to verify the new geometry bounds and supply artwork alongside the rest of the test suite.
 
 ## v1.67 • Enemies that fight back
 
@@ -294,9 +304,9 @@ When you stop moving at a corner or release aim, you stay leaned on the same sid
 
 ## v1.62 • Beyond the Line
 
-Look beyond the fence at Customs to see the highway, follow the tracks past Freight or watch for gondolas above the resort. All eight districts now have scenery and warnings at their boundaries. The mine and sniper signs refer to areas beyond the barriers. They deal no damage. Routes and extraction points stay where they were.
+Look beyond the fence at Kestrel Crossing to see the highway, follow the tracks past Freight or watch for gondolas above the resort. All eight districts now have scenery and warnings at their boundaries. The mine and sniper signs refer to areas beyond the barriers. They deal no damage. Routes and extraction points stay where they were.
 
-Run `node game-695e93b13b/test/horizon.mjs` to check sign placement and clearance around exits.
+Run `node game-a205d66126/test/horizon.mjs` to check sign placement and clearance around exits.
 
 ## v1.61 • Field use and manual raid starts
 
@@ -318,9 +328,9 @@ In a raid the HUD groups wounds, stamina and supplies on the left and your weapo
 
 The task journal marks new jobs in amber, active work in blue, hand-ins in violet and reports in green. Silver marks finished jobs and gray marks locked ones. On the raid map, coral means you reached a location and still need to extract alive.
 
-Find the red seats and lit aisles of Aurora Cinema in Customs. Look for the glazed arcade between the print works and the telegraph office, the passage between the sawmill and payroll, and the cut through the rock by the filter vault. Each district has a new connection. Several loading courts now have side alleys, and there is more room to cross the market.
+Find the red seats and lit aisles of Aurora Cinema in Kestrel Crossing. Look for the glazed arcade between the print works and the telegraph office, the passage between the sawmill and payroll, and the cut through the rock by the filter vault. Each district has a new connection. Several loading courts now have side alleys, and there is more room to cross the market.
 
-Run `node game-695e93b13b/test/fieldDistricts.mjs` to check floor connectivity, passages, alleys, cinema seating and interior fixtures.
+Run `node game-a205d66126/test/fieldDistricts.mjs` to check floor connectivity, passages, alleys, cinema seating and interior fixtures.
 
 ## v1.59 • Shockwave
 
@@ -343,11 +353,11 @@ Vessel stocks all ten. Fit the Mantle .300 to either new .300 rifle or the Finch
 
 ## v1.58 • Raid audio, persistent insurance and primary weapons
 
-Listen for a grunt when someone takes damage and strained breaths when a wound is bleeding. Heavier bleeding means quicker breaths. Walls and distance soften nearby voices. A metallic double tap marks a completed objective, including hand-ins and visits credited on extraction. Run `node game-695e93b13b/test/woundAudio.mjs` to check the cues.
+Listen for a grunt when someone takes damage and strained breaths when a wound is bleeding. Heavier bleeding means quicker breaths. Walls and distance soften nearby voices. A metallic double tap marks a completed objective, including hand-ins and visits credited on extraction. Run `node game-a205d66126/test/woundAudio.mjs` to check the cues.
 
 Once you meet Marchetti, choose **Insure gear** on the deploy screen. You pay once per item. Gear you extract with or leave in your stash stays insured. If you lose an item, its coverage ends. If it comes back, equip it and choose **Insure gear** again. The price covers only uninsured gear in your kit.
 
-If you extract while reloading, the magazine stays in place until a swap actually completes. You can unload, refill or eject it immediately in Gunsmith. The same protection applies to guns recovered from bodies. Run `node game-695e93b13b/test/reloadRecovery.mjs` to check the guest and loot cases.
+If you extract while reloading, the magazine stays in place until a swap actually completes. You can unload, refill or eject it immediately in Gunsmith. The same protection applies to guns recovered from bodies. Run `node game-a205d66126/test/reloadRecovery.mjs` to check the guest and loot cases.
 
 Ready up once in the lobby. Once everyone loads, the leader can start the countdown from the planning map. Any routes drawn in the lobby come along. A teammate who chooses **Cancel ready** during loading can finish drawing and press **Ready** without resetting anyone else.
 
@@ -365,19 +375,19 @@ Walk past a corner or aim down sights near its edge to lean toward the opening. 
 
 Bots react to visible muzzle flashes and nearby rounds, change direction when hit and stop tracking when you break sight. A patrol may still suppress a last known position.
 
-Run `node game-695e93b13b/test/insurance.mjs`, `node game-695e93b13b/test/squads.mjs`, `node game-695e93b13b/test/primaries.mjs`, `node game-695e93b13b/test/firefight.mjs` and `node game-695e93b13b/test/corners.mjs` for the new gameplay checks.
+Run `node game-a205d66126/test/insurance.mjs`, `node game-a205d66126/test/squads.mjs`, `node game-a205d66126/test/primaries.mjs`, `node game-a205d66126/test/firefight.mjs` and `node game-a205d66126/test/corners.mjs` for the new gameplay checks.
 
 ## v1.57 • Outpost
 
-Stash, Handlers, Flea Market, Tasks, Bivouac, Stats and Settings share the Deploy screen's alpine artwork and typography. Inspect your kit or open Gunsmith from Stash. The locked market offers a shortcut to Handlers.
+Stash, Handlers, Line Exchange, Tasks, Bivouac, Stats and Settings share the Deploy screen's alpine artwork and typography. Inspect your kit or open Gunsmith from Stash. The locked market offers a shortcut to Handlers.
 
-The armory adds details to equipped weapons, dropped gear, inventory icons and rotating previews. Additional models for ten planned guns and five parts are ready for the corresponding gameplay update. Run `node game-695e93b13b/test/armoryArt.mjs` to check the models.
+The armory adds details to equipped weapons, dropped gear, inventory icons and rotating previews. Additional models for ten planned guns and five parts are ready for the corresponding gameplay update. Run `node game-a205d66126/test/armoryArt.mjs` to check the models.
 
 ## v1.56 • Timberline
 
-Look for the red cross on the ambulance roof and the torn-open bus at Customs. Storehouses have glazed skylights, zinc and slate roofs, intake grilles and weathered trim. The forest changes with the district, from golden birch sprays on thawed ground to snow-laden firs above the resort. Contractors wear reflective goggles, stitched gear and a headset that moves with the head.
+Look for the red cross on the ambulance roof and the torn-open bus at Kestrel Crossing. Storehouses have glazed skylights, zinc and slate roofs, intake grilles and weathered trim. The forest changes with the district, from golden birch sprays on thawed ground to snow-laden firs above the resort. Contractors wear reflective goggles, stitched gear and a headset that moves with the head.
 
-Run `node game-695e93b13b/test/timberline.mjs` to check vehicle footprints, roof meshes, seasonal trees, operator rigs and the terrain fallback.
+Run `node game-a205d66126/test/timberline.mjs` to check vehicle footprints, roof meshes, seasonal trees, operator rigs and the terrain fallback.
 
 ## v1.55 • Alpine Signal
 
@@ -385,7 +395,7 @@ Deploy shows the selected district, an available or active task, the weapon in h
 
 **Loadout** shows equipped slots, including the holster. **Inspect** shows your saved outfit and gear from four angles. Select a weapon and drag it or use the arrow keys to rotate it. Select **Gunsmith** to work on the weapon. The large mountain illustration stays the same when you change gear.
 
-Run `node game-695e93b13b/test/alpineSignal.mjs` for the kit viewer, animation poses and district paint. The illustration and icons ship with the game.
+Run `node game-a205d66126/test/alpineSignal.mjs` for the kit viewer, animation poses and district paint. The illustration and icons ship with the game.
 
 ## v1.54 • Sidearms and weapon switching
 
@@ -492,7 +502,7 @@ You play one person with two lives. They share the stash, money, Bivouac and ove
 
 ## Bivouac and shooting range
 
-Select a station in the cabin or use the buttons below it. The cabin reflects 34 upgrades across the Field Gym, Recovery Tub, Coaching Station, Field Pantry, Ammo Press, Sewing Station, Gun Workshop, Shelving, Sick Bay, Stove, Workbench, Listening Post, Coat Rack, Ethereum Miner and Shooting Range. The Coat Rack gives your scavenger better kit, finds already in the pockets and a shorter wait. The Ethereum Miner makes coins while you are away, until it is full; collect them to the stash and sell them. The panel lists the required money and supplies. Builds and upgrades only use items marked ✓ Found in raid in your stash, including items inside cases. Ordinary crafting still accepts purchased materials. **You** contains skills and profile settings.
+Select a station in the cabin or use the buttons below it. The cabin reflects 34 upgrades across the Field Gym, Recovery Tub, Coaching Station, Field Pantry, Ammo Press, Sewing Station, Gun Workshop, Shelving, Sick Bay, Stove, Workbench, Listening Post, Coat Rack, Ethereum Miner and Shooting Range. The Coat Rack gives your scavenger better kit, finds already in the pockets and a shorter wait. The Ethereum Miner makes coins while you are away, until it is full; collect them to the stash and sell them. The panel lists the required money and supplies. Builds and upgrades only use items marked ✓ Raid find in your stash, including items inside cases. Ordinary crafting still accepts purchased materials. **You** contains skills and profile settings.
 
 ### Training your contractor
 
@@ -529,11 +539,11 @@ A white X confirms a regular hit. An amber shield means armor caught or deflecte
 
 Select a map on Deploy to see unfinished objectives for each side, including their current progress. Tap a job to open it in Tasks. New jobs still need to be accepted. Visits count on extraction.
 
-Each side starts at Customs. To open a new location, reach its level and report back on that side's required job and earlier route jobs. An unlocked contractor route is also open to the scavenger. Existing XP, gear and job progress are retained. Previously accessible areas can be locked again until you meet these requirements.
+Each side starts at Kestrel Crossing. To open a new location, reach its level and report back on that side's required job and earlier route jobs. An unlocked contractor route is also open to the scavenger. Existing XP, gear and job progress are retained. Previously accessible areas can be locked again until you meet these requirements.
 
 | Location | Level | Minutes | Contractor job | Scavenger job |
 | --- | ---: | ---: | --- | --- |
-| Customs Checkpoint | 1 | 20 | Open | Open |
+| Kestrel Crossing | 1 | 20 | Open | Open |
 | Freight Yard | 3 | 26 | Return to Sender | Bring the Coat Back |
 | Kestrelhorn Hotel | 5 | 25 | Second Shift | Canteen Hours |
 | Summit Relay | 7 | 28 | Lost Property | Service Entrance |
@@ -549,13 +559,13 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 ### Raid population
 
-In v1.4, Customs starts with 6 AI contractors, Freight with 8, Hotel with 10, Summit with 12 and Tunnels with 14. A squad still adds one contractor for each member after the first. All arrive at the start. Nobody replaces a contractor who dies or extracts.
+In v1.4, Kestrel Crossing starts with 6 AI contractors, Freight with 8, Hotel with 10, Summit with 12 and Tunnels with 14. A squad still adds one contractor for each member after the first. All arrive at the start. Nobody replaces a contractor who dies or extracts.
 
 Six AI scavengers start on each map. Up to two can arrive per wave. The target rises to 12 at 40% of raid time and 18 at 80%. Killing scavengers reduces later reinforcements. Boss and guard chances stay the same.
 
 Three of five supply routes draw patrols each raid. These link areas such as the ship’s bridge, open hold and engine room on Freight Yard. Two player entry areas stay clear at the start. Late reinforcements must be at least 34 meters from living players.
 
-Run `node game-695e93b13b/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
+Run `node game-a205d66126/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
 
 ### Finding your way
 
@@ -563,7 +573,7 @@ Every map has two new starts and one additional free exit. The table counts sear
 
 | Map | Grid in meters | Containers | New routes | New free exit |
 | --- | --- | ---: | --- | --- |
-| Customs Checkpoint | 168 × 118 | 184 | Follow the tram tracks to the covered market or cut through the cinema and courtyard flats. | City Limits |
+| Kestrel Crossing | 168 × 118 | 184 | Follow the tram tracks to the covered market or cut through the cinema and courtyard flats. | City Limits |
 | Freight Yard | 206 × 166 | 214 | Board the freighter from either side of Dry Dock 9, or circle past the hull workshop and fish auction. | Slipway |
 | Kestrelhorn Hotel | 184 × 144 | 187 | Cross the exposed rink or use the grandstand, garden and lodges for cover. | Birch Trail |
 | Summit Relay | 204 × 188 | 180 | Take the switchbacks or pass through the telescope enclosure and cryogenics lab. | South Col |
@@ -575,15 +585,15 @@ On smaller screens, match the numbered exits on the map to the list. Choose **Zo
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-695e93b13b/test/sidearms.mjs` for holster and swap timing checks. Run `node game-695e93b13b/test/touch.mjs` and `node game-695e93b13b/test/assist.mjs` for input and aim assist checks. Run `node game-695e93b13b/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-695e93b13b/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-695e93b13b/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-695e93b13b/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-695e93b13b/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-695e93b13b/test/art.mjs` to check the 40 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-a205d66126/test/sidearms.mjs` for holster and swap timing checks. Run `node game-a205d66126/test/touch.mjs` and `node game-a205d66126/test/assist.mjs` for input and aim assist checks. Run `node game-a205d66126/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-a205d66126/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-a205d66126/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-a205d66126/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-a205d66126/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-a205d66126/test/art.mjs` to check the 40 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-695e93b13b/test/grenades.mjs` for throws in raids and practice. Run `node game-695e93b13b/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-a205d66126/test/grenades.mjs` for throws in raids and practice. Run `node game-a205d66126/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-695e93b13b/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-a205d66126/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
 
-Run `node game-695e93b13b/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-695e93b13b/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
+Run `node game-a205d66126/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-a205d66126/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
 
 ## Playing with friends
 
@@ -599,7 +609,7 @@ In the Bivouac, under **You**, press **Send it to another device** to get a numb
 
 ## Clothes and secure containers
 
-Contractors start with a 2×2 secure container. Under **Handlers → Odile → Secure**, the Courier Case adds two slots at level 4 for 120,000 mk. The Vault Case expands it to 3×3 at level 10 for another 420,000 mk. Both apply immediately and permanently. Items in the case survive a failed extraction but lose Found in Raid status. Scavengers have no secure container.
+Contractors start with a 2×2 secure container. Under **Handlers → Odile → Secure**, the Courier Case adds two slots at level 4 for 120,000 mk. The Vault Case expands it to 3×3 at level 10 for another 420,000 mk. Both apply immediately and permanently. Items in the case survive a failed extraction but lose raid-find status. Scavengers have no secure container.
 
 
 Odile, a tailor, turns up under Handlers once you have finished a job. Trousers with more pockets, jackets, boots and colours are paid for once and cannot be lost.
