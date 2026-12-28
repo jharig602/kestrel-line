@@ -150,7 +150,9 @@ export function makeHud(root, fieldKit) {
       el.local.hidden = !!s.practice;
       if (!s.practice) {
         const below = s.map.light === 'dark' || me.z === s.map.basement;
-        el.local.textContent = timeText(s.view.minute) + ' · ' + (below ? 'Below' : phase(s.view.minute));
+        const sky=s.view.weather?.name;
+        const condition=sky&&sky!=='Clear'?' · '+(sky==='Thunderstorm'?'Thunder':sky):'';
+        el.local.textContent=timeText(s.view.minute)+' · '+(below?'Below':phase(s.view.minute)+condition);
       }
       if(!s.practice && s.total>0) el.clock.parentElement.style.setProperty('--remaining',Math.min(100,Math.max(0,100*pred.ticksLeft/s.total))+'%');
       el.clock.textContent = clock(left); el.clock.className = left < 180 ? 'late' : '';

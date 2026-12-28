@@ -1,3 +1,4 @@
+import { precipitation } from './precipitation.js';
 /**
  * Everything brief: tracers, sparks, blood, smoke, brass, snow. All of it is drawn from what
  * the server reported, except your own muzzle flash, which cannot wait for the round trip.
@@ -17,7 +18,7 @@ const DUST = {
   [MAT.GLASS]: [[0.75, 0.92, 1], 0.7], [MAT.TREE]: [[0.45, 0.36, 0.26], 0.2],
 };
 
-export function makeFx(scene) {
+export function makeFx(scene,mobile=false) {
   // --- particles --------------------------------------------------------------------
   const pos = new Float32Array(MAX_P * 3), col = new Float32Array(MAX_P * 4), siz = new Float32Array(MAX_P);
   const geo = new THREE.BufferGeometry();
@@ -68,25 +69,7 @@ export function makeFx(scene) {
   let fires=[], flameTime=0;
   let nextFlash = 0, vents = [], smoke = 0; const hashOf = (x, y) => { const s = Math.sin(x * 12.9 + y * 78.2) * 43758.5; return s - Math.floor(s); };
 
-  // --- snow -------------------------------------------------------------------------
-  const N = 2600, box = new THREE.Vector3(56, 13, 44), sp = new Float32Array(N * 3), sd = new Float32Array(N);
-  for (let i = 0; i < N; i++) { sp[i * 3] = r(box.x); sp[i * 3 + 1] = r(box.y); sp[i * 3 + 2] = r(box.z); sd[i] = Math.random(); }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('seed', new THREE.BufferAttribute(sd, 1));
-  const uC = { value: new THREE.Vector3() }, uLamp = { value: null };
-  const snow = new THREE.Points(sg, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uC, uLamp, uSize: U.uSize, uScale },
-    vertexShader: `attribute float seed; uniform float uTime,uScale; uniform vec3 uC; uniform vec2 uSize; uniform sampler2D uLamp; varying float vA;
-      void main(){ vec3 b=vec3(${box.x}.,${box.y}.,${box.z}.); vec3 p=position; p.y-=uTime*(1.1+seed); p.x+=uTime*(1.5+seed*.8)+sin(uTime*.31)*1.4+sin(uTime*.9+seed*40.)*.5; p.z+=sin(uTime*.7+seed*21.)*.5;
-      p=mod(p-uC,b)-b*.5+uC; p.y=mod(p.y,b.y); vec4 l=texture2D(uLamp,p.xz/uSize); vA=(1.-step(.5,l.a))*(.22+seed*.4); vec4 q=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=(.72*.035+seed*seed*.085)*uScale/-q.z; }`,
-    fragmentShader: 'varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=(1.-smoothstep(.3,1.,d))*vA; if(a<.02) discard; gl_FragColor=vec4(.50,.55,.62,a); }',
-  }));
-  snow.frustumCulled = false; snow.renderOrder = 8; scene.add(snow);
-
-  // --- mist -------------------------------------------------------------------------
-  const mist = Array.from({ length: 12 }, (_, i) => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: blob, color: 0x9fb4d0, transparent: true, depthWrite: false, opacity: 0 }));
-    s.renderOrder = 4; s.scale.set(r(22, 13), r(9, 5), 1); s.userData = { x: r(56), z: r(44), v: r(0.9, 0.35), p: i }; scene.add(s); return s;
-  });
+  const shower=precipitation(scene,mobile);
 
   const fx = {
     shake: 0, hurt: 0, hurtDirs: [], hitMark: 0, marker: null, freshMark: false,
@@ -101,9 +84,7 @@ export function makeFx(scene) {
       contact.instanceMatrix.needsUpdate = true;
     },
     weather(level) {
-      snow.visible = !level.bare && level.mood.snow > 0;
-      for (const s of mist) s.visible = level.mood.snow > 0;
-      uLamp.value = level.floors[0].lamp.value;
+      shower.reset(level);
       fires=level.map.marks.filter(m=>m.kind==='bus' && !m.z && level.mood.snow>0)
         .map(m=>[m.x+m.w*.5+.96,m.y+m.h*.5]);
       vents = level.mood.snow > 0 ? level.vents : [];
@@ -168,7 +149,7 @@ export function makeFx(scene) {
     puff(x, y, z) { for (let i = 0; i < 2; i++) spark(x + r(0.15, -0.15), z * FLOOR_H + 0.06, y + r(0.15, -0.15), r(0.4, -0.4), r(0.5, 0.2), r(0.4, -0.4), 0.45, 0.13, [0.9, 0.94, 1], 0.28, { g: 1, drag: 2, grow: 0.3 }); },
 
     update(dt, focus, viewH) {
-      uScale.value = viewH * 1.62; uC.value.copy(focus);
+      uScale.value = viewH * 1.62; shower.update(dt,focus);
       fx.shake = Math.max(0, fx.shake - dt * 2.6); fx.hurt = Math.max(0, fx.hurt - dt * 0.8);
       if (!fx.freshMark) fx.hitMark = Math.max(0, fx.hitMark - dt / (fx.marker === 'kill' ? .46 : .28));
       fx.freshMark = false;
@@ -185,14 +166,6 @@ export function makeFx(scene) {
       }
       // Somebody has a stove going. It drifts off down the wind, over the roofs.
       if (vents.length && (smoke -= dt) < 0) { smoke = 0.09; const [x, y, z, lid] = vents[Math.floor(Math.random() * vents.length)]; if (lid.value > 0.5 && hashOf(x, z) > 0.45 && Math.hypot(x - focus.x, z - focus.z) < 34) spark(x, y, z, 0.35, r(0.75, 0.5), r(0.1, -0.1), r(4.5, 3), 0.2, [0.62, 0.64, 0.68], 0.16, { g: -0.12, drag: 0.35, grow: 0.42 }); }
-
-      // Low, slow, and wrapped around wherever you are. Thin enough never to hide anybody.
-      for (const s of mist) {
-        const d = s.userData, t = U.uTime.value, wrap = (v, c, w) => ((v - c + w / 2) % w + w) % w - w / 2 + c;
-        const x = wrap(d.x + t * d.v, focus.x, 64), z = wrap(d.z + Math.sin(t * 0.05 + d.p) * 3, focus.z, 48);
-        s.position.set(x, focus.y + 0.7, z);
-        s.material.opacity = 0.05 * Math.max(0, 1 - Math.abs(x - focus.x) / 32) * (0.7 + 0.3 * Math.sin(t * 0.21 + d.p * 2));
-      }
 
       let n = 0;
       for (let i = parts.length - 1; i >= 0; i--) {

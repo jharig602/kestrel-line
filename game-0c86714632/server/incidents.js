@@ -1,3 +1,4 @@
+import { thawed } from '../shared/world/day.js';
 import {inSector} from '../shared/world/sector.js';
 import { fieldEvents, beginField, stepField } from './fieldEvents.js';
 // Events have their own seeded stream. Scheduling a radio call must not change
@@ -10,7 +11,7 @@ import { makeInvGrid, addToGrid } from '../shared/items/inventory.js';
 import { spawnPointIn } from '../shared/world/maps/index.js';
 import { SURFACES } from '../shared/world/floors.js';
 
-const message=(p,text,incident)=>p.conn.send({t:S2C.NOTE,soft:true,text,incident});
+const message=(p,text,incident,squallEnd)=>p.conn.send({t:S2C.NOTE,soft:true,text,incident,squallEnd});
 const timeOf=raid=>raid.world.tick/SIM.HZ;
 const outdoors=(map,a)=>{
   const f=map.floors[a.z],i=Math.floor(a.y)*f.w+Math.floor(a.x);
@@ -27,17 +28,19 @@ export function schedule(raid) {
   });
 }
 const names={...fieldEvents,shipment:'Arms shipment',drop:'Supply drop',outage:'Grid failure',broadcast:'Priority cache',airlift:'Emergency extraction',blizzard:'Blizzard'};
+// Keep the event ID, timing and exposure rules, localize only the bulletin.
+const bulletinName=(raid,kind)=>kind==='blizzard'&&thawed(raid.map)?'Cold squall':names[kind];
 const atOf=({x,y,z=0})=>({x,y,z});
 function announce(raid) {
   const e=raid.incident;
   for(const p of raid.players.values())if(!p.over&&p.bulletin!==e) {
     p.bulletin=e;
     if(e?.point&&!inSector(p.actor?.sector,e.point)){
-      message(p,names[e.kind]+' · Outside your sector',null);
+      message(p,bulletinName(raid,e.kind)+' · Outside your sector',null);
       continue;
     }
-    message(p,e?names[e.kind]+' · '+e.text:'Radio clear · Event ended',
-      e?{kind:e.kind,name:names[e.kind],text:e.text,status:e.label,point:e.point,exit:e.exit?.id,until:e.until}:null);
+    message(p,e?bulletinName(raid,e.kind)+' · '+e.text:'Radio clear · Event ended',
+      e?{kind:e.kind,name:bulletinName(raid,e.kind),text:e.text,status:e.label,point:e.point,exit:e.exit?.id,until:e.until}:null);
   }
 }
 export function clearIncident(raid) {
@@ -95,7 +98,9 @@ export function stepIncidents(raid,drop) {
     if(t<next.until)startIncident(raid,next,drop);
   } else if(next&&!next.warned&&t>=next.at-30){
     next.warned=true;
-    for(const p of raid.players.values())if(!p.over)message(p,names[next.kind]+' in 30 seconds'+(next.kind==='blizzard'?' · Find shelter':''));
+    // Publish timing only once the shelter warning is public.
+    if(next.kind==='blizzard')raid.squallEnd=next.until;
+    for(const p of raid.players.values())if(!p.over)message(p,bulletinName(raid,next.kind)+' in 30 seconds'+(next.kind==='blizzard'?' · Find shelter':''),undefined,next.kind==='blizzard'?next.until:undefined);
   }
   const e=raid.incident;
   if(e?.cargo&&!raid.ground.has(e.cargo)&&!e.next)clearIncident(raid);

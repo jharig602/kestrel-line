@@ -29,6 +29,8 @@ export const U = {
   uWindow: { value: new THREE.Vector4(0,0,1,1) },
   uSize: { value: new THREE.Vector2(1, 1) },
   /** x, y, lamp strength, lamp reach */
+  uSky: { value:new THREE.Vector4() }, // cloud, mist, falling rain, falling snow
+  uStorm: { value:new THREE.Vector4() }, // retained water, wind, sheet lightning, dusk switch
   uNight: { value: 0 },
   uMe: { value: new THREE.Vector4(0, 0, 0, 1) },
   uBeam: { value: new THREE.Vector4() },
@@ -51,7 +53,7 @@ export const U = {
 const list = (a) => a.map((v) => Number(v).toFixed(2)).join(',');
 const HEAD = /* glsl */`
 uniform vec4 uWindow; uniform sampler2D uVis; uniform sampler2D uLamp; uniform sampler2D uDetail; uniform sampler2D uCloud;
-uniform float uNight; uniform vec2 uSize; uniform vec4 uMe; uniform vec4 uBeam; uniform vec4 uFlash[${FLASHES}]; uniform float uTerrain; uniform float uDim; uniform float uTime;
+uniform vec4 uSky,uStorm; uniform float uNight; uniform vec2 uSize; uniform vec4 uMe; uniform vec4 uBeam; uniform vec4 uFlash[${FLASHES}]; uniform float uTerrain; uniform float uDim; uniform float uTime;
 uniform vec2 uFocus; uniform vec4 uHaze; uniform float uIn; uniform float uLid; uniform sampler2DArray uMat; uniform float uLayer;
 varying vec3 vW; varying vec2 vFaceUV;
 #ifdef RIM
@@ -63,7 +65,7 @@ varying vec2 kColour;                                     // metres from the eav
 #endif
 #ifdef GROUND
 uniform sampler2D uBase; uniform sampler2D uSnow; uniform sampler2D uMarks;
-uniform sampler2D uLines; uniform vec4 uRegion; uniform float uStorey;
+uniform float uHasPool; uniform sampler2D uPool,uLines; uniform vec4 uRegion; uniform float uStorey;
 #endif
 const float ROUGH[11] = float[11](${list(ROUGH)}); const float RELIEF[11] = float[11](${list(RELIEF)});
 vec3 kN = vec3(0., 1., 0.); vec2 kSlope = vec2(0.); float kRough = .8; float kPool = 0.; float kLip = 0.; vec3 kFace;
@@ -242,7 +244,10 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     float bed=big*.33+hollows*.45+runoff*.10+texture2D(uDetail,vW.xz*.29).r*.12;
     // Low spots hold a mirror of the sky. Broken aggregate protrudes
     // through the thin edges, with a darker ring of saturated pavement.
-    float basin=bed-.116*(a.a-.42);
+    float rainFilm=uStorm.x*(1.-texture2D(uLamp,vW.xz/uSize).a);
+    float basin=bed-.116*(a.a-.42)+rainFilm*.091;
+    a.rgb*=1.-.24*rainFilm*asphalt;
+    kRough=mix(kRough,.27,rainFilm*asphalt);
     kPool=smoothstep(.633,.704,basin)*exposed;
     float wet=smoothstep(.49,.665,bed)*exposed;
     a.rgb*=mix(vec3(1.),vec3(.32,.41,.44),wet);
@@ -251,6 +256,18 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     kRough=mix(kRough,.17,kPool);
     a.rgb*=1.-.23*exp(-abs(basin-.64)*69.)*exposed;
     kSlope+=vec2(.009,.018)*kPool*sin(vW.x*7.+vW.z*24.+mid*13.+uTime*1.7);
+    // Short expanding impact rings. Each wet cell has a different centre and phase.
+    if(uSky.z>.01 && kPool>.01){
+      vec2 uvRain=vW.xz*2.65;
+      vec3 h=fract(vec3(floor(uvRain).xyx)*vec3(.1031,.11369,.13787));
+      h+=dot(h,h.yzx+19.19);
+      h=fract((h.xxy+h.yxx)*h.zyx);
+      vec2 radial=fract(uvRain)-.5-(h.xy-.5)*.32;
+      float age=fract(h.z+uTime*(1.42+h.y));
+      float ripple=(1.-smoothstep(.012,.067,abs(length(radial)-age*.34)))*(1.-age);
+      kSlope+=radial*ripple*kPool*uSky.z*.85;
+      a.rgb+=vec3(.062,.079,.093)*ripple*kPool*uSky.z;
+    }
     // A bright meniscus just inside the lip of each puddle.
     a.rgb+=vec3(.014,.025,.029)*4.*kPool*(1.-kPool)*exposed;
   }
@@ -468,6 +485,12 @@ const LIGHT = /* glsl */`
   // Lamps are read a hand's width out from a wall, so each face has the light of its own side.
   vec2 at_ = vW.xz + kFace.xz * .32, muv = at_ / uSize;
   vec4 lamp = texture2D(uLamp, muv)*lampReach(at_);
+  #ifdef GROUND
+  if(uHasPool>.5 && uStorm.w>0.){
+    float cone=texture2D(uPool,vW.xz/uSize).r*uStorm.w*(1.-lamp.a);
+    lamp.rgb+=vec3(.68,.49,.264)*cone;
+  }
+  #endif
   vec2 seen = sight(vW.xz);
   #ifdef ROOF
   lamp = vec4(0.); seen = vec2(0., 1.);
@@ -477,7 +500,7 @@ const LIGHT = /* glsl */`
   #endif
   float sky = step(.001, uHaze.w - .5), open = (1. - lamp.a) * sky;   // 1 under the sky, 0 under a roof
   // Cloud going over, and a roof keeping the day out.
-  outgoingLight *= (1. - open * .26 * smoothstep(.44, .62, drift(vW.xz, .009))) * mix(1., .72, lamp.a * sky);
+  outgoingLight *= (1. - open * (.105+.26*uSky.x) * smoothstep(.44, .62, drift(vW.xz, .009))) * mix(1., .72, lamp.a * sky);
   // Which way the lamp is: uphill, in light.
   vec3 k3 = vec3(.3, .5, .2); float q = .38;
   vec2 up2 = vec2(dot(texture2D(uLamp, muv + vec2(q, 0.) / uSize).rgb - texture2D(uLamp, muv - vec2(q, 0.) / uSize).rgb, k3), dot(texture2D(uLamp, muv + vec2(0., q) / uSize).rgb - texture2D(uLamp, muv - vec2(0., q) / uSize).rgb, k3));
@@ -512,18 +535,24 @@ const LIGHT = /* glsl */`
   }
   // Let unlit distance fall away before adding fire, lamps and muzzle flashes.
   float darkReach = smoothstep(3.3,16.,length(md.xz))*uNight;
-  outgoingLight *= (1.-.81*darkReach);
+  outgoingLight *= 1.-mix(.58,.28,open)*darkReach;
+  // Self-shadowed buildings stay dark. Blue skylight lifts exposed edges.
+  outgoingLight += diffuseColor.rgb * open * (.3+.7*max(0.,kN.y))
+    * (vec3(.037,.070,.122)*uNight + vec3(.71,.84,1.)*uStorm.z*2.3);
+  #ifdef ROOF
+    outgoingLight+=open*uStorm.x*.027*vec3(.65,.82,1.)*max(0.,kN.y);
+  #endif
   // Cold skylight on polished edges. Use existing material and lamp
   // samples; keep the visibility mask and the underground lighting intact.
   float grazing = 1. - clamp(dot(kN,eye),0.,1.);
-  vec3 bounce = vec3(.13,.19,.27) * (1.-.91*uNight) * open * shiny * shiny;
+  vec3 bounce = vec3(.13,.19,.27) * (1.-.74*uNight) * open * shiny * shiny;
   outgoingLight += diffuseColor.rgb * extra + gleam + bounce * (.13 + grazing*grazing);
 
   #if defined(GROUND) || COUNTRY == 2
   // Reflected skylight breaks into ripples at the shallow edges.
   float reflectedSky=texture2D(uCloud,vW.xz*.09+kSlope*.5).r;
   vec3 skyColour=mix(vec3(.008,.022,.034),vec3(.092,.141,.185),smoothstep(.33,.7,reflectedSky));
-  outgoingLight+=kPool*((1.-.9*uNight)*open*skyColour*(.45+.66*max(0.,dot(eye,kN)))+fire*.21);
+  outgoingLight+=kPool*((1.-.71*uNight)*open*skyColour*(.45+.66*max(0.,dot(eye,kN)))+fire*.21);
   // Worn floor patches pick up the warm colour of nearby lamps.
   outgoingLight += fire * shiny*shiny * (.065 + .23*max(0.,kN.y)) * (.48 + .52*lean);
   #endif
@@ -554,7 +583,7 @@ const LIGHT = /* glsl */`
   { // Loose snow, running along the ground in the wind.
     vec2 w = vec2(dot(vW.xz, vec2(.96, .28)), dot(vW.xz, vec2(-.28, .96)));
     float run = texture2D(uDetail, vec2(w.x * .035 - uTime * .11, w.y * .24)).r * texture2D(uDetail, vec2(w.x * .02 - uTime * .07, w.y * .09 + .3)).r;
-    outgoingLight += open * smoothstep(.27, .42, run) * (1. - smoothstep(.0, .5, vW.y)) * (vec3(.05, .06, .08) + extra * .06);
+    outgoingLight += (.14+1.8*uSky.w)*open * smoothstep(.27, .42, run) * (1. - smoothstep(.0, .5, vW.y)) * (vec3(.05, .06, .08) + extra * .06);
     // Snow glitters where light falls on it. Which grains depends on where you stand.
     vec2 cell = floor(vW.xz * 26.0), at = fract(vW.xz * 26.0) - .5;
     float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
@@ -586,17 +615,29 @@ const FOG = /* glsl */`
   vec3 hidden = vec3(.0006, .0009, .0017) + g * mix(mix(.27, .035, uIn), .017, in_) * vec3(.74, .95, 1.32);
   // Retain colour on static outdoor architecture. Keep all unseen rooms
   // and the view out from an interior at the original concealment level.
-  hidden=mix(hidden,c*vec3(.36,.46,.55)+vec3(.0015,.004,.008),(1.-.77*uNight)*step(.501,uHaze.w)*(1.-uIn)*(1.-in_)*.89);
+  hidden=mix(hidden,c*vec3(.36,.46,.55)+vec3(.0015,.004,.008),(1.-.39*uNight)*step(.501,uHaze.w)*(1.-uIn)*(1.-in_)*.89);
   c = mix(mix(hidden, dimmed, seen.g), c, v);
   // Ground fog: lies low, thickens with distance, and glows where a lamp is in it.
   // People are never fogged. This is weather, and the server has already decided who you see.
   float far = smoothstep(5.0, 30.0, distance(vW.xz, uFocus)), low = exp(-max(vW.y, 0.) * .62);
   float thick = uHaze.w * (1. - lamp.a * .85) * (.033 + .43 * far) * (.30 + .70 * low) * (.25 + 1.5 * smoothstep(.38, .68, drift(vW.xz, .016)));
+  // Valley fog pools near the ground. Driven snow also veils higher surfaces.
+  float weatherDepth=smoothstep(1.8,23.,distance(vW.xz,uMe.xy));
+  float bank=drift(vW.xz,.024);
+  float veil=(.08+.92*weatherDepth)*(.45+.64*bank);
+  if(uHaze.w>.5){
+    thick=(1.-in_)*(.42*thick+veil*(uSky.y*(.38+.58*low)+.20*uSky.z+.37*uSky.w));
+    if(uSky.w>.25){
+      vec2 gustUV=vec2(dot(vW.xz,vec2(.96,.28)),dot(vW.xz,vec2(-.28,.96)));
+      float sweep=texture2D(uCloud,gustUV*vec2(.031,.16)-vec2(uTime*.22,0.)).r;
+      thick+=(1.-in_)*smoothstep(.5,.95,uSky.w)*(.04+.62*weatherDepth)*smoothstep(.3,.77,sweep);
+    }
+  }
   float dark=uNight*smoothstep(4.,16.,distance(vW.xz,uMe.xy));
   float lit=smoothstep(.04,.38,max(lamp.r,lamp.b)*seen.g);
   vec2 towards=vW.xz-uMe.xy;
   float cone=smoothstep(uBeam.z,1.,dot(towards,uBeam.xy)*inversesqrt(max(.01,dot(towards,towards))));
-  c*=1.-dark*.42*(1.-lit)*(1.-v*step(.01,uBeam.w)*cone);
+  c*=1.-dark*mix(.14,.34,in_)*(1.-lit)*(1.-v*step(.01,uBeam.w)*cone);
   #if COUNTRY == 3
     // A low, raking light on solid bedrock only. Never raise the floor
     // of the sight mask on rooms, figures, loot or navigable galleries.
@@ -633,9 +674,9 @@ export function surface(mat, { lamp, fogged = true, ground = null, country = 0, 
   const marks = mat.map;
   if (veil || roof) mat.alphaToCoverage = true;              // see-through without a pattern in it
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, { uLamp: lamp, uDim: dim, uLayer: { value: layer }, uLid: lid }, ground ? { uBase: ground.base, uSnow: ground.snow, uMarks: { value: marks }, uLines:ground.lines, uRegion:ground.region, uStorey:ground.storey } : {});
+    Object.assign(s.uniforms, U, { uLamp: lamp, uDim: dim, uLayer: { value: layer }, uLid: lid }, ground ? { uBase: ground.base, uSnow: ground.snow, uMarks: { value: marks }, uHasPool:{value:ground.pool?1:0}, uPool:ground.pool||ground.base, uLines:ground.lines, uRegion:ground.region, uStorey:ground.storey } : {});
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec2 vFaceUV;\n#ifdef RIM\nvarying vec3 vP; varying float vKind;\n#endif\n#ifdef ROOF\nvarying vec2 kColour;\n#endif\n#ifdef SWAY\nuniform float uTime;\n#endif')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec2 vFaceUV;\n#ifdef RIM\nvarying vec3 vP; varying float vKind;\n#endif\n#ifdef ROOF\nvarying vec2 kColour;\n#endif\n#ifdef SWAY\nuniform float uTime; uniform vec4 uStorm;\n#endif')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef ROOF
         kColour = uv;
@@ -646,6 +687,7 @@ export function surface(mat, { lamp, fogged = true, ground = null, country = 0, 
         #if defined(SWAY) && defined(USE_INSTANCING)
         { vec2 o = instanceMatrix[3].xz; float up = max(position.y, 0.0), gust = .55 + .45 * sin(uTime * .37 + o.x * .06);
           float s = (sin(uTime * 1.25 + o.x * .35 + o.y * .2) * .6 + .5) * up * up * .0065 * gust + sin(uTime * 3.4 + position.x * 5.0 + position.z * 4.0 + o.x) * .012 * min(up, 1.5) * gust;
+          s*=.78+.13*uStorm.y;
           transformed += transpose(mat3(instanceMatrix)) * vec3(s, 0.0, s * .3); }
         #endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>

@@ -89,6 +89,7 @@ export function updateControls(level,dt,bakeLight) {
         }
         m.active=active;
       }
+      let spotsChanged=false;
       const tint=f.glowing.geometry.attributes.tint;
       for (const [i,l] of f.lanterns.entries()) {
         const cut=changed.has(l.circuit);
@@ -96,10 +97,12 @@ export function updateControls(level,dt,bakeLight) {
         l.off=cut;
         l.tint ??= tint.getW(i);
         tint.setXYZW(i,...(cut?[0,0,0]:l.colour),cut?0:l.tint);
-        dirty.push(l);
+        if(l.spot)spotsChanged=true;
+        else dirty.push(l);
       }
+      if(spotsChanged)level.refreshSpots();
+      if(spotsChanged||dirty.length)tint.needsUpdate=true;
       if (dirty.length) {
-        tint.needsUpdate=true;
         bakeLight(map.baseMap,z,f.lanterns,f.mood,f.lamp.value,dirty);
       }
       f.revision=map.revision;

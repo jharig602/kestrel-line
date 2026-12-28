@@ -6,11 +6,15 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
-## v1.81 • District views and live raid markers
+## v1.81 • Moonlight, weather and district views
+
+Moonlight now picks out road markings, cover and building edges after dark. At sunset, spotlights come on over selected doorways and loading yards. Cut the local breaker to put the yard back in shadow. The lights fade out at dawn.
+
+Watch the conditions next to the raid clock. Expect clear spells, passing cloud and fog. Rain can build into a thunderstorm in the lowlands. At Kestrelhorn Hotel and Summit Relay, watch for blowing snow and blizzards. Rain sounds softer under cover, and the ground stays wet as the sky clears. A shelter warning still signals the dangerous cold event. On lower ground the radio calls it a cold squall. Reduced motion settings suppress lightning flashes.
 
 Open **View map** before deploying or open the map during a raid. **Floor plan** lifts the roofs. **Recon** brings them back. The tunnels already show the underground floor. The planner lets you select a storey, and the raid map follows you upstairs and into basements.
 
-The terrain comes from a north-up view of the same level you play. Player and squad markers, routes, assignments and exits update over that view. The **Boss** toggle shows possible starting areas for the current patrol. A skull gives no confirmation that a boss is present. Zoom in to separate nearby markers. Use the same scale and build **v1.81 / 08d0** as your squad.
+The terrain comes from a north-up view of the same level you play. Player and squad markers, routes, assignments and exits update over that view. The **Boss** toggle shows possible starting areas for the current patrol. A skull gives no confirmation that a boss is present. Zoom in to separate nearby markers. Use the same scale and build **v1.81 / 0c86** as your squad.
 
 ## v1.80 • Steel doors, local power and the long roads
 

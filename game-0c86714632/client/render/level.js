@@ -1,3 +1,4 @@
+import { spotlights,spotlightHead,poolMap } from './spotlights.js';
 import { hardware, wireLights, updateControls } from './controls.js';
 import {crossing} from './checkpoint.js';
 import {containerStyles} from './containerStyles.js';
@@ -70,6 +71,8 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
   disposables.push(lines.tex);
   map.floors.forEach((f, z) => {
     const lanterns = placeLanterns(map, z, exits);
+    const spots=z?[]:spotlights(map);
+    lanterns.push(...spots);
     wireLights(map,z,lanterns);
     const lamp = { value: bakeLight(map, z, lanterns, level.mood) };
     const dim = { value: 1 };
@@ -100,6 +103,16 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
     const skin = (o = {}, s = {}) => surface(matte(o), { ...opts, ...s });
 
     const tex = paintFloor(map, z, exits), ground = groundMaps(map, z);
+    // One extra single-channel atlas on outdoor ground only. Every lamp
+    // shares the sunset uniform, even in districts with dozens of fixtures.
+    if(spots.length){
+      const pool=poolMap(map,spots);
+      const lit=new THREE.DataTexture(pool.data,pool.width,pool.height,THREE.RedFormat);
+      lit.minFilter=lit.magFilter=THREE.LinearFilter;
+      lit.needsUpdate=true;disposables.push(lit);
+      ground.pool={value:lit};
+      level.refreshSpots=()=>{pool.refresh();lit.needsUpdate=true;};
+    }
     ground.lines={value:lines.tex};
     ground.region={value:lines.region};
     ground.storey={value:z};
@@ -335,7 +348,7 @@ export function bakeLight(map, z, lanterns, mood, texture=null, dirty=null) {
   const acc = new Float32Array(W * H * 3);
   const g = f.walls;
   for (const l of lanterns) {
-    if (l.off) continue;
+    if (l.off||l.spot) continue;
     const x0 = Math.max(0, Math.floor((l.x - l.r) * P - X)), x1 = Math.min(W - 1, Math.ceil((l.x + l.r) * P - X));
     const y0 = Math.max(0, Math.floor((l.y - l.r) * P - Y)), y1 = Math.min(H - 1, Math.ceil((l.y + l.r) * P - Y));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -382,10 +395,11 @@ let haloMat = null;
 function halos(lanterns) {
   const at = [], tint = [], g = new THREE.BufferGeometry();
   for (const l of lanterns) { const exit = l.exit; at.push(exit ? l.x + exit.radius*.68 : l.x, exit ? .76 : l.up || .24, exit ? l.y - exit.radius*.61 : l.y); tint.push(l.colour[0], l.colour[1], l.colour[2], exit ? 1.1 : (l.mark ? 2.6 : 1.9) * l.power); }
+  g.setAttribute('timed',new THREE.Float32BufferAttribute(lanterns.map(l=>l.spot?1:0),1));
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 4));
   const m = new THREE.Points(g, haloMat ||= new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uScale: U.uScale, uVis: U.uVis, uWindow: U.uWindow },
-    vertexShader: 'attribute vec4 tint; uniform float uTime,uScale; uniform vec4 uWindow; uniform sampler2D uVis; varying vec3 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 v=texture2D(uVis,(w.xz-uWindow.xy)/uWindow.zw).rg; vC=tint.rgb*v.g*(.10+.34*v.r)*(.9+.1*sin(uTime*9.+w.x*3.)*sin(uTime*5.3+w.z)); vec4 p=viewMatrix*w; p.z+=.6; gl_Position=projectionMatrix*p; gl_PointSize=tint.a*uScale/-p.z; }',
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uStorm:U.uStorm,uTime: U.uTime, uScale: U.uScale, uVis: U.uVis, uWindow: U.uWindow },
+    vertexShader: 'attribute float timed; uniform vec4 uStorm; attribute vec4 tint; uniform float uTime,uScale; uniform vec4 uWindow; uniform sampler2D uVis; varying vec3 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 v=texture2D(uVis,(w.xz-uWindow.xy)/uWindow.zw).rg; vC=mix(1.,uStorm.w,timed)*tint.rgb*v.g*(.10+.34*v.r)*(.9+.1*sin(uTime*9.+w.x*3.)*sin(uTime*5.3+w.z)); vec4 p=viewMatrix*w; p.z+=.6; gl_Position=projectionMatrix*p; gl_PointSize=tint.a*uScale/-p.z; }',
     fragmentShader: 'varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=max(0.,1.-d); gl_FragColor=vec4(vC*(a*a*.86+pow(a,7.)*1.6+.32*a*max(0.,1.-abs(gl_PointCoord.y-.5)*36.)),1.); }',
   }));
   m.renderOrder = 3; m.frustumCulled = false;
@@ -393,6 +407,7 @@ function halos(lanterns) {
 }
 
 function lantern(b, l) {
+  if(l.spot)return spotlightHead(b,l);
   if (l.mark) return;
   if (l.bracket) {
     const [dx,dy] = l.bracket, x=l.x, y=l.y;

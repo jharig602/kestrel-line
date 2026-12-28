@@ -1,3 +1,4 @@
+import { forecast } from './weather.js';
 import { raidMap, syncControls, handleAt, overlaps } from '../shared/world/controls.js';
 import {sectorFor,inSector} from '../shared/world/sector.js';
 import { longRaids } from '../shared/world/maps/longRaids.js';
@@ -309,6 +310,8 @@ const net = connect({
       if (!game.bagOpen) openBag(); else drawBag();
     },
     [S2C.NOTE]: (m) => {
+      if(m.squallEnd)game.squallEnd=m.squallEnd;
+      if(m.incident?.kind==='blizzard')game.squallEnd=m.incident.until;
       if(m.rally){
         const changed=m.rally.length!==game.rally?.length||m.rally.some((r,i)=>r.id!==game.rally[i].id||r.supply?.number!==game.rally[i].supply?.number);
         game.rally=m.rally;
@@ -348,6 +351,7 @@ const net = connect({
     },
     [S2C.RESULT]: (m) => {
       if (m.objective) sound.objective();
+      sound.ambience(.05);
       sound.musicScene(m.r.how);
       const ran = pace.stop(machine()); if (ran) net.ask('ran', { ran });
       game.result = m.r; game.dead = m.r.how !== 'extracted';
@@ -546,6 +550,8 @@ function enterRaid(m) {
   game.startMinute = m.startMinute ?? minuteAt();
   const base=loadMap(m.map);
   game.map=raidMap(base);
+  game.squallEnd=m.squallEnd;
+  game.forecast=forecast(base,m.seed,game.startMinute);
   syncControls(game.map,m.controls);
   game.role = m.role; game.total = m.total;
   game.extracts = game.map.extracts.filter((e) => m.extracts.includes(e.id));
@@ -962,8 +968,16 @@ function renderOnce(now) {
     cursor.y = view.h * (.5 + .31 * Math.sin(bearing));
   }
   training?.targets.update(me);
-  if (!training) view.time(raidMinute(game.startMinute, Math.max(0, game.total-pred.ticksLeft)*SIM.DT));
+  if (!training) {
+    const elapsed=Math.max(0,game.total-pred.ticksLeft)*SIM.DT;
+    if(elapsed!==view.weather?.seconds || game.forecast!==view.forecast){
+      view.forecast=game.forecast;
+      view.time(raidMinute(game.startMinute,elapsed),false,game.forecast(elapsed,game.squallEnd));
+    }
+  }
   pace.run('draw', () => view.draw(me, others, cursor, dt, now));
+  if(!training&&!game.result) sound.weatherSound(view.weather,view.inside,
+    game.map.light==='dark'||me.z===game.map.basement);
   if (bearing != null) {
     // Project after the camera moves so the reticle stays on the shot line.
     const reach = me.ads ? 10 : 6;

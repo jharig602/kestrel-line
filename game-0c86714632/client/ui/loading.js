@@ -41,7 +41,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[] }) {
   const photo=survey(map);
   const k=Math.min(5,1400/Math.max(map.w,map.h));
   const plan=h('canvas',{width:Math.round(map.w*k),height:Math.round(map.h*k)});
-  const paint=ok=>{
+  const paintPreview=ok=>{
     const g=plan.getContext('2d');
     if(!ok){
       g.drawImage(mapPlan(map,null,[],stars,Math.ceil(k),small),0,0,plan.width,plan.height);
@@ -54,7 +54,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[] }) {
       g.fillText('★',(q.x0+q.x1+1)*k/2,(q.y0+q.y1+1)*k/2);
     }
   };
-  if(photo)photo.ready.then(paint);else paint(false);
+  if(photo)photo.ready.then(paintPreview);else paintPreview(false);
   const skills = scav ? [['Reputation', p.scav.rep], ['Wait for the next coat', `${coatOf(p).wait} min`]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b)))
     : [];
   const stamp=h('b',{},'Deploying'), clock=h('strong.ld-clock',{hidden:true});

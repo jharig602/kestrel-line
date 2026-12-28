@@ -12,6 +12,8 @@ import { dropSpan, droppedItem, releaseDrops } from './drops.js';
  */
 
 import { THREE, U, FLOOR_H, WALL_H, surface, matte, Builder } from './surface.js';
+import { duskSwitch } from './spotlights.js';
+import { clearSky } from '../weather.js';
 import { daylight, minuteAt } from '../../shared/world/day.js';
 import { buildLevel, MOOD } from './level.js';
 import { initPeople, makePerson, forgetPeople } from './people.js';
@@ -72,7 +74,7 @@ export function makeView(canvas) {
   const soften = blurPass(mask), finish = makeGlow(gl), linear = new THREE.Color();
 
   const view = {
-    gl, scene, cam, level: null, fx: makeFx(scene), w: 1, h: 1, zoom: 1, zoomTo: 1, target: new THREE.Vector3(), eye: new THREE.Vector3(),
+    gl, scene, cam, level: null, fx: makeFx(scene,touchLayout), w: 1, h: 1, zoom: 1, zoomTo: 1, target: new THREE.Vector3(), eye: new THREE.Vector3(),
     people: new Map(), corpses: new Map(), loose: new Map(), looks: new Map(), me: null, standing: 0, sharp: touchLayout && window.devicePixelRatio > 1.24 ? .8 : 1, pace: 16,
   };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v3 = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -146,6 +148,7 @@ export function makeView(canvas) {
 
   view.load = (map, exits) => {
     view.unload();
+    view.weather=clearSky;
     view.minute = minuteAt();
     view.level = buildLevel(map, exits, touchLayout);
     scene.add(view.level.root);
@@ -161,8 +164,12 @@ export function makeView(canvas) {
   }
   // Reuse all materials, shadow maps and lights through sunrise and sunset.
   const blend = new THREE.Color(), direction = [0,0,0];
-  view.time = (minute, force = false) => {
-    if (!force && Math.abs(view.minute-minute)<.025) return;
+  const gentle=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  view.time = (minute, force = false, weather = view.weather) => {
+    if (!force && weather===view.weather && Math.abs(view.minute-minute)<.025) return;
+    view.weather=weather;
+    U.uSky.value.set(0,0,0,0);
+    U.uStorm.value.set(0,0,0,0);
     view.minute = minute;
     const m = view.level.mood;
     if (!scene.background?.isColor) scene.background = new THREE.Color();
@@ -175,7 +182,15 @@ export function makeView(canvas) {
     U.uMe.value.z = m.torch; U.uMe.value.w = 190;
     [direction[0],direction[1],direction[2]] = m.from;
     U.uNight.value = 0;
-    if (m === MOOD.dark || view.level.map.id === 'practice') return;
+    if(m===MOOD.dark){
+      // Diffuse reflected light on the gallery walls, independent of outdoor weather.
+      hemi.intensity=.78;fill.intensity=.51;
+      return;
+    }
+    if(view.level.map.id==='practice')return;
+    const {cloud,fog,rain,snow,wet,wind,flash}=weather;
+    U.uSky.value.set(cloud,fog,rain,snow);
+    U.uStorm.value.set(wet,wind,gentle?0:flash,duskSwitch(minute));
     const day = daylight(minute), warmth = 4*day*(1-day);
     // The moon completes the other half of the arc, continuous at midnight.
     const sinceDawn = (minute+1080)%1440;
@@ -184,21 +199,29 @@ export function makeView(canvas) {
     const mix = (out, night, light, gold) => out.set(night).lerp(blend.set(light),day).lerp(blend.set(gold),warmth);
     // Reflected sky and ground tones keep the districts distinct at the same hour.
     const palette = districts[view.level.map.id] || districts.checkpoint;
-    mix(sun.color,0xb1ceff,palette[0],minute<720?0xffc88a:0xff9055);
+    mix(sun.color,0xbddeff,palette[0],minute<720?0xffc88a:0xff9055);
     sun.color.lerp(blend.set(0xffda94),day*.39);
-    mix(hemi.color,0x88addf,palette[1],0x91bbed);
+    mix(hemi.color,0x92b9ee,palette[1],0x91bbed);
     mix(hemi.groundColor,0x48485f,palette[2],0x805865);
     fill.color.copy(hemi.color);
     U.uNight.value=1-day;
-    sun.intensity = 1.16+2.16*day+.71*noon;
-    fill.intensity = .18+.12*day; hemi.intensity=.41+.27*day;
+    // The existing shadow light follows the moon at night. Under clouds
+    // trade its directional contrast for a softer sky, retaining path detail.
+    const moon=Math.max(0,-Math.sin(hour));
+    const overcast=cloud*cloud;
+    sun.color.lerp(blend.set(0xc4d3e4),overcast*.58);
+    sun.intensity=(1.46+.56*moon+1.86*day+.71*noon)*(1-.82*overcast);
+    fill.intensity=.32-.02*day+.14*overcast;
+    hemi.intensity=.84-.16*day+(.19+.45*day)*overcast;
     // A diagonal solar arc leaves a readable cast shadow even at noon.
     direction[0]=24*Math.cos(hour)-15*Math.sin(hour);
-    direction[1]=5+11*noon;
+    direction[1]=5+11*noon+14*moon;
     direction[2]=-15*Math.cos(hour)-24*Math.sin(hour);
     U.uMe.value.z = .15-.06*day;
-    U.uMe.value.w = 14+176*day;
-    linear.setRGB(.042+.418*day+.11*warmth,.067+.453*day,.119+.461*day,THREE.SRGBColorSpace);
+    U.uMe.value.w = 42+148*day;
+    linear.setRGB(.16+.30*day+.11*warmth,.225+.295*day,.325+.255*day,THREE.SRGBColorSpace);
+    blend.setRGB(.052+.27*day,.091+.29*day,.163+.27*day);
+    linear.lerp(blend,Math.min(1,fog*.83+snow*.28));
     U.uHaze.value.set(linear.r,linear.g,linear.b,1-.05*day);
   };
   view.unload = () => {
@@ -305,7 +328,8 @@ export function makeView(canvas) {
     U.uBeam.value.set(Math.cos(me.aim), Math.sin(me.aim), beam ? beam[0] : 0, beam ? beam[1] ** 2 : 0);
     const eye = shoulderOf(me);
     U.uMe.value.x = eye.x; U.uMe.value.y = eye.y;
-    U.uIn.value = damp(U.uIn.value, view.level.shelter(me.x, me.y, dt) ? 1 : 0, 8, dt);
+    view.inside=view.level.shelter(me.x,me.y,dt);
+    U.uIn.value=damp(U.uIn.value,view.inside?1:0,8,dt);
     const grid = wallsOf(map, me.z);
     // Render the visibility mask around the eye. Sampling over the whole
     // district would turn a one-metre door into less than one pixel on mobile.

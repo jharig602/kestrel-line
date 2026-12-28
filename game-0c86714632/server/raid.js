@@ -651,7 +651,7 @@ function greet(raid, p) {
   p.bulletin=null;
   p.conn.send({
     t: S2C.WELCOME, controls:[...raid.map.changed], training:p.actor.training, you: p.actor.id, name: p.name, map: raid.mapId, role: p.role,
-    startMinute: raid.startMinute, hz: SIM.HZ, snapHz: NET.SNAPSHOT_HZ, tick: raid.world.tick, seed: raid.seed,
+    startMinute: raid.startMinute, squallEnd: raid.squallEnd, hz: SIM.HZ, snapHz: NET.SNAPSHOT_HZ, tick: raid.world.tick, seed: raid.seed,
     courier:dispatchInfo(p), reached: p.pendingVisits, from: p.spawnId, extracts: p.exits.map((e) => e.id), total: raid.map.durationTicks,
   });
   p.dirty = true;

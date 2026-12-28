@@ -35,6 +35,7 @@ export const audio = {
   landscape: savedLevel('kestrel.landscape',.12)
 };
 
+let patter,showerFilter,stormBus,lastRoll=-1,nextAir=0;
 let score, cue='lobby', shelter=false;
 export function syncMusic() { score?.select(cue); }
 export function musicScene(key) {
@@ -95,6 +96,11 @@ export function wake(touch = false) {
   const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 340; f.Q.value = 0.8;
   const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.09; lg.gain.value = 170; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
   windGain = ac.createGain(); windGain.gain.value = 0; w.connect(f); f.connect(windGain); windGain.connect(soft); w.start();
+  // One continuous, filtered rain bed. No decoded loops or per-drop voices.
+  stormBus=ac.createGain();stormBus.gain.value=0;stormBus.connect(soft);
+  showerFilter=ac.createBiquadFilter(); showerFilter.type='lowpass';showerFilter.Q.value=.4;
+  patter=ac.createGain();patter.gain.value=0;
+  w.connect(showerFilter);showerFilter.connect(patter);patter.connect(stormBus);
   score=soundtrack(ac,out,audio);
   stock();
   // Decode once. Until then the complete procedural mix remains playable.
@@ -155,7 +161,35 @@ export function dull(ears) {
 }
 
 export function setVolume(v) { if (!Number.isFinite(v) || v<0 || v>1) return; audio.volume = v; localStorage.setItem('kestrel.vol', v); if (out) out.gain.setTargetAtTime(v, ac.currentTime, 0.05); syncMusic(); }
-export function ambience(level) { if (windGain) windGain.gain.setTargetAtTime(mobile ? level * .55 : level, ac.currentTime, 1.2); }
+export function ambience(level) {
+  lastRoll=-1;nextAir=0;
+  if (!windGain)return;
+  windGain.gain.setTargetAtTime(mobile ? level * .55 : level, ac.currentTime, 1.2);
+  stormBus.gain.setTargetAtTime(0,ac.currentTime,.10);
+  patter.gain.setTargetAtTime(0,ac.currentTime,.08);
+}
+
+export function weatherSound(sky,inside,below){
+  if(!ac||ac.currentTime<nextAir)return;
+  const t=ac.currentTime;
+  nextAir=t+.12;
+  const cover=inside?.42:1;
+  const wind=below?.042:(.10+.025*sky.wind+.043*sky.snow)*cover;
+  windGain.gain.setTargetAtTime(wind*(mobile?.55:1),t,.36);
+  stormBus.gain.setTargetAtTime(below?0:cover*(mobile?.7:1),t,.25);
+  showerFilter.frequency.setTargetAtTime(inside?1150:4900,t,.22);
+  patter.gain.setTargetAtTime(sky.rain*.081,t,.35);
+  const roll=sky.thunder;
+  if(!roll||roll.id===lastRoll)return;
+  lastRoll=roll.id;
+  if(below)return;
+  // The weather clock accounts for sound travel. A distant strike loses
+  // its crack before the rolling low frequencies reach the listener.
+  const g=roll.strength;
+  hiss(t,1.5,{f:530-roll.range*.122,f2:83,g:.64*g,a:.047},stormBus);
+  for(let i=0;i<4;i++)
+    hiss(t+.105+i*.49,3.9-i*.39,{f:154-i*16,f2:46,g:g*(1.25-i*.21),a:.21+i*.05},stormBus);
+}
 
 /** A burst of filtered noise. The building block for almost everything. */
 function hiss(t, dur, { type = 'lowpass', f = 1000, f2 = f, q = 0.7, g = 0.5, a = 0.001 }, dest) {
