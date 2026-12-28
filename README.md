@@ -6,6 +6,14 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.94 • The night ferry and the firing range
+
+Follow a chipped ticket punch through eight Night Line chapters. Orders show floors, including basements. Look for trade goods in the map room, broadcast studios and maintenance galleries. The Postmaster now sends alternate circuits through places the regular jobs miss.
+
+All ten player SMGs group more tightly during short bursts. The Rattle Gun and Dart Courier get larger corrections than the Harbour Tug. The first shot still gets the full benefit of a sight. On SMGs, sights steady less of the movement and recoil that follow. Damage, ammunition, fire rate and AI handling stay the same.
+
+For the offline comparison run `node tools/range.mjs 600 > range.json` inside the active game directory. See HANDOFF.md for the columns and test conditions.
+
 ## v1.93 • Clear views under toll canopies
 
 At The Crossing, walking under a row of toll booths now clears the whole canopy above that row. The other rows stay covered. The fuel station roof does the same, and both follow the teammate you’re watching in spectator mode.

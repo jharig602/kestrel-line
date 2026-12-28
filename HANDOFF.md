@@ -626,3 +626,15 @@ Chromium reproduced the original small opening in rain near (181.3, 74.1). On de
 The first names check caught an imported function hidden by a local variable. Renamed the variable and reran the check successfully. The unchanged score uses Git filenames, lengths and blob IDs for inventory checks. No music playback test. Existing commercial holds still apply.
 
 All 143 Node 24 scripts passed after correction. Asset coverage matched 608 game files and three root files.
+
+## v1.94 • The night ferry and the firing range • game-27e788d27b
+
+Gameplay branch based on the v1.93 canopy fix (8d70e38a85e5). All previous folders retained. No changes to AI, shared tuning, save fields, network protocol or art. All 123 job IDs and progress slot structures match the earlier build. See QUESTS.md for the layout audit.
+
+The shared simulation selects playerWeapon for players, including practice and prediction. The inventory, camera and controller use the same profile. AI retains the original weapon data. Ten SMGs have individual spread, buildup, ceiling and movement values. The first pass gave fully equipped SMGs a sustained accuracy edge at 45 m. Reducing sight control from .70 to .54 on those profiles brings the median ten-shot hit rate to 54% at maximum training at 45 m, similar to assault rifles. Rifle rounds still have an advantage against armor.
+
+Run `node tools/range.mjs 600` inside the game folder. Append weapon IDs to restrict the run. Output rows include the compatible parts, ammunition, magazine size and pellets. Each data array gives metres, first, three, ten, aimed walking three and hip three hit percentages, then median milliseconds and one-magazine kill percentage first without equipment and then with a fresh Quay Guard Vest and Trail Helmet. Null means under 50% killed. Accuracy is per projectile up to magazine capacity. TTK uses standing ADS, centered aim, real trigger timing, flight time, random parts, penetration and armor wear. No movement during TTK, bleed ticks, revival, jamming, weapon wear or latency. The fresh, level 1 and level 10 runs set marksman, class and model training together. Stock magazine and default rounds throughout.
+
+Compared with v1.92, level 1 stock SMGs at 20 m went from 59% to 71% per round over the first three shots. Median of model medians against bare targets fell from 1.28 s to 0.77 s, with models below 50% counted as beyond a magazine. At 5 m it stayed at 0.31 s. All 50 other models matched exactly. These are controlled simulations. Check live tracking and feel in play.
+
+The earlier district test expected retired survey names. Its replacement checks the physical coverage of all previous district sites, distinct destinations, both map flags and seeded loot. Chromium desktop and touch fixtures showed the Evidence Lockup basement and tracked quest, activity and exit changes. Unchanged soundtrack inventory was checked using Git metadata. No audio playback test.

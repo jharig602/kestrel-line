@@ -21,7 +21,7 @@ import { icon, CELL, RARITY_COLOUR, RARITY } from './icons.js';
 import { capacityOf, fitsMag, fitsPart, itemDef, valueOf, weightOf } from '../../shared/items/registry.js';
 import { everyItem, stackable, roomForStack, fitsOpenPack, sizeOf, canPlace, findSpot, accepts, walletUnits, roomIn, entryAt, allowedIn, holderOf, inPack, makeInvGrid, locate, fitsSlot, WEAPON_SLOTS, EQUIP_SLOTS } from '../../shared/items/inventory.js';
 import { openBench } from './gunsmith.js';
-import { weapon, modEffects } from '../../shared/items/weapons.js';
+import { playerWeapon, weapon, modEffects } from '../../shared/items/weapons.js';
 import { ARMOUR_ITEMS } from '../../shared/items/armour.js';
 import { partName } from '../../shared/items/body.js';
 
@@ -500,7 +500,7 @@ export function describe(item) {
   }
   for (const w of host?.wanted?.(item) || []) out.push(h(`div.wants.${w.kind}`, {}, marks([w]), h('span', {}, needText(w))));
   if (d.type === 'weapon') {
-    const w = weapon(item.id), fx = modEffects(item, itemDef);
+    const w = playerWeapon(item.id), fx = modEffects(item, itemDef);
     const fitted=Object.values(item.mods || {}).filter(Boolean);
     if(fitted.length) out.push(h('div.kit-fit.yes',{},fitted.map(m=>itemDef(m.id).name).join(' · ')));
     if (item.layers) out.push(h('div.sub', {}, 'Fires first · '+feedText(item)));

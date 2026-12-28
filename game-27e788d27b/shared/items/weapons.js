@@ -228,6 +228,25 @@ export function weapon(id) {
   return w;
 }
 
+// Player handling is shared by live shots, prediction, practice and inspection.
+// Keep the original AI dispersion profiles independent of this balance pass.
+const handling = (id,spread,recoilPerShot,recoilMax,moveSpread) =>
+  [id,{...weapon(id),spread,recoilPerShot,recoilMax,moveSpread,sightControl:.54}];
+const playerProfiles = Object.fromEntries([
+  //                   base    kick   limit  movement
+  handling('smg-rattle',.020,  .0145, .150, .049),
+  handling('smg-pipit', .018,  .0125, .135, .039),
+  handling('smg-cutter',.016,  .012,  .135, .046),
+  handling('smg-wasp',  .017,  .015,  .145, .044),
+  handling('smg-dart',  .019,  .016,  .150, .043),
+  handling('smg-tug',   .014,  .0105, .130, .055),
+  handling('smg-shrew', .018,  .0115, .140, .045),
+  handling('smg-swift', .015,  .0105, .135, .039),
+  handling('smg-spur',  .018,  .0175, .150, .034),
+  handling('smg-kite',  .0145, .019,  .160, .046),
+]);
+export const playerWeapon = id => playerProfiles[id] || weapon(id);
+
 export function weaponIds() { return Object.keys(WEAPONS); }
 
 /** Which gun went off, as a number for the wire. The same list in the same order at both ends; 64 up is with a can on. */

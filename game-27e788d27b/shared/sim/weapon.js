@@ -25,7 +25,7 @@ import { MOVE, RECOIL, NEEDS } from '../tuning.js';
 import { BTN, held } from './commands.js';
 import { STANCE, shoulderOf } from './actor.js';
 import { castRay } from './grid.js';
-import { weapon, fireInterval, conditionOf, modEffects, FIRE_MODE } from '../items/weapons.js';
+import { playerWeapon, weapon, fireInterval, conditionOf, modEffects, FIRE_MODE } from '../items/weapons.js';
 import { itemDef, capacityOf } from '../items/registry.js';
 import { swayOf, canSprint, kickOf, reloadOf } from './health.js';
 import { handsOf, hungry } from './strain.js';
@@ -94,7 +94,7 @@ export function advanceSwitch(actor,act,dt,draw) {
 export function stepWeapon(actor, cmd, dt) {
   const w = actor.weapon;
   if (!w) return 0;
-  const def = weapon(w.id);
+  const def = actor.kind==='player' ? playerWeapon(w.id) : weapon(w.id);
 
   w.justFired = false; w.firedAmmo = null;
 
@@ -195,7 +195,7 @@ export function stepWeapon(actor, cmd, dt) {
 export function spreadOf(actor, cmd, ammoId = actor.weapon?.ammoId) {
   const w = actor.weapon;
   if (!w) return 0;
-  const def = weapon(w.id);
+  const def = actor.kind==='player' ? playerWeapon(w.id) : weapon(w.id);
 
   let spread = def.spread * 100 / (AMMO[ammoId]?.accuracy || 100);
 
@@ -208,7 +208,8 @@ export function spreadOf(actor, cmd, ammoId = actor.weapon?.ammoId) {
   // Movement, scaled by how fast you are actually going rather than by which key is down.
   const speed = Math.hypot(actor.vx, actor.vy);
   // Good glass steadies more than the barrel: without this a scope was worth two rounds in a hundred.
-  const steady = !held(cmd, BTN.ADS) ? 1 : 1 - (1 - fx.ads) * RECOIL.SIGHTS_STEADY;
+  // SMG glass still tightens the first shot fully. It steadies less of a long burst.
+  const steady = !held(cmd, BTN.ADS) ? 1 : 1 - (1 - fx.ads) * (def.sightControl ?? RECOIL.SIGHTS_STEADY);
   spread += def.moveSpread * fx.moving * steady * (speed / MOVE.SPEED_SPRINT);
 
   // Stance steadies the weapon.
