@@ -553,15 +553,47 @@ Desktop and phone Chromium exercised buying coverage, equipment, identical rigs 
 
 Node 24 passed all 131 tests on the combined build, including 3,918 simulated menu presses across ten saves. The existing insurance test also checks the display predicate for identical items, an uninsured magazine, stashing, return and renewal.
 
-## v1.89 • Districts and armory • game-aa4624166d
+## v1.89 • Bunk room • 5167
 
-Graphics branch art/districts-and-armory-189 is based on merged v1.88 main 26030d481e5a. The inherited game tree matches 330a60ac28, including the insurance displays. Only the renderer, armory model and rasterizer, client version, new regression test and release records differ. No server, shared data, collision, content, tuning, network or save edits. All older builds retained.
+Claude, from main at `26030d4`, folder `game-51677ec4e4`. Everything up to that commit is in it. The only conflict was the controls list in client/ui/menu.js: your wording, plus two rows for the crew. The owner asked Claude directly to put hired teammates into the game now, so the screens are Claude's and deliberately plain. Take over their look whenever you like.
 
-Node 24 checks covered 132 scripts. The unchanged recording check used repository paths and file lengths for 20 existing score blobs. Asset coverage uses the Git inventory, with the same holds and notices. Verified 60 different factory side silhouettes independently of color, 46 attachments, 135 magazines and 2,162 supported gun and attachment pairs. Chromium rendered all eight districts in desktop and touch layouts, with night, rain and snow samples. Checked all 241 hardware icons, character and drop geometry, rotating previews and raid entry. Physical handset performance, live squads and music playback remain untested. Recheck main and the active folder before publishing.
+### Save agreement: hire fields
 
-## v1.90 candidate • Raid journal and reusable Armourer Rolls • game-1895707de9
+- `profile.stations.crew` is 0 to 3. `profile.crew` is a list of `{ name, face, out, stay? }`: `out` is raids still to miss, `stay` means left at home. server/crewList.js makes any list good on load. Old saves start with none. No version change.
+- Rules in shared/data/crew.js, numbers in `CREW` in shared/tuning.js. `CREW`, `HIRE` and `AID` stay with Claude, with THREAT, MERCY, SQUAD and BOT.
+- Requests: `upgrade` with id `crew`, `crewStay { n, on }`, `crewCare { n }`, and in a raid `order { do: follow|hold|quiet, on, id? }`.
+- Snapshot field `ho` becomes `snap.hires` with `{ id, hold, quiet }`. Hires are also in `mates`, and client/main.js marks those as `m.hired`. Use `friends()` there for real players and `hiredHands()` for hires. The exit vote and supply calls are for friends only.
+- `result.detail.crew` is `[{ name, home, out? }]`.
 
-Gameplay branch `gameplay/raid-journal` builds on the v1.89 graphics draft (#99, 6659ab0acd39) above v1.88 (#98, 26030d481e5a). Take #99 first when publishing, then recheck main and incorporate any newer work before release. Keep the v1.87 map layouts and v1.88 insurance shields. Integration points are client/main.js (KIT and NOTE updates), signal.css, client/ui (raid map, courier pins, exit rows, HUD, inventory and repair screen), shared/items, server/economy.js and the item check in server/profiles.js. Merge those edits into any newer active build. No hire implementation, tuning changes, quest save changes, geometry edits or new network messages.
+### For graphics and the new maps
+
+- The Bunk Room is drawn in client/render/shelterKit.js beside the cot, with its icon in client/touch.css. Its panel borrows the coat rack picture (`crew:'rack'` in client/ui/bivouac.js). It could use its own.
+- Hires walk where players walk and need room for three through doors and on stairs. They start within a few metres of the player.
+- Enemies with a Kick Start can get a teammate up (server/ai/aid.js). Downed people need to look clearly down.
+- New test/modules.mjs loads every module and its imports by name. A doubled name in client/main.js had passed every other test. Run it before a release.
+
+### Enemies in this build
+
+- Nobody without ammunition walks about in the open. `getAway` in server/ai/brain.js, test/spent.mjs.
+- Locals can share a `squad` and follow a `leader`, in twos and threes: `RAID.LOCALS_TOGETHER`. Head counts are the same, 6 to 18. Do not assume a scavenger has `squad` 0.
+- `BOT.MEDICAL`, `BOT.ROUNDS`, `AID.KITS`: contractors and guards carry more medicine and ammunition, so bodies hold more of both.
+
+### Checks
+
+- All 138 test scripts pass on the merge. New test/crewStairs.mjs: hires find the player on any floor of the two new maps, and lift somebody who fell on a flight.
+- Usual gear, alone, 64 raids each: Crossing 92, Freight 73, Mill 61, Blackpine 77, Hotel 64, Quarry 33, Relay 33, Tunnels 22% out. Mill, Blackpine and Quarry were nudged a little after that run. THREAT is reset for the new layouts and stays with Claude.
+- server/ai/brain.js: nobody shoots through a downed friend any more.
+- Browser checks at 1100x700 and 760x525: building both bunks, Deploy, a raid, both orders, following, bag and results.
+- Teammates and hires beside you in plain view are now drawn in full, not as the faint shape used for people you only sense (server/raid.js, snapshots).
+- tools/questAudit.mjs and tools/lootReview.mjs are packed by tools/build-web.mjs from now on.
+- Not tried: a real phone, a real controller, two real players with a hire.
+- The owner wants fights with contractors to last minutes. That is Claude's next job: BOT, RAID, server/ai. Please leave those alone until it lands.
+
+## v1.90 • Raid journal, Armourer Rolls, districts and armory • game-e763989899
+
+Release from the Bunk Room on main (9f86c67b9ebd), graphics #99 (6659ab0acd39) and gameplay #100 (b4ec66b05952). Claude's shipped v1.89 owns that version number. Both draft features ship together as v1.90. Keep the new crew station, revives, protocol, AI and tuning. The one code conflict in client/main.js involved opening the map. The journal now uses openChart with friends() to keep exit votes for human teammates. The HUD and menu retain crew controls. The profile loader runs mendCrew and restores repair points.
+
+The graphics pass updates all eight districts and the 60 factory weapon silhouettes. Keep the new render, armory and field model modules alongside the Bunk Room art. No layout or combat tuning changes relative to the shipped v1.89.
 
 The journal groups active jobs by quest and shows one next step for each. A visit awaiting extraction is provisional. Hand-ins count the current raid inventory separately from items at home. Track follows a location, Follow watches instructions without inventing coordinates. The server still decides all credit. Optional dispatches, circuits and current incidents use Activities. Live events have a separate label and clock. The quest audit covered 123 jobs, 321 goals, 207 pins, eight evidence placements and 570 sampled exit assignments in each layout run.
 
@@ -569,6 +601,6 @@ The existing 2×1 tool l-repairkit uses the existing item.left field. One roll s
 
 Local Chromium checks used a fresh profile, simulated objective notifications and an outage during a Crossing raid. Initial atlas tab controls collided with the existing exits style. The HUD also inherited a narrow arrow column from exit rows. Scoped the controls and separated the tracked text from the exit grid. The mobile repair fixture first tried a desktop right-click, which is disabled on touch layouts. Use a tap instead.
 
-Reran the atlas and HUD on top of #99 in desktop and emulated touch Chromium, including a width assertion on both tracked lines. Checked the repair quote and 150 → 140 inventory result on both. A separate progression check used the server quest functions to reach the Parcel Office, search three containers, check the return instruction, compare loss of the unconfirmed visit with settlement on extraction, then check reporting. A fresh roll survived 30 five-point repairs with a save and reload after each and disappeared only on the last use. No hire or difficulty changes. Claude is handling that work separately. Reconcile the item check in profiles.js with any newer changes before a combined release.
+Release checks on the combined tree passed all 141 Node 24 scripts, including import checks for 348 modules, 3,918 menu presses on ten saves, 60 distinct weapon silhouettes, 2,162 attachment fits, 123 jobs and 321 goals. The audit covered 207 pins, eight evidence placements and 570 sampled exit assignments per run. The asset register matched 604 game files and three root files using the Git inventory. The inherited score checks used Git filenames and lengths.
 
-Node 24 passed all 134 scripts on the combined build, including 3,918 menu presses across ten saves. The asset register matched 591 game files and three root files. Inherited music inventory used Git paths and lengths. Playback, physical handsets and live friend sessions were outside these checks.
+Desktop and emulated touch Chromium both deployed with two hires on a local test profile. The journal advanced to extraction and switched between quests, activities and exits. The tracked text and both hire indicators fit on the HUD. Roll repairs went from 150 to 140 points on both layouts. No physical handset, live friend session or music playback check. The published root keeps every previously shipped game folder and adds only the combined release. The two unpublished draft builds remain in their original commits.
