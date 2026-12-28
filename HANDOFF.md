@@ -615,6 +615,31 @@ Chromium decoded 74 images and checked 525 inventory icons and pickup geometries
 
 The first pass exposed a browser-only icon import in atlas, districtJobs and nightLine and a supply painter contract failure in raidRendering. Moved icon injection to the browser entry and evidence selection to stockArt. All 142 Node 24 test scripts passed after correction, including the 3,918 menu presses. Rechecked affected tests after final alignment and stash adjustments. The score size test used Git names and byte lengths for 20 unchanged recordings. Asset coverage uses Git blob IDs for those files and local hashes for the remaining files. Existing commercial review holds remain.
 
+## v1.93 • Clear views under toll canopies • game-a699ef8517
+
+Graphics branch art/crossing-canopies starts at v1.92 (34c88a763bc4). The earlier stash draft #101 is already covered by v1.92. Keep the v1.92 stash and evidence work and all published game folders.
+
+The toll banks and fuel station use the existing quarter-second roof fade. Each bank tests the viewed actor against its three rotated panels. A small margin closes the seams. Booths, pumps and columns stay in the street mesh. The fuel sign follows its roof. These areas stay outdoors for visibility and lighting. No changes to collision, weather, networking, saves or server code.
+
+Chromium reproduced the original small opening in rain near (181.3, 74.1). On desktop, all three banks and the fuel roof cleared independently and returned after exit. The middle bank also cleared with emulated touch. Both views checked a simulated teammate using the spectator interpolation from client/main.js. No live multiplayer or physical phone test.
+
+The first names check caught an imported function hidden by a local variable. Renamed the variable and reran the check successfully. The unchanged score uses Git filenames, lengths and blob IDs for inventory checks. No music playback test. Existing commercial holds still apply.
+
+All 143 Node 24 scripts passed after correction. Asset coverage matched 608 game files and three root files.
+
+## v1.94 • The night ferry and the firing range • game-27e788d27b
+
+Gameplay branch based on the v1.93 canopy fix (8d70e38a85e5). All previous folders retained. No changes to AI, shared tuning, save fields, network protocol or art. All 123 job IDs and progress slot structures match the earlier build. See QUESTS.md for the layout audit.
+
+The shared simulation selects playerWeapon for players, including practice and prediction. The inventory, camera and controller use the same profile. AI retains the original weapon data. Ten SMGs have individual spread, buildup, ceiling and movement values. The first pass gave fully equipped SMGs a sustained accuracy edge at 45 m. Reducing sight control from .70 to .54 on those profiles brings the median ten-shot hit rate to 54% at maximum training at 45 m, similar to assault rifles. Rifle rounds still have an advantage against armor.
+
+Run `node tools/range.mjs 600` inside the game folder. Append weapon IDs to restrict the run. Output rows include the compatible parts, ammunition, magazine size and pellets. Each data array gives metres, first, three, ten, aimed walking three and hip three hit percentages, then median milliseconds and one-magazine kill percentage first without equipment and then with a fresh Quay Guard Vest and Trail Helmet. Null means under 50% killed. Accuracy is per projectile up to magazine capacity. TTK uses standing ADS, centered aim, real trigger timing, flight time, random parts, penetration and armor wear. No movement during TTK, bleed ticks, revival, jamming, weapon wear or latency. The fresh, level 1 and level 10 runs set marksman, class and model training together. Stock magazine and default rounds throughout.
+
+Compared with v1.92, level 1 stock SMGs at 20 m went from 59% to 71% per round over the first three shots. Median of model medians against bare targets fell from 1.28 s to 0.77 s, with models below 50% counted as beyond a magazine. At 5 m it stayed at 0.31 s. All 50 other models matched exactly. These are controlled simulations. Check live tracking and feel in play.
+
+The earlier district test expected retired survey names. Its replacement checks the physical coverage of all previous district sites, distinct destinations, both map flags and seeded loot. Chromium desktop and touch fixtures showed the Evidence Lockup basement and tracked quest, activity and exit changes. Unchanged soundtrack inventory was checked using Git metadata. No audio playback test.
+
+
 ## v1.93 • Longer fights • game-5f45fd2023
 
 Claude, from main at `34c88a7`. The owner asked for fights with contractors that last, for scavengers that are not dumb, and for a jog sideways and backwards.
@@ -638,3 +663,131 @@ Claude, from main at `34c88a7`. The owner asked for fights with contractors that
 - Fights with contractors in the same simulation: half of them last over 28 to 50 seconds depending on the map (15 to 27 on v1.90), and a quarter over 64 to 82 (28 to 54). Few reach two minutes.
 - All test scripts pass, with the new test/jog.mjs. The old test/run.js suites were failing in 24 files before this and still are. The movement ones are up to date.
 - Not tried: a real phone, a real controller, two real players.
+
+## v1.95 • Field equipment and duo hires • game-6988ff9f1b
+
+Gameplay draft. Starts from main 730301ee (Longer fights) and includes ce2635ad (#104) and its canopy parent 8d70e38a (#103). Both branches called different changes v1.93. The original folders remain intact. Use this combined draft as the starting point for equipment art. Avoid merging the older loaders over this one.
+
+### Gameplay
+
+- Definitions in shared/items/outfit.js. All old IDs and quest slots remain stable. No new save fields or migrations. Gear and condition travel as ordinary items. The lobby and assembly add an optional array of hire display names. Private profile IDs stay on the server.
+- Private contractor duos reserve one eligible hire in roster order at launch. Both clients see the same plan. The server waits for both human spawns. Recovery follows the original bunk. No changes to crew capacity, station price or bot tactics.
+- The existing resistance curve is ten times class times the square root of remaining condition fraction. Only one protector wears per hit. Front head impacts on new helmets resolve as 12% jaw, 24% face and 64% skull. Older helmets retain their original coverage. Masks and visors are fixed. All impacts still use the existing head health pool.
+- Ground draws, fitting containers, scavengers, contractors, guards, bosses, hires, five district rewards and Marchetti supply equipment. The largest pieces need open ground, trade or an equipped carrier when containers are too small. Patrol leaders retain issue gear to keep formation speed. Hired kits carry no raid-find credit.
+- Run `node tools/equipment.mjs > equipment.json` in the active folder. Each row compares one item and a common 10 kg baseline. Full bags contain one 0.7 kg water per cell. Repair quotes use half condition, no workbench. Rates use 2,000 kits per role, the Warden for bosses, and 100,000 ground rolls at luck 1.5. High means a new loyalty 4 piece.
+- Each ammo and loadout pairing runs 1,000 one-magazine strings at 10 m with a standing level 1 shooter and stock gun. TTK includes travel and wear, excludes bleed ticks, revival, latency, jams and aim tracking. The two values are median milliseconds and kill percentage. A missing median means fewer than half were lethal. Separate single hits measure fresh chest or skull protection. See the v1.94 range notes above.
+
+### Graphics
+
+Keep these exact IDs for inventory art, loose pickups, inspection and worn equipment. Replace the temporary mappings in client/ui/gearArt.js, client/ui/lootArt.js and client/render/people.js as each item gains dedicated art. Remove the corresponding entry from gearStandIn only once all views can draw it. Keep grid sizes, combat data, and all original art IDs. Record provenance in ASSETS.md.
+
+| Permanent ID | Display name | Category | Outside W×H | Inside W×H | Attachment compatibility | Temporary art ID |
+| --- | --- | --- | --- | --- | --- | --- |
+| bag-ticket | Ticket Satchel | Backpack | 2×2 | 3×3 | No detachable attachments | bag-sling |
+| bag-quiver | Scrapper Sack | Backpack | 2×3 | 3×6 | No detachable attachments | bag-sling |
+| bag-parcel | Parcel Assault Bag | Backpack | 3×2 | 6×3 | No detachable attachments | bag-day |
+| bag-wader | Wader Trail Pack | Backpack | 3×3 | 4×6 | No detachable attachments | bag-day |
+| bag-climber | Climber Pack | Backpack | 3×4 | 5×6 | No detachable attachments | bag-line |
+| bag-toolbox | Waypost Patrol Pack | Backpack | 4×3 | 7×5 | No detachable attachments | bag-line |
+| bag-frost | Frostline Frame | Backpack | 4×5 | 7×7 | No detachable attachments | bag-freight |
+| bag-aid | Hearth Aid Pack | Backpack | 3×3 | 5×4 | No detachable attachments | bag-day |
+| bag-rapid | Crosswind Assault Pack | Backpack | 3×4 | 6×5 | No detachable attachments | bag-line |
+| bag-portage | Portage Frame | Backpack | 5×5 | 8×8 | No detachable attachments | bag-freight |
+| rig-sorter | Sorter Chest Rig | Body rig | 2×2 | 4×3 | No detachable attachments | rig-canvas |
+| rig-underpass | Underpass Liner | Body rig | 2×2 | 2×1 | No detachable attachments | rig-canvas |
+| rig-ferry | Ferry Vest | Body rig | 3×3 | 2×2 | No detachable attachments | rig-scout |
+| rig-stoker | Stoker Bib | Body rig | 3×4 | 3×2 | No detachable attachments | rig-linesman |
+| rig-pathfinder | Pathfinder Webbing | Body rig | 3×3 | 4×2 | No detachable attachments | rig-scout |
+| rig-gantry | Gantry Plate Rig | Body rig | 4×3 | 3×2 | No detachable attachments | rig-quartermaster |
+| rig-porcelain | Porcelain Carrier | Body rig | 3×3 | 2×2 | No detachable attachments | rig-linesman |
+| rig-redoubt | Redoubt Shell | Body rig | 3×4 | 3×3 | No detachable attachments | rig-quartermaster |
+| rig-keystone | Keystone Plate | Body rig | 3×3 | 3×1 | No detachable attachments | rig-revetment |
+| rig-bulwark | Bulwark Suit | Body rig | 4×5 | 3×2 | No detachable attachments | rig-revetment |
+| helm-brakeman | Brakeman Cap | Helmet | 2×1 | None | No detachable attachments · Open face | helm-liner |
+| helm-foundry | Foundry Hood | Helmet | 2×3 | None | No detachable attachments · Open face | helm-signals |
+| helm-rivet | Rivet Pot | Helmet | 2×2 | None | No detachable attachments · Open face | helm-signals |
+| helm-skylark | Skylark Shell | Helmet | 2×2 | None | No detachable attachments · Open face | helm-signals |
+| helm-lock | Lockkeeper Helm | Helmet | 3×2 | None | No detachable attachments · Fixed face shield | helm-breaker |
+| helm-flint | Flint Crown | Helmet | 2×2 | None | No detachable attachments · Open face | helm-signals |
+| helm-switchyard | Switchyard Guard | Helmet | 3×3 | None | No detachable attachments · Fixed face and jaw guard | helm-breaker |
+| helm-bastion | Bastion Helm | Helmet | 3×2 | None | No detachable attachments · Fixed face shield | helm-breaker |
+| helm-tarn | Tarn Patrol Shell | Helmet | 2×2 | None | No detachable attachments · Open face | helm-signals |
+| helm-warden | Nightwatch Helm | Helmet | 3×3 | None | No detachable attachments · Fixed face and jaw guard | helm-breaker |
+
+### Protection, economy and storage
+
+| Permanent ID | Armor class | Material | Max durability | Empty kg | Rarity | Base price mk | Coverage | Storage rules |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| bag-ticket | None | Waxed canvas | None | 0.32 | Common | 3100 | None | General storage |
+| bag-quiver | None | Salvaged sailcloth | None | 0.82 | Common | 9600 | None | General storage |
+| bag-parcel | None | Coated nylon | None | 0.96 | Common | 11300 | None | General storage |
+| bag-wader | None | Waterproof canvas | None | 1.18 | Uncommon | 17500 | None | General storage |
+| bag-climber | None | Ripstop nylon | None | 1.52 | Uncommon | 32700 | None | General storage |
+| bag-toolbox | None | Ballistic nylon | None | 2.05 | Rare | 43900 | None | General storage |
+| bag-frost | None | Aluminum and canvas | None | 3.92 | Exotic | 102000 | None | General storage |
+| bag-aid | None | Coated nylon | None | 1.45 | Uncommon | 23600 | None | General storage · 12% shorter treatment with medicine from bag |
+| bag-rapid | None | Ripstop composite | None | 1.06 | Exotic | 72800 | None | General storage |
+| bag-portage | None | Steel and tarpaulin | None | 5.65 | Exotic | 179000 | None | General storage |
+| rig-sorter | 0 | Canvas | None | 1.05 | Common | 8800 | None | Magazines, ammo, grenades, medicine |
+| rig-underpass | 1 | Aramid | 24 | 1.3 | Common | 7900 | chest | Magazines, ammo, grenades |
+| rig-ferry | 2 | Aramid | 34 | 3.15 | Common | 14800 | chest, stomach | Magazines, ammo, grenades |
+| rig-stoker | 2 | Steel | 60 | 5.8 | Uncommon | 20600 | chest, stomach, left shoulder, right shoulder | Magazines, ammo, grenades |
+| rig-pathfinder | 3 | UHMWPE | 38 | 4.1 | Uncommon | 37200 | chest | Magazines, ammo, grenades, medicine |
+| rig-gantry | 4 | Steel | 76 | 8.85 | Rare | 63500 | chest, left shoulder, right shoulder | Magazines, ammo, grenades |
+| rig-porcelain | 4 | Ceramic | 39 | 5.1 | Rare | 59200 | chest | Magazines, ammo, grenades |
+| rig-redoubt | 5 | Ceramic | 55 | 8.1 | Exotic | 114000 | chest, stomach, left shoulder, right shoulder | Magazines, ammo, grenades, medicine |
+| rig-keystone | 6 | Ceramic | 46 | 7.9 | Exotic | 146000 | chest | Magazines, ammo, grenades |
+| rig-bulwark | 6 | Composite | 84 | 14.8 | Exotic | 248000 | chest, stomach, neck, left shoulder, right shoulder, left upper arm, right upper arm, left thigh, right thigh | Magazines, ammo, grenades |
+| helm-brakeman | 1 | Aramid | 14 | 0.42 | Common | 2900 | head | None |
+| helm-foundry | 2 | Aramid | 26 | 1.3 | Common | 14400 | head, neck | None |
+| helm-rivet | 2 | Steel | 49 | 1.85 | Common | 10300 | head | None |
+| helm-skylark | 3 | UHMWPE | 23 | 1.02 | Uncommon | 24600 | head | None |
+| helm-lock | 3 | Steel | 48 | 2.45 | Uncommon | 31500 | head, neck, face | None |
+| helm-flint | 4 | Ceramic | 26 | 1.54 | Rare | 43200 | head | None |
+| helm-switchyard | 4 | Composite | 53 | 2.65 | Rare | 63800 | head, neck, face, jaw | None |
+| helm-bastion | 5 | Composite | 37 | 3.15 | Exotic | 89500 | head, face | None |
+| helm-tarn | 3 | Composite | 36 | 1.48 | Uncommon | 22900 | head | None |
+| helm-warden | 6 | Composite | 46 | 4.25 | Exotic | 159000 | head, neck, face, jaw | None |
+
+### Visual direction
+
+| Permanent ID | Gameplay role | Visual appearance | Suggested colors | Distinguishing features |
+| --- | --- | --- | --- | --- |
+| bag-ticket | Light courier sling | Flat trapezoid worn high over one shoulder | Ochre, espresso, cream | Brass turn lock and a punched fare stub |
+| bag-quiver | Scavenger hauler for tall finds | Long gathered sack tied to a scrap frame | Tobacco, faded blue, rust | Offset rope cinch and mismatched patches |
+| bag-parcel | Compact assault pack for wide gear | Broad low rectangle with chamfered corners | Slate blue, sand, amber | Two horizontal compression belts and a routing stripe |
+| bag-wader | Civilian hiking bag | Round rolltop with a flared base | Pine green, river teal, yellow | Rolled lip and stitched contour lines |
+| bag-climber | Light expedition pack | Tall tapered alpine bag with a raised lid | Cranberry, graphite, ice gray | Rope loop on one side and snow pockets |
+| bag-toolbox | Military patrol pack | Boxy long flap over twin side pockets | Olive, black, khaki | Webbing ladder and folded route card |
+| bag-frost | Heavy freight pack | Twin frame rails extending above the load | Oxide red, iron, tan | Exposed top crossbar and wide cargo straps |
+| bag-aid | Medical pack for quicker treatment | Square clamshell with two pull tabs | Ivory, forest teal, orange | Orange pulse stitch and numbered compartment tabs |
+| bag-rapid | Elite mobility pack | Slim sculpted body with swept sides | Charcoal, muted cyan, ash | Flush seams and paired diagonal zippers |
+| bag-portage | Rare oversized loot hauler | Towering external cage with an underslung shelf | Soot, mustard, steel | Rolled tarp, cargo net and stenciled load limit |
+| rig-sorter | Unarmored tactical utility rig | Open straps across an empty chest | Tobacco, khaki, brass | Three staggered rows of soft pockets, no plates |
+| rig-underpass | Concealable light armor | Thin sleeveless undershirt with narrow straps | Fog gray, cream, navy | Quilted chest seam and flat side fasteners |
+| rig-ferry | Harbor police vest | Short split soft vest with a broad waist wrap | Harbor blue, charcoal, teal | Two reflective bars and a ferry service patch |
+| rig-stoker | Budget industrial armor | Long riveted apron with shoulder flaps | Oxide, charcoal, brass | Overlapping belly panels and heat discoloration |
+| rig-pathfinder | Mobile military assault rig | Open side webbing with a narrow front insert | Pine, moss, sand | Split pocket belt and small compass flap |
+| rig-gantry | Durable steel plate carrier | Wide shoulder yoke and a short flat breastplate | Gunmetal, faded yellow, brown | Corner rivets and an offset lifting tab |
+| rig-porcelain | Lightweight plate carrier | Small rounded rectangular plate on sparse straps | Bone, slate, teal | Pale beveled rim and two blue inspection marks |
+| rig-redoubt | Heavy ceramic assault armor | Segmented shoulder caps over a long armored core | Burgundy, graphite, ash | Blocky tiled panels and a square front pouch bank |
+| rig-keystone | Class 6 chest protection for mobile kits | Thick central shield with exposed sides | Dark navy, ivory, copper | A contrasting wedge-shaped center tile |
+| rig-bulwark | Elite full-coverage assault suit | Tall collar, broad shoulders, upper arm and thigh guards | Blackened steel, olive, muted gold | Layered skirt, hinged cuffs and large collar ring |
+| helm-brakeman | Civilian rail safety cap | Shallow reinforced cap with a short brim | Chestnut, mustard, cream | Stitched ribs and a brass rail badge |
+| helm-foundry | Industrial neck protection | Rounded shell with hanging protective neck shroud | Brick red, tan, charcoal | Long quilted drape and open face |
+| helm-rivet | Surplus steel helmet | Deep plain bowl with flared rim | Drab olive, dark rust, tan | Three bright rivets and worn leather chin strap |
+| helm-skylark | Light recon helmet | High ear cuts and low crown | Lichen, sand, dark green | Twin ventilation slots and thin retention straps |
+| helm-lock | Police riot helmet | Deep rounded dome and clear visor ending above the jaw | Midnight blue, smoke, silver | Silver visor hinges and a rear neck skirt |
+| helm-flint | Light tactical helmet | Compact angular high-cut shell | Stone, ochre, charcoal | Faceted crown with pale edges and exposed ears |
+| helm-switchyard | Full-face assault helmet | Boxy armored mask with neck guard | Iron blue, orange, black | Narrow eye slit, cheek vents and solid jaw guard |
+| helm-bastion | Heavy helmet with face shield | Broad brow and an angled ballistic visor | Graphite, dull gold, smoke | Thick visor edge and exposed jaw, no neck skirt |
+| helm-tarn | General issue combat helmet | Medium-cut rounded military shell | Marsh green, clay, khaki | Fabric cover and crossed elastic straps |
+| helm-warden | Elite military helmet | Large enclosed shell over a high neck collar | Obsidian, cold steel, amber | Continuous amber eye band, reinforced chin and neck bib |
+
+### Validation on the combined draft
+
+All 148 active test/*.mjs scripts passed on Node 24, including 3,918 menu actions over ten saves. Earlier failures were the missing duo hire, a missing bot list in the squad test fixture, an unrelated seed change in spent.mjs, and a recon leader moving ahead of the formation in sections.mjs. The fix keeps substitution draws separate from patrol and ammunition draws and leaves issued lead kits intact. Test assertions for those existing scenarios remain unchanged from their source branches. There is no test/run.js in this tree.
+
+Kestrel Crossing duo sessions covered either player loading first, both bunks, neither bunk, leader only, partner only and leader opt-out. Checked the actual lobby, planning and raid messages from both clients. Desktop and emulated touch Chromium fixtures searched the trader and deployed with the 8×8 pack, class 6 suit, class 6 helmet and two solo hires. No physical device or live internet match. The original score inventory test used Git paths and lengths for unchanged recordings, without playback. Register checks matched 616 game files plus three root entries.
+
+From 2,000 kits each, new loyalty 4 gear appeared on 0 scavengers, 14 ordinary contractors, 9 guards and 461 Wardens. Loose loot had 40 in 100,000. The initial Warden sample was over 57% before reducing the substitution chance. Treat those rates as controlled samples. Original top-tier items are outside these counts.
