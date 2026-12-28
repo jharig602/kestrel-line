@@ -455,3 +455,12 @@ The combined build is game-363a2a1b41. It integrates #87 at eda1160 with #88 at 
 - Node 24 passed all 113 checks. The soundtrack inventory test read file names and sizes from the Git tree, with all 20 music files unchanged. Local Chromium ran without the soundtrack. Desktop interaction closed and reopened a steel door on standard Checkpoint. Landscape touch controls cut and restored power on long Checkpoint using fixed test spawns.
 - The controls suite passed both scales. The weapon suite verified 60 guns, 46 attachments, 135 magazines and 2,162 compatible combinations. The eight long raid scenery checks passed. All 469 game files were checked against the combined source and original asset hashes.
 - Standard raids remain the default. Use the same build and scale on all squad clients. Reload between raids.
+
+## v1.81 candidate • District views and live raid markers • 08d0
+
+Graphics and UI branch art/raid-realism-and-recon starts from v1.80 at bc0f48a. Candidate game-08d07e7a1e includes the combined weapons, doors, circuits and expanded map work. Earlier game directories, saves, combat and spawn rules are unchanged. Standard is still the default.
+
+- Eight districts share revised ground and roof materials, road paint, night lighting and local detail. The planner, deployment preview and raid map share overhead scenery. Only the overlay follows raid activity. Skull areas come from the public patrol posts or the nine expanded Blackpine hides.
+- If the terrain or floor layout changes, regenerate the corresponding files in client/recon with tools/recon.js. Use photograph(id, save) in a fresh blank same-origin page for each district and scale. The callback receives the relative WebP path and data URL. Use ?scale=long for the expanded district. No raid session is required.
+- Node 24 ran all 114 scripts. 113 passed directly. The checkout lacked local score files for compactAudio. The unchanged test passed with file names and sizes read from the base Git tree for those 20 recordings. No audio changes.
+- Chromium checks included all expanded districts, standard and long raid maps, portrait and landscape phones, planner floors, route and player overlays, zoom, missing imagery and desktop. The overview test checks 48 frames across both scales and five patrol rotations.

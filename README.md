@@ -6,9 +6,15 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.81 • District views and live raid markers
+
+Open **View map** before deploying or open the map during a raid. **Floor plan** lifts the roofs. **Recon** brings them back. The tunnels already show the underground floor. The planner lets you select a storey, and the raid map follows you upstairs and into basements.
+
+The terrain comes from a north-up view of the same level you play. Player and squad markers, routes, assignments and exits update over that view. The **Boss** toggle shows possible starting areas for the current patrol. A skull gives no confirmation that a boss is present. Zoom in to separate nearby markers. Use the same scale and build **v1.81 / 08d0** as your squad.
+
 ## v1.80 • Steel doors, local power and the long roads
 
-Use **Change location → Switch to long raids** to explore the expanded districts. Squad members should use the same scale and build **v1.80 / 363a**. Standard raids remain the default.
+Use **Change location → Switch to long raids** to explore the expanded districts. Standard raids remain the default.
 
 Use **F** or **E** near a steel shutter or breaker. On a touchscreen, tap the action that appears. Aim at the object you want when several are within reach.
 
