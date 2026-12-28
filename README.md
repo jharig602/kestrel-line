@@ -6,7 +6,9 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
-## v1.80 candidate • Doors and local power
+## v1.80 • Steel doors, local power and the long roads
+
+Use **Change location → Switch to long raids** to explore the expanded districts. Squad members should use the same scale and build **v1.80 / 363a**. Standard raids remain the default.
 
 Use **F** or **E** near a steel shutter or breaker. On a touchscreen, tap the action that appears. Aim at the object you want when several are within reach.
 
@@ -14,9 +16,15 @@ Use **F** or **E** near a steel shutter or breaker. On a touchscreen, tap the ac
 - **Breakers** have a nearby lightning-bolt marker. Green means power is on and orange means it is off. Cut the lights to reduce enemy spotting range at night or underground. Exits and emergency stair lights keep working. The generator event still controls safe access.
 - **Squads** share the doors and circuits for the duration of the raid, including after reconnecting. Each new raid starts with the lights on.
 
-## Raid districts and field care
+- Inspect all 60 guns and 46 attachments from either side. Look for checkered grips, engraved model marks, wood grain, machined edges and coated lenses. Characters and ground loot show the same fitted parts as the workbench.
+- All 135 detachable magazine variants have updated inventory art and 3D ground models. Empty, standard, extended, reserve and drum profiles follow the equipped weapon and its reload animation.
+- Follow worn paths from the main roads to all 223 outlying buildings. Workshops, lodges, clinics and stores carry the equipment, lighting and finishes of their home districts. Look for new low cover inside.
+- The full terrain pass now reaches the edges of all eight long raids. Snow drifts against obstacles, gravel collects along shoulders and old tracks continue out of town. Follow numbered service bays and coloured pipes through the mine.
+- The former boundaries have been cleared. Banks follow the rivers and lake, with rocks, reeds and rails at crossings. Watch for fences around working yards and locks.
 
-[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. Everyone should see **v1.80 / e5e0** on this branch and use the same scale. A long-raid invite carries the scale with it.
+## v1.79 • Raid districts and field care
+
+[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. This release used **v1.79 / 2b00**. A long-raid invite carries the scale with it.
 
 - **Scavenger sectors.** In long raids, the amber line marks the edge of the scavenger sector. Cross it as a scavenger and you’ll hear a warning shot. Turn back immediately. At 4 metres or 1.2 seconds you take a hit. At 8 metres or 2.35 seconds the next shot is fatal. Quest locations and assigned exits stay within the sector. Contractors can travel across the whole district.
 - **District updates.** All eight long raids use revised routes and fit within ten times the standard map footprint. Follow the reconnected roads and marked crossings. Cars, buses, covered trucks, rail wagons and snowcats have distinct profiles. Look for new machinery, awnings, service entrances, roof details and tunnel fittings.
