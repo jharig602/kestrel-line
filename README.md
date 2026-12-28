@@ -6,6 +6,10 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.93 • Clear views under toll canopies
+
+At The Crossing, walking under a row of toll booths now clears the whole canopy above that row. The other rows stay covered. The fuel station roof does the same, and both follow the teammate you’re watching in spectator mode.
+
 ## v1.92 • Evidence and equipment
 
 - Open the raid map and choose Quests. Hand-in steps now show the same item you look for in a container. The eight field clues and three boss records each have their own artwork and number.

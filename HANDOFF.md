@@ -614,3 +614,15 @@ The item painter is shared by floor relief and inventory. The journal gets the i
 Chromium decoded 74 images and checked 525 inventory icons and pickup geometries. Fourteen reserve magazine icons had opaque pixels on the border before the change. None did after it on desktop or emulated touch. Reviewed two weather or lighting views per district, the three equipment marks in the studio, raid entry, journal tracking and section changes. Verified both stash columns at 1150×700, 1348×889 and 1440×740. Physical phones, live squads and music playback were not tested.
 
 The first pass exposed a browser-only icon import in atlas, districtJobs and nightLine and a supply painter contract failure in raidRendering. Moved icon injection to the browser entry and evidence selection to stockArt. All 142 Node 24 test scripts passed after correction, including the 3,918 menu presses. Rechecked affected tests after final alignment and stash adjustments. The score size test used Git names and byte lengths for 20 unchanged recordings. Asset coverage uses Git blob IDs for those files and local hashes for the remaining files. Existing commercial review holds remain.
+
+## v1.93 • Clear views under toll canopies • game-a699ef8517
+
+Graphics branch art/crossing-canopies starts at v1.92 (34c88a763bc4). The earlier stash draft #101 is already covered by v1.92. Keep the v1.92 stash and evidence work and all published game folders.
+
+The toll banks and fuel station use the existing quarter-second roof fade. Each bank tests the viewed actor against its three rotated panels. A small margin closes the seams. Booths, pumps and columns stay in the street mesh. The fuel sign follows its roof. These areas stay outdoors for visibility and lighting. No changes to collision, weather, networking, saves or server code.
+
+Chromium reproduced the original small opening in rain near (181.3, 74.1). On desktop, all three banks and the fuel roof cleared independently and returned after exit. The middle bank also cleared with emulated touch. Both views checked a simulated teammate using the spectator interpolation from client/main.js. No live multiplayer or physical phone test.
+
+The first names check caught an imported function hidden by a local variable. Renamed the variable and reran the check successfully. The unchanged score uses Git filenames, lengths and blob IDs for inventory checks. No music playback test. Existing commercial holds still apply.
+
+All 143 Node 24 scripts passed after correction. Asset coverage matched 608 game files and three root files.
