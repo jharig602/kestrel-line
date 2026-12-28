@@ -6,6 +6,10 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.91 • Stash scrolling
+
+On wide screens, scroll the stash all the way to the bottom with the mouse wheel or a swipe. Your equipped gear and stash scroll independently, including after a shelf upgrade.
+
 ## v1.90 • Raid journal, reusable Armourer Rolls and new weapon art
 
 - Press **M** or tap **Map**. **Quests** lists accepted jobs by handler and shows your next step. **Activities** separates optional runs and live events. **Exits** keeps the escape routes together.
