@@ -6,6 +6,27 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.81 • Night Line, weather and district maps
+
+Reload between raids and match **v1.81 / 4c52** and raid scale with your squad.
+
+### Jobs and rewards
+
+- **Tasks** adds 32 contractor jobs and nine scavenger jobs. They open gradually from levels 2–11. Long raids send you across all 115 named outer districts. Standard raids use their own locations. Changing scale preserves completed objectives.
+- **Night Line** follows the missing passengers across eight maps. Start with The Other Platform after the first Train 217 chapter at contractor level 2. Boss and guard kills count for living squadmates within 45 m of the target. Each player with a pending hand-in can search the boss’s pockets and extract with a separate copy. The original story and case unlock still work independently.
+- **Contracts → Postmaster** opens when you own the Postmaster Case. Choose any uncleared map, visit both stops and hit the target in one successful contractor raid. Finish all eight for an extra 100,000 mk, 2,500 XP and gear in Mail. Each new circuit changes the assignment. Difficulty increases through the fourth circuit. There is no deadline.
+- **Achievements → Nine Names** shows where each boss is assigned. Three different bosses earn Blackwatch Boots. Twelve guards earn Blackwatch Cargos. Defeat all nine bosses, including both Vales, to unlock the Nine Names Mantle. The first Postmaster circuit awards the Express Oilskin. Equip rewards at Odile’s.
+
+### Night raids and navigation
+
+Moonlight now picks out road markings, cover and building edges after dark. At sunset, spotlights come on over selected doorways and loading yards. Cut the local breaker to put the yard back in shadow. The lights fade out at dawn.
+
+Watch the conditions next to the raid clock. Expect clear spells, passing cloud and fog. Rain can build into a thunderstorm in the lowlands. At Kestrelhorn Hotel and Summit Relay, watch for blowing snow and blizzards. Rain sounds softer under cover, and the ground stays wet as the sky clears. A shelter warning still signals the dangerous cold event. On lower ground the radio calls it a cold squall. Reduced motion settings suppress lightning flashes.
+
+Open **View map** before deploying or open the map during a raid. **Floor plan** lifts the roofs. **Recon** brings them back. The tunnels already show the underground floor. The planner lets you select a storey, and the raid map follows you upstairs and into basements.
+
+The terrain comes from a north-up view of the same level you play. Player and squad markers, routes, assignments and exits update over that view. The **Boss** toggle shows possible starting areas for the current patrol. A skull gives no confirmation that a boss is present. Zoom in to separate nearby markers.
+
 ## v1.80 • Steel doors, local power and the long roads
 
 Use **Change location → Switch to long raids** to explore the expanded districts. Squad members should use the same scale and build **v1.80 / 363a**. Standard raids remain the default.
