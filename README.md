@@ -6,6 +6,15 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.82 • Grid failures and squad challenges
+
+Use the same build **v1.82 / 0e56** and raid scale as your squad. Reload between raids.
+
+- During a grid failure, circuit lights and spotlights go out. Safes stay offline until power returns. Exit and emergency lighting stay on. Steel doors on a dead circuit take 1.8 seconds to crank by hand, including when you cut local power yourself.
+- Track **Grid failure** on the raid map. At the gold lightning bolt, use **Restart** and stay in reach for four seconds. Taking damage, shooting or reloading interrupts the repair. The repairer and living squadmates covering the panel within 8 m and in sight earn 150 XP each. When the grid returns, any switches you cut by hand stay off.
+- **Tasks → Contracts → Field challenges** tracks both roles. Restore power or cover the repair to earn Lineman Boots. Revive a teammate and extract in three separate raids to earn the Rescue Service Jacket. Share four seconds of an active extraction countdown and finish there in five raids to earn Rear Guard Cargos. Leaving the exit clears your hold. Each player can finish their countdown separately.
+- Check **Achievements** for your pins and equip earned clothing at Odile’s.
+
 ## v1.81 • Night Line, weather and district maps
 
 Reload between raids and match **v1.81 / 4c52** and raid scale with your squad.
