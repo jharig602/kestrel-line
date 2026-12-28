@@ -8,8 +8,10 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 
 ## v1.80 • The long roads
 
-Use **Change location → Switch to long raids** to explore the expanded districts. Squad members should use the same scale and build **v1.80 / 7510**. Standard raids remain the default.
+Use **Change location → Switch to long raids** to explore the expanded districts. Squad members should use the same scale and build **v1.80 / d912**. Standard raids remain the default.
 
+- Inspect all 60 guns and 46 attachments from either side. Look for checkered grips, engraved model marks, wood grain, machined edges and coated lenses. Characters and ground loot show the same fitted parts as the workbench.
+- All 135 detachable magazine variants have updated inventory art and 3D ground models. Empty, standard, extended, reserve and drum profiles follow the equipped weapon and its reload animation.
 - Follow worn paths from the main roads to all 223 outlying buildings. Workshops, lodges, clinics and stores carry the equipment, lighting and finishes of their home districts. Look for new low cover inside.
 - The full terrain pass now reaches the edges of all eight long raids. Snow drifts against obstacles, gravel collects along shoulders and old tracks continue out of town. Follow numbered service bays and coloured pipes through the mine.
 - The former boundaries have been cleared. Banks follow the rivers and lake, with rocks, reeds and rails at crossings. Watch for fences around working yards and locks.
