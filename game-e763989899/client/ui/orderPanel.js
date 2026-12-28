@@ -1,0 +1,83 @@
+import {h} from './dom.js';
+
+const lane=t=>t.kind==='quest'?'quests':'activities';
+const tabs=['quests','activities','exits'];
+const titles=['Quests','Activities','Exits'];
+const colour=t=>t.kind==='quest'?'quest':t.kind==='event'?'event':'activity';
+
+// Rebuild only on an order change. Clock ticks and route distances never replace buttons.
+export function orderPanel(tasks,pins,picked,choose,exitList,initial){
+  const groups=new Map(), controls=[], clocks=[];
+  const keys=tasks.map((t,i)=>t.group||'legacy/'+i);
+  tasks.forEach((t,i)=>{
+    if(!groups.has(keys[i]))groups.set(keys[i],[]);
+    groups.get(keys[i]).push(i);
+  });
+  const panels=tabs.map(tab=>h('div.order-list.list-'+tab));
+  const counts=[0,0,exitList.count];
+  const nav=h('div.order-tabs',{'aria-label':'Raid map sections'});
+  const root=h('div.order-panel',{},nav,panels);
+  let active;
+  function show(tab){
+    active=tab;
+    panels.forEach((p,i)=>{
+      p.hidden=tabs[i]!==tab;
+      nav.children[i].setAttribute('aria-pressed',String(!p.hidden));
+    });
+  }
+  for(const indexes of groups.values()){
+    const i=indexes.find(k=>tasks[k].next)??indexes[0], t=tasks[i];
+    const slot=t.kind==='quest'||!t.kind?0:1;
+    counts[slot]++;
+    const heading=h('small.order-label',{},slot===0?'◆ ':'● ',t.label||'Quest');
+    const card=h('article.order-card.'+colour(t),{},heading,h('strong',{},t.name));
+    for(const j of [i,...indexes.filter(k=>k!==i)]){
+      const step=tasks[j],pin=pins[j];
+      const time=h('em',{},step.timer?step.timer():step.count);
+      if(step.timer)clocks.push(()=>{time.textContent=step.timer();});
+      const action=pin && h('button.small',{type:'button',onclick:()=>choose(pin)});
+      const prefix=step.done?'✓ Done':step.held?'Reached':step.delivery?'At base':
+        j===i?(step.kind==='event'?'Live':'Next'):'Also';
+      const row=h('div.order-step',{'data-state':step.done?'done':step.held?'held':j===i?'next':'other'},
+        h('div.order-line',{},h('b',{},prefix+' '),step.text),h('div.order-actions',{},time,action));
+      if(action)controls.push({pin,action,card,row,step});
+      card.append(row);
+    }
+    if(t.then&&!indexes.some(j=>tasks[j].text===t.then))
+      card.append(h('small.order-after',{},'Then · '+t.then));
+    if(t.reminder && !indexes.some(j=>tasks[j].held))
+      card.append(h('small.order-after',{},t.reminder));
+    panels[slot].append(card);
+  }
+  panels[2].append(exitList.el);
+  if(!counts[0])panels[0].append(h('p',{},'No active quests here. Accept a job in Tasks before deploying.'));
+  if(!counts[1])panels[1].append(h('p',{},'No activities right now. Watch for a radio update.'));
+  tabs.forEach((tab,i)=>nav.append(h('button.tab-'+tab,{type:'button',onclick:()=>{
+    show(tab);
+    const legend=root.closest('.legend');
+    if(legend)legend.scrollTop=0;
+  }},titles[i],h('small',{},' '+counts[i]))));
+  function update(target,reveal=false){
+    for(const {card} of controls)card.classList.remove('following');
+    for(const {pin,action,card,row,step} of controls){
+      const on=pin===target;
+      const verb=on?'Stop tracking':pin.watch?'Follow':'Track';
+      action.textContent=verb;
+      action.setAttribute('aria-label',verb+' '+step.name+' · '+step.text);
+      action.setAttribute('aria-pressed',String(on));
+      row.classList.toggle('selected',on);
+      if(on){
+        card.classList.add('following');
+        if(reveal){
+          show(lane(step));
+          card.scrollIntoView?.({block:'nearest'});
+        }
+      }
+    }
+    if(reveal&&target&&!target.task)show('exits');
+  }
+  const chosen=controls.find(c=>c.pin===picked);
+  show(initial||(chosen?lane(chosen.step):picked||!counts[0]?'exits':'quests'));
+  update(picked);
+  return {root,update,active:()=>active,tick:()=>clocks.forEach(fn=>fn())};
+}
