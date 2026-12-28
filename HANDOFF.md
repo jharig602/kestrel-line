@@ -493,9 +493,9 @@ Enemy AI only, on `claude/release` from main fe8b4b2 (#93), which it keeps in fu
 - Out alive in automated raids is about the same as v1.80: 58% against 59% over five maps.
 - All pictures from v1.82 are byte for byte the same.
 
-## v1.84 candidate • Night shift • 7a8c
+## v1.84 candidate • Night shift • a205
 
-Gameplay branch `gameplay/guest-shelf` based on v1.83 at `14b8ca28562898d7d7abbf0718f1728cad6db69a`. Candidate folder `game-7a8c4d27cf`. No deployment or sale decision. All earlier release folders stay intact. This pass keeps the current geometry and the v1.83 AI update. It overlaps graphics in client/main.js, client/ui, client/style.css, client/art/loot2.webp and two map display titles. Port those edits when combining the new maps. Never replace a newer layout with this branch's map definitions.
+Gameplay branch `gameplay/guest-shelf` based on v1.83 at `14b8ca28562898d7d7abbf0718f1728cad6db69a`. Candidate folder `game-a205d66126`. No deployment or sale decision. All earlier release folders stay intact. This pass keeps the current geometry and the v1.83 AI update. It overlaps graphics in client/main.js, client/ui, client/style.css, client/art/loot2.webp and two map display titles. Port those edits when combining the new maps. Never replace a newer layout with this branch's map definitions.
 
 ### Save agreement for Claude and gameplay
 
@@ -511,8 +511,18 @@ Gameplay branch `gameplay/guest-shelf` based on v1.83 at `14b8ca28562898d7d7abbf
 - Reserve distinct story stops across each map. Follow the postbag at Kestrel Crossing, cargo seals at Freight Yard, watermarks at Millrace, ranger dispatches at Blackpine, guest registers at Kestrelhorn, shift tallies at Redwater, missing transmissions at Summit and delivery receipts underground. Pair each with themed loot on a second route. These are design leads for the new layouts. Revalidate evidence, boss files and district jobs on every playable floor of both scales after the redesign. Refresh recon images and the register together.
 - Allow groups of 3–5 through doors, stairs and corridors. Check flanking entrances, cover spaced 5–10 m on main routes and near loot, sheltered recovery spots, and squad spawns concealed from guard posts. The owner plans to retire the scavenger boundary with redesigned maps. Retest side access after that change.
 
+### Quest work in draft PR 94
+
+- Read [QUESTS.md](QUESTS.md) before moving stops. The final eight layouts are pending. No live geometry, economy balance, profile, tuning or AI changes in this pass. The proposed routes and endgame rewards remain unimplemented.
+- Keep shared/data/evidence.js from this branch when combining changes. The prototype copy uses obsolete absolute box IDs. Use shared/world/evidenceSites.js on the base map. Preserve each room ID and at least one reachable unlocked box of its intended kind. Each active give goal has an independent pin. A missing room cannot crash a deployment. Fallback substitutions and missing pickups fail the audit and require repair before release.
+- The graphics prototype changes client/main.js, client/ui/menu.js and shared/world/controls.js. Keep the new stair protocol on both sides when integrating. Retain the existing outage functions setOutage, unpowered, circuitOff and doorSeconds and outage state synchronization alongside the prototype fixture logic. Otherwise v1.83 server imports fail. No prototype files are included here.
+- The prototype uses one footprint per map and some former district names describe identical rooms. Its old insertion cutoffs still require review as part of retiring the scavenger border. Re-run route, squad and first-run checks after each layout change. Use the local name on the map and keep persistent map IDs unchanged.
+- Seven contacts use 28 lines in shared/data/dispatches.js and existing completed job flags. Maren uses only scavenger progress. The compact shop line stays visible on short screens.
+
 ### Checks and pending review
 
-- Node 24 ran all 124 scripts, including 3,918 real menu presses. The audio inventory used the Git tree's paths and lengths for 20 unchanged music files. A focused fixture initially carried a previous search into a fresh scavenger visit. Resetting it made both scale runs pass. After a phone check exposed a competing door prompt, added an interaction regression and reran both scale checks.
-- Chromium desktop and landscape phone runs checked the letters, map header, risk ticket and input-specific cues. A controlled run placed the player beside a cabinet to check actual opening, the loot panel and treatment prompt. Music playback and a first-time human playtest remain unverified.
-- Checked all 526 candidate blobs against the staged files and base. The register covers 528 files including the root loader and checker. Local disk scanning flags the 20 music files absent on this machine. The full Git inventory matches. Asset rights remain open. See ASSETS.md for third-party notices and all holds.
+- Node 24 passed all 126 test scripts, including 3,918 menu presses. The audio inventory used the Git tree's paths and lengths for 20 unchanged music files. No local soundtrack playback.
+- The quest audit checked 123 quests, 321 goals, 207 location pins and eight evidence placements per layout. All 544 sampled exit assignments passed across published layouts. Early test iterations caught a sparse seed sample, an undefined property lost in JSON transport and a simulated relocation that reused the original cached base. Corrected the fixtures and repeated both layout checks.
+- Desktop and phone Chromium checked first-run guidance, in-raid archive directions, handler text progression and scavenger task text. A short-screen rule initially suppressed shop greetings. Rechecked the updated landscape shop on the phone layout.
+- The Maps 02 experiment used a disposable checkout. The geometry audit passed on the single prototype footprint with both flags, 564 exit assignments per run. Kept v1.83 outage handling in a separate local compatibility run to verify two independent pickups, inventory retry, extraction and hand-ins. The unmodified ZIP does not directly overlay this code. No complete demo integration or final human playtest is claimed.
+- All 533 candidate game blobs were compared with staged or inherited files. ASSETS.md covers 536 files including the loader, inventory checker and quest review. Local disk scanning flags the 20 music files missing here. The complete Git inventory matches. Review all holds and player-name permissions before commercial use.

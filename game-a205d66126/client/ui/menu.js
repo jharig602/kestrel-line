@@ -1,3 +1,4 @@
+import { greeting } from '../../shared/data/dispatches.js';
 import { longRaids } from '../../shared/world/maps/longRaids.js';
 import { locker } from './locker.js';
 import { glyph, findText } from './kitGuide.js';
@@ -628,7 +629,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           knowsTailor(p) && h(`button.face${sews ? '.on' : ''}`, { 'data-handler':'tailor', style: `--c:${TAILOR.colour}`, onclick: () => { market=browse(); st.fitting = {}; st.trader = TAILOR.id; ui('click'); draw(); } }, portrait(TAILOR.id), h('b', {}, TAILOR.name), h('span', {}, TAILOR.was), h('em', {}, 'Clothes & secure cases')),
           nextMeet() && h('p.hint.intro-note', {}, portrait('letter'), `${nextMeet().meet.of.map((id) => trader(id).name).join(' and ')} might introduce you to somebody. ${vouched(p, nextMeet())} of ${nextMeet().meet.jobs} jobs done for them.`)),
         sews ? tailorPage(p, want, st.fitting ??= {}) : h('div.col.scroll.shop', {}, h('div.contact-line', {style:`--c:${t.colour}`}, portrait(t.id),
-          h('div',{},h('small.contact-rank',{},'Loyalty '+l),h('b',{},t.name),h('p.quote',{},t.line))), counter(t, h('div.counter', {}, h('span', {}, `Drop something here to sell it to ${t.name}`))),
+          h('div',{},h('small.contact-rank',{},'Loyalty '+l),h('b',{},t.name),h('p.quote',{},greeting(p,t)))), counter(t, h('div.counter', {}, h('span', {}, `Drop something here to sell it to ${t.name}`))),
           !market.history && next && h('div.loyalty-note', {}, `Loyalty ${l + 1} · ${mk(Math.max(0,next.spent-s.spent))} more trade${s.rep<next.rep?' · '+(next.rep-s.rep)+' more reputation':''}`),
           stockPanel({cycle,left:remaining(p,cycle),equip:p.inv.equip,state:market,t,tier:l,money:p.money,total:p.buybackCount||0,wants,flip:flipStock,order})),
         !sews && h('div.col.scroll', {}, h('div.lab', {}, 'Your stash', h('span', {}, touchLayout ? `Drag to ${t.name} · Tap for best price` : `Shift-click for ${t.name} · Right-click for best price`)), gridEl(p.stash, 'stash')));
@@ -714,7 +715,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         list.filter(([k])=>!k.chapter && !k.nightChapter).map(card),
         soon.map(k=>h('div.tk.shut',{'data-job':'shut'},h('b',{},k.name),h('span',{},from(k).name+' · Level '+k.level),h('em',{},label.shut)))),
         q && h('div.col.scroll.letter', { 'data-job':status(q,s),style: `--c:${t.colour}` }, h('div.dispatch.'+(q.goals.find(g=>g.map)?.map || 'checkpoint'), {},
-          portrait(t.id), h('div', {}, h('div.sub', {}, h('b.line-stamp',{},'KL 217'),t.name+'  /  '+t.was),h('h2', {}, q.name),h('span.job-flag',{},label[status(q,s)]))), context, h('p.quote', {}, q.text), q.side === 'scav' && s !== 'done' && h('p.hint', {}, 'What you do as a scavenger counts. Things to hand over can come from anywhere, if they were found in a raid.'),
+          portrait(t.id), h('div', {}, h('div.sub', {}, h('b.line-stamp',{},'KL 217'),t.name+'  /  '+t.was),h('h2', {}, q.name),h('span.job-flag',{},label[status(q,s)]))), context, q.side==='scav' && h('p.hint',{},greeting(p,t)), h('p.quote', {}, q.text), q.side === 'scav' && s !== 'done' && h('p.hint', {}, 'What you do as a scavenger counts. Things to hand over can come from anywhere, if they were found in a raid.'),
           q.district && s!=='done' && h('p.hint',{},(longRaids?'Long':'Standard')+' raid stops · Work in any order across raids. Changing scale changes the stops and keeps your progress.'),
           q.district && s!=='done' && q.goals.some(g=>g.do==='cut'||g.do==='restore') && h('p.hint',{},'Use the lightning-bolt panel. If it is already in the requested position, switch it twice.'),
           s === 'active' && q.goals.filter((g) => g.do === 'give').length > 3 && h('button.small.all'+(alerts.tasks.get(q.id)==='Hand in'?'.deliver':''), { disabled:alerts.tasks.get(q.id)!=='Hand in', onclick: () => want('give', { id: q.id, goal: 'all' }, 'good') }, 'Hand over everything you have'), q.goals.length > 6 && h('div.lab', {}, `On the shelf: ${s === 'done' ? q.goals.length : (prog?.g || []).filter(Boolean).length} of ${q.goals.length}. Each has to be found in a raid`),

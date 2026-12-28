@@ -1197,7 +1197,10 @@ section.loading::before {inset:0 0 auto;height:max(45dvh,33.333vw);background:li
 .item.pack-fit,.trade .item.unwanted.pack-fit {outline:2px solid #77f4c0;outline-offset:-3px;box-shadow:inset 0 0 15px #3ad5a86b;opacity:1;filter:none}
 .packwin .hint {color:#94efd2}
 @media (max-height:550px) {
- html body .trade .shop .contact-line {display:none!important}
+ /* Leave room for stock and the sales counter on short landscape screens. */
+ html body .trade .shop .contact-line {display:block;padding:5px 8px;margin-bottom:4px}
+ html body .trade .shop .contact-line :is(.contact-art,.contact-rank,b) {display:none}
+ html body .trade .shop .contact-line .quote,html body .trade .fit-stock .quote {display:block;font:12px/1.3 system-ui,sans-serif;margin:0}
  .trade .shop .counter {min-height:24px;padding:3px;font-size:11px;margin-bottom:4px}
  .trade .loyalty-note {font-size:10px}
  .trade .supply-tools {padding:3px 0}

@@ -1,3 +1,4 @@
+import { evidenceTask } from './proof.js';
 import { postRun } from '../../shared/data/postmaster.js';
 import {sectorFor} from '../../shared/world/sector.js';
 import { h } from './dom.js';
@@ -23,7 +24,7 @@ export function objectives(map,p,side,line) {
   return leftHere(side,whose(p,side).quests,map.id).map(({q,g,have,n})=>{
     const z=map.zones.find(a=>a.id===g.zone), e=g.via && map.extracts.find(a=>a.id===g.via);
     const at=z ? {x:(z.x0+z.x1+1)/2,y:(z.y0+z.y1+1)/2,z:z.z||0} : e;
-    return {name:q.name,text:line(g),count:have+'/'+n,zone:g.zone,action:q.district?g.do:null,side,at:q.district && g.zone ? taskPin(map,{zone:g.zone,action:g.do,side}) : at,via:e?.name};
+    return {name:q.name,text:line(g),count:have+'/'+n,zone:g.zone,action:q.district?g.do:null,side,at:q.district && g.zone ? taskPin(map,{zone:g.zone,action:g.do,side}) : at,via:e?.name,...evidenceTask(map,p,side,g)};
   }).concat(postTasks(map,p,side).map(t=>({...t,at:taskPin(map,t)})));
 }
 

@@ -1,3 +1,4 @@
+import { greeting } from '../../shared/data/dispatches.js';
 import { HONORS, pinBalance } from '../../shared/data/honors.js';
 import { quest } from '../../shared/data/quests.js';
 import { portrait } from './portraits.js';
@@ -90,7 +91,7 @@ export function tailorPage(p, want, fitting = {}) {
         h('button.fit-reset',{disabled:!changed,onclick:reset},'Reset preview')),
       h('div.fit-stock.scroll',{},
         h('header',{},portrait(TAILOR.id),h('h2',{},"Odile’s workshop"),h('span',{},'Contractor · Level '+level)),
-        h('p.quote',{},TAILOR.line),
+        h('p.quote',{},greeting(p,TAILOR)),
         h('div.tailor-filter',{},h('b',{},'✦ '+pins+' pins'),
           ['All','Owned','Pins','Rewards'].map(label=>h('button.small',{'aria-pressed':String((fitting.filter||'All')===label),
             onclick:()=>{fitting.filter=label;if(slot==='secure')fitting.slot='coat';show();}},label))),

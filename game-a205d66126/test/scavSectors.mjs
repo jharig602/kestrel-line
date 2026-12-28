@@ -6,6 +6,7 @@ const {navFor,sectorNav,indexOf,findPath}=await import('../shared/world/nav.js')
 const {zoneAt}=await import('../shared/world/floors.js');
 const {exitState}=await import('../shared/world/exfils.js');
 const {SCAV_QUESTS}=await import('../shared/data/quests.js');
+const {evidenceSites}=await import('../shared/world/evidenceSites.js');
 const {EVIDENCE}=await import('../shared/data/evidence.js');
 const {itemDef}=await import('../shared/items/registry.js');
 const {canTouch}=await import('../shared/sim/vision.js');
@@ -48,7 +49,7 @@ for(const id of mapIds()){
    }
    if(g.do==='give'){
      const item=itemDef(g.item),proof=EVIDENCE.find(q=>q.id===g.item&&q.map===id);
-     if(proof)assert(boxes.some(c=>c.id===proof.box),proof.id);
+     if(proof)assert(boxes.some(c=>c.id===evidenceSites(m).sites.get(proof.id).box.id),proof.id);
      if(item.sources&&item.region===id)assert(boxes.some(c=>item.sources.includes(c.kind)&&c.kind!=='safe'),item.id);
    }
  }

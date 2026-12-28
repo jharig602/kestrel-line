@@ -53,7 +53,8 @@ import { PARTS } from '../shared/items/armour.js';
 import { weapon } from '../shared/items/weapons.js';
 import { cancelReload, retrofit, spareLocations, swap, service } from '../shared/items/magazines.js';
 import { postStatus } from '../shared/data/postmaster.js';
-import { EVIDENCE, BOSS_FILES } from '../shared/data/evidence.js';
+import { evidenceSites } from '../shared/world/evidenceSites.js';
+import { BOSS_FILES } from '../shared/data/evidence.js';
 import { capacityOf, fitsMag, itemDef, valueOf, newUid, makeItem } from '../shared/items/registry.js';
 import {
   moveItem, takeItem, carriedGrids, everyItem, unpacked, stow, locate, consume, countCarried, carriedWeight, isFull, layOut, gridsIn, addToGrid, makeInvGrid,
@@ -122,7 +123,9 @@ export function createRaid(mapId, seed = randomSeed(), opts = {}) {
     onEnd: opts.onEnd || (() => {}),
     onProgress: opts.onProgress || (() => {}),
   };
-  for(const clue of EVIDENCE) if(clue.map===mapId) raid.containers.get(clue.box).evidence=clue.id;
+  const evidence=evidenceSites(map);
+  for(const [id,site] of evidence.sites) raid.containers.get(site.box.id).evidence=id;
+  if(evidence.issues.length) console.warn('Quest placement',evidence.issues);
   raid.botLoots = (bot) => botLoots(raid, bot);
   raid.rustle = (bot) => rustle(raid, bot);
   raid.onHit = (target, p, record, dir) => hitTaken(raid, target, p, record, dir);

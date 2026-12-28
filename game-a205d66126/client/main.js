@@ -1,4 +1,5 @@
 import { forecast } from './weather.js';
+import { evidenceTask } from './ui/proof.js';
 import { postTasks } from './ui/planner.js';
 import { raidMap, doorSeconds, syncControls, handleAt, overlaps } from '../shared/world/controls.js';
 import {sectorFor,inSector} from '../shared/world/sector.js';
@@ -296,6 +297,9 @@ const net = connect({
     [S2C.WATCH]: watching,
     [S2C.KIT]: (m) => {
       game.inv = m.inv; game.hand = m.hand; game.kg = m.kg; game.wants = menu.p ? wanted(menu.p, m.inv) : () => [];
+      if (game.pin?.startsWith('zone/proof/') &&
+          [...everyItem({inv:m.inv})].some(it=>it.fir && game.pin==='zone/proof/'+it.id))
+        trackDestination(null);
       holdWeapon(pred, m.inv.equip[m.hand] || null, m.inv.equip[m.hand]?.cooldown || 0);
       const e = m.inv.equip, w = e[m.hand];
       if (!game.watching) view.setLook([pred.youId, 'player', w?.id || null, e.helmet?.id || null, e.body?.id || null, e.backpack?.id || null, null, 1, Object.values(w?.mods || {}).filter(Boolean).map((q) => q.id), 0, game.role === 'scav' ? null : wornLook(menu.p), magShape(w)]);
@@ -830,7 +834,13 @@ function tasksHere() {
   const e=game.incident;
   const live=e?[{track:'incident',name:e.name,text:e.text,count:Math.ceil(e.until-(game.total-pred.ticksLeft)*SIM.DT)+'s',
     ...(e.point?{at:e.point,via:e.name}:{})}]:[];
-  return courierTask(game.courier,()=>game.total-pred.ticksLeft).concat(live,postTasks(game.map,menu.p,side,game.post),leftHere(side, whose(menu.p, side).quests, game.map.id, game.reached).map((t) => ({ name: t.q.name, text: goalLine(t.g), reached: t.reached, zone: t.reached ? null : t.g.zone, action:t.q.district ? t.g.do : null, side, count: `${t.have}/${t.n}` }))).map(t=>({...t,pinned:game.pin===taskId(t)}));
+  const carried=new Set(game.inv ? [...everyItem({inv:game.inv})].filter(i=>i.fir).map(i=>i.id) : []);
+  const jobs=leftHere(side,whose(menu.p,side).quests,game.map.id,game.reached).map(t=>({
+    name:t.q.name,text:goalLine(t.g),reached:t.reached,zone:t.reached?null:t.g.zone,
+    action:t.q.district?t.g.do:null,side,count:t.have+'/'+t.n,
+    ...evidenceTask(game.map,menu.p,side,t.g,carried)
+  }));
+  return courierTask(game.courier,()=>game.total-pred.ticksLeft).concat(live,postTasks(game.map,menu.p,side,game.post),jobs).map(t=>({...t,pinned:game.pin===taskId(t)}));
 }
 
 // --- the command clock -----------------------------------------------------------------------------

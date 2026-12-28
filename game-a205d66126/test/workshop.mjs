@@ -36,7 +36,7 @@ const before=structuredClone(tight);
 assert.match(craft(tight,'rig-scout'),/room/);assert.deepEqual(tight,before);
 assert(craft(tight,'__proto__'));
 for(const e of EVIDENCE){
-  const raid=createRaid(e.map,5,{populate:false}),c=raid.containers.get(e.box);
+  const raid=createRaid(e.map,5,{populate:false}),c=[...raid.containers.values()].find(box=>box.evidence===e.id);
   assert.equal(c.evidence,e.id);assert(!c.locked);
   assert.equal(zoneAt(raid.map,c.x,c.y,c.z)?.id,e.zone);
   assert([...QUESTS,...SCAV_QUESTS].some(q=>q.goals.some(g=>g.item===e.id)&&q.goals.some(g=>g.zone===e.zone)));

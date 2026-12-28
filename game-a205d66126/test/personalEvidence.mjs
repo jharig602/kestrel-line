@@ -59,9 +59,11 @@ tickRaid(raid);
 Date.now=now;
 for(const bot of raid.bots) raid.world.actors.delete(bot.actor.id);
 raid.bots.length=0;
-const site=raid.containers.get(EVIDENCE[0].box), search=c=>request(c,'search',{id:site.id});
+const {evidenceSites}=await import('../shared/world/evidenceSites.js');
+const {box,at}=evidenceSites(raid.map).sites.get(EVIDENCE[0].id);
+const site=raid.containers.get(box.id), search=c=>request(c,'search',{id:site.id});
 for (const c of [d,b,a]) {
-  Object.assign(player(c).actor,{x:site.x,y:site.y+1,z:site.z});
+  Object.assign(player(c).actor,at);
   search(c);
   player(c).action.left=.001;
   tickRaid(raid);
