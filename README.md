@@ -6,6 +6,23 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.98 • District reserves and shared SMG handling
+
+The same ten SMG profiles now apply on both sides of a firefight, including your hired crew. Compare guns with the same ammo, stance, training and parts.
+
+Look for five keyed reserves in each district. You can still search the regular container and take quest items without a key. Unlocking the extra compartment spends one use and shares its contents with the raid. The Workshop archive shows the district relics you have stored.
+
+The 312 additions include five wearable slots, medical supplies, field tools, stash cases and weapon parts. Trade local finds for materials at the stash. Check your helmet before buying face or eye gear.
+
+## v1.97 • Scavengers dig in
+
+- **Scavengers fight more like contractors.** They take cover, lean out to shoot, keep at it and come looking if you go quiet. They are not as clever about it, and their worse gear is what lets you beat them.
+- **They seldom run.** Most dig in when it goes badly. About one in three of those who have had enough makes a break for it.
+- **They are on their own or in pairs more often.** Threes are rare now. There are no more of them than before.
+- **Nobody drops a half filled magazine at every gunshot any more.** Enemies who ran dry in a long fight could start over again and again.
+- Enemies settle behind cover before they look out again, and patrols walk together without stopping at every step.
+- Difficulty is set again for Redwater Quarry and Summit Relay.
+
 ## v1.96 • Equipment models
 
 All 30 new rigs, helmets and packs have their own models. Look for the Nightwatch’s amber visor, the Porcelain Carrier’s pale tiles and the Hearth Aid Pack’s orange pulse line. You can recognize the same details on a teammate, in your stash and on the ground.

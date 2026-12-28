@@ -803,3 +803,353 @@ Early local checks caught a repeated silhouette and a helper name hidden by the 
 Chromium checked all 30 icons and pickup meshes on desktop and emulated touch. A separate studio pass inspected the character from both sides. No physical handset or live multiplayer session. Unchanged music size checks used Git metadata. The register covers all 618 game files and three root files. Commercial review remains open.
 
 All 149 active Node 24 scripts passed, including equipment fitting and wear, 30 distinct silhouettes, 60 inventory renders, 30 pickup geometries, 20 full loadouts, both duo deployment orders and 3,918 menu presses across ten saves.
+
+## v1.97 • Scavengers dig in • game-8366a96b5b
+
+Claude, from main at `730301e`. The owner asked for scavengers who react more like contractors, less grouped, less tactical, with a small chance to run.
+
+- `BOT.LOCAL` in shared/tuning.js is the scavenger version of `BOT.STAND`. `pace(bot)` in server/ai/brain.js picks one. `stands` is now true for scavengers too, so do not use it to mean contractor.
+- `BOT.RUNS`: the chance that one who has lost their nerve runs. test/enemyAi.mjs sets it to 1 to test how they run.
+- `RAID.LOCALS_TOGETHER` .6 to .5, `LOCALS_THREE` .35 to .15. Head counts are the same.
+- `hear` no longer drops a magazine being filled for an empty gun, or for every shot of a fight already known about. `BOT.HANDS_FULL`, `STARTLED`, `SETTLE`.
+- server/ai/sections.js: followers head for where their place is about to be.
+- `THREAT` changed for quarry and relay. It stays with Claude.
+- Enemies changing their mind seven or more times in three seconds: 473 cases in 64 raids before, about 180 after.
+- Usual gear, alone, 64 raids each, give or take 10: Crossing 91, Freight 75, Mill 66, Blackpine 64, Hotel 55, Quarry 43 (135 raids), Relay about 40, Tunnels 20% out.
+- Trial merge with art/equipment-models (18f36a5): no conflicts, and difficulty holds (91, 81, 73, 59, 70, 44, 28, 27).
+- Not tried: a real phone, a real controller, two real players.
+
+## v1.98 • District reserves and shared SMG handling • game-86fa7b6793
+
+Gameplay branch gameplay/line-supply, draft #107. Includes Graphics 18f36a5 with equipment models and canopy work, and main e013b6e with Claude’s v1.97. No merge or publishing until owner approval. The next publisher should check main again before shipping.
+
+### For Claude • please remeasure
+
+This supersedes the player-only SMG note in v1.94. All ten profiles are assigned after the variants are built in shared/items/weapons.js. The older playerWeapon export now points to weapon. Recoil and spread in shared/sim/weapon.js read the same template for all actors. Both equipped and bare tests matched at levels 1 and 10. No difficulty values were retuned here. The combined build adds sight entries to RAID.SPOTS_WITH for new optics.
+
+Use [the isolated build](https://github.com/jharig602/kestrel-line/tree/1039f97f278af86a031ad67f035f0f45d5eadfe4/game-f344fd6cd1) for the first comparison. That snapshot has both parents and the SMG fix without the extra supplies. Run the same extraction and engagement measurements across all eight districts, then compare game-86fa7b6793. The v1.97 estimates above predate shared handling. Please record the results before changing difficulty.
+
+### Gameplay and Graphics
+
+- 40 keys and passes, 25 wearables, 125 district finds, 20 field tools and throwables, 20 medical items, 12 storage cases, 50 attachments and 20 relics. Keep the IDs in the table below. Existing IDs are unchanged. The reserve system adds compartments to existing containers and leaves routes and quest access intact.
+- Five optional equipment slots use ears, face, eyes, hands and feet. Keep those keys when reading loadouts. All new slots may be empty on old saves. Reserve state belongs to the raid. Tool snapshots use tools in shared/net/protocol.js. Keep the host and clients on the same build.
+- Graphics can replace temporary inventory art and attachment details in client/ui/lootArt.js and client/ui/fieldModels.js. Coordinate changes to client/main.js, client/ui, shared/items/registry.js and the snapshot format. New parts use existing slots. No unique new art assets or audio were imported.
+- All 151 Node 24 scripts passed on the combined build. For compactAudio, the track listing and byte sizes came from the unchanged Git tree. This did not exercise playback. The menu test used 10 save fixtures and 3,918 presses. Chromium checks covered desktop and emulated touch. Two simulated clients shared one reserve unlock. Live multiplayer, physical phones and controllers remain untested.
+- Earlier development failures in benchArt, quartermaster, fieldcraft, raidRendering, workbench, weaponFinish and finds were addressed with fallback art and distinct part trims. districtJobs now keeps reserve contents separate from normal district stock. accessories now checks the expanded inventory and loyalty requirements. All passed on rerun. The isolated trial passed range, ambushed and enemyAi.
+
+### Graphics item register
+
+| Permanent ID | Display name | Category | Group or slot | Grid W×H | Compatibility |
+| --- | --- | --- | --- | --- | --- |
+| pass-checkpoint-courtyard-apartments | Courtyard Apartments Key | key | house | 1×1 | 1.35.21 · 12 uses |
+| pass-checkpoint-dispensary | Dispensary Key | key | medical | 1×1 | 0.85.15 · 8 uses |
+| pass-checkpoint-motor-pool | Motor Pool Key | key | motor | 1×1 | 0.21.107 · 8 uses |
+| pass-checkpoint-print-archive | Print Archive Pass | key | electronics | 1×1 | 3.27.50 · 5 uses |
+| pass-checkpoint-watch-house | Watch House Pass | key | military | 1×1 | 0.187.113 · 4 uses |
+| pass-freight-diesel-shop | Diesel Shop Key | key | motor | 1×1 | 0.12.41 · 12 uses |
+| pass-freight-dead-letter-office | Dead Letter Office Key | key | value | 1×1 | 0.51.65 · 8 uses |
+| pass-freight-port-infirmary | Port Infirmary Key | key | medical | 1×1 | 0.146.25 · 8 uses |
+| pass-freight-engine-control | Engine Control Pass | key | electronics | 1×1 | 1.207.56 · 5 uses |
+| pass-freight-left-luggage | Left Luggage Pass | key | house | 1×1 | 0.122.120 · 4 uses |
+| pass-mill-mill-records | Mill Records Key | key | electronics | 1×1 | 3.71.39 · 12 uses |
+| pass-mill-paymasters-office | Paymaster’s Office Key | key | value | 1×1 | 1.52.56 · 8 uses |
+| pass-mill-recovery-ward | Recovery Ward Key | key | medical | 1×1 | 1.129.51 · 8 uses |
+| pass-mill-pump-exchange | Pump Exchange Pass | key | tool | 1×1 | 0.130.97 · 5 uses |
+| pass-mill-sluice-control | Sluice Control Pass | key | military | 1×1 | 4.111.57 · 4 uses |
+| pass-blackpine-ranger-map-room | Ranger Map Room Key | key | military | 1×1 | 1.43.38 · 12 uses |
+| pass-blackpine-trail-garage | Trail Garage Key | key | motor | 1×1 | 0.214.50 · 8 uses |
+| pass-blackpine-germination-lab | Germination Lab Key | key | medical | 1×1 | 1.188.124 · 8 uses |
+| pass-blackpine-crew-dormitory | Crew Dormitory Pass | key | house | 1×1 | 1.208.103 · 5 uses |
+| pass-blackpine-boat-cellar | Boat Cellar Pass | key | value | 1×1 | 2.95.97 · 4 uses |
+| pass-resort-north-loft | North Loft Key | key | house | 1×1 | 1.171.27 · 12 uses |
+| pass-resort-ski-patrol | Ski Patrol Key | key | medical | 1×1 | 0.26.129 · 8 uses |
+| pass-resort-wine-cellar | Wine Cellar Key | key | value | 1×1 | 2.78.29 · 8 uses |
+| pass-resort-boiler-room | Boiler Room Pass | key | tool | 1×1 | 2.110.38 · 5 uses |
+| pass-resort-rental-shop | Rental Shop Pass | key | electronics | 1×1 | 0.162.81 · 4 uses |
+| pass-quarry-core-archive | Core Archive Key | key | value | 1×1 | 1.49.30 · 12 uses |
+| pass-quarry-screen-controls | Screen Controls Key | key | electronics | 1×1 | 2.133.30 · 8 uses |
+| pass-quarry-dust-clinic | Dust Clinic Key | key | medical | 1×1 | 0.30.103 · 8 uses |
+| pass-quarry-haul-garage | Haul Garage Pass | key | motor | 1×1 | 0.192.129 · 5 uses |
+| pass-quarry-powder-vault | Powder Vault Pass | key | military | 1×1 | 0.185.110 · 4 uses |
+| pass-relay-monitoring-room | Monitoring Room Key | key | electronics | 1×1 | 2.118.63 · 12 uses |
+| pass-relay-tape-library | Tape Library Key | key | value | 1×1 | 0.64.77 · 8 uses |
+| pass-relay-weather-lab | Weather Lab Key | key | medical | 1×1 | 0.35.74 · 8 uses |
+| pass-relay-snowcat-shed | Snowcat Shed Pass | key | motor | 1×1 | 0.203.129 · 5 uses |
+| pass-relay-command-bunker | Command Bunker Pass | key | military | 1×1 | 4.90.63 · 4 uses |
+| pass-tunnels-barracks | Barracks Key | key | military | 1×1 | 0.37.28 · 12 uses |
+| pass-tunnels-hoist-controls | Hoist Controls Key | key | electronics | 1×1 | 1.68.121 · 8 uses |
+| pass-tunnels-repair-bay | Repair Bay Key | key | motor | 1×1 | 0.191.112 · 8 uses |
+| pass-tunnels-filter-vault | Filter Vault Pass | key | medical | 1×1 | 0.130.75 · 5 uses |
+| pass-tunnels-rotor-gallery | Rotor Gallery Pass | key | tool | 1×1 | 1.158.60 · 4 uses |
+| supply-graphics-board | Graphics Board | loot | electronics | 1×1 |  |
+| supply-socket-processor | Socket Processor | loot | electronics | 1×1 |  |
+| supply-archive-drive | Archive Drive | loot | electronics | 2×1 |  |
+| supply-mesh-router | Mesh Router | loot | electronics | 2×1 |  |
+| supply-pocket-camera | Pocket Camera | loot | electronics | 1×1 |  |
+| supply-survey-tablet | Survey Tablet | loot | electronics | 2×1 |  |
+| supply-memory-pair | Memory Pair | loot | electronics | 1×1 |  |
+| supply-panel-display | Panel Display | loot | electronics | 2×1 |  |
+| supply-copper-heat-sink | Copper Heat Sink | loot | electronics | 1×1 |  |
+| supply-tape-transport | Tape Transport | loot | electronics | 1×1 |  |
+| supply-relay-crystal | Relay Crystal | loot | electronics | 1×1 |  |
+| supply-battery-bank | Battery Bank | loot | electronics | 1×1 |  |
+| supply-microphone-capsule | Microphone Capsule | loot | electronics | 1×1 |  |
+| supply-portable-printer | Portable Printer | loot | electronics | 2×2 |  |
+| supply-radio-scanner | Radio Scanner | loot | electronics | 1×1 |  |
+| supply-control-joystick | Control Joystick | loot | electronics | 1×1 |  |
+| supply-glass-diode | Glass Diode | loot | electronics | 1×1 |  |
+| supply-fiber-coupler | Fiber Coupler | loot | electronics | 1×1 |  |
+| supply-stepper-driver | Stepper Driver | loot | electronics | 2×1 |  |
+| supply-film-projector | Film Projector | loot | electronics | 2×2 |  |
+| supply-juniper-toothpaste | Juniper Toothpaste | loot | house | 1×1 |  |
+| supply-hotel-shampoo | Hotel Shampoo | loot | house | 1×1 |  |
+| supply-laundry-powder | Laundry Powder | loot | house | 1×1 |  |
+| supply-enamel-pan | Enamel Pan | loot | house | 2×1 |  |
+| supply-milk-glass-bulb | Milk Glass Bulb | loot | house | 1×1 |  |
+| supply-cedar-brush | Cedar Brush | loot | house | 1×1 |  |
+| supply-baking-scale | Baking Scale | loot | house | 2×1 |  |
+| supply-darning-kit | Darning Kit | loot | house | 1×1 |  |
+| supply-shoe-wax | Shoe Wax | loot | house | 1×1 |  |
+| supply-pocket-mirror | Pocket Mirror | loot | house | 1×1 |  |
+| supply-stoneware-mug | Stoneware Mug | loot | house | 1×1 |  |
+| supply-hand-crank-whisk | Hand Crank Whisk | loot | house | 1×1 |  |
+| supply-scented-oil | Scented Oil | loot | house | 1×1 |  |
+| supply-braided-mat | Braided Mat | loot | house | 1×1 |  |
+| supply-check-tea-towel | Check Tea Towel | loot | house | 1×1 |  |
+| supply-clothes-pegs | Clothes Pegs | loot | house | 1×1 |  |
+| supply-thread-shears | Thread Shears | loot | house | 2×1 |  |
+| supply-kitchen-timer | Kitchen Timer | loot | house | 1×1 |  |
+| supply-stove-kettle | Stove Kettle | loot | house | 2×1 |  |
+| supply-porcelain-vase | Porcelain Vase | loot | house | 2×1 |  |
+| supply-thrust-bearing | Thrust Bearing | loot | tool | 1×1 |  |
+| supply-welding-hood | Welding Hood | loot | tool | 1×1 |  |
+| supply-hydraulic-pump | Hydraulic Pump | loot | tool | 2×2 |  |
+| supply-air-compressor | Air Compressor | loot | tool | 2×2 |  |
+| supply-brass-gear-set | Brass Gear Set | loot | tool | 1×1 |  |
+| supply-locking-clamp | Locking Clamp | loot | tool | 1×1 |  |
+| supply-cold-chisel | Cold Chisel | loot | tool | 1×1 |  |
+| supply-bench-vise | Bench Vise | loot | tool | 2×2 |  |
+| supply-ratchet-handle | Ratchet Handle | loot | tool | 2×1 |  |
+| supply-spirit-level | Spirit Level | loot | tool | 1×1 |  |
+| supply-pipe-cutter | Pipe Cutter | loot | tool | 1×1 |  |
+| supply-spindle-chuck | Spindle Chuck | loot | tool | 1×1 |  |
+| supply-calibration-block | Calibration Block | loot | tool | 1×1 |  |
+| supply-chain-hoist | Chain Hoist | loot | tool | 2×2 |  |
+| supply-sealant-tube | Sealant Tube | loot | tool | 1×1 |  |
+| supply-rivet-box | Rivet Box | loot | tool | 1×1 |  |
+| supply-hacksaw-frame | Hacksaw Frame | loot | tool | 2×1 |  |
+| supply-gate-hinge | Gate Hinge | loot | tool | 1×1 |  |
+| supply-folding-rule | Folding Rule | loot | tool | 1×1 |  |
+| supply-grinding-wheel | Grinding Wheel | loot | tool | 2×1 |  |
+| supply-banked-blood | Banked Blood | loot | medical | 1×1 |  |
+| supply-suture-scissors | Suture Scissors | loot | medical | 1×1 |  |
+| supply-oxygen-bottle | Oxygen Bottle | loot | medical | 2×2 |  |
+| supply-specimen-rack | Specimen Rack | loot | medical | 2×1 |  |
+| supply-centrifuge-rotor | Centrifuge Rotor | loot | medical | 1×1 |  |
+| supply-sterile-drapes | Sterile Drapes | loot | medical | 1×1 |  |
+| supply-glass-pipettes | Glass Pipettes | loot | medical | 1×1 |  |
+| supply-portable-suction-unit | Portable Suction Unit | loot | medical | 2×2 |  |
+| supply-pulse-reader | Pulse Reader | loot | medical | 1×1 |  |
+| supply-cold-chain-bag | Cold Chain Bag | loot | medical | 1×1 |  |
+| supply-rescue-blankets | Rescue Blankets | loot | medical | 2×1 |  |
+| supply-glass-syringe-set | Glass Syringe Set | loot | medical | 1×1 |  |
+| supply-exam-light | Exam Light | loot | medical | 2×1 |  |
+| supply-wound-staples | Wound Staples | loot | medical | 1×1 |  |
+| supply-radiograph-film | Radiograph Film | loot | medical | 1×1 |  |
+| supply-dental-mirror | Dental Mirror | loot | medical | 1×1 |  |
+| supply-fluid-warmer | Fluid Warmer | loot | medical | 2×2 |  |
+| supply-diagnostic-lens | Diagnostic Lens | loot | medical | 1×1 |  |
+| supply-railway-chronometer | Railway Chronometer | loot | value | 2×1 |  |
+| supply-smoked-pearl-brooch | Smoked Pearl Brooch | loot | value | 1×1 |  |
+| supply-old-fare-coins | Old Fare Coins | loot | value | 1×1 |  |
+| supply-cut-topaz | Cut Topaz | loot | value | 1×1 |  |
+| supply-gold-cufflinks | Gold Cufflinks | loot | value | 1×1 |  |
+| supply-platinum-band | Platinum Band | loot | value | 1×1 |  |
+| supply-painted-miniature | Painted Miniature | loot | value | 1×1 |  |
+| supply-silver-tea-strainer | Silver Tea Strainer | loot | value | 1×1 |  |
+| supply-porcelain-crane | Porcelain Crane | loot | value | 1×1 |  |
+| supply-pearl-hairpin | Pearl Hairpin | loot | value | 1×1 |  |
+| supply-brass-opera-glasses | Brass Opera Glasses | loot | value | 1×1 |  |
+| supply-amber-comb | Amber Comb | loot | value | 1×1 |  |
+| supply-gilded-pen | Gilded Pen | loot | value | 1×1 |  |
+| supply-opal-earrings | Opal Earrings | loot | value | 1×1 |  |
+| supply-ivory-glass-cameo | Ivory Glass Cameo | loot | value | 1×1 |  |
+| supply-crystal-decanter | Crystal Decanter | loot | value | 2×1 |  |
+| supply-encoded-receiver | Encoded Receiver | loot | military | 1×1 |  |
+| supply-observation-lens | Observation Lens | loot | military | 1×1 |  |
+| supply-patrol-map-folio | Patrol Map Folio | loot | military | 2×1 |  |
+| supply-armored-cable | Armored Cable | loot | military | 1×1 |  |
+| supply-unit-cipher-wheel | Unit Cipher Wheel | loot | military | 2×1 |  |
+| supply-listening-dish | Listening Dish | loot | military | 2×2 |  |
+| supply-recon-film | Recon Film | loot | military | 1×1 |  |
+| supply-weatherproof-log | Weatherproof Log | loot | military | 1×1 |  |
+| supply-signal-reflector | Signal Reflector | loot | military | 1×1 |  |
+| supply-officer-compass | Officer Compass | loot | military | 2×1 |  |
+| supply-field-switchboard | Field Switchboard | loot | military | 2×2 |  |
+| supply-marching-orders | Marching Orders | loot | military | 1×1 |  |
+| supply-beacon-coil | Beacon Coil | loot | military | 1×1 |  |
+| supply-range-card-set | Range Card Set | loot | military | 1×1 |  |
+| supply-optical-sensor | Optical Sensor | loot | military | 1×1 |  |
+| supply-parachute-silk | Parachute Silk | loot | military | 2×1 |  |
+| supply-ignition-plugs | Ignition Plugs | loot | motor | 1×1 |  |
+| supply-truck-alternator | Truck Alternator | loot | motor | 2×1 |  |
+| supply-canister-oil-filter | Canister Oil Filter | loot | motor | 1×1 |  |
+| supply-starter-battery | Starter Battery | loot | motor | 2×2 |  |
+| supply-clutch-disc | Clutch Disc | loot | motor | 2×1 |  |
+| supply-fan-belt | Fan Belt | loot | motor | 1×1 |  |
+| supply-mirror-housing | Mirror Housing | loot | motor | 1×1 |  |
+| supply-starter-motor | Starter Motor | loot | motor | 2×1 |  |
+| supply-pressure-gauge | Pressure Gauge | loot | motor | 1×1 |  |
+| supply-radiator-core | Radiator Core | loot | motor | 2×2 |  |
+| supply-brake-shoe | Brake Shoe | loot | motor | 1×1 |  |
+| supply-axle-boot | Axle Boot | loot | motor | 1×1 |  |
+| supply-fuel-cap | Fuel Cap | loot | motor | 1×1 |  |
+| supply-injector-rail | Injector Rail | loot | motor | 2×1 |  |
+| supply-tail-lamp | Tail Lamp | loot | motor | 2×1 |  |
+| relic-first-crossing-die | First Crossing Die | Collectible | value | 1×1 |  |
+| relic-last-customs-seal | Last Customs Seal | Collectible | value | 2×1 |  |
+| relic-ivory-glass-falcon | Ivory Glass Falcon | Collectible | value | 1×1 |  |
+| relic-courier-zero-badge | Courier Zero Badge | Collectible | value | 1×1 |  |
+| relic-brass-tide-clock | Brass Tide Clock | Collectible | value | 2×1 |  |
+| relic-captain-s-star-chart | Captain’s Star Chart | Collectible | value | 1×1 |  |
+| relic-founders-press-plate | Founders’ Press Plate | Collectible | value | 1×1 |  |
+| relic-flood-year-medal | Flood Year Medal | Collectible | value | 2×1 |  |
+| relic-fireline-silver-axe | Fireline Silver Axe | Collectible | value | 1×1 |  |
+| relic-blackpine-amber-cone | Blackpine Amber Cone | Collectible | value | 1×1 |  |
+| relic-midwinter-music-box | Midwinter Music Box | Collectible | value | 2×1 |  |
+| relic-gondola-no-one | Gondola No. One | Collectible | value | 1×1 |  |
+| relic-redwater-star-ruby | Redwater Star Ruby | Collectible | value | 1×1 |  |
+| relic-prospector-s-platinum-dial | Prospector’s Platinum Dial | Collectible | value | 2×1 |  |
+| relic-prototype-aurora-lens | Prototype Aurora Lens | Collectible | value | 1×1 |  |
+| relic-lost-station-reel | Lost Station Reel | Collectible | value | 1×1 |  |
+| relic-surveyor-s-deep-compass | Surveyor’s Deep Compass | Collectible | value | 2×1 |  |
+| relic-tunnel-charter | Tunnel Charter | Collectible | value | 1×1 |  |
+| relic-sealed-border-dossier | Sealed Border Dossier | Collectible | value | 1×1 |  |
+| relic-postmaster-s-gold-punch | Postmaster’s Gold Punch | Collectible | value | 2×1 |  |
+| wear-whistle-earhooks | Whistle Earhooks | wearable | ears | 1×1 | ears · open helmet only |
+| wear-yard-monitor | Yard Monitor | wearable | ears | 1×1 | ears · open helmet only |
+| wear-hollow-reed-set | Hollow Reed Set | wearable | ears | 1×1 | ears · open helmet only |
+| wear-survey-phones | Survey Phones | wearable | ears | 1×1 | ears · open helmet only |
+| wear-night-clerk-set | Night Clerk Set | wearable | ears | 1×1 | ears · open helmet only |
+| wear-horizon-muffs | Horizon Muffs | wearable | ears | 1×1 | ears · open helmet only |
+| wear-coal-scarf | Coal Scarf | wearable | face | 1×1 | face |
+| wear-frost-wrap | Frost Wrap | wearable | face | 1×1 | face |
+| wear-sluice-mask | Sluice Mask | wearable | face | 1×1 | face |
+| wear-ash-filter | Ash Filter | wearable | face | 1×1 | face |
+| wear-drift-hood | Drift Hood | wearable | face | 1×1 | face |
+| wear-cut-glasses | Cut Glasses | wearable | eyes | 1×1 | eyes |
+| wear-slate-shades | Slate Shades | wearable | eyes | 1×1 | eyes |
+| wear-fitter-goggles | Fitter Goggles | wearable | eyes | 1×1 | eyes |
+| wear-blast-visor | Blast Visor | wearable | eyes | 1×1 | eyes |
+| wear-lampwick-mono | Lampwick Mono | wearable | night | 2×1 | eyes · open helmet only |
+| wear-snowblind-twin | Snowblind Twin | wearable | night | 2×1 | eyes · open helmet only |
+| wear-starling-array | Starling Array | wearable | night | 2×1 | eyes · open helmet only |
+| wear-parcel-gloves | Parcel Gloves | wearable | hands | 1×1 | hands |
+| wear-cable-mitts | Cable Mitts | wearable | hands | 1×1 | hands |
+| wear-mechanic-wraps | Mechanic Wraps | wearable | hands | 1×1 | hands |
+| wear-courier-gloves | Courier Gloves | wearable | hands | 1×1 | hands |
+| wear-canvas-walkers | Canvas Walkers | wearable | feet | 2×1 | feet |
+| wear-felt-patrol-boots | Felt Patrol Boots | wearable | feet | 2×1 | feet |
+| wear-needle-soles | Needle Soles | wearable | feet | 2×1 | feet |
+| box-magazine-file | Magazine File | case | case | 2×2 | magazine |
+| box-ordnance-drawer | Ordnance Drawer | case | case | 2×2 | grenade |
+| box-optician-latchbox | Optician Latchbox | case | case | 2×2 | mod |
+| box-archive-folio | Archive Folio | case | case | 2×1 | doc |
+| box-key-cabinet | Key Cabinet | case | case | 2×2 | key, keyring |
+| box-pantry-chest | Pantry Chest | case | case | 3×2 | food |
+| box-counting-safe | Counting Safe | case | case | 2×2 | money, cash, wallet |
+| box-relay-cabinet | Relay Cabinet | case | case | 3×2 | electronics |
+| box-fitters-locker | Fitters Locker | case | case | 3×2 | tool |
+| box-quartier-armoire | Quartier Armoire | case | case | 4×3 | helmet, body, wearable |
+| box-long-gun-cupboard | Long Gun Cupboard | case | case | 5×3 | weapon |
+| box-sealkeeper-vault | Sealkeeper Vault | case | case | 4×3 | value, streamer, doc, key, tags |
+| aid-cinder-clot | Cinder Clot | med | med | 1×1 |  |
+| aid-stopline-gauze | Stopline Gauze | med | med | 1×1 |  |
+| aid-harbor-clamp | Harbor Clamp | med | med | 1×1 |  |
+| aid-telescoping-brace | Telescoping Brace | med | med | 1×1 |  |
+| aid-rigging-splint | Rigging Splint | med | med | 1×1 |  |
+| aid-wayfarer-sutures | Wayfarer Sutures | med | med | 1×1 |  |
+| aid-canal-surgery-set | Canal Surgery Set | med | med | 2×1 |  |
+| aid-spine-rescue-kit | Spine Rescue Kit | med | med | 2×2 |  |
+| aid-emergency-plasma | Emergency Plasma | med | med | 1×1 |  |
+| aid-transit-trauma-pack | Transit Trauma Pack | med | med | 2×1 |  |
+| aid-relay-aid-chest | Relay Aid Chest | med | med | 2×2 |  |
+| aid-bitterleaf-antibiotic | Bitterleaf Antibiotic | med | med | 1×1 |  |
+| aid-clinic-refill-kit | Clinic Refill Kit | med | med | 1×2 |  |
+| aid-lantern-pain-ampoule | Lantern Pain Ampoule | med | med | 1×1 |  |
+| aid-numbroot-tabs | Numbroot Tabs | med | med | 1×1 |  |
+| aid-bellrush-injector | Bellrush Injector | med | med | 1×1 |  |
+| aid-long-haul-serum | Long Haul Serum | med | med | 1×1 |  |
+| aid-second-wind-vial | Second Wind Vial | med | med | 1×1 |  |
+| aid-triage-responder | Triage Responder | med | med | 2×1 |  |
+| aid-line-medic-console | Line Medic Console | med | med | 2×2 |  |
+| fit-busker-ring | Busker Ring | mod | optic | 1×1 | optic · all weapons |
+| fit-ledger-dot | Ledger Dot | mod | optic | 1×1 | optic · all weapons |
+| fit-parade-reflex | Parade Reflex | mod | optic | 1×1 | optic · all weapons |
+| fit-pinpoint-glass | Pinpoint Glass | mod | optic | 1×1 | optic · all weapons |
+| fit-spindle-prism | Spindle Prism | mod | optic | 1×1 | optic · all weapons |
+| fit-slope-magnifier | Slope Magnifier | mod | optic | 1×1 | optic · all weapons |
+| fit-sidetrack-canted-sight | Sidetrack Canted Sight | mod | optic | 1×1 | optic · all weapons |
+| fit-twin-gate-scope | Twin Gate Scope | mod | optic | 2×1 | optic · all weapons |
+| fit-vantage-variable | Vantage Variable | mod | optic | 2×1 | optic · all weapons |
+| fit-timberline-variable | Timberline Variable | mod | optic | 2×1 | optic · all weapons |
+| fit-skylight-surveyor | Skylight Surveyor | mod | optic | 2×1 | optic · all weapons |
+| fit-lookout-long-glass | Lookout Long Glass | mod | optic | 2×1 | optic · all weapons |
+| fit-stove-can | Stove Can | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-pinecone-hush | Pinecone Hush | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-spool-suppressor | Spool Suppressor | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-vesper-tube | Vesper Tube | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-night-ferry-can | Night Ferry Can | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-crown-brake | Crown Brake | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-foundry-barrel-kit | Foundry Barrel Kit | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-wye-compensator | Wye Compensator | mod | muzzle | 2×1 | muzzle · all weapons |
+| fit-highline-barrel-kit | Highline Barrel Kit | mod | muzzle | 2×1 | muzzle · all weapons |
+| fit-barrel-shroud | Barrel Shroud | mod | muzzle | 2×1 | muzzle · all weapons |
+| fit-pivot-grip | Pivot Grip | mod | grip | 1×1 | grip · long guns |
+| fit-skiff-palm-rest | Skiff Palm Rest | mod | grip | 1×1 | grip · long guns |
+| fit-forge-handguard | Forge Handguard | mod | grip | 1×1 | grip · long guns |
+| fit-canter-rail | Canter Rail | mod | grip | 1×1 | grip · long guns |
+| fit-sidecar-handstop | Sidecar Handstop | mod | grip | 1×1 | grip · long guns |
+| fit-herringbone-wrap | Herringbone Wrap | mod | grip | 1×1 | grip · long guns |
+| fit-crossbar-grip | Crossbar Grip | mod | grip | 1×1 | grip · long guns |
+| fit-static-bipod | Static Bipod | mod | grip | 2×1 | grip · long guns |
+| fit-longbridge-bipod | Longbridge Bipod | mod | grip | 2×1 | grip · long guns |
+| fit-pylon-stock | Pylon Stock | mod | stock | 2×1 | stock · long guns |
+| fit-cabin-pad | Cabin Pad | mod | stock | 2×1 | stock · long guns |
+| fit-tailboard-stock | Tailboard Stock | mod | stock | 2×1 | stock · long guns |
+| fit-contour-rest | Contour Rest | mod | stock | 2×1 | stock · long guns |
+| fit-tackle-fold | Tackle Fold | mod | stock | 2×1 | stock · long guns |
+| fit-reed-adjustable | Reed Adjustable | mod | stock | 2×1 | stock · long guns |
+| fit-railway-adjustable | Railway Adjustable | mod | stock | 2×1 | stock · long guns |
+| fit-shoulder-yoke | Shoulder Yoke | mod | stock | 2×1 | stock · long guns |
+| fit-atlas-brace | Atlas Brace | mod | stock | 2×1 | stock · long guns |
+| fit-fuchsia-line | Fuchsia Line | mod | laser | 1×1 | laser · all weapons |
+| fit-bluebell-pointer | Bluebell Pointer | mod | laser | 1×1 | laser · all weapons |
+| fit-signal-red-dot | Signal Red Dot | mod | laser | 1×1 | laser · all weapons |
+| fit-meadow-beam | Meadow Beam | mod | laser | 1×1 | laser · all weapons |
+| fit-sulfur-laser | Sulfur Laser | mod | laser | 1×1 | laser · all weapons |
+| fit-barge-lamp | Barge Lamp | mod | light | 1×1 | light · all weapons |
+| fit-porthole-flood | Porthole Flood | mod | light | 1×1 | light · all weapons |
+| fit-carriage-torch | Carriage Torch | mod | light | 1×1 | light · all weapons |
+| fit-narrow-cut-light | Narrow Cut Light | mod | light | 1×1 | light · all weapons |
+| fit-whitecap-beam | Whitecap Beam | mod | light | 1×1 | light · all weapons |
+| g-pebble | Pebble Frag | grenade | military | 1×1 |  |
+| g-scree | Scree Frag | grenade | military | 1×1 |  |
+| g-ruby | Ruby Smoke | grenade | military | 1×1 |  |
+| g-sapphire | Sapphire Smoke | grenade | military | 1×1 |  |
+| g-ochre | Ochre Smoke | grenade | military | 1×1 |  |
+| g-arc | Arc Flash | grenade | military | 1×1 |  |
+| g-kiln | Kiln Incendiary | grenade | military | 1×1 |  |
+| g-chatter | Chatter Decoy | grenade | military | 1×1 |  |
+| g-whistler | Whistler Trip Alarm | grenade | military | 1×1 |  |
+| g-lark | Lark Rescue Flare | grenade | military | 1×1 |  |
+| scout-skylark-recon-drone | Skylark Recon Drone | drone | military | 2×1 |  |
+| scout-bore-survey-rover | Bore Survey Rover | drone | military | 2×1 |  |
+| tool-glass | Overlook Binoculars | utility | military | 1×1 |  |
+| tool-range | Survey Pocket Meter | utility | military | 1×1 |  |
+| tool-sensor | Tripod Motion Sensor | utility | military | 1×1 |  |
+| tool-camera | Sill Camera | utility | military | 1×1 |  |
+| tool-wedge | Iron Door Wedge | utility | military | 1×1 |  |
+| tool-breach | Porter Breach Bar | utility | military | 1×1 |  |
+| tool-marker | Wayfinder Beacon | utility | military | 1×1 |  |
+| tool-screen | Escape Smoke Pot | utility | military | 1×1 |  |
