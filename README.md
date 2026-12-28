@@ -6,6 +6,11 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.86 • Cordon Square and the quays
+
+- Look for striped awnings, flower boxes, entrance lamps and pedestrian crossings around Cordon Square. The inspection lanes now have numbers and stop markings.
+- Freight Yard has quay fenders, mooring lines, lifebuoys and painted boarding points. Water glints, wet and dry roads, and roof finishes respond to the same weather and light as the raid.
+
 ## v1.85 • Crossing and Dock 9
 
 - **Kestrel Crossing** has three crossings, a rebuilt town, Aurora Cinema and the customs lanes. **Freight Yard** has a drained Dock 9, four gangways, a freighter with three playable levels and a rail overpass.
