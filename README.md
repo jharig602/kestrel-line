@@ -6,9 +6,17 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.80 • The long roads
+
+Use **Change location → Switch to long raids** to explore the expanded districts. Squad members should use the same scale and build **v1.80 / 7510**. Standard raids remain the default.
+
+- Follow worn paths from the main roads to all 223 outlying buildings. Workshops, lodges, clinics and stores carry the equipment, lighting and finishes of their home districts. Look for new low cover inside.
+- The full terrain pass now reaches the edges of all eight long raids. Snow drifts against obstacles, gravel collects along shoulders and old tracks continue out of town. Follow numbered service bays and coloured pipes through the mine.
+- The former boundaries have been cleared. Banks follow the rivers and lake, with rocks, reeds and rails at crossings. Watch for fences around working yards and locks.
+
 ## v1.79 • Raid districts and field care
 
-[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. Everyone should see **v1.79 / 2b00** and use the same scale. A long-raid invite carries the scale with it.
+[Play long raids](https://jharig602.github.io/kestrel-line/?scale=long) or select **Change location → Switch to long raids** before forming a squad. The normal link still starts standard raids. This release used **v1.79 / 2b00**. A long-raid invite carries the scale with it.
 
 - **Scavenger sectors.** In long raids, the amber line marks the edge of the scavenger sector. Cross it as a scavenger and you’ll hear a warning shot. Turn back immediately. At 4 metres or 1.2 seconds you take a hit. At 8 metres or 2.35 seconds the next shot is fatal. Quest locations and assigned exits stay within the sector. Contractors can travel across the whole district.
 - **District updates.** All eight long raids use revised routes and fit within ten times the standard map footprint. Follow the reconnected roads and marked crossings. Cars, buses, covered trucks, rail wagons and snowcats have distinct profiles. Look for new machinery, awnings, service entrances, roof details and tunnel fittings.
