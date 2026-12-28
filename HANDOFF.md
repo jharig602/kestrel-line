@@ -536,3 +536,11 @@ The initial suite flagged old perimeter, sector, props, size, photograph and but
 ## v1.86 • Cordon Square and the quays • game-e60fce7215
 
 Visual pass on the first two maps. Builds on the v1.85 game tree, preserving shared/ and server/ byte for byte. The street kit is batched with the cutaway or waterfront. Surface detail is procedural. Reset the district uniform when returning to a legacy location. The initial shader trial used a reserved GLSL name. Renamed it and retested WebGL in Chromium. Node 24 suite and asset inventory checked. Retain the v1.85 playtest notes.
+
+## v1.87 • From Millrace to the turbine hall • game-5839acf0c8
+
+Based on v1.86 (b0f593f2517e). Keep the signed-off Crossing and Freight artwork. The other six locations now use the district builder too. Old scale links open the same game. The old surveys and historicSizes.js survive for regression tests. Boss rotations use the new patrol areas and Blackpine has nine connected forest homes. Slightly increased random variation within eligible exit choices to keep the opening hotel insertion from always drawing the same four. Unchanged route gates, timers, saved job slots, item IDs, evidence resolution, outage handling and guest progress. No proposed campaign rewrite or hire changes in this release.
+
+The survey chart uses live floor geometry. Millrace lift hardware stays in the lowered position during play. The timber pier at Canoe Hire and the southwest portal to Turbine Hall have dedicated path assertions. The solid outer rim replaces hazard bands on current surveys. test/borders.mjs continues to simulate the two historical hazards on their original layouts. The tunnel communications room now has a filing cabinet. Track any further balance changes separately.
+
+Release checks include Node 24, the asset register, WebGL raid and survey views, quest audit, container access, exits and stair traversal. The score inventory uses the existing Git blobs, with no new sound assets. Further playtesting should include long sessions on physical phones and live friend squads.

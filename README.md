@@ -6,6 +6,13 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v1.87 • From Millrace to the turbine hall
+
+- Millrace has a red wheel in the mill channel, marked lifting spans and a timber weir. At Blackpine Timberlands, follow the creek to the canoe landing or take the fire tower stairs above the burn scar.
+- Kestrelhorn Hotel has a lit portico, snowy balconies, a skating rink and a winter garden. Redwater Quarry has a deep flooded pit, trussed crossing, intake pipes and four playable floors at the crusher.
+- Find the broadcast studio beside the mast at Summit Relay. In Tunnel Complex, take the diagonal cable bypass into the circular turbine hall and walk up to the gallery.
+- All eight districts now use one layout each for both roles. Stairs work by walking and the scavenger sector restriction is gone. Existing saves and quest credit carry over. Finish your current raid before refreshing.
+
 ## v1.86 • Cordon Square and the quays
 
 - Look for striped awnings, flower boxes, entrance lamps and pedestrian crossings around Cordon Square. The inspection lanes now have numbers and stop markings.
