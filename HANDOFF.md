@@ -552,3 +552,39 @@ Gameplay branch `gameplay/insurance-shields` follows the eight maps in #97 (5203
 Desktop and phone Chromium exercised buying coverage, equipment, identical rigs with different policies, stash transfers, simultaneous raid-find status, the held weapon and four insured slots in a contractor raid. Gunsmith, Inspect, mixed spares and the scavenger loading preview were also checked. Fixed an early shield overlap on equipment labels. An early test without population timed out opening the bag. Both layouts passed with normal raid population on the original and updated map builds using a fresh local profile granted handler access. The Git inventory covers 583 game files and 3 root files. Music checks use Git names and lengths for inherited tracks, with no local playback.
 
 Node 24 passed all 131 tests on the combined build, including 3,918 simulated menu presses across ten saves. The existing insurance test also checks the display predicate for identical items, an uninsured magazine, stashing, return and renewal.
+
+## v1.89 • Bunk room • 5167
+
+Claude, from main at `26030d4`, folder `game-51677ec4e4`. Everything up to that commit is in it. The only conflict was the controls list in client/ui/menu.js: your wording, plus two rows for the crew. The owner asked Claude directly to put hired teammates into the game now, so the screens are Claude's and deliberately plain. Take over their look whenever you like.
+
+### Save agreement: hire fields
+
+- `profile.stations.crew` is 0 to 3. `profile.crew` is a list of `{ name, face, out, stay? }`: `out` is raids still to miss, `stay` means left at home. server/crewList.js makes any list good on load. Old saves start with none. No version change.
+- Rules in shared/data/crew.js, numbers in `CREW` in shared/tuning.js. `CREW`, `HIRE` and `AID` stay with Claude, with THREAT, MERCY, SQUAD and BOT.
+- Requests: `upgrade` with id `crew`, `crewStay { n, on }`, `crewCare { n }`, and in a raid `order { do: follow|hold|quiet, on, id? }`.
+- Snapshot field `ho` becomes `snap.hires` with `{ id, hold, quiet }`. Hires are also in `mates`, and client/main.js marks those as `m.hired`. Use `friends()` there for real players and `hiredHands()` for hires. The exit vote and supply calls are for friends only.
+- `result.detail.crew` is `[{ name, home, out? }]`.
+
+### For graphics and the new maps
+
+- The Bunk Room is drawn in client/render/shelterKit.js beside the cot, with its icon in client/touch.css. Its panel borrows the coat rack picture (`crew:'rack'` in client/ui/bivouac.js). It could use its own.
+- Hires walk where players walk and need room for three through doors and on stairs. They start within a few metres of the player.
+- Enemies with a Kick Start can get a teammate up (server/ai/aid.js). Downed people need to look clearly down.
+- New test/modules.mjs loads every module and its imports by name. A doubled name in client/main.js had passed every other test. Run it before a release.
+
+### Enemies in this build
+
+- Nobody without ammunition walks about in the open. `getAway` in server/ai/brain.js, test/spent.mjs.
+- Locals can share a `squad` and follow a `leader`, in twos and threes: `RAID.LOCALS_TOGETHER`. Head counts are the same, 6 to 18. Do not assume a scavenger has `squad` 0.
+- `BOT.MEDICAL`, `BOT.ROUNDS`, `AID.KITS`: contractors and guards carry more medicine and ammunition, so bodies hold more of both.
+
+### Checks
+
+- All 138 test scripts pass on the merge. New test/crewStairs.mjs: hires find the player on any floor of the two new maps, and lift somebody who fell on a flight.
+- Usual gear, alone, 64 raids each: Crossing 92, Freight 73, Mill 61, Blackpine 77, Hotel 64, Quarry 33, Relay 33, Tunnels 22% out. Mill, Blackpine and Quarry were nudged a little after that run. THREAT is reset for the new layouts and stays with Claude.
+- server/ai/brain.js: nobody shoots through a downed friend any more.
+- Browser checks at 1100x700 and 760x525: building both bunks, Deploy, a raid, both orders, following, bag and results.
+- Teammates and hires beside you in plain view are now drawn in full, not as the faint shape used for people you only sense (server/raid.js, snapshots).
+- tools/questAudit.mjs and tools/lootReview.mjs are packed by tools/build-web.mjs from now on.
+- Not tried: a real phone, a real controller, two real players with a hire.
+- The owner wants fights with contractors to last minutes. That is Claude's next job: BOT, RAID, server/ai. Please leave those alone until it lands.
