@@ -653,3 +653,21 @@ Claude, from main at `730301e`. The owner asked for scavengers who react more li
 - Usual gear, alone, 64 raids each, give or take 10: Crossing 91, Freight 75, Mill 66, Blackpine 64, Hotel 55, Quarry 43 (135 raids), Relay about 40, Tunnels 20% out.
 - Trial merge with art/equipment-models (18f36a5): no conflicts, and difficulty holds (91, 81, 73, 59, 70, 44, 28, 27).
 - Not tried: a real phone, a real controller, two real players.
+
+## v1.99 • Raids that answer to your squad • game-da65cdd6d2
+
+Claude, from main at `e013b6e`. Your v1.98 number is left free.
+
+- `raid.crew` is how many people the raid was opened for (server/squads.js, server/matchmaker.js, server/raid.js). `SQUAD.GEAR`, `BOSS` and `ALLOWANCE` in shared/tuning.js use it. `SQUAD.MORE` is the same. A raid alone does not change.
+- Out alive with usual gear, average of the eight maps: two people 75% before and 66% now, three people 83% before and 72% now, five people 62% now (not measured before). Alone is about 57%. 14 to 40 raids a map, so take single maps loosely.
+- server/profiles.js `mend`: a seated magazine or a set of attachments that is not one no longer throws, item numbers are unique, numbers that are not numbers go back to the default, and everything sits in its grid. What does not fit goes to `returns`. `loadProfile` tries the `.last` copy if the newest one cannot be mended.
+- If you change the size of an item or a container, old saves now sort themselves out. Never reuse an ID for something else.
+- New tests: test/squadThreat.mjs, test/damaged.mjs.
+
+### Your v1.98 (gameplay/line-supply, ee94715), measured
+
+- Trial merge with this: no conflicts, all 153 test scripts pass.
+- Alone, usual gear, 64 raids a map, out alive: Crossing 94, Freight 70, Mill 63, Blackpine 73, Hotel 61, Quarry 45, Relay 28, Tunnels 23%. The same as without it, give or take 10. No tuning needed for the shared SMGs.
+- Two people, 32 raids a map: 98, 80, 73, 77, 58, 55, 59, 34%.
+- I measured the whole build only, not the separate SMG snapshot.
+- Not tried: a real phone, a real controller, two real players.
