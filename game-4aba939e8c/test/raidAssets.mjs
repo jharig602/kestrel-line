@@ -1,0 +1,76 @@
+// Exercise the live district paths, including props that use a dedicated
+// renderer instead of the generic fitting. No DOM or GPU needed.
+import assert from 'node:assert/strict';
+import {loadMap,mapIds} from '../shared/world/maps/index.js';
+import {ITEMS} from '../shared/items/registry.js';
+import {furniture,monument,containerSkins,refit} from '../client/render/specimen.js';
+import {Builder} from '../client/render/surface.js';
+import {containerStyles,styles} from '../client/render/containerStyles.js';
+import {container} from '../client/render/containers.js';
+import {fitting} from '../client/render/fittings.js';
+import {equipment} from '../client/render/outdoors.js';
+import {vehicle,streetFurniture} from '../client/render/crossingKit.js';
+import {cargo} from '../client/render/railPort.js';
+import {cinemaSeats} from '../client/render/aurora.js';
+import {landmark} from '../client/render/marks.js';
+import {hardware} from '../client/render/drops.js';
+import {hasEquipment} from '../client/render/equipment.js';
+
+function validate(b,label){
+  assert.ok(b.i.length>0,label+' empty');
+  const count=b.p.length/3;
+  assert.equal(b.n.length,b.p.length,label+' normals');
+  assert.equal(b.c.length,b.p.length,label+' colours');
+  assert.equal(b.uv.length,2*count,label+' UVs');
+  for(const a of [b.p,b.n,b.c,b.uv])assert.ok(a.every(Number.isFinite),label+' invalid vertex');
+  assert.ok(b.i.every(i=>Number.isInteger(i)&&i>=0&&i<count),label+' bad index');
+}
+let fixtures=0,boxes=0,marks=0,dedicated=0,gear=0;
+const variants=new Set();
+for(const id of mapIds()){
+  const m=loadMap(id),order=new Map(),layout=containerStyles(m);
+  for(const f of m.fittings){
+    const b=new Builder(),key=[f.z,f.venue].join(':'),index=order.get(key)||0;
+    order.set(key,index+1);
+    assert.ok(furniture[f.kind],f.kind);b.profile=furniture[f.kind];
+    if(f.roadside&&id==='checkpoint')streetFurniture(b,f);
+    else if(f.motor)vehicle(b,f);
+    else if(f.roadside)equipment(b,f);
+    else if(id==='freight'&&!f.venue)cargo(b,f);
+    else if(f.venue==='cinema')cinemaSeats(b,f);
+    else fitting(b,f,id,index);
+    refit(b,0,b.profile);validate(b,[id,f.kind,f.x,f.y].join('/'));fixtures++;
+    if(['saloon','pickup','sedan','wreck'].includes(f.kind)&&(f.roadside||f.motor)){
+      for(let i=0;i<b.p.length;i+=3){
+        assert.ok(b.p[i]>=f.x-.001&&b.p[i]<=f.x+f.w+.001,f.kind+' width');
+        assert.ok(b.p[i+2]>=f.y-.001&&b.p[i+2]<=f.y+f.h+.001,f.kind+' depth');
+      }
+    }
+  }
+  for(const c of m.containers){
+    const b=new Builder(),model=layout.get(c.id).model;
+    assert.ok(containerSkins[model],model);b.profile=containerSkins[model];
+    container(b,c,Math.PI*.5,model);refit(b,0,b.profile);validate(b,model);variants.add(model);boxes++;
+  }
+  for(const mkr of m.marks){
+    assert.ok(monument[mkr.kind],mkr.kind);
+    if((id==='freight'&&['gantry','shunter'].includes(mkr.kind))||mkr.kind==='paddle'||(id==='relay'&&mkr.kind==='dish')){
+      dedicated++;continue;
+    }
+    const b=new Builder();b.profile=monument[mkr.kind];landmark(b,mkr,true);refit(b,0,b.profile);validate(b,id+'/'+mkr.kind);marks++;
+  }
+}
+for(const {model} of Object.values(styles).flat()){
+  const b=new Builder();container(b,{x:0,y:0},0,model);validate(b,model);
+  assert.ok(b.uv.some(u=>u>=20&&u<=21),model+' missing metal detail');
+}
+for(const d of Object.values(ITEMS)){
+  if(!d.lineSupply&&!hasEquipment(d.id)&&!['weapon','mod','magazine','drone'].includes(d.type))continue;
+  const g=hardware(d);g.computeBoundingBox();
+  const {min,max}=g.boundingBox;
+  assert.ok(min.y>=0&&max.y>min.y,d.id+' ground');
+  if(d.type==='mod')assert.ok(max.y-min.y<=.161,d.id+' height');
+  assert.ok(g.attributes.normal.array.every(Number.isFinite),d.id+' normals');
+  g.dispose();gear++;
+}
+console.log({fixtures,boxes,variants:variants.size,marks,dedicated,gear});

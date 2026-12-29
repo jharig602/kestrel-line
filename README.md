@@ -6,6 +6,12 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v2.04 • Raid environments
+
+Blackpine has a rebuilt dock and canoe fittings. At the crossing, look for glazed toll windows, contrasting signals and roof racks. At Relay, look for the tower anchors and cable runs. The eight maps share new surface detail, from wind-packed snow to wet stone and worn tread plate.
+
+From the active game directory, run `node tools/raidInventory.mjs > raid-assets.csv` for a list of map placements, material samples, tile counts and pickup IDs. Keep the count units separate. Repeated props use shared models.
+
 ## v2.03 • Clean gunfire
 
 - **Emptying a magazine no longer breaks the sound.** Echoes piled up on top of each other until everything crackled, worst indoors and at full volume. One shot sounds the way it did.
