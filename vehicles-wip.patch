@@ -1,0 +1,693 @@
+--- a/client/render/coachwork.js
++++ b/client/render/coachwork.js
+@@ -7,9 +7,8 @@
+ import {THREE,matrixAt} from './surface.js';
+ const tyre=new THREE.CylinderGeometry(.5,.5,1,20).rotateX(Math.PI/2);
+ const round=new THREE.SphereGeometry(.5,12,8);
+-const sides=[-1,1],rubber='#101319',chrome='#bdc8c9',glass='#071827';
+ const paints=['#e6dfcd','#115894','#bc291e','#3c796b','#ecc284','#803332','#285783','#c0d0c5','#c8591e'];
+-const paint=42,windowPane=43,seal=44,lens=45;
++const seal=44;
+ export function bodyStyle(f){
+   const tow=f.kind==='tow',wreck=f.kind==='wreck',truck=tow||(f.body??f.kind)==='pickup';
+   const seed=(f.x*137+f.y*31+f.x*f.y*7+Math.floor(f.x/3)*29+Math.floor(f.y/4)*13)>>>0;
+@@ -22,9 +21,7 @@
+   const {truck,tow,wreck,seed,patrol,style}=bodyStyle(f);
+   const suv=style===4,van=style===5,estate=style===2||suv,hatch=style===1;
+   const col=f.livery??(wreck?'#87432d':patrol?'#e6ebe6':tow?'#ef9c1a':paints[(seed>>>2)%paints.length]);
+-  const L=truck?2.43:1.95, belt=truck?1.03:suv?1.002:van?.96:estate?.91:hatch?.875:.81;
+-  const [rear,back,front,cowl,roof]=[[-1.46,-.76,.25,1.05,1.37],[-1.76,-1.29,.27,1.15,1.52],[-1.81,-1.49,.39,1.1,1.62],[-.48,-.36,.79,1.43,1.73],
+-    [-1.84,-1.59,.46,1.055,1.766],[-1.81,-1.72,.625,1.366,1.854]][style];
++  const belt=truck?1.03:suv?1.002:van?.96:estate?.91:hatch?.875:.81;
+   const begin=b.p.length;
+   const tools=panelKit(b,col,belt);
+   const {box,part,line,sheet}=tools;
+@@ -42,172 +39,7 @@
+     build(patrol?6:style,{col,box,line,part,sheet,tyre,round});
+     return park(b,f,begin,false);
+   }
+-  const r=truck?.384:suv?.381:estate?.348:.315,axles=[-L+.66,L-.7];
+-  // Taper in both plan and side elevation. Arch cutouts follow each tyre.
+-  const stations=[[-L,.61,-.15],[-L+.055,.739,-.068],[-L+.17,.825,-.012],[-L+.25,.853,0]];
+-  for(const axle of axles)for(let j=-4;j<=4;j++){
+-    const t=Math.sin(j*Math.PI/8);
+-    stations.push([axle+(r+.058)*t,.857+.033*(1-t*t),.021*(1-t*t),r+(r+.047)*Math.cos(j*Math.PI/8)]);
+-  }
+-  stations.push([-.08,.851,0],[L-.275,.846,-.052],[L-.14,.799,-.09],[L-.051,.703,-.16],[L,.545,-.24]);
+-  stations.sort((a,b)=>a[0]-b[0]);
+-  box(0,.203,0,2*L-.31,.165,1.45,rubber);
+-  sheet(stations.map(([x,w,dy,lo=.245])=>{
+-    const h=belt+dy;
+-    const edge=[[x,lo,.968*w],[x,lo+.035,w],[x,Math.max(lo+.043,h-.128),w],[x,h-.048,.967*w],[x,h,.883*w],[x,h+.016,.67*w]];
+-    return [...edge.map(([a,b,z])=>[a,b,-z]),[x,h+.026,0],...edge.reverse()];
+-  }),col,paint);
+-  for(const s of sides){
+-    box(s*(L-.056),.303,0,.113,belt-.52,1.26,col,paint);
+-    part(round,s*(L-.107),.357,0,.297,.242,1.56,patrol?'#152c42':rubber,seal);
+-    box(s*(L+.009),.355,0,.026,.118,.464,'#ffe8ac',5);
+-    box(s*(L+.024),.388,0,.008,.047,.265,rubber);
+-  }
+-  const cross=(x,h,w,bow=0,drop=.052)=>[-1,-.93,-.72,-.38,0,.38,.72,.93,1].map(t=>[x+bow*t*t,h-drop*t*t,w*t]);
+-  const A=cross(rear,belt+.047,.805,.097),B=cross(back,roof-.046,.641,.056),C=cross(front,roof-.042,.637,-.083),D=cross(cowl,belt+.051,.806,-.124);
+-  const middle=(a,b)=>a.map((p,i)=>p.map((x,j)=>(x+b[i][j])*.5+(j===1?.036:0)));
+-  sheet([A,middle(A,B),B],glass,windowPane);
+-  sheet([B,cross(back+.15,roof+.006,.657,.008),cross((front+back)/2,roof+.037,.668),cross(front-.14,roof,.649,-.011),C],col,paint);
+-  sheet([C,middle(C,D),D],glass,windowPane);
+-  for(const row of [A,B,C,D])for(let j=0;j<8;j++)line(row[j],row[j+1],.023,rubber);
+-  if(!truck)for(let j=1;j<=4;j++){
+-    const t=j/5,x=rear+(back-rear)*t,y=belt+.061+(roof-belt-.093)*t+.028*Math.sin(t*Math.PI);
+-    for(const s of sides)line([x,y,0],[x+.063,y-.043,s*(.74-.15*t)],.009,'#976444');
+-  }
+-  for(const s of sides){
+-    const j=s>0?8:0,a=A[j],d=D[j],c=C[j],e=B[j],mid=middle(C,D)[j];
+-    const post=truck?-.115:(front+back)/2-.042;
+-    const rim=[[a,[post,belt+.003,.823*s],d],[e,[post-.045,roof-.05,.668*s],c]];
+-    if(s<0)rim.reverse();
+-    sheet(rim,glass,windowPane);
+-    line(a,e,estate?.129:.096,col,paint);line(e,c,.054,col,paint);
+-    line(c,mid,.058,col,paint);line(mid,d,.063,col,paint);
+-    line([post,belt,.828*s],[post-.045,roof-.038,.674*s],.083,rubber);
+-    line(a,d,.031,chrome,5);
+-    if(estate)line([-1.04,belt,.82*s],[-1.05,roof-.065,.66*s],.059,rubber);
+-    const mirror=d[0]-.136;
+-    line([mirror,belt+.047,s*.8],[mirror-.044,belt+.106,.926*s],.047,rubber);
+-    part(round,mirror-.056,belt+.132,.924*s,.178,.125,.142,col,paint);
+-    part(round,mirror-.116,belt+.132,.926*s,.056,.092,.116,chrome,5);
+-    const x1=axles[0]+r+.07,x2=axles[1]-r-.07;
+-    box((x1+x2)/2,.246,.836*s,x2-x1,.072,.071,rubber);
+-    if(patrol)box(0,.466,s*.86,1.76,.212,.032,'#12365f',paint);
+-    for(const x of truck?[rear,.86]:[x1,post,x2]){
+-      line([x,.325,.859*s],[x,belt-.077,.856*s],.016,rubber);
+-      if(x<x2-.01)box(x+.146,belt-.12,s*.87,.157,.029,.034,chrome,5);
+-    }
+-    for(const x of axles){
+-      const at=i=>[x+(r+.047)*Math.cos(i*Math.PI/10),r+(r+.047)*Math.sin(i*Math.PI/10),s*.871];
+-      for(let i=0;i<10;i++)line(at(i),at(i+1),truck||estate?.054:.033,rubber);
+-      const wheel=(z,d,w,c,k=seal)=>part(tyre,x,r,z*s,d,d,w,c,k);
+-      wheel(.796,r*2,.231,rubber);wheel(.91,1.46*r,.02,'#282d2f');
+-      wheel(.918,1.24*r,.021,chrome,5);wheel(.929,1.01*r,.013,rubber);
+-      wheel(.941,.43*r,.021,chrome,5);
+-      for(let j=0;j<6;j++){
+-        const a=j*Math.PI/3;
+-        line([x,r,.944*s],[x+Math.cos(a)*r*.53,r+Math.sin(a)*r*.53,.94*s],.038,chrome,5);
+-      }
+-    }
+-    // Swept light clusters wrap up over the wings so the two ends are
+-    // identifiable from the raid camera, even on the northbound cars.
+-    for(const end of sides){
+-      const front=end>0,clr=front?'#e7e2bb':'#d80707';
+-      const cluster=(i,dy,dz,thickness,c,k)=>{
+-        const at=b.uv.length;
+-        b.box(end*(L-.107-i*.035),belt+dy-(front?.061:0),s*dz,thickness,.116,.149,c,-s*end*.39,0);
+-        b.finish(at,k);
+-      };
+-      for(let i=0;i<3;i++){
+-        const z=.48+i*.126;
+-        cluster(i,-.145,z,.168,rubber,seal);
+-        cluster(i,-.131,z,.148,i===2?'#ff7812':clr,lens);
+-        cluster(i,-.125,z,.031,front?'#fffcf1':'#ff4731',lens);
+-      }
+-    }
+-    line([cowl-.093,belt+.142,.347*s+.227],[cowl-.225,belt+.244,.347*s-.32],.025,rubber);
+-    line([cowl-.06,belt+.043,.57*s],[L-.438,belt+.031,.49*s],.014,rubber);
+-    line([L-.438,belt+.031,.49*s],[L-.244,belt-.008,.46*s],.014,rubber);
+-    if(!truck)line([-L+.22,belt+.019,s*.59],[-L+.21,belt+.027,0],.017,rubber);
+-    line([back+.065,roof-.014,s*.555],[(front+back)/2,roof+.005,s*.575],.016,rubber);
+-    line([(front+back)/2,roof+.005,s*.575],[front-.118,roof-.031,s*.555],.016,rubber);
+-    if(suv){
+-      box(0,.307,s*.877,1.627,.091,.093,rubber);
+-      box(0,.416,s*.874,1.614,.027,.051,chrome,5);
+-      box(-1.63,roof-.093,s*.293,.276,.053,.582,col,paint);
+-    }
+-    if(van){
+-      box(-.71,belt-.162,s*.881,1.426,.041,.037,rubber);
+-      line([-.91,belt,.838*s],[-.97,roof-.076,.662*s],.067,rubber);
+-      box(.044,belt-.133,.882*s,.136,.048,.039,chrome,5);
+-    }
+-    if(estate){
+-      for(const x of [back+.24,front-.25])box(x,roof-.044,s*.574,.16,.122,.068,rubber);
+-      box((front+back)/2,roof+.071,s*.574,front-back-.24,.052,.065,chrome,5);
+-    }
+-  }
+-  box(L-.008,belt-.274,0,.051,.161,.829,rubber);
+-  for(let i=0;i<3;i++)box(L+.022,belt-.254+i*.05,0,.014,.012,.781,chrome,5);
+-  part(round,L+.033,belt-.211,0,.029,.084,.099,chrome,5);
+-  if(patrol){
+-    box(-.25,roof+.037,0,.32,.083,1.37,rubber);
+-    for(const s of sides){
+-      box(-.25,roof+.122,.46*s,.278,.101,.443,s>0?'#1752fc':'#eb1511',lens);
+-      box(-.25,roof+.123,.112*s,.26,.092,.214,'#eee8cf',5);
+-    }
+-  }else if(truck){
+-    box(-1.435,belt+.027,0,1.86,.055,1.54,rubber);
+-    for(let i=-4;i<=4;i++)box(-1.45,belt+.082,i*.142,1.72,.024,.044,'#404449');
+-    for(const s of sides)box(-1.418,belt-.036,s*.788,1.85,.188,.101,col,paint);
+-    box(-L+.097,belt,0,.094,.145,1.61,col,paint);
+-    if(tow){
+-      for(const s of sides){
+-        line([-.69,belt+.097,s*.52],[-2.26,1.83,s*.08],.136,col,paint);
+-        line([-1.92,belt+.082,s*.48],[-1.25,1.37,s*.36],.089,chrome,5);
+-      }
+-      line([-2.26,1.83,0],[-2.26,1.18,0],.045,rubber);
+-      box(.17,roof+.04,0,.18,.112,1.09,'#f88015',lens);
+-    }else{
+-      box(-.946,belt+.074,.08,.65,.32,1.13,'#77573b',6);
+-      for(const s of sides)box(-.946,belt+.073,s*.37,.665,.34,.051,'#ce9d5e');
+-    }
+-  }else if(wreck){
+-    // Fold the passenger-side wing around the axle and buckle the bonnet.
+-    // Reflect the same displacement in the attached lamp and bumper.
+-    for(let i=begin;i<b.p.length;i+=3){
+-      const u=b.p[i],h=b.p[i+1],v=b.p[i+2];
+-      if(u<1.09)continue;
+-      const t=(u-1.09)/.92,impact=Math.max(0,(v+.68)/1.58);
+-      b.p[i]-=.33*t*impact;
+-      b.p[i+1]+=.104*impact*Math.sin(t*10.3)-.193*t*impact;
+-      b.p[i+2]-=.083*impact*t;
+-      const soot=1-.59*impact;
+-      for(let j=0;j<3;j++)b.c[i+j]*=soot;
+-    }
+-    box(1.36,belt+.053,0,.665,.087,1.16,'#242220');
+-    for(let k=0;k<6;k++)box(1.41,belt+.154,(k-2.5)*.093,.35,.094,.071,'#6d6056',5);
+-    for(const s of sides){
+-      line([1.15,belt+.175,s*.29],[1.51,belt+.156,s*.447],.071,rubber);
+-      line([1.51,belt+.156,s*.447],[1.632,belt+.18,s*.19],.048,chrome,5);
+-    }
+-    const hoodStart=b.uv.length;
+-    b.add(new THREE.BoxGeometry(),new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(.185,-.054,.77))
+-      .scale(new THREE.Vector3(.71,.042,1.29)).setPosition(1.32,belt+.41,.017),'#795041',.44);
+-    b.finish(hoodStart,15);
+-    // Interpolate fracture lines directly on the windshield.
+-    const hit=(u,v)=>{
+-      const x=C[4][0]*(1-u)+D[4][0]*u-v*v*(.083+.041*u);
+-      const h=C[4][1]*(1-u)+D[4][1]*u+.074*Math.min(u,1-u)-.052*v*v;
+-      return [x+.012,h+.01,v*(.637+.169*u)];
+-    };
+-    for(let j=0;j<8;j++){
+-      const a=j*Math.PI/4,du=Math.cos(a),dv=Math.sin(a),p=hit(.42+.115*du,.353+.137*dv);
+-      line(hit(.42,.35),p,.015,'#b1c0bb',5);
+-      line(p,hit(.42+.31*du,.35+.47*dv),.009,'#99a6a7',5);
+-    }
+-  }else if(hatch){
+-    box(back+.49,roof+.028,0,.743,.026,.994,glass,windowPane);
+-  }
+-  park(b,f,begin,truck);
++  throw Error('Unsupported road body '+f.kind);
+ }
+ export function park(b,f,begin,truck,nativeSize=false){
+   const angle=(f.h>f.w?Math.PI/2:0)+(f.rev?Math.PI:0),c=Math.cos(angle),s=Math.sin(angle);
+@@ -226,12 +58,12 @@
+   }
+ }
+ 
+-export function panelKit(b,col,belt){
++export function panelKit(b,col,belt,recess=1){
+   function box(x,y,z,l,h,w,c,k=seal){
+-    const at=b.uv.length;b.box(x,y,z,l,h,w,c,0,.18);b.finish(at,k);
++    const at=b.uv.length;b.box(x,y,z,l,h,w,c,0,.18*recess);b.finish(at,k);
+   }
+   function part(geo,x,y,z,l,h,w,c,k=seal){
+-    const at=b.uv.length;b.add(geo,matrixAt(x,y,z,l,h,w),c,.22);b.finish(at,k);
++    const at=b.uv.length;b.add(geo,matrixAt(x,y,z,l,h,w),c,.22*recess);b.finish(at,k);
+   }
+   function line(a,q,d,c,k=seal){
+     const at=b.uv.length;b.limb(a,q,d,c);b.finish(at,k);
+@@ -244,7 +76,7 @@
+     for(let i=0;i<m;i++)for(let j=0;j<n;j++){
+       const row=rows[i],p=row[j],u=diff(rows[Math.min(i+1,m-1)][j],rows[Math.max(i-1,0)][j]);
+       const v=diff(row[Math.min(j+1,n-1)],row[Math.max(j-1,0)]);
+-      const normal=v.cross(u).normalize(),s=.58+.42*Math.min(1,p[1]/belt);
++      const normal=v.cross(u).normalize(),s=1-recess*.42*(1-Math.min(1,p[1]/belt));
+       b.p.push(...p);b.n.push(normal.x,normal.y,normal.z);
+       b.c.push(rgb.r*s,rgb.g*s,rgb.b*s);b.uv.push(k*4+i/(m-1),j/(n-1));
+       if(i&&j){const a=start+i*n+j;b.i.push(a-n-1,a-n,a,a,a-1,a-n-1)}
+--- a/client/render/freightBody.js
++++ b/client/render/freightBody.js
+@@ -16,7 +16,7 @@
+   // corner, even along the southern approach and in rotated rail lots.
+   park(b,f,start,false,true);
+ }
+-function wheel(k,x,r,z,s,duals=false){
++export function wheel(k,x,r,z,s,duals=false){
+   const {part,tyre,line,sheet}=k,w=duals?.433:.26;
+   const roll=(d,diam,depth,c,t=rubber)=>part(tyre,x,r,s*(z+d),diam*r,diam*r,depth,c,t);
+   const row=(u,d)=>span(20,t=>[x+r*u*Math.cos(2*Math.PI*t),r+r*u*Math.sin(2*Math.PI*t),s*(z+d)]);
+@@ -32,7 +32,7 @@
+ }
+ // Lower panel, belt and flanged arch openings use the same longitudinal
+ // stations. The raised sill clears the tyre throughout its visible arc.
+-function lower(k,stations,axles,r,base){
++export function lower(k,stations,axles,r,base){
+   const {sheet,col,box}=k;
+   const xs=stations.map(v=>v[0]),radius=r+.058;
+   const read=x=>{
+@@ -64,7 +64,7 @@
+   }
+ }
+ // A swept windshield with real A-posts, dual wipers and a bonded black rim.
+-function glazing(k,header,cowl,waterline){
++export function glazing(k,header,cowl,waterline){
+   const {sheet,trace,col,line}=k;
+   const point=(t,v)=>{
+     const [x,h,w,b]=header.map((n,i)=>n+(cowl[i]-n)*t);
+--- a/client/render/longBodies.js
++++ b/client/render/longBodies.js
+@@ -57,7 +57,7 @@
+ 
+ // Roll the tread into the sidewall with a continuous shoulder instead
+ // of a square cylinder. The rim lip, rotor and hub have separate finishes.
+-function rim(n,ratio,finish,fork){
++export function rim(n,ratio,finish,fork){
+   return (disk,{sheet,line},x,r,offset,s)=>{
+     const ring=(a,d)=>span(24,t=>[x+a*r*Math.cos(t*2*Math.PI),r+a*r*Math.sin(t*2*Math.PI),s*(offset+d)]);
+     const casing=[ring(.75,-.202),ring(.941,-.198),ring(1,-.157),ring(1,-.039),
+--- a/client/render/motorPool.js
++++ b/client/render/motorPool.js
+@@ -1,170 +1,267 @@
+-// Field vehicles share the surveyed footprint of the old landscape pieces.
+-// Axis +X is the driver's end. Rotate the complete mesh and normals together.
+-import {THREE,matrixAt} from './surface.js';
+-import {coachwork} from './coachwork.js';
+-const side=[-1,1],tyre='#181c20',iron='#374147',chrome='#b9c0bb',pane='#112737',cream='#eee0c7';
+-const wheel=new THREE.CylinderGeometry(.5,.5,1,22).rotateX(Math.PI/2);
+-const disc=new THREE.CylinderGeometry(.5,.5,1,20),unit=new THREE.BoxGeometry();
+-export function motorPool(b,addBox,X,Z,turn,type,paint){
+-  const start=b.p.length,tracked=type==='snowcat',bus=type==='bus',wagon=type==='wagon';
+-  if(type==='car'){
+-    // Wide touring variant. Keep the selected district colours. Scale the
+-    // normal by the inverse transpose when fitting this larger footprint.
+-    coachwork(b,{x:X-2,y:Z-1,w:4,h:2,kind:'tourer',livery:paint});
+-    const sx=1.24,sy=1.13,sz=1.173;
+-    for(let i=start;i<b.p.length;i+=3){
+-      const x=(b.p[i]-X)*sx,z=(b.p[i+2]-Z)*sz;
+-      const nx=b.n[i]/sx,ny=b.n[i+1]/sy,nz=b.n[i+2]/sz,l=Math.hypot(nx,ny,nz)||1;
+-      b.p[i]=X+(turn?-z:x);b.p[i+1]*=sy;b.p[i+2]=Z+(turn?x:z);
+-      b.n[i]=(turn?-nz:nx)/l;b.n[i+1]=ny/l;b.n[i+2]=(turn?nx:nz)/l;
++// Landscape vehicles. Local +X points to the nose. Model in metres so
++// access steps, tyres, plough and mirrors fit even in the rotated bay.
++import {THREE} from './surface.js';
++import {panelKit} from './coachwork.js';
++import {stampCar,swept} from './compactBodies.js';
++import {rim} from './longBodies.js';
++import {wheel,lower,glazing} from './freightBody.js';
++
++const paint=42,glass=43,rubber=44,lens=45,metal=5,canvas=4;
++const seal='#11161b',iron='#394349',steel='#818d90',nickel='#bac4c3',white='#e5e2d2',red='#b91912',amber='#eb861e',pane='#132738';
++const sides=[-1,1],span=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n));
++const disc=new THREE.CylinderGeometry(.5,.5,1,24);
++const build={car:tourer,truck:carrier,bus:shuttle,wagon:hopper,snowcat:groomer};
++export function motorPool(b,addBox,X,Z,turn,type,colour){
++  const start=b.p.length,k=panelKit(b,colour,1,0);
++  k.trace=(a,d,c=seal,f=rubber)=>a.slice(1).forEach((p,i)=>k.line(a[i],p,d,c,f));
++  k.block=(x,y,z,l,h,w,c,t=metal)=>k.box(x,y-h/2,z,l,h,w,c,t);
++  build[type](k);
++  for(let i=start;i<b.p.length;i+=3){
++    const x=b.p[i],z=b.p[i+2],nx=b.n[i],nz=b.n[i+2];
++    b.p[i]=X+(turn?-z:x);b.p[i+2]=Z+(turn?x:z);
++    if(turn){b.n[i]=-nz;b.n[i+2]=nx}
++  }
++}
++
++// Four-door backcountry tourer. A shallow basket sits above the drip
++// rails, with the spare laid flat in a three-point wheel harness.
++const trail={
++  sections:[[-2.371,.73,.61],[-2.312,.892,.804],[-2.172,.965,.882],[-1.865,1.007,.934],[-1.473,1.023,.949],[-.991,.991,.928],[.339,.962,.941],[1.089,.956,.946],[1.534,.968,.957],[1.948,.92,.901],[2.205,.876,.813],[2.337,.795,.719],[2.39,.712,.573]],
++  axles:[-1.488,1.432],r:.376,posts:[[-1.31,-1.235],[-.265,-.306]],doors:[-1.035,-.265,.986],
++  rear:[-2.256,1.002,.834,.172,.061],start:[-1.826,1.597,.737,.097,.082],
++  end:[.317,1.565,.704,-.081,.057],front:[1.15,.994,.851,-.173,.076],
++  border:true,crown:.076,wheel:rim(8,.627,steel,false),roof:basket,face:tourerEnds
++};
++function tourer(k){stampCar(trail,2,k)}
++function basket({sheet,roof,band,col,line,trace,part,block}){
++  sheet(band(roof,0,1),col,paint);
++  for(const s of sides){
++    trace(span(9,u=>roof(u,.91*s)),.041);
++    for(const x of [-1.38,-.21]){
++      block(x,1.645,.555*s,.103,.156,.086,iron);
++      block(x,1.729,.313*s,.074,.056,.76,steel);
+     }
+-    return;
++    trace([[-1.712,1.748,.571*s],[-1.632,1.889,.614*s],[.034,1.889,.614*s],[.183,1.758,.571*s]],.039);
++    line([-1.712,1.748,.571*s],[.183,1.758,.571*s],.045,seal);
++    for(const x of [-1.196,-.478])line([x,1.756,.591*s],[x,1.882,.61*s],.032,iron);
++  }
++  for(let i=0;i<=9;i++)block(-1.687+i*.205,1.765,0,.05,.037,1.165,iron);
++  for(const x of [-1.629,.039])block(x,1.887,0,.042,.042,1.234,seal);
++  const ring=(y,r)=>span(32,u=>[-.432+r*Math.cos(u*2*Math.PI),y,r*Math.sin(u*2*Math.PI)]);
++  sheet([ring(1.798,.32),ring(1.828,.377),ring(1.968,.377),ring(2.003,.343),ring(2.012,.249)],'#242726',rubber);
++  part(disc,-.432,1.923,0,.505,.156,.505,steel,metal);
++  part(disc,-.432,2.003,0,.41,.013,.41,iron,metal);
++  for(let i=0;i<8;i++){
++    const u=i*Math.PI/4;
++    line([-.432,2.022,0],[-.432+.214*Math.cos(u),2.022,.214*Math.sin(u)],.041,steel,metal);
++  }
++  for(const [x,z] of [[-.829,.56],[-.829,-.56],[.103,0]]){
++    trace([[-.432,2.06,0],[-.432+(x+.432)*.667,2.035,z*.596],[x,1.819,z]],.037,'#a98249',canvas);
++  }
++  block(-1.273,1.93,0,.558,.275,.924,'#58604e',paint);
++  for(const s of sides)block(-1.273,1.964,.317*s,.581,.246,.054,seal,rubber);
++}
++function tourerEnds({sheet,block,trace,line,part,round}){
++  block(2.379,.611,0,.072,.224,1.075,seal,rubber);
++  for(let j=-2;j<=2;j++)block(2.417,.61+.044*j,0,.015,.011,1.024,steel);
++  block(2.422,.619,0,.021,.074,.188,nickel);
++  for(const s of sides){
++    swept(sheet,[[2.401,.702,.504],[2.29,.745,.688],[2.154,.802,.815],[2.039,.831,.855]],s);
++    trace([[-2.376,.729,.496*s],[-2.335,.834,.761*s],[-2.189,.909,.877*s],[-2.129,1.102,.858*s]],.103,red,lens);
++    block(0,.254,.94*s,2.051,.089,.12,iron,rubber);
++    for(const x of [-1.492,1.436])block(x-.427,.234,.858*s,.031,.26,.195,seal,rubber);
++    part(round,2.302,.37,.595*s,.137,.107,.175,white,lens);
++    line([2.334,.255,0],[2.269,.233,.665*s],.092,steel,metal);
+   }
+-  const tag=(geo,m,col,k)=>{
+-    const a=b.uv.length;b.add(geo,m,col,.24);b.finish(a,k);
++}
++
++// Cab-over supply truck. The fabric follows five steel hoops and pulls
++// down at each tie, leaving an open tail with visible stowed equipment.
++function carrier(k){
++  const {block,col,line,trace,part,round,sheet}=k;
++  block(0,.508,0,4.634,.216,1.488,iron);
++  const axles=[-1.463,1.516];
++  lower(k,[[.554,1.309,.97],[.67,1.352,1.032],[1.329,1.323,1.045],[1.917,1.277,1.035],[2.253,1.237,.963],[2.353,1.187,.791]],[axles[1]],.459,.424);
++  glazing(k,[2.098,2.227,.925,.133],[2.357,1.32,1.023,.143],.655);
++  block(.618,1.802,0,.139,1.107,1.971,col,paint);
++  roofShell(k,[[.521,2.231,.911],[.592,2.36,.993],[.828,2.401,1.012],[1.823,2.401,1.012],[2.018,2.343,1.002],[2.141,2.23,.954]],2.179,col);
++  for(let i=-3;i<=3;i++)block(1.304,2.423,i*.203,1.094,.041,.062,col,paint);
++  block(1.321,2.459,0,.751,.037,.77,seal,rubber);
++  block(1.308,2.48,0,.724,.054,.733,'#666d61',paint);
++  block(2.347,.912,0,.135,.428,1.391,seal,rubber);
++  for(let i=-2;i<=2;i++)block(2.419,.912+i*.071,0,.025,.033,1.283,iron);
++  block(2.37,.51,0,.18,.189,1.968,steel);
++  block(2.391,1.145,0,.043,.046,1.341,nickel);
++  block(2.464,.535,0,.025,.128,.437,white);
++  block(-.937,1.036,0,2.912,.161,2.111,'#544841',canvas);
++  block(-2.353,.791,0,.118,.277,2.125,iron);
++  for(const s of sides){
++    for(const x of axles)wheel(k,x,.459,1.019,s,x<0);
++    trace([[-2.093,.42,s*1.055],[-1.907,.884,s*1.055],[-1.746,.972,s*1.055],[-1.163,.972,s*1.055],[-1.021,.884,s*1.055],[-.845,.42,s*1.055]],.088,iron);
++    block(-.284,.617,.866*s,.941,.438,.381,steel);
++    for(const x of [-.568,-.026])block(x,.614,.886*s,.051,.475,.399,iron);
++    block(.816,.473,1.056*s,.414,.076,.275,iron);
++    block(.827,1.176,1.048*s,.164,.043,.033,seal,rubber);
++    line([2.018,2.054,.992*s],[1.991,1.952,1.248*s],.047,iron,metal);
++    line([2.031,1.483,1.023*s],[1.999,1.563,1.248*s],.044,iron,metal);
++    block(1.992,1.768,1.241*s,.115,.423,.176,seal,rubber);
++    block(1.923,1.79,1.241*s,.026,.337,.136,nickel);
++    block(2.344,.848,.859*s,.124,.216,.349,iron);
++    for(const dz of [-.076,.076])part(round,2.405,.85,(.853+dz)*s,.084,.138,.14,white,lens);
++    block(2.314,1.073,.897*s,.107,.065,.206,amber,lens);
++    block(-2.423,.811,.912*s,.043,.096,.248,red,lens);
++    block(-.946,1.328,1.039*s,2.881,.466,.096,col,paint);
++    for(const y of [1.168,1.311,1.449])block(-.949,y,1.09*s,2.842,.029,.023,iron);
++    for(let j=0;j<5;j++)block(-2.313+.678*j,1.32,1.106*s,.064,.49,.037,steel);
++  }
++  for(const z of [-.546,.483]){
++    block(-1.831,1.45,z,.863,.665,.893,'#826642',canvas);
++    for(const y of [1.201,1.704])block(-2.276,y,z,.057,.103,.93,'#ab8a5c',canvas);
++    for(const dz of [-.32,.32])block(-2.308,1.452,z+dz,.041,.668,.052,steel);
++  }
++  const cover=(u,v)=>{
++    const a=Math.abs(v),wave=Math.sin(4*Math.PI*u)**2;
++    const arch=Math.min(a/.599,1)*1.571,drop=Math.max(0,a-.599)*2.045;
++    const fold=.016*Math.sin(12*Math.PI*u+v*3)+.007*Math.sin(39*u+v*9);
++    const h=2.284+.454*Math.cos(arch)-drop-wave*(.085-.048*a)+fold;
++    return [-2.374+2.775*u,h,Math.sign(v)*(1.093*Math.sin(arch)-.046*wave+fold+.047*drop)];
+   };
+-  const box=(x,y,z,w,h,d,col,k=42,r=0)=>tag(unit,new THREE.Matrix4().makeRotationZ(r).scale(new THREE.Vector3(w,h,d)).setPosition(x,y,z),col,k);
+-  const rod=(p,q,w,col,k=5)=>{const a=b.uv.length;b.limb(p,q,w,col);b.finish(a,k)};
+-  const roll=(x,y,z,r,d,c,k=44)=>tag(wheel,matrixAt(x,y,z,r,r,d),c,k);
+-  function axle(x,y,z,r){
+-    roll(x,y,z,r,.281,tyre);
+-    const s=Math.sign(z);
+-    roll(x,y,z+s*.146,.672*r,.041,chrome,5);
+-    roll(x,y,z+s*.17,.512*r,.038,iron);
+-    roll(x,y,z+s*.188,.23*r,.032,chrome,5);
+-    for(let i=0;i<6;i++){
+-      const a=i*Math.PI/3;
+-      roll(x+.178*r*Math.cos(a),y+.178*r*Math.sin(a),z+s*.197,.055*r,.018,chrome,5);
+-    }
+-  }
+-  box(0,.486,0,6.21,.241,2.19,tyre,44);
+-  for(const s of side){
+-    if(tracked){
+-      box(-.259,.424,s*1.074,4.76,.771,.644,tyre,44);
+-      for(let i=-2;i<=2;i++)axle(-.259+1.174*i,.431,1.243*s,.803);
+-      for(let j=-10;j<=10;j++)for(const y of [.031,.843])box(-.259+j*.233,y+.006,1.076*s,.108,.06,.744,iron,5);
+-      for(const t of side)for(let i=-3;i<=3;i++){
+-        const a=i*Math.PI/7;
+-        box(-.259+2.35*t+.399*Math.cos(a)*t,.43+.39*Math.sin(a),s*1.076,.083,.118,.744,iron,5,t*a);
+-      }
+-    }else{
+-      for(const x of wagon?[-2.52,-1.58,1.58,2.52]:bus?[-2.12,2.07]:[-2.38,-1.24,2.14]){
+-        const d=wagon?.725:1.062;
+-        axle(x,d*.5,1.241*s,d);
+-        if(!wagon)for(let i=0;i<9;i++){
+-          const a=(i+.5)*Math.PI/9;
+-          box(x+.561*Math.cos(a),.532+.561*Math.sin(a),s*1.293,.214,.078,.213,tyre,44,a-Math.PI/2);
+-        }
+-      }
++  sheet(span(40,u=>span(32,v=>cover(u,v*2-1))),'#687052',canvas);
++  for(let i=0;i<=4;i++){
++    trace(span(24,v=>cover(i/4,v*2-1)),i===0||i===4?.048:.025,'#464936',canvas);
++    if(i<4)trace(span(24,v=>cover((i+.53)/4,v*2-1)),.048,'#49442d',canvas);
++  }
++  for(const s of sides){
++    trace(span(40,u=>cover(u,s)),.047,'#444636',canvas);
++    for(let i=0;i<8;i++)for(const d of [0,1])line(cover((i+d)/8,s),[-2.374+2.775*(i+.5)/8,1.187,1.125*s],.019,'#c1b390',canvas);
++  }
++}
++function roofShell({sheet},stations,base,c){
++  sheet(stations.map(([x,h,w])=>{
++    const side=[[x,base,w],[x,h-.065,w*.983],[x,h-.027,w*.925],[x,h,w*.813]];
++    return [...side.map(([a,b,z])=>[a,b,-z]),[x,h+.027,0],...side.reverse()];
++  }),c,paint);
++}
++
++// Short wheelbase passenger shuttle, curb-side folding doors and a
++// separate driver's window. The roof plant sits aft of the escape hatch.
++function shuttle(k){
++  const {block,col,line,trace,part,sheet}=k;
++  const axles=[-1.533,1.524];
++  lower(k,[[-2.383,1.108,.852],[-2.327,1.168,.964],[-2.111,1.193,1.031],[-1.6,1.184,1.057],[.96,1.181,1.049],[1.927,1.168,1.034],[2.259,1.133,.998],[2.366,1.089,.869]],axles,.362,.278);
++  block(0,.331,0,4.583,.189,1.582,iron);
++  roofShell(k,[[-2.389,2.208,.889],[-2.319,2.336,.989],[-2.069,2.423,1.021],[1.734,2.425,1.017],[2.022,2.389,1.002],[2.232,2.222,.927]],2.129,white);
++  glazing(k,[2.189,2.19,.917,.139],[2.382,1.184,.988,.129],1.101);
++  block(2.254,2.079,0,.091,.206,1.35,seal,rubber);
++  for(let j=0;j<4;j++)block(2.303,2.073,-.474+j*.272,.017,.069,.202,'#d8ac56',lens);
++  block(-2.319,1.669,0,.106,1.068,1.783,white,paint);
++  block(-2.384,1.714,0,.037,.805,1.609,pane,glass);
++  line([-2.418,1.318,0],[-2.42,1.669,.47],.028,seal);
++  for(const s of sides){
++    for(const x of axles)wheel(k,x,.362,1.035,s);
++    const posts=s===1?[-2.248,-1.453,-.687,.269,1.12]:[-2.248,-1.398,-.552,.297,1.12];
++    const point=(x,t)=>[x,1.164+t*1.025,s*(1.036-.048*t*t-.091*Math.max(0,-x-1.9))];
++    for(let i=1;i<posts.length;i++){
++      if(i===3&&s===1)continue;
++      const a=posts[i-1],b=posts[i],rows=span(5,t=>[point(a,t),point(b,t)]);
++      sheet(s<0?rows:rows.reverse(),pane,glass);
++      for(const x of [a,b])trace(span(5,t=>point(x,t)),.069,seal);
++      line(point(a,.728),point(b,.728),.031,iron);
++    }
++    block(-2.292,1.68,s*.938,.143,1.134,.155,white,paint);
++    for(const [x,l] of s===1?[[-1.469,1.556],[1.113,1.662]]:[[-.154,4.204]]){
++      block(x,1.141,1.046*s,l,.096,.042,white,paint);
++      block(x,1.021,1.049*s,l,.042,.04,'#baa16a',paint);
+     }
++    block(-.479,2.147,1.006*s,3.517,.087,.074,white,paint);
++    block(2.061,1.837,1.201*s,.146,.356,.152,iron,rubber);
++    line([2.048,2.106,.98*s],[2.076,2.029,1.211*s],.053,seal);
++    block(-2.383,.883,.854*s,.073,.386,.128,red,lens);
++    block(2.339,.811,.777*s,.106,.147,.367,white,lens);
++    block(2.333,.933,.882*s,.091,.068,.153,amber,lens);
++    block(2.094,2.331,.716*s,.119,.062,.174,amber,lens);
+   }
+-  if(wagon){
+-    box(0,.697,0,6.84,.18,2.827,iron);
+-    box(0,1.582,0,6.63,1.61,2.57,paint);
+-    for(const s of side){
+-      for(let i=-6;i<=6;i++)box(i*.515,1.559,s*1.312,.065,1.556,.074,iron);
+-      box(.353,1.541,s*1.36,2.16,1.431,.061,paint,28);
+-      for(const t of side){
+-        box(.353+t*1.091,1.53,s*1.402,.079,1.519,.078,iron);
+-        box(.347,1.55+t*.746,s*1.413,6.194,.082,.068,iron);
+-        box(-.447,1.521+t*.176,s*1.412,.127,.055,.117,chrome,5);
+-      }
+-      rod([-.45,1.336,s*1.465],[-.45,1.73,s*1.465],.04,chrome);
+-      box(2.252,1.608,s*1.349,.737,.38,.062,cream,40);
+-      for(const t of side)box(2.055*t,.457,s*1.412,1.299,.16,.112,iron);
+-    }
+-    for(let j=-5;j<=5;j++){
+-      const t=j*.244,a=-Math.atan(t*.234);
+-      const m=new THREE.Matrix4().makeRotationX(-a).scale(new THREE.Vector3(6.827,.131,.264)).setPosition(0,2.553-.12*t*t,t);
+-      tag(unit,m,'#687375',22);
+-    }
+-    for(let i=-4;i<=4;i++)for(const t of side)rod([i*.78,2.64,0],[i*.78,2.425,t*1.314],.061,iron);
+-  }else{
+-    const floor=tracked?.88:.56,belt=tracked?1.48:bus?1.366:1.428;
+-    const nose=tracked?2.23:3.319,tail=bus?-3.33:tracked?-.651:.869;
+-    const rise=bus?1.22:1.012,roof=belt+rise,top=nose-(tracked?.5:.389);
+-    const center=(tail+top)*.5,len=top-tail;
+-    box((nose-3.31)*.5,(floor+belt)*.5,0,nose+3.31,belt-floor,2.496,paint);
+-    box(center,belt+rise*.5,0,len,rise,2.322,pane,43);
+-    const rake=Math.atan((nose-top)/rise);
+-    box((nose+top)*.5,belt+rise*.5,0,.07,Math.hypot(nose-top,rise),2.31,pane,43,rake);
+-    box(center,roof+.032,0,len+.173,.165,2.475,bus?cream:paint);
+-    for(const s of side){
+-      const p=[top,roof,s*1.166],q=[nose,belt,s*1.166],r=[top,belt,s*1.166];
+-      b.quad(...(s>0?[r,q,p,p]:[r,p,q,q]),[0,0,s],[[172,0],[173,0],[173,1],[172,1]],[.012,.03,.05]);
+-      rod(q,p,.124,paint,42);
+-      box(center+.166,belt+.015,s*1.17,len+.39,.085,.097,iron);
+-      for(let i=0;i<=(bus?6:1);i++){
+-        box(tail+.056+i*(len-.136)/(bus?6:1),belt+rise*.507,s*1.173,.098,rise,.106,bus?cream:paint);
+-      }
+-      box(nose-.572,belt+.49,s*1.402,.154,.363,.12,iron,44);
+-      box(nose-.537,belt+.642,s*1.289,.085,.064,.237,iron);
+-      rod([nose+.027,belt+.025,s*.998],[nose-.146,belt+.514,s*.13],.03,tyre,44);
+-      box(nose+.045,belt-.196,s*.917,.111,.164,.432,'#ffe1a6',45);
+-      box(-3.314,belt-.246,s*1.051,.117,.319,.167,'#d20e0c',45);
+-      box(nose-.378,roof+.144,s*.928,.141,.083,.205,'#f29816',45);
+-    }
+-    box(nose+.034,belt-.234,0,.085,.341,1.18,tyre,44);
+-    for(let i=-1;i<=1;i++)box(nose+.085,belt-.235+i*.107,0,.026,.019,1.173,chrome,5);
+-    box(nose,.627,0,.152,.207,2.601,iron);
+-    if(bus){
+-      for(const s of side){
+-        box(0,1.183,1.256*s,6.62,.139,.042,cream);
+-        for(const x of [-.765,.294]){
+-          box(x,1.381,1.243*s,.091,1.964,.148,iron);
+-          box(x+.087,1.637,1.299*s,.033,1.283,.047,chrome,5);
+-        }
+-        box(-.236,1.462,1.266*s,.977,1.73,.066,pane,43);
+-        box(-.23,1.417,1.314*s,.063,1.734,.06,iron);
+-        box(-.23,.513,1.271*s,1.194,.103,.27,iron);
+-        box(1.745*s,roof+.186,0,1.41,.219,1.553,cream);
+-        for(let j=-1;j<=1;j+=2){
+-          const x=1.745*s+.333*j;
+-          tag(disc,matrixAt(x,roof+.303,0,.599,.03,.599),tyre,44);
+-          for(let k=-2;k<=2;k++)box(x+.1*k,roof+.33,0,.031,.03,.507,chrome,5);
+-        }
+-      }
+-      box(top+.068,roof-.136,0,.211,.306,1.933,tyre,44,rake);
+-      for(let i=-6;i<=6;i++)box(top+.178,roof-.106,i*.126,.043,.069,.061,'#fd9a16',45);
+-    }else if(tracked){
+-      box(-1.891,belt+.134,0,2.579,.26,2.133,iron);
+-      for(let i=-6;i<=6;i++)box(-1.884+i*.169,belt+.295,0,.063,.082,1.893,chrome,5);
+-      box(.511,roof+.204,0,.316,.151,1.442,'#ff9110',45);
+-      for(const s of side){
+-        rod([2.092,.927,s*.758],[3.037,.341,s*.992],.133,chrome);
+-        rod([2.22,1.13,s*.786],[3.091,.756,s*.972],.076,iron);
+-      }
+-      for(let j=0;j<6;j++){
+-        const a=(j-2.5)*.202;
+-        box(3.068+.68*(1-Math.cos(a)),.554+.782*Math.sin(a),0,.119,.21,2.967,j?'#b64220':iron,42,-a);
+-      }
+-    }else{
+-      // Taut canvas over seven bows, with stitched seams and a laced skirt.
+-      box(-1.28,1.775,0,3.982,.75,2.332,'#525e46',4);
+-      for(let j=-6;j<=6;j++){
+-        const a=j*Math.PI/16,y=2.125+.62*Math.cos(a),z=1.239*Math.sin(a);
+-        const m=new THREE.Matrix4().makeRotationX(Math.atan(.5*Math.tan(a))).scale(new THREE.Vector3(4.026,.113,.256)).setPosition(-1.28,y,z);
+-        tag(unit,m,'#657454',4);
+-      }
+-      for(let j=-3;j<=3;j++){
+-        const x=-1.28+j*.636;
+-        for(const s of side){
+-          rod([x,2.779,0],[x,2.63,s*.878],.061,iron);
+-          rod([x,2.63,s*.878],[x,2.362,s*1.187],.063,iron);
+-          rod([x,2.362,s*1.187],[x,1.243,s*1.218],.068,iron);
+-          rod([x,1.61,s*1.215],[x+.232,1.259,s*1.26],.031,cream);
+-        }
++  block(-.209,1.25,1.071,1.017,1.866,.071,seal,rubber);
++  for(const x of [-.444,.021]){
++    block(x,1.372,1.116,.409,1.426,.039,pane,glass);
++    block(x,.831,1.148,.411,.061,.049,iron);
++    block(x-.178,1.401,1.152,.028,1.375,.034,nickel);
++  }
++  block(-.203,.285,1.104,1.088,.082,.258,steel);
++  block(2.369,.73,0,.067,.262,1.092,seal,rubber);
++  for(const y of [.657,.728,.799])block(2.414,y,0,.025,.022,1.07,nickel);
++  for(const s of sides)block(2.379*s,.416,0,.141,.158,1.888,iron);
++  for(const z of [-.829,.829])block(-.065,2.419,z,4.128,.046,.044,steel);
++  block(.743,2.457,0,1.048,.076,1.25,iron);
++  block(.743,2.503,0,.975,.041,1.165,'#324853',glass);
++  block(.743,2.528,0,.045,.035,1.174,steel);
++  roofShell(k,[[-1.863,2.523,.568],[-1.757,2.624,.631],[-.689,2.635,.631],[-.468,2.554,.594],[-.351,2.47,.546]],2.429,'#cfcdc2');
++  part(disc,-1.308,2.662,0,.738,.029,.738,seal,rubber);
++  for(let i=-4;i<=4;i++)block(-1.308+i*.078,2.693,0,.024,.027,2*Math.sqrt(.136-i*i*.006084),steel);
++  for(let j=0;j<5;j++)block(-.867+j*.061,2.667,0,.033,.042,.898,iron);
++}
++
++// Twin-outlet mine wagon. Wheel treads run on the gallery's ±0.86 m
++// rails. A pair of manual drop gates sits between the two axles.
++function hopper({col,block,part,tyre,sheet,line,trace}){
++  const rust='#773d27',zinc='#969993',safety='#eaba56';
++  block(0,.695,0,4.471,.174,2.144,iron);
++  for(const s of sides){
++    block(2.362*s,.612,0,.229,.183,.256,iron);
++    block(2.456*s,.63,0,.058,.238,.312,steel);
++    block(0,.732,1.073*s,4.482,.192,.114,col,paint);
++    block(0,.641,1.106*s,4.485,.038,.14,rust);
++    const x=s*1.638;
++    part(tyre,x,.319,0,.162,.162,1.919,iron);
++    for(const d of sides){
++      for(const [r,z,l,c] of [[.319,.86,.145,steel],[.292,.916,.051,iron],[.227,.95,.045,rust],[.126,1.014,.149,steel]]){
++        part(tyre,x,.319,z*d,r*2,r*2,l,c,metal);
+       }
+-      tag(disc,matrixAt(.755,2.069,-1.09,.141,1.668,.141),iron,5);
+-      box(1.79,roof+.139,0,.858,.097,1.031,iron);
++      for(let j=0;j<3;j++)trace([[x-.488,.603,1.048*d],[x,.428+j*.038,1.048*d],[x+.488,.603,1.048*d]],.038,iron,metal);
++      block(x,.362,d*1.074,.249,.195,.169,'#5a5142');
++      block(x+.341*s,.736,d*1.148,.214,.084,.021,safety,lens);
+     }
++    const port=s*.528;
++    sheet([[-.481,.811],[-.288,.228],[.288,.228],[.481,.811]].map(([a,h])=>[[port+a,h,-.689],[port+a,h,.689]]),rust,metal);
++    block(port,.241,0,.687,.085,1.449,iron);
++    block(port,.385,.776,.391,.148,.121,steel);
+   }
+-  for(let i=start;i<b.p.length;i+=3){
+-    // Every field bay is five by three metres. Uniform fitting keeps
+-    // the running gear circular and the plough inside the collision grid.
+-    const x=.716*b.p[i],z=.716*b.p[i+2],nx=b.n[i],nz=b.n[i+2];
+-    b.p[i+1]*=.716;
+-    b.p[i]=X+(turn?-z:x);b.p[i+2]=Z+(turn?x:z);
+-    if(turn){b.n[i]=-nz;b.n[i+2]=nx}
++  const stations=[[-2.015,1.494],[-1.376,.883],[-1.158,.787],[1.158,.787],[1.376,.883],[2.015,1.494]];
++  sheet(stations.map(([x,h])=>[[x,h,-.894],[x,h+.152,-1.104],[x,2.049,-1.104],[x,2.101,-1.092],[x,2.334,-.439],[x,2.349,0],[x,2.334,.439],[x,2.101,1.092],[x,2.049,1.104],[x,h+.152,1.104],[x,h,.894]]),col,paint);
++  for(const s of sides){
++    block(1.985*s,1.819,0,.078,.603,2.178,col,paint);
++    block(1.982*s,2.198,0,.081,.262,1.223,col,paint);
++    for(const d of sides){
++      line([2.015*s,1.499,d*1.033],[1.306*s,.771,d*1.033],.126,iron,metal);
++      line([2.164*s,.758,d*1.012],[2.002*s,2.093,d*1.012],.079,steel,metal);
++    }
++    for(let i=-3;i<=3;i++){
++      const x=.64*i,bottom=Math.max(.816,Math.abs(x)-.434);
++      block(x,(bottom+2.074)/2,1.138*s,.091,2.074-bottom,.102,col,paint);
++      line([x,2.116,1.112*s],[x,2.36,.447*s],.032,zinc,metal);
++    }
++    block(0,2.103,s*1.111,4.125,.077,.112,iron);
++    block(.323,1.742,1.132*s,.399,.287,.033,white);
++    for(let i=0;i<3;i++)block(.281,1.704+i*.068,1.153*s,.234,.019,.019,iron);
++    block(-.923,1.662,1.132*s,.524,.076,.026,safety,lens);
++    for(let j=0;j<4;j++)block(0,2.402,s*(.686+j*.086),4.199,.042,.062,steel);
++    for(const x of [-1.937,-.646,.646,1.937]){
++      line([x,2.181,s*.958],[x,2.394,s*.958],.052,iron,metal);
++      block(x,2.37,.819*s,.056,.039,.383,iron);
++    }
++  }
++  for(const x of [-1.276,0,1.276]){
++    part(disc,x,2.372,0,.846,.106,.846,iron,metal);
++    part(disc,x,2.447,0,.804,.057,.804,zinc,metal);
++    part(disc,x,2.478,0,.699,.025,.699,'#696e6b',metal);
++    block(x,2.52,0,.104,.078,.963,iron);
++    block(x,2.501,.471,.274,.139,.094,steel);
++    block(x,2.523,-.509,.124,.118,.213,safety);
+   }
++  for(const z of [-.967,-.487])line([2.254,.622,z],[2.254,2.586,z],.051,safety,metal);
++  for(let j=0;j<8;j++)block(2.253,.571+j*.268,-.727,.042,.044,.521,steel);
++  const crank=t=>[2.225,1.354+.239*Math.sin(t*Math.PI*2),.365+.239*Math.cos(t*Math.PI*2)];
++  trace(span(18,crank),.046,'#bd5429',paint);
++  for(let j=0;j<5;j++)line(crank(j/5),[2.22,1.354,.365],.034,rust,metal);
++  line([2.253,1.354,.365],[1.834,1.354,.365],.092,iron,metal);
+ }
