@@ -1,0 +1,266 @@
+// Issue uniform in the character's bind pose, measured in metres. Each
+// panel shares the character's skinned vertex buffers and shadow pass.
+import { THREE as T } from './surface.js';
+const V=T.Vector3, tau=Math.PI*2, sides=[-1,1];
+const smooth=(lo,hi,x)=>T.MathUtils.smoothstep(x,lo,hi);
+const span=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
+const tone=(c,k)=>new T.Color(c).multiplyScalar(k);
+const rubber='#202221', trim='#827c64';
+function tailor(body,weights) {
+  // Use smooth section normals around the round parts, and retain a
+  // deliberate edge on flaps, panels and bands. Wind from hem to neck.
+  function fabric(rows,colour,kind=0,round=true) {
+    const start=body.p.length/3, n=rows[0].length;
+    const c=new T.Color(colour),u=new V(),v=new V(),tmp=new V();
+    for (let i=0;i<rows.length;i++) for(let j=0;j<n;j++) {
+      const row=rows[i],p=row[j];
+      u.fromArray(rows[Math.min(i+1,rows.length-1)][j]).sub(tmp.fromArray(rows[Math.max(0,i-1)][j]));
+      v.fromArray(row[j<n-1?j+1:round?1:j]).sub(tmp.fromArray(row[j?j-1:round?n-2:j]));
+      u.cross(v).normalize();
+      body.p.push(...p);body.n.push(u.x,u.y,u.z);
+      body.c.push(c.r,c.g,c.b);body.uv.push(kind,0);body.hang(weights(p));
+      if(i && j){
+        const k=start+i*n+j;
+        body.i.push(k-n-1,k-1,k,k,k-n,k-n-1);
+      }
+    }
+  }
+  function ring(y,x,z,rx,rz,wrinkle=0,phase=0,n=24) {
+    return span(n,t=>{
+      const a=t*tau;
+      const w=wrinkle*(.65*Math.sin(a*5+phase)+.35*Math.sin(a*8-phase));
+      return [x+(rx+w)*Math.cos(a),y+wrinkle*Math.sin(2*a+phase),z+(rz+w)*Math.sin(a)];
+    });
+  }
+  // A tailored panel can use a subset of the underlying loops. The
+  // border slopes back into the cloth. Offset is in metres.
+  function panel(rows,a0,a1,thickness,colour,kind=0) {
+    const count=rows[0].length-1;
+    const cuts=span(Math.max(2,Math.ceil((a1-a0)*count/tau)),t=>a0+(a1-a0)*t);
+    const points=rows.map((row,i)=>cuts.map((a,j)=>{
+      const f=(1+a/tau)%1*count,k=Math.floor(f);
+      const p=new V().fromArray(row[k]).lerp(new V().fromArray(row[k+1]),f-k);
+      const d=(i===0||i===rows.length-1||!j||j===cuts.length-1) ? .001 : thickness;
+      return [p.x+d*Math.cos(a),p.y,p.z+d*Math.sin(a)];
+    }));
+    fabric(points,colour,kind,false);
+  }
+  return {fabric,ring,panel};
+}
+
+export function issueJacket(body,coat,shell,legs,rig) {
+  const {ring,fabric,panel}=tailor(body,([,y])=>[0,1,smooth(.90,1.10,y)]);
+  const panelDye=tone(coat,.63);
+  fabric([[.765,.064,.082],[.787,.092,.147],[.831,.121,.173],[.907,.13,.174],
+    [.965,.117,.15]].map(([y,x,z])=>ring(y,-.013,0,x,z)),legs);
+  const rows=[
+    [.844,.111,.156],[.853,.128,.178],[.863,.133,.18],[.877,.131,.178],
+    [.899,.135,.177],[.916,.131,.168],[.941,.121,.16],[.97,.122,.158],
+    [.985,.127,.16],[1.002,.134,.164],[1.021,.129,.164],[1.043,.132,.166],
+    [1.074,.127,.168],[1.105,.124,.173],[1.146,.13,.179],[1.185,.134,.19],
+    [1.221,.137,.196],[1.255,.137,.2],[1.29,.133,.205],[1.31,.131,.209],
+    [1.336,.122,.218],[1.359,.111,.217],[1.376,.098,.207],[1.391,.09,.171],
+    [1.406,.078,.119],[1.416,.065,.072]
+  ].map(([y,x,z],i)=>ring(y,y>1.31?-.009:0,0,x,z,i>7&&i<14 ? .008 : .003,i*.74,32));
+  fabric(rows,coat);
+  // Reinforced yoke and two upper-panel seams.
+  panel(rows.slice(19),.015,tau-.015,.004,panelDye);
+  panel(rows.slice(1,4),.01,tau-.01,.003,panelDye);
+  for (const s of sides) {
+    const rear=Math.PI+s*.83;
+    panel(rows.slice(7,22),rear-.044,rear+.044,.005,panelDye);
+    panel(rows.slice(16,23),s*1.03-.052,s*1.03+.052,.006,panelDye);
+  }
+  if(!rig) {
+    for(const side of sides) {
+      const c=side*.58;
+      panel(rows.slice(13,19),c-.365,c+.365,.013,tone(coat,.93));
+      panel(rows.slice(16,20),c-.385,c+.385,.018,panelDye);
+      panel(rows.slice(17,20),c-.20,c+.2,.019,shadeTab(shell.tab));
+      panel(rows.slice(14,17),c-.032,c+.032,.016,panelDye);
+      const clasp=side*.105;
+      body.bone=1;
+      body.box(.126,1.254,clasp,.016,.009,.018,'#524e43',-side*.58);
+      panel(rows.slice(7,13),side*.82-.056,side*.82+.056,.008,shell.panel);
+    }
+    panel(rows.slice(1),-.104,.104,.007,shell.panel);
+    panel(rows.slice(3,25),-.034,.034,.009,'#716950',1);
+    body.bone=1;
+    body.box(.129,1.34,0,.013,.023,.018,trim);
+    body.box(.137,1.317,0,.008,.036,.012,'#3a3930');
+  }
+  // A standing collar, folded inwards under the head. The edges split
+  // in front, preserving room for the microphone and the jaw.
+  const collar=[[1.369,.101,.114],[1.39,.112,.122],[1.409,.105,.114],
+    [1.438,.105,.11],[1.444,.104,.109],[1.449,.096,.105],[1.449,.083,.086],[1.413,.077,.078]]
+    .map(([y,x,z])=>span(28,t=>{
+      const a=.035+t*(tau-.07);
+      return [x*Math.cos(a),y-.023*Math.max(0,Math.cos(a))**4,z*Math.sin(a)];
+    }));
+  fabric(collar.slice(0,4),tone(coat,.55),0,false);
+  fabric(collar.slice(3,6),'#4a463b',0,false);
+  fabric(collar.slice(5),'#252f2a',0,false);
+  const belt=[.914,.919,.957,.962].map((y,i)=>ring(y,0,0,i===1||i===2 ? .141 : .134,i===1||i===2 ? .178 : .171));
+  fabric(belt,'#433d31');
+  for(const a of [-2.43,-1.44,-.71,.71,1.44,2.43])panel(belt,a-.087,a+.087,.006,trim);
+  body.bone=0;
+  body.box(.144,.937,0,.021,.047,.084,'#282c2a');
+  body.box(.156,.937,0,.008,.032,.049,trim);
+  body.box(.161,.937,0,.004,.019,.031,'#3b403b');
+}
+function shadeTab(dye){return tone(dye,.56);}
+
+export function issueSleeve(body,base,S,E,H,side,coat,shell) {
+  const shoulder=new V(...S), elbow=new V(...E), wrist=new V(...H);
+  const upper=elbow.clone().sub(shoulder), lower=wrist.clone().sub(elbow);
+  const u=upper.clone().normalize(), v=lower.clone().normalize();
+  const cross=u.clone().cross(v).normalize();
+  const line=wrist.clone().sub(shoulder).normalize();
+  const {fabric}=tailor(body,p=>{
+    const pt=new V(...p),d=pt.distanceTo(shoulder);
+    if(d<.128)return [1,base,smooth(.03,.128,d)];
+    return [base,base+1,smooth(-.055,.055,pt.sub(elbow).dot(line))];
+  });
+  // Round the shoulder and keep the elbow a continuous bend. The
+  // section rotates gradually from the upper arm into the forearm.
+  function row(f,r,w=0,phase=0,bend=smooth(.76,1.24,f)){
+    const center=f<=1 ? shoulder.clone().addScaledVector(upper,f) : elbow.clone().addScaledVector(lower,f-1);
+    const axis=u.clone().lerp(v,bend).normalize();
+    const along=cross.clone().cross(axis);
+    return span(16,t=>{
+      const a=t*tau;
+      const d=r+w*Math.cos(a*3+phase);
+      return center.clone().addScaledVector(cross,Math.cos(a)*d).addScaledVector(along,Math.sin(a)*d)
+        .addScaledVector(axis,w*Math.sin(a*2+phase)).toArray();
+    });
+  }
+  const rows=[[-.215,.009],[-.169,.052],[-.097,.073],[0,.084],[.085,.087],[.19,.084],
+    [.265,.079],[.31,.081],[.395,.074],[.49,.072],[.59,.069],[.66,.066],[.724,.073],
+    [.77,.068],[.829,.063],[.885,.069],[.945,.066],[1,.067],[1.054,.067],[1.119,.064],
+    [1.158,.059],[1.213,.063],[1.28,.061],[1.358,.058],[1.435,.056],[1.51,.059],
+    [1.562,.052],[1.62,.057],[1.68,.05],[1.72,.047],[1.75,.039]]
+    .map(([f,r],i)=>row(f,r,i>9 ? .004 : .001,side*i*1.32));
+  fabric(rows,coat);
+  // Binding follows the slope of the deltoid instead of floating at a
+  // fixed chest-space height. Endpoints turn into the adjoining fabric.
+  fabric([row(-.217,.007),row(-.169,.055),row(-.097,.076),row(0,.087),
+    row(.085,.09),row(.18,.087),row(.2,.083)],shell.panel);
+  fabric([row(.135,.089),row(.153,.089)],tone(coat,.8));
+  const a=Math.atan2(side*cross.clone().cross(u).z,side*cross.z);
+  function badge(f0,f1,r,w,dye){
+    fabric(span(4,i=>span(6,j=>{
+      const f=f0+(f1-f0)*i,t=a+(j-.5)*w;
+      const d=r+.004*Math.sin(Math.PI*i)*Math.sin(Math.PI*j);
+      return shoulder.clone().addScaledVector(upper,f).addScaledVector(cross,Math.cos(t)*d)
+        .addScaledVector(cross.clone().cross(u),Math.sin(t)*d).toArray();
+    })),dye,0,false);
+  }
+  badge(.19,.371,.084,1.015,tone(coat,.45));
+  badge(.231,.266,.088,.83,shadeTab(shell.tab));
+  badge(.269,.323,.088,.61,shell.panel);
+  fabric([row(.36,.076),row(.38,.08),row(.516,.077),row(.535,.071)],tone(coat,.48));
+  fabric([row(.395,.081),row(.432,.081)],shell.tab);
+  fabric([row(1.565,.052),row(1.578,.058),row(1.619,.058),row(1.645,.051)],shell.panel);
+}
+
+export function issueTrousers(body,base,z,side,legs,pockets) {
+  const {fabric,ring,panel}=tailor(body,([,y])=>y>.775
+    ? [base,0,smooth(.775,.92,y)]
+    : [base+1,base,smooth(.381,.526,y)]);
+  const rows=[
+    [.167,.053,.055],[.184,.068,.07],[.2,.075,.074],[.213,.071,.073],
+    [.228,.078,.077],[.249,.068,.069],[.27,.073,.07],[.28,.067,.065],
+    [.308,.074,.07],[.339,.079,.073],[.357,.074,.072],[.377,.078,.07],
+    [.395,.073,.069],[.415,.071,.068],[.448,.074,.068],[.47,.073,.069],
+    [.493,.077,.073],[.514,.072,.071],[.529,.079,.074],[.547,.082,.076],
+    [.573,.08,.076],[.597,.086,.079],[.624,.09,.082],[.66,.093,.085],
+    [.692,.096,.086],[.713,.097,.087],[.731,.096,.086],[.749,.101,.088],
+    [.776,.104,.09],[.813,.108,.092],[.846,.106,.091],[.882,.099,.087],[.901,.075,.06]
+  ].map(([y,x,w],i)=>{
+    const cx=.011*Math.sin(9*(y-.3))-.01*Math.exp(-((y-.326)**2)/.003);
+    return ring(y,cx,z,x,w,i<11||i>15&&i<23 ? .005 : .002,i*1.874+side,20);
+  });
+  fabric(rows,legs);
+  const outside=side*Math.PI/2;
+  panel(rows.slice(2,-1),outside-.065,outside+.065,.004,tone(legs,.65));
+  // Bellows pocket, overlapping flap and a small woven pull tab.
+  panel(rows.slice(20,27),outside-.868,outside+.868,.027,pockets.panel);
+  panel(rows.slice(23,28),outside-.877,outside+.877,.032,tone(legs,1.2));
+  panel(rows.slice(22,26),outside-.115,outside+.115,.034,shadeTab(pockets.tab));
+  panel(rows.slice(11,19),-1.025,1.025,.016,pockets.panel);
+  const knee=(height,radius,angle=.77)=>span(12,t=>{
+    const a=(t-.5)*angle*2;
+    return [.012+radius*Math.cos(a),height+.005*Math.cos(a*2),z+radius*.95*Math.sin(a)];
+  });
+  fabric([knee(.385,.067,.65),knee(.399,.095),knee(.445,.099),knee(.494,.096),
+    knee(.507,.067,.65)],tone(legs,.46),0,false);
+  for (const h of [.416,.445,.474]) {
+    const ribs=[-.009,-.005,.005,.009].map((dy,i)=>knee(h+dy,i===0||i===3 ? .093 : .103,.68)
+      .map(([x,y,Z],j)=>[x-(j===0||j===12 ? .014 : 0),y,Z]));
+    fabric(ribs,tone(legs,.81),0,false);
+  }
+  fabric([ring(.245,0,z,.077,.076),ring(.251,0,z,.08,.078),
+    ring(.271,0,z,.08,.078),ring(.274,0,z,.074,.073)],pockets.panel);
+}
+
+export function issueBoot(body,base,z,side,sole) {
+  const {fabric,panel}=tailor(body,([,y])=>[base+2,base+1,smooth(.079,.17,y)]);
+  // A wider ball and asymmetric toe, a drawn-in waist and a rounded
+  // heel. The undercut arch lifts the midsole off the ground.
+  function shoe(y,back,front,width,arch=0) {
+    return span(24,t=>{
+      const a=t*tau, q=Math.cos(a), s=Math.sin(a);
+      const x=(front+back+(front-back)*Math.sign(q)*Math.abs(q)**.78)/2;
+      const w=width*(1+.065*q-.14*Math.exp(-((x-.026)**2)/.0009));
+      const lift=arch*Math.exp(-((x-.024)**2)/.00072)+.006*Math.max(0,q)**6;
+      return [x,y+lift,z+w*Math.sign(s)*Math.abs(s)**.76-side*.005*Math.max(0,q)**3];
+    });
+  }
+  const tread=[shoe(.009,-.082,.182,.059,.01),shoe(.016,-.084,.185,.063,.008),
+    shoe(.03,-.084,.184,.063),shoe(.033,-.081,.182,.062)];
+  // Close the underside so the arch also reads when prone.
+  fabric([shoe(.01,.04,.041,.001),tread[0]],rubber,1);
+  fabric(tread,'#191b1a',1);
+  fabric([shoe(.031,-.085,.185,.064),shoe(.038,-.085,.185,.064),
+    shoe(.041,-.082,.181,.062)],'#49453a',1);
+  body.bone=base+2;
+  for(const [x,w] of [[-.061,.056],[-.041,.081],[-.02,.091],[.064,.095],
+    [.086,.105],[.108,.105],[.13,.091],[.15,.074],[.169,.044]])
+    body.box(x,.009,z,.016,.018,w,rubber);
+  const upper=[shoe(.039,-.082,.182,.061),shoe(.048,-.08,.181,.061),shoe(.061,-.079,.176,.06),
+    shoe(.073,-.077,.171,.059),shoe(.083,-.075,.155,.057),shoe(.093,-.072,.117,.056),
+    shoe(.105,-.07,.091,.055),shoe(.128,-.066,.073,.054),shoe(.155,-.063,.06,.055),
+    shoe(.181,-.067,.058,.061),shoe(.202,-.064,.056,.057)];
+  fabric(upper,sole.panel,.69);
+  // Rounded scuff guard covers the toe and wraps into the welt.
+  const scuff=[[.039,-.083,.186,.062],[.051,-.081,.184,.062],
+    [.068,-.078,.179,.061],[.076,-.077,.174,.06],[.079,-.077,.16,.059]]
+    .map(row=>shoe(...row));
+  const toe=scuff.map(row=>[...row.slice(20,24),...row.slice(0,5)]);
+  fabric(toe,rubber,.58,false);
+  fabric([toe[2],toe[3]].map(row=>row.map(([x,y,Z])=>[x+.0015,y,Z])),tone(sole.panel,1.46),.58,false);
+  panel(upper.slice(0,8),2.46,3.82,.005,rubber,1);
+  panel(upper.slice(4),-.75,.75,.007,tone(sole.panel,1.52),.42);
+  fabric([shoe(.15,-.069,.064,.06),shoe(.157,-.071,.065,.062),
+    shoe(.181,-.073,.063,.064),shoe(.187,-.067,.058,.06)],rubber,.56);
+  // The lace endpoints use the same ankle weighting as the leather.
+  const eyelets=[[.112,.094],[.092,.105],[.081,.117],[.072,.13],[.066,.144],[.065,.157]];
+  for(const s of sides) {
+    fabric(eyelets.map(([x,y])=>[-.014,0,.014].map(offset=>{
+      const w=.028+s*offset;
+      return [x-.007*Math.abs(offset)/.014-.003*s*offset/.014,y,s*w+z];
+    })),tone(sole.panel,1.32),.5,false);
+    // Metal hooks sit in the outer edge of the facing.
+    for(const [x,y] of eyelets) {
+      const loop=(r,d)=>span(6,t=>[x+d-.4*r*Math.cos(t*tau),y+r*Math.cos(t*tau),s*.028+z+r*Math.sin(t*tau)]);
+      fabric([loop(.006,-.001),loop(.005,.002),loop(.002,.002)],'#948468',1);
+    }
+    for(let i=1;i<eyelets.length;i++){
+      const [x,y]=eyelets[i-1],[x1,y1]=eyelets[i];
+      const sections=span(4,t=>span(5,j=>[
+        x+(x1-x)*t+.003*Math.cos(j*tau)+(.014+.002*s)*Math.sin(t*Math.PI),
+        y+(y1-y)*t-.003*s*Math.sin(j*tau),s*.027*(2*t-1)+z]));
+      fabric(sections,shadeTab(sole.tab),.45);
+    }
+  }
+}

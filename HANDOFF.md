@@ -1271,3 +1271,11 @@ Separate calendar release authorized by the owner. Integrate only after the v2.0
 The shared clock uses 8× UTC time since midnight on January 1, 2026 and wraps after 365 three-hour days. The fictional 49° N solar cycle drives light and shadows. Raid packets carry the starting date and minute. Both new and returning players use the simulation tick to advance. Ordinary fronts are regional, with separate short scripted exposure events inside a raid. Ground snow history uses the repeating regional forecast and five-minute integration with continuous interpolation. Plants and roof cover respond to the local conditions. Tunnels keep indoor lighting. No save migration. Update clients and hosts together.
 
 Run all game tests including day, year, regionalYear, roofSnow and weather. The regional test covers 735,840 five-minute samples and 61,320 cross-raid comparisons. The roof test checks full geometry groups through thaw and snowfall. See the release PR for final results. Check commercial holds before any sale.
+
+## v2.06 • Field kit and Blackpine • game-3d7935a36f
+
+Three reviewed sets since v2.05. See tools/artRebuilds.mjs for 42 of 1,660 original entries. Blackpine Planting Crew exterior #429 and roof #582, Marker #883, Vessel #1346, Drover #1466, Cutter #1473 and Rattle #1477 join 35 earlier entries. See tools/wornRebuilds.mjs for the operator's Issue uniform and fitted counterparts. Check loose magazine sizes and short SMG grip separately. No unreviewed magazine or garment pickup credited. Continue on the newest draft of #111. Never merge the prototype wholesale. Check the current main branch first.
+
+The --usage option for tools/raidInventory.mjs estimates opening quantities with 256 seeds per map. Contents count if searched, NPC gear includes attached parts, and material proxies cover tagged bases only. Retain every entry, including the zero estimates. The --queue option keeps the source order. Regenerate the plantSnapshot via plantCounts after map or procedural scatter changes.
+
+Matched views include Kestrel-Line-Blackpine-Bunk.jpg, Kestrel-Line-Operator-Clothing.jpg, Kestrel-Line-Field-Weapons.jpg, Kestrel-Line-Magazine-Scale.jpg and Kestrel-Line-SMG-Grip.jpg. The first weapon sheet predates the grip correction. No changes to the regional year, underlying gear stats or saves. Check the release PR for verification and limits.
