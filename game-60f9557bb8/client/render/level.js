@@ -1,3 +1,4 @@
+import {fitDeposit} from './roofDeposits.js';
 import {industrial} from './construction.js';
 import {deskVariant} from './workshopProps.js';
 import {trafficPlan} from './trafficPlan.js';
@@ -234,7 +235,7 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
   // Roofs. One shutter each: 1 is on, 0 is lifted off because you are under it.
   const plan = map.light === 'dark' ? { list: [], which: null } : buildings(map); level.vents = [];
   const roofs = sections(map,plan).map((q) => {
-    const { skin, bits, vents, steel, facade, panes, sign } = elevation(map,q,roof(map, q, plan.which)), lid = { value: 1 }, lamp = level.floors[0].lamp, group = new THREE.Group();
+    const { skin, bits, vents, steel, facade, panes, sign, deposit } = elevation(map,q,roof(map, q, plan.which)), lid = { value: 1 }, lamp = level.floors[0].lamp, group = new THREE.Group();
     if(sign){
       // Shop names lift with their parent. A passing actor can still open
       // the cutaway through the sign and its mounting board.
@@ -252,6 +253,13 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
       const m = new THREE.Mesh(lift(map,b).build(), surface(matte(), { lamp, lid, ...o }));
       if(b.frozen)(level.frozenRoofs??=[]).push({geo:m.geometry,dry,ranges:b.iceRanges});
       m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); disposables.push(m.geometry, m.material); }
+    if(deposit){
+      const material=surface(matte(),{lamp,lid,roof:3,grime:true});
+      const {mesh,settle}=fitDeposit(map,deposit,material);
+      group.add(mesh);
+      disposables.push(mesh.geometry,material);
+      (level.roofDeposits??=[]).push(settle);
+    }
     root.add(group); return { id: q.id, lid, group };
   });
   roofs.push(...canopies);

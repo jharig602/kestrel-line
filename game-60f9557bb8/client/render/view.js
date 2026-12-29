@@ -185,6 +185,7 @@ export function makeView(canvas) {
     const c=view.climate=area.light==='dark'||area.id==='practice'?null:weather.climate??climate(area.id,calendarAt().day,minute);
     updateCrowns(c);
     updateShoots(c);
+    if(view.level.roofDeposits)for(const settle of view.level.roofDeposits)settle(c?.pack??0);
     const cover=c?.snow??0;
     if(view.level.roofCover!==cover){
       view.level.roofCover=cover;

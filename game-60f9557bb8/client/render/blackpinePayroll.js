@@ -2,6 +2,7 @@
 // slate roof, copper eyebrow dormers and a leaded lantern above the counter.
 import {THREE,matrixAt} from './surface.js';
 import {sides,zinc,iron,box,envelope,wall,openings,eaveIce} from './blackpineJoinery.js';
+import {depositGrid} from './roofDeposits.js';
 import {foldedSlate} from './blackpineRoofProfiles.js';
 
 const bronze='#866344',metal='#434b4d',green='#356259',stone='#b39c80',cream='#d3c1a5';
@@ -109,7 +110,18 @@ function dormer(model,x,z,side,base){
   for(let i=0;i<3;i++)trim(0,top+.024+i*.057,.367,.951-i*.155,.027,.042,iron);
 }
 
-function lantern({bits,panes},x,z,h){
+function lantern(model,x,z,h){
+  const {bits,panes}=model;
+  // The glass is warmer than the slate. Leave a melt ring at the metal
+  // finial and allow the lower panes to shed their snow first.
+  depositGrid(model,14,48,true,(u,v)=>{
+    const r=.109+.876*u,a=2*Math.PI*v,cs=Math.cos(a),sn=Math.sin(a);
+    const rib=Math.cos(12*a);
+    const Y=h+.421+.849*Math.sqrt(1-r*r);
+    const shoulder=Math.max(0,1-u**3);
+    const depth=(.183+.019*sn+.012*Math.sin(5*a+3*r)+.011*rib)*shoulder*Math.min(1,9*u);
+    return {base:[x+1.6875*r*cs,Y-.042-.065*u*u,z+1.6875*r*sn],depth};
+  });
   const ring=(y,d,t,c)=>bits.add(round,matrixAt(x,h+y,z,d,t,d),c);
   ring(.052,3.76,.187,zinc);
   ring(.247,3.433,.344,green);

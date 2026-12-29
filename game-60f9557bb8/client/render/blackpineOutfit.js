@@ -2,6 +2,7 @@
 // map-owned. The upper storage rack travels with the roof cutaway.
 import {THREE} from './surface.js';
 import {sides,zinc,iron,box,envelope,wall,openings,slope,eaveIce} from './blackpineJoinery.js';
+import {depositGrid} from './roofDeposits.js';
 import {foldedSlate} from './blackpineRoofProfiles.js';
 
 const fir='#225745',board=['#396350','#3c6754','#315e53','#396553','#3e6554'];
@@ -22,12 +23,23 @@ blade.translate(0,0,-.0155);
 
 // An inverted 17-foot hull. The beam pinches in at the stems while the
 // sheer curves down toward the roof. Webbing follows the same moulds.
-function canoe(bits,x,y,z,length,tint){
+function canoe(model,x,y,z,length,tint){
+  const {bits}=model;
   const p=(s,a,f=0)=>{
     const t=Math.abs(s);
     const beam=.451*Math.pow(1-t**2.18,.765)+.012;
     return [x+s*length/2,y-.223*t**3+(.372+.077*t*t+f)*Math.cos(a),z+(beam+f)*Math.sin(a)];
   };
+  // The canvas straps trap small ridges on either side of the keel.
+  // Stop below the gunwales and short of each sharply tapered stem.
+  depositGrid(model,32,14,false,(u,v)=>{
+    const s=2*u-1,a=(2*v-1)*1.22;
+    const [X,Y,Z]=p(s,a);
+    const strap=Math.exp(-(((Math.abs(X-x)-1.155)/.18)**2));
+    const crest=Math.max(0,1-(a/1.22)**2)*Math.min(1,6*(1-s*s));
+    const depth=crest*(.168+.024*strap+.018*Math.sin(4*X+3*Z)+.023*Math.sin(6*Z));
+    return {base:[X,Y-.028-.032*a*a,Z],depth};
+  });
   // One continuous clear-coated surface, including the highlights along
   // the chines. A UV reset at each mould would draw seams across the hull.
   const axis=(s,a,f)=>{
@@ -69,7 +81,8 @@ function canoe(bits,x,y,z,length,tint){
     }
   }
 }
-function rack(bits,x,z,y,at,run){
+function rack(model,x,z,y,at,run){
+  const {bits}=model;
   const v=z+2.071;
   for(const k of sides){
     const a=x+k*1.155;
@@ -79,10 +92,15 @@ function rack(bits,x,z,y,at,run){
       box(bits,a,h+.064,z+u,.112,y-h-.142,.118,iron);
     }
     box(bits,a,y-.141,v,.167,.127,3.002,oak);
+    // Only the ends and centre gap are open to the sky.
+    for(const t of [-1.35,0,1.35])depositGrid(model,6,4,false,(u,vv)=>{
+      const r=2*u-1,w=2*vv-1;
+      return {base:[a+.083*r,y-.035,v+t+.146*w],depth:.108*(1-r**4)*(1-w**4)};
+    });
     for(const u of [-1.4,0,1.4])box(bits,a,y-.119,v+u,.189,.129,.116,zinc);
   }
-  canoe(bits,x-.14,y,v-.656,5.222,'#a94326');
-  canoe(bits,x+.14,y,v+.656,5.294,'#d09237');
+  canoe(model,x-.14,y,v-.656,5.222,'#a94326');
+  canoe(model,x+.14,y,v+.656,5.294,'#d09237');
 }
 function door({trim,beam,turn,side},u,w){
   const sign=!turn&&side>0;
@@ -188,7 +206,7 @@ export function blackpineOutfit(map,{q}){
     slope(bits,x,at(run)+.028,z+side*.122,span*2,.076,.271,-side*.279,cap);
     for(let i=-8;i<=8;i++)box(bits,x+i*1.099,eave-.181,z+side*(run+.063),.073,.184,.144,zinc);
   }
-  rack(bits,x-.63,z,at(run-.723)+.296,at,run);
+  rack(model,x-.63,z,at(run-.723)+.296,at,run);
   eaveIce(bits,x,z,span,run+.074,eave-.136);
   return model;
 }
