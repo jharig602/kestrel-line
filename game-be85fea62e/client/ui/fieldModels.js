@@ -1,3 +1,4 @@
+import { issueFittings, reflexSight } from '../render/issueFittings.js';
 import { fieldArms, issueMagazine } from '../render/fieldArms.js';
 import { lineCarbine, lineMagazine } from '../render/lineCarbine.js';
 import {supplyModel,supplyPaint} from '../render/supplyModels.js';
@@ -161,6 +162,12 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   const wire=attach('stock')==='mod-fold'||attach('stock')==='mod-wire'||(!attach('stock')&&kind==='wire');
   const synthetic=attach('stock')?['mod-cheek','mod-stock'].includes(attach('stock')):kind==='rail'||kind==='compact';
   const width=wheel?94:sawed?103:pistol?end:122;
+  const standard=!partOnly&&!xl&&item.magazine!==null&&issueFittings[id];
+  if(standard){
+    standard({faces,...tools,studio});
+    markMag(0);
+    if(loose)return faces;
+  }
   const line=id==='carbine-line'&&!partOnly;
   if(line){
     if(item.magazine!==null){
@@ -178,7 +185,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   // Extended and reserve magazines retain their current independent meshes.
   const body=fieldArms[id];
   if(body&&!partOnly&&!(loose&&xl)){
-    if(ITEMS[id].magId&&item.magazine!==null){
+    if(!standard&&ITEMS[id].magId&&item.magazine!==null){
       if(xl)faces.push(...fieldModel({...item,looseMagazine:true,mods:{}},false,floor,studio));
       else issueMagazine(id,{...tools,studio});
       markMag(0);
@@ -267,7 +274,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
       }
 
       for(let j=0;j<7;j++)tube(front+77+j*10,0,5,11,blue);
-    } else if(depth && item.magazine!==null) {
+    } else if(!standard && depth && item.magazine!==null) {
       const m=faces.length;
       const h=depth+(reserve?42:xl?24:0), lean=compact?-6:depth>60?16:4, w=compact?21:32;
       // A few stampings have a bowed spine. Split the sides into
@@ -506,13 +513,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
         break;
       }
       case 'mod-reflex':
-        box(-22,0,44,9,25,dark);box(-18,9,35,6,22,blue);
-        panel([[4,11],[12,11],[20,36],[12,36]],27,dark);
-        panel([[10,15],[13,15],[19,33],[16,33]],23,0xd74a2a);
-        box(11,34,10,4,28,metal);stud(-10,10,14,5,black);stud(-10,10,15,2,brass);
-        for(const z of [-12,12])panel([[4,11],[8,11],[16,34],[12,34]],3,blue,z);
-        panel([[11,15],[13,15],[19,33],[17,33]],21,0x416575);
-        tube(16,24,2,1.6,0xe75a35);
+        reflexSight({faces,...tools,studio});
         break;
       case 'mod-laser':
         box(0,-8,38,16,16,dark);box(4,5,20,5,13,blue);
@@ -652,7 +653,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   } else {
     const ferrule=kind==='hunter'||shotgun?brass:metal;
     tube(end-16,0,4,shotgun?9:7,ferrule);
-    if(depth && item.magazine!==null){
+    if(!standard && depth && item.magazine!==null){
       const m=faces.length;
       box(magX-1,-33,compact?23:34,5,20,xl?0xe29837:metal);
       markMag(m);
@@ -691,7 +692,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
         tube(end+.95,0,1.2,shotgun?7.6:5,metal);
         tube(end+2,0,.27,shotgun?6.4:3.9,0x05080a);
       }
-      if(depth && item.magazine!==null&&!['rifle-sleet','rifle-anvil','rifle-hail'].includes(id)){
+      if(!standard && depth && item.magazine!==null&&!['rifle-sleet','rifle-anvil','rifle-hail'].includes(id)){
         const m=faces.length;
         const offset=compact?-1:depth>60?3:1;
         box(magX+offset+3,-29,compact?14:24,2.2,20.1,black);

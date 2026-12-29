@@ -33,6 +33,13 @@ export function hardware(d,parts=[],shape){
     geo.boundingBox.getSize(size);
   }
   let span=dropSpan(Math.max(d.w,d.h || 1));
+  if(d.type==='mod'){
+    // partModel uses a full-size Line Carbine as its drawing reference.
+    // A 14 cm floor keeps the smallest controls visible at the raid camera.
+    const ref=ITEMS['carbine-line'];
+    const unit=dropSpan(Math.max(ref.w,ref.h))/finishes[ref.id][0];
+    span=Math.max(.14,Math.max(size.x,size.z)*unit);
+  }
   if(d.type==='magazine'){
     // The loose and fitted meshes use the same drawing units. A single
     // inventory cell is far too large for a spare on the floor.

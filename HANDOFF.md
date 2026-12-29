@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-75a1b50308. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-be85fea62e. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `75a1b50308ad26fb3e76a1832b0a23e4a0ff2e98`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `be85fea62e114c498165645b48960ba4c172c903`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-75a1b50308. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-be85fea62e. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1762,4 +1762,53 @@ Eight suites passed from the game directory using Node. `test/patrolKit.mjs` che
 - The board uses `patrolWeathered.cjs`. Inspection crops are uniformly scaled to match the 700 px wide map crops. The field views are at native capture resolution. WebGL returned zero errors for all five kit views and three field views in both builds. Both map checks returned 999 scene meshes and 120 distinct position arrays without invalid attributes.
 
 The first mesh pass looked too clean alongside the previous raised inventory pictures. After comparing both versions on the same grass, the final drop material adds rubbed paint, a mottled canvas surface and visible dirt along the lower seams. At the regular playing camera the outlines and color changes stand out more than the weave and clasp details. The helmet aerial, straps and pockets use simplified profiles and the cloth uses fixed geometry.
+
+
+## Fittings • third set for v2.07
+
+54 of 1,660 original IDs rebuilt, 1,606 remaining. The reference is 0c27ce3. The installed and dropped parts are recorded separately. The loose scale correction below follows the original five model comparisons.
+
+| Order | Work ID | Per raid | Carried | Installed | Container | Main changes |
+|---|---|---:|---:|---:|---:|---|
+| 1194 | pickup/mag-carbine-marker/weaponmesh | 6.717285 | 9,125 | 4,632 | 0 | Olive moulded shell with stepped grip ribs, collar and recessed follower |
+| 1226 | pickup/mag-smg-cutter/weaponmesh | 5.171875 | 7,002 | 3,590 | 0 | Curved steel with twin drawn channels, folded feed lips and six witness holes |
+| 1285 | pickup/mod-reflex/weaponmesh | 4.319336 | 0 | 8,747 | 99 | Sloped housing, separate inner gasket, coated lens on both sides, rear dot, dial and switches |
+| 1216 | pickup/mag-rifle-drift/weaponmesh | 3.945801 | 5,374 | 2,707 | 0 | Reddish composite body with swept ribs, rolled steel collar and raked base |
+| 1219 | pickup/mag-rifle-kestrel/weaponmesh | 3.783203 | 5,134 | 2,614 | 0 | Tapered short steel box with pressed panels and a folded floorplate |
+
+`game/client/render/issueFittings.js` contains five individual mesh builders. `game/client/ui/fieldModels.js` routes them through the same installation and rendering code. `game/client/render/fieldArms.js` relinquishes the simpler standard Marker and Cutter magazines. No people, drops, shader, item definitions, scale constants or simulation files changed. Lighting supplies the shadows. All standard magazine surfaces move on the original reload bone. Extended and reserve geometry remains unchanged. The witness holes have a fixed appearance and reveal no ammunition state.
+### Geometry cost
+
+Triangle counts below come from the renderer, isolated to each fitted part on the held gun and measured from the complete indexed mesh of each loose drop. These are geometry counts, not frame timings. Held models have fewer sections and omit witness-hole detail. Parts continue to use the existing batched weapon and pickup meshes.
+
+| Part | Held before → after | Loose drop before → after |
+|---|---:|---:|
+| Marker | 384 → 468 | 3,380 → 4,244 |
+| Cutter | 264 → 336 | 3,620 → 3,732 |
+| Reflex | 340 → 524 | 3,252 → 5,736 |
+| Drift | 396 → 448 | 2,360 → 4,404 |
+| Kestrel | 164 → 264 | 2,108 → 1,960 |
+
+### Inspection and captures
+
+`Kestrel-Line-Weapon-Fittings.jpg` compares gripSet/game with fittingsWork/game. Loose parts use native armory rasterization at 696 × 684 from two angles. Installed guns use 1660 × 730 at yaw 0.38 and pitch 0.32. The same optic appears on all comparison guns and separately on a Line Carbine. Camera pairs use identical scene lighting and equipment.
+
+Resort uses day 201 at 13:00, clear skies, 1152 × 648, 1× and 0.19 camera distance. The operator carries the Marker at (87.66, 125.52). Four dropped weapons fitted with reflex sights occupy the top two rows around (90, 124.6). The loose Marker, Cutter, Drift, Kestrel and reflex models are placed left to right along y = 125.85 from x = 88.83 to 90.764.
+
+### Validation
+
+All six tests passed in fittingsWork/game.
+
+- `node test/issueFittings.mjs` checks all five original local bounds, matching loose and installed magazines, empty and alternate states, finite geometry, two-sided lens rendering and 60 compatible mounts.
+- `node test/fieldArms.mjs` checks the preceding five guns across 17 states.
+- `node test/weaponFinish.mjs` covers 60 guns, 96 fittings, 135 magazines and 4,874 combinations, including the drop message.
+- `node test/benchArt.mjs` verifies 96 distinct fitting models and 4,874 fits.
+- `node test/armoryArt.mjs` covers ten variants, five specialist parts and 60 equipped models.
+- `node test/lineCarbine.mjs` checks the starter carbine, magazines and mounts.
+
+Both matched WebGL pairs returned error code 0 and finite attributes, with 1,005 scene meshes and 126 distinct position buffers in each frame. At the unmodified playing distance the small fittings occupy few pixels. The armory comparison is the clearest look at the change.
+
+### Loose attachments
+
+Kestrel-Line-Attachment-Scale.jpg shows the additional change after those five rebuilds. The previous pickup path scaled a sight to 59 cm and compressed the height. The median installed span on 60 dropped guns was 13 cm. All 96 attachments now use the drawing scale of the reference Line Carbine with a 14 cm visibility floor. The three examples measure 14, 26 and 43 cm on the floor. Tested all three axes against the original dimensions, including material, shadow and cache checks. The raidRendering regression requires the new range for attachments and retains the old gun and drone checks. Resort at (88.5,125.7), aim 0.18, day 201 at 13:00, clear. Three items along y 125.55 at x 89.94, 90.49, 91.04. Existing camera and 19% detail focused on (90.5,125.22). This adjustment earns no additional review credit.
 

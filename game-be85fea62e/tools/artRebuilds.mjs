@@ -130,3 +130,14 @@ for(const [id,note,x,detail] of [
   note,reference:'22292a6',file:'patrolKit.js',comparison:'Kestrel-Line-Patrol-Kit.jpg',
   camera:'Resort clear day 201 at 13:00, 1x and 0.16. Operator at 87.66 125.52. Drop '+x+' 124.5. Kit yaw, zoom, height '+detail
 });
+
+for(const [id,note] of [
+ ['mag-carbine-marker','Moulded olive shell, stepped ribs and stepped base, follower and collar'],
+ ['mag-smg-cutter','Curved steel with two drawn channels, formed lips and six witness holes'],
+ ['mod-reflex','Sloped frame, inner gasket, coated glass, red dot, controls and clamp'],
+ ['mag-rifle-drift','Red composite, swept reinforcing ribs, rolled steel collar and raked base'],
+ ['mag-rifle-kestrel','Tapered steel short box, pressed side panels and folded floorplate']
+])rebuilds.set('pickup/'+id+'/weaponmesh',{
+  note,reference:'0c27ce3',file:'issueFittings.js',comparison:'Kestrel-Line-Weapon-Fittings.jpg',
+  camera:'Resort 87.66 125.52, 1x and 0.19, day 201 at 13:00 clear. Loose parts along y 125.85. Armory yaw 0.38 pitch 0.32. See separate follow-up on loose attachment scale.'
+});

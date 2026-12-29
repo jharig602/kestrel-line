@@ -29,7 +29,10 @@ for(const d of Object.values(ITEMS)){
   const mesh=hardware(d);
   mesh.computeBoundingBox();
   const size=mesh.boundingBox.getSize(new THREE.Vector3());
-  assert(Math.abs(Math.max(size.x,size.z)-dropSpan(Math.max(d.w,d.h)))<.001,d.id);
+  if(d.type==='mod'){
+    const span=Math.max(size.x,size.z);
+    assert(span>=.13999 && span<dropSpan(Math.max(d.w,d.h)) && size.y<=.16001,d.id);
+  }else assert(Math.abs(Math.max(size.x,size.z)-dropSpan(Math.max(d.w,d.h)))<.001,d.id);
   assert(mesh.boundingBox.min.y>=0,d.id);
   mesh.dispose();
 }

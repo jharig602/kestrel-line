@@ -82,30 +82,6 @@ export function issueMagazine(id,{box,panel,stud,studio}){
     box(153,-22,23,4,17,black);
     return;
   }
-  const marker=id==='carbine-marker',w=marker?32:21,h=marker?70:83;
-  const point=(s,u)=>[(marker?208:154)+u+(marker?14:10)*s*s,-16-h*s+u*.18*s];
-  function stripe(u,v,d,c){
-    const n=studio?8:5;
-    for(let i=0;i<n;i++){
-      const a=i/n,b=(i+1)/n;
-      panel([point(a,u),point(a,v),point(b,v),point(b,u)],d,c,0,false,'rolled');
-    }
-  }
-  stripe(0,w,17.5,marker?0x373b33:0x2d3338);
-  stripe(.3,2.4,18.4,marker?0x494d43:gunmetal);
-  stripe(w-2,w-.2,18.3,black);
-  if(marker){
-    stripe(10,13.3,18.6,0x464d40);
-    stripe(21,24.3,18.6,0x464d40);
-    for(const t of [.34,.48,.62,.76,.9]){
-      panel([point(t,2),point(t,30),point(t+.043,30),point(t+.043,2)],19,0x50564a);
-    }
-  }else{
-    stripe(6,9,18.4,blue);
-    if(studio)for(let i=0;i<5;i++)stud(...point(.42+i*.11,15),9.2,1.15,ink);
-  }
-  panel([point(.96,-1.8),point(.96,w+1.8),point(1.021,w+1.8),point(1.021,-1.8)],21,black);
-  box(marker?207:153,-22,w+2,4,19,ink);
 }
 
 // Marker. Olive adjustable butt with a cutout and a ventilated two-piece

@@ -48,3 +48,12 @@ for(const [id,note] of [
   camera:'Kit viewer and Resort 87.66 125.52, aim 0.18, day 201 at 13:00 clear, 1x and 0.21',
   comparison:'Kestrel-Line-Patrol-Kit.jpg'
 });
+
+for(const id of ['mag-carbine-marker','mag-smg-cutter','mod-reflex','mag-rifle-drift','mag-rifle-kestrel']){
+  wornRebuilds.set('equipped/'+id,{
+    pickup:'pickup/'+id+'/weaponmesh',file:'issueFittings.js',reference:'0c27ce3',
+    note:id==='mod-reflex'?'Reflex on the optical mount with two glass faces and a coated aperture':'Distinct fitted magazine on its reload joint with its matching pickup construction',
+    camera:'Resort 87.66 125.52 at 1x and 0.19, and installed armory model yaw 0.38 pitch 0.32',
+    comparison:'Kestrel-Line-Weapon-Fittings.jpg'
+  });
+}
