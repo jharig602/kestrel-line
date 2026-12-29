@@ -331,25 +331,57 @@ button.garment { display:grid; justify-items:center; align-items:center; gap:4px
 /* Planning sidebar and team desk share the same inspection cards. */
 .crew-roster {display:grid;gap:6px;margin-bottom:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .crew-roster:empty {display:none}
-.crew-roster .crew-card {min-width:0;background:#0b1c26;border:1px solid #334b5b;border-left:3px solid var(--member);color:#e9f2f4;font:14px/1.35 system-ui;overflow-wrap:anywhere}
-.crew-roster .crew-card summary {cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 5px;padding:8px;margin:0;font:600 15px/1.3 var(--title);text-transform:none;letter-spacing:.02em;color:var(--member);border:0}
-.crew-card summary::-webkit-details-marker {display:none}
-.crew-card summary b::before {content:'▸ ';color:#c5dce0}
-.crew-card[open] summary b::before {content:'▾ '}
-.crew-card summary:hover,.crew-card[open] summary {background:#1a3240}
-.crew-card summary span {color:#cde6dd;font:12px var(--mono)}
-.crew-card summary small {grid-column:1/-1;color:#c3d5df;font:12px/1.35 system-ui}
-.crew-inspect {padding:0 8px 7px}
-.crew-kind {color:#f6cb87;font:600 14px/1.25 var(--title);padding:8px 0}
-.crew-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;text-align:center}
-.crew-stats>div {padding:5px 1px;background:#1b3340}
-.crew-stats b {font:600 18px var(--title)}
-.crew-inspect small {display:block;color:#a8c8cb;font:12px/1.25 system-ui}
-.crew-piece {display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;border-top:1px solid #263e4d;padding:7px 0}
-.crew-piece img {width:44px;height:41px;object-fit:contain}
-.crew-piece strong {display:block;font:600 16px/1.2 var(--title);margin:1px 0}
-.crew-piece span {font:12px/1.3 system-ui;color:#c0d1d9}
 .dispatch .crew-roster {grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
 .planning .plan-floors {flex-wrap:wrap}
 .planning .plan-floors button {flex-basis:70px}
 .planning .crew-roster:not(:empty)::before {content:'Select a name to inspect';font:13px var(--mono);color:#b1cbd6}
+
+/* Selectable squad list and full-height inspection over the planning map. */
+.crew-roster button.crew-card {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 6px;width:100%;min-width:0;padding:9px;text-align:left;background:#0b1c26;border:1px solid #334b5b;border-left:3px solid var(--member);color:var(--member);font:600 16px/1.3 var(--title);text-transform:none;letter-spacing:.02em;white-space:normal;overflow-wrap:anywhere}
+.crew-card b::before {content:'▸ ';color:#c5dce0}
+.crew-roster button.crew-card:hover,.crew-roster button.crew-card[aria-expanded=true] {background:#1d3948;border-color:var(--member)}
+.crew-card span {color:#a6e2d0;font:12px var(--mono)}
+.crew-card small {grid-column:1/-1;color:#c3d5df;font:12px/1.35 system-ui}
+.crew-inspector {position:absolute;grid-area:1/1/2/2;inset:0;z-index:8;margin:auto;display:grid;grid-template-columns:49% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);width:min(100%,1040px);height:min(100%,766px);background:#0d1c27;color:#e9f2f4;box-shadow:0 13px 52px #000d,0 0 0 1px #04101999;border:1px solid #51737f;border-top:3px solid #84d1be;isolation:isolate;text-align:left;font:14px/1.35 system-ui}
+.dispatch .crew-inspector {position:fixed;inset:0;z-index:50;width:min(94vw,1040px);height:min(91dvh,766px)}
+.crew-title {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 21px;background:linear-gradient(112deg,#203d4d,#132632);border-bottom:1px solid #3d5563}
+.crew-title strong {font:600 34px/1.15 var(--title);letter-spacing:.035em;overflow-wrap:anywhere}
+.crew-title small {display:block;color:#90e0cc;text-transform:uppercase;font:600 12px var(--mono);letter-spacing:.12em}
+.crew-switch,.crew-turn {display:flex;align-items:center;gap:5px}
+.crew-inspector button {cursor:pointer;min-width:36px;min-height:36px;padding:4px 12px;color:#e1ecef;border:1px solid #476071;background:#162c39;font:600 16px/1 var(--title)}
+.crew-inspector button:hover {background:#2d4656}
+.crew-inspector .crew-switch button:not(.crew-close) {font:23px/1 system-ui}
+.crew-switch .crew-close {margin-left:6px}
+.crew-model {min-height:0;position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;background:radial-gradient(ellipse at 50% 90%,#0a151c 0%,transparent 26%),radial-gradient(ellipse at 51% 44%,#58727c 0%,#263f4d 48%,#112530 90%);overflow:hidden;border-right:1px solid #365365}
+.crew-model:before {content:'';position:absolute;inset:0;opacity:.1;background-image:linear-gradient(#9bd8dc 1px,transparent 1px),linear-gradient(90deg,#9bd8dc 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(#000,transparent 93%)}
+.crew-model:after {content:'';position:absolute;bottom:12%;width:54%;height:5%;background:#061019aa;filter:blur(10px);border-radius:50%}
+.crew-model canvas {position:relative;z-index:1;min-height:0;min-width:0;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab}
+.crew-model canvas:active {cursor:grabbing}
+.crew-turn {position:relative;z-index:1;padding:8px 0 18px}
+.crew-turn button[aria-pressed=true] {color:#09212b;background:#8cddc8;border-color:#acf3dd}
+.crew-wait {position:absolute;top:46%;max-width:90%;text-align:center}
+.crew-inspect {min-width:0;overflow:auto;overscroll-behavior:contain;padding:16px 20px;scrollbar-width:thin}
+.crew-kind {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;color:#ffcc7e;font:600 19px/1.25 var(--title);padding:14px 0 8px;text-transform:uppercase;letter-spacing:.05em}
+.crew-kind span {color:#a4dacc;font:13px var(--mono);text-transform:none;letter-spacing:0}
+.crew-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;text-align:center}
+.crew-stats>div {padding:7px 1px;background:#1b3340}
+.crew-stats b {font:600 23px/1.25 var(--title)}
+.crew-inspect small {display:block;color:#a8c8cb;font:12px/1.25 system-ui}
+.crew-piece {display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;align-items:center;border-top:1px solid #2a414f;padding:8px 0}
+.crew-piece img {width:100%;height:56px;object-fit:contain}
+.crew-piece strong {display:block;font:600 18px/1.2 var(--title);margin:1px 0}
+.crew-piece span {font:13px/1.35 system-ui;color:#c0d1d9}
+@media(max-width:1030px){
+ .planning .crew-inspector {grid-area:1/1/-1/-1}
+}
+@media(max-width:1100px),(max-height:820px){
+ .crew-title {padding:7px 12px}.crew-title strong {font-size:23px}
+ .crew-inspect {padding:8px 12px}.crew-turn {padding:4px 0 8px}
+ .crew-turn button {padding:5px 9px;font-size:14px}
+ .crew-piece {grid-template-columns:52px minmax(0,1fr);padding:6px 0}
+}
+@media(max-width:620px){
+ .planning .crew-inspector,.dispatch .crew-inspector {position:fixed;inset:0;width:100vw;height:100dvh;z-index:130}
+ .crew-inspector {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,48%) minmax(0,1fr)}
+ .crew-title small {font-size:10px}.crew-switch button {padding:4px 8px}
+}

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { kitLook } from '../client/render/studio.js';
+import { inspection } from '../server/roster.js';
+import { newWardrobe, DYES } from '../shared/data/clothing.js';
+import { kitLook, rosterLook } from '../client/render/studio.js';
 import { THREE } from '../client/render/surface.js';
 import { makePerson } from '../client/render/people.js';
 import { waymarks } from '../client/render/waymarks.js';
@@ -26,6 +28,24 @@ const drum=Object.values(ITEMS).find(d=>d.drum);
 equip.primary=makeItem(drum.gunId);
 equip.primary.magazine=makeItem(drum.id);
 assert.equal(kitLook(profile)[11],'drum');
+// Compare the exact display data after the pre-raid card crosses the wire.
+const wardrobe=newWardrobe();
+wardrobe.dye.coat=DYES.at(-1).id;
+const baseKit={body:makeItem('rig-linesman'),helmet:makeItem('helm-signals'),backpack:makeItem('bag-line')};
+for(const kit of [{},{sidearm:equip.sidearm},{secondary:equip.secondary},{primary:gun},
+    {primary:makeItem('carbine-line')},{primary:{...gun,magazine:makeItem(ITEMS[gun.id].extendedId)}},equip]){
+  const p={xp:1,scav:{xp:1},wardrobe,inv:{equip:{...baseKit,...kit}}};
+  const old=structuredClone(p);
+  const card=JSON.parse(JSON.stringify(inspection(p,false,p.inv,null,{face:39})));
+  const look=rosterLook(card),own=kitLook(p);
+  for(const i of [2,3,4,5,8,10,11,12])assert.deepEqual(look[i],own[i]);
+  assert.equal(look[9],39);
+  assert(!JSON.stringify(card).includes('"uid"'));
+  const scav=rosterLook(inspection(p,true,p.inv));
+  assert.equal(scav[1],'scav');
+  assert.equal(scav[10],null);
+  assert.deepEqual(p,old);
+}
 const before=structuredClone(profile);
 const scene=new THREE.Scene(), mat=new THREE.MeshStandardMaterial();
 for(const slot of ['primary','secondary','sidearm',null]) {

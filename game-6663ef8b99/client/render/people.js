@@ -75,6 +75,7 @@ const ROUND = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
 const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Bind-pose lengths in metres, shared by the arms and the held model.
+export { lengths as weaponLengths };
 const lengths = {
   'carbine-rook':0.711, 'carbine-basin':0.943, 'smg-spur':0.641,
   'smg-kite':0.590, 'shotgun-boar':1.049, 'rifle-rampart':0.970,

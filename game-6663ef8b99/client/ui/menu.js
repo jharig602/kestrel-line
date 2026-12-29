@@ -86,7 +86,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     const tasks=sq ? objectives(map,p,sq.role==='scav'?'scav':'contractor',goalLine)
       : ['contractor','scav'].flatMap(side=>objectives(map,p,side,goalLine).map(t=>({...t,name:(side==='scav'?'Scavenger':'Contractor')+' · '+t.name})));
     if(route?.map!==map.id) route={map:map.id,lines:[]};
-    preview=planner(map,tasks,{close:closePreview,lines:route.lines,scav:sq?.role==='scav',shared:!!sq});
+    preview=planner(map,tasks,{studio:shelter?.inspect,close:closePreview,lines:route.lines,scav:sq?.role==='scav',shared:!!sq});
     if(sq)preview.showRoster(sq.members);
     dom.append(preview);
   }
@@ -146,7 +146,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   const levelBar = (side) => { const x = whose(p, side).xp, l = levelAs(p, side), a = levelXp(l), b = levelXp(l + 1); return h('div.xp', { title: `${Math.round(x - a)} / ${b - a} xp` }, h('u', { style: `width:${(x - a) / (b - a) * 100}%` })); };
 
   let wants = () => [], supplyNeeds=[];
-  const desk=(tab,id)=>modal(dispatchDesk({profile:()=>p,team:()=>sq,map:()=>st.map,now:mailNow,want,goal:goalLine},tab,id));
+  const desk=(tab,id)=>modal(dispatchDesk({studio:shelter?.inspect,profile:()=>p,team:()=>sq,map:()=>st.map,now:mailNow,want,goal:goalLine},tab,id));
   const deskButton=(tab,title='Supply desk')=>h('button.small',{onclick:()=>desk(tab)},title);
   const base = {
     locked:it=>locked(p,it), extras:it=>labels(p,sq,it,supplyNeeds),
@@ -247,7 +247,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     }
   }
   let box = null;
-  function closeModal() { box?.querySelector('.kit-view')?.dispose(); box?.querySelector('.arcade-box')?.stop(); box?.remove(); box = null; }
+  function closeModal() { box?.querySelector('.dispatch')?.dispose?.(); box?.querySelector('.kit-view')?.dispose(); box?.querySelector('.arcade-box')?.stop(); box?.remove(); box = null; }
   function playCabinet() {
     modal(cabinet(p.pastimes?.drive?.best || 0,score=>want('gameRecord',{id:'drive',score},null),closeModal));
   }
@@ -908,7 +908,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     loading: (o) => {
       const lines=route?.map===o.map ? route.lines : [];
       route=null;
-      return loadingScreen(p,o,{lines,look: care.look(o.role === 'scav'), bar: levelBar, line: goalLine });
+      return loadingScreen(p,o,{studio:shelter?.inspect,lines,look: care.look(o.role === 'scav'), bar: levelBar, line: goalLine });
     },
     go,
   };

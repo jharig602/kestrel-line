@@ -3,7 +3,9 @@ import { fieldCloth } from './fieldCloth.js';
 // A single posed contractor, separate from the raid's actor cache. Each
 // angle is a still. Never resize or draw into the live game's framebuffer.
 import { THREE as T } from './surface.js';
-import { makePerson } from './people.js';
+import { makePerson, weaponLengths } from './people.js';
+import { meshFaces, appearance } from './weaponMesh.js';
+import { fieldModel, finishes } from '../ui/fieldModels.js';
 import { wornLook } from '../../shared/data/clothing.js';
 import { magShape } from '../../shared/items/registry.js';
 import { STANCE } from '../../shared/sim/actor.js';
@@ -13,6 +15,52 @@ export function kitLook(p) {
   const gun = primary || secondary || sidearm;
   return [1, 'player', gun?.id, helmet?.id, body?.id, backpack?.id, null, 1,
     Object.values(gun?.mods || {}).filter(Boolean).map(m => m.id), 0, wornLook(p), magShape(gun),visibleWear(p.inv.equip)];
+}
+
+// Rebuild just enough of the public equipment to use the same meshes and
+// magazine shapes as the raid. Never create inventory items or allocate UIDs.
+const publicMag=gun=>gun?magShape({id:gun.id,magazine:gun.magazine ? {id:gun.magazine} : gun.magazine}):null;
+export function rosterLook(card){
+  const equip=Object.fromEntries(card.gear.map(row=>[row.slot,row]));
+  const gun=equip.primary||equip.secondary||equip.sidearm;
+  const kind=card.role==='scav'?'scav':'contractor';
+  return [1,kind,gun?.id,equip.helmet?.id,equip.body?.id,equip.backpack?.id,null,0,
+    gun?.mods||[],card.face||0,card.wear||null,publicMag(gun),visibleWear(equip)];
+}
+
+// Guns that aren't in hand follow the chest or thigh bone of this still.
+// They never enter the live actor cache or change the raid silhouette.
+function stowedWeapons(actor,card){
+  const guns=card.gear.filter(row=>row.mods);
+  const extra=[],bones=actor.mesh.skeleton.bones;
+  for(const gun of guns.slice(1)){
+    const holster=gun.slot==='sidearm',len=weaponLengths[gun.id];
+    if(!len||!finishes[gun.id])continue;
+    const obj=appearance(gun.id,gun.mods,publicMag(gun));
+    const raw={p:[],n:[],c:[],i:[],uv:[]};
+    const scale=len/finishes[gun.id][0],width=holster ? .00149 : .00197;
+    meshFaces(raw,fieldModel(obj,false,true),(x,y,z)=>[x*scale-len/2,z*width,-y*width]);
+    const geo=new T.BufferGeometry();
+    for(const [key,attr] of [['p','position'],['c','color'],['n','normal']])
+      geo.setAttribute(attr,new T.Float32BufferAttribute(raw[key],3));
+    geo.setIndex(raw.i);
+    const matte=new T.MeshStandardMaterial({vertexColors:true,roughness:.73,side:T.DoubleSide});
+    const mesh=new T.Mesh(geo,matte);
+    // Model axes are length, thickness, height. Rotate to point the
+    // muzzle down the thigh or up alongside the left pack strap.
+    mesh.rotateX(holster ? .08 : -.19);
+    mesh.rotateZ(holster ? -1.5 : 1.48);
+    mesh.rotateX(Math.PI/2);
+    if(holster){
+      mesh.position.set(.01,-.12,.131);
+      bones[4].add(mesh);
+    }else{
+      mesh.position.set(card.gear.some(i=>i.slot==='backpack') ? -.32 : -.19,.13,-.241);
+      bones[1].add(mesh);
+    }
+    extra.push(()=>{mesh.removeFromParent();geo.dispose();matte.dispose();});
+  }
+  return ()=>extra.forEach(release=>release());
 }
 
 export function studio(gl, profile) {
@@ -49,7 +97,10 @@ export function studio(gl, profile) {
       roughnessFactor=mix(roughnessFactor,.14,lens);
     `);
   };
-  const actor = makePerson(scene, kitLook(profile), { me:true, studio:mat });
+  const card=profile.inspection;
+  const actor = makePerson(scene, card?rosterLook(card):kitLook(profile),
+    { me:!card||card.role==='contractor', studio:mat });
+  const clearStowed=card&&stowedWeapons(actor,card);
   actor.update({ x:0, y:0, z:0, aim:0, stance:STANCE.STAND }, .35);
   const light = (color, power, x, y, z) => {
     const lamp = new T.DirectionalLight(color, power);
@@ -73,6 +124,7 @@ export function studio(gl, profile) {
   const frame = new ImageData(new Uint8ClampedArray(data.buffer),w,h);
   let closed = false, pending = false;
   function release() {
+    clearStowed?.();
     actor.remove();
     actor.mesh.geometry.dispose();
     target.dispose();

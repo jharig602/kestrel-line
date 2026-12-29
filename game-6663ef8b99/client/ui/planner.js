@@ -32,11 +32,11 @@ export function objectives(map,p,side,line) {
 
 // Every coordinate is a tenth of a metre on a named floor. Screen size, pan,
 // zoom and the crop around a basement never change another player's drawing.
-export function planner(map,tasks,{send,close,floors,shared=false,scav=false,lines=[]}={}) {
+export function planner(map,tasks,{send,close,floors,studio,shared=false,scav=false,lines=[]}={}) {
   let me=0, pen=false, mine=false, leader=false, locked=false, draft=null;
 
   const button=(s,click)=>h('button',{type:'button',onclick:click},s);
-  const roster=rosterPanel(), info=h('div.plan-info');
+  const roster=rosterPanel(studio), info=h('div.plan-info');
   const ready=button('Ready',()=>leader ? send('planStart',{on:!locked}) : send('planReady',{on:!mine}));
   ready.disabled=true;
   ready.className='plan-ready';
@@ -126,6 +126,8 @@ export function planner(map,tasks,{send,close,floors,shared=false,scav=false,lin
   };
   const sheet=mapSheet(map,null,[],tasks,[],()=>{},floors,board);
   sheet.classList.add('planning');
+  const dispose=sheet.dispose;
+  sheet.dispose=()=>{roster.close();dispose?.();};
   sheet.showRoster=members=>roster.update(members);
   sheet.message=m=>{
     if (m.edit) { receive(m.edit);return; }

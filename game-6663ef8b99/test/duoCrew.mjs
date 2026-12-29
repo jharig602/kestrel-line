@@ -53,7 +53,9 @@ try {
           assert(!hire.card.stats);
         }
         assert.equal(stage.team[stage.me].name,c.profile.name);
-        assert.deepEqual(stage.team.find(m=>m.name===b.profile.name).card,lobby);
+        const shown=stage.team.find(m=>m.name===b.profile.name).card;
+        assert.deepEqual(shown,{...lobby,face:b.raid.players.get(b.id).actor.face});
+        assert.deepEqual(shown.wear,b.raid.players.get(b.id).actor.wear);
         assert(!JSON.stringify(stage).includes(b.profile.id));
       }
       assert.equal(does(a,'planStart',{on:true,id:a.raid.id}),null);

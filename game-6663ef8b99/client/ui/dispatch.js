@@ -23,12 +23,12 @@ const requests=list=>list.map(n=>row(n.n+' × '+name(n.id),n.name+(n.fir?' · ra
 const rank={wish:0,craft:1,job:2,build:3};
 const prioritized=list=>[...list].sort((a,b)=>rank[a.kind]-rank[b.kind]);
 
-export function dispatchDesk({profile,team,map,now,want,goal},tab,chosen){
-  const roster=rosterPanel();
+export function dispatchDesk({studio,profile,team,map,now,want,goal},tab,chosen){
+  const roster=rosterPanel(studio);
   const body=h('div.dispatch-body'),tabs=h('div.dispatch-tabs'),balance=h('span'),status=h('div.dispatch-status',{'aria-live':'polite'});
   const root=h('div.dispatch',{},h('div.dispatch-header',{},'Supply desk',balance),tabs,status,body);
   let busy=false,query='',review=false;
-  function open(next){tab=next;review=false;query='';chosen=null;status.textContent='';draw();}
+  function open(next){roster.close();tab=next;review=false;query='';chosen=null;status.textContent='';draw();}
   async function act(op,args={},message='Updated'){
     if(busy)return;
     busy=true;
@@ -62,6 +62,7 @@ export function dispatchDesk({profile,team,map,now,want,goal},tab,chosen){
       }
       refresh();show(input,list);
     }
+    if(!sq)roster.close();
     if(tab==='Team'&&sq){
       roster.update(sq.members);
       show(heading('Squad roster · select a name'),roster);
@@ -205,6 +206,7 @@ export function dispatchDesk({profile,team,map,now,want,goal},tab,chosen){
     body.scrollTop=top;
   }
   draw();
+  root.dispose=()=>roster.close();
   root.refreshTeam=()=>{if(tab==='Team')draw(true);};
   return root;
 }

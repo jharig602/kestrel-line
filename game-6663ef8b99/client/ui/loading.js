@@ -22,7 +22,7 @@ import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
 const SLOTS = [['primary', 'In hand'], ['secondary', 'Second'], ['sidearm', 'Sidearm'], ['helmet', 'Head'], ['body', 'Body'], ['backpack', 'Back']];
 
 /** `look` is the figure and the bars, `bar` how far to the next level, `line` turns a goal into words. */
-export function loadingScreen(p, o, { look, bar, line, lines=[] }) {
+export function loadingScreen(p, o, { look, bar, line, lines=[], studio }) {
   const scav = o.role === 'scav', side = scav ? 'scav' : 'contractor', me = whose(p, side), def = mapDef(o.map);
   const row = (it, where) => {
     const d = itemDef(it.id), worn = it.maxDurability && Math.round(it.durability / it.maxDurability * 100);
@@ -95,7 +95,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[] }) {
     step(f,text) { fill.style.width=(f*100)+'%'; says.textContent=text; },
     sketch:lines.map(({z,points})=>({z,points})),
     connect(floors,send) {
-      board=planner(map,objectives(map,p,side,line),{send,floors,scav,shared:o.squad});
+      board=planner(map,objectives(map,p,side,line),{send,floors,scav,shared:o.squad,studio});
       el.querySelector('.ld-cols').replaceWith(board);
       el.classList.add('meeting');
     },
