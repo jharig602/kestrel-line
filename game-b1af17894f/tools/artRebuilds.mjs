@@ -80,3 +80,14 @@ for(const [id,map,x,y,scale,note] of motorPool){
     comparison:'Kestrel-Line-'+(['car','truck','bus'].includes(id)?'Field-Transport':'Rail-and-Snow')+'.jpg'
   });
 }
+
+for(const [part,note] of [
+  ['','Shaped walnut butt, narrow wrist, checkered grip, open guard, asymmetric blued receiver, split fore-end, stepped muzzle and sights'],
+  ['mag-','Short curved steel shell with pressed ribs, witness holes and an angled heel'],
+  ['long-','Longer polymer case with a curved spine, horizontal ribs and contrasting heel line'],
+  ['reserve-','Olive drum with feed tower, raised concentric lips, radial stiffeners and slotted centre']
+])rebuilds.set('pickup/'+part+'carbine-line/weaponmesh',{
+  note,reference:'5a69047',file:'lineCarbine.js',
+  camera:'Resort 88.5 125.7, ground at 90.5 125. Day 201, 13:00 clear, 1x and 0.19. Armory yaw 0.38, pitch 0.32',
+  comparison:'Kestrel-Line-Line-Carbine.jpg'
+});

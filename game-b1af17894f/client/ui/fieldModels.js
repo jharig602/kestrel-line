@@ -1,3 +1,4 @@
+import { lineCarbine, lineMagazine } from '../render/lineCarbine.js';
 import {supplyModel,supplyPaint} from '../render/supplyModels.js';
 import {fittingModel} from '../render/fittingModels.js';
 import { series, sideSeries, butt, foreEnd, upper } from '../render/series.js';
@@ -158,6 +159,15 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   const magX=x+75, front=x+122, end=length;
   const wire=attach('stock')==='mod-fold'||attach('stock')==='mod-wire'||(!attach('stock')&&kind==='wire');
   const synthetic=attach('stock')?['mod-cheek','mod-stock'].includes(attach('stock')):kind==='rail'||kind==='compact';
+  const width=wheel?94:sawed?103:pistol?end:122;
+  const line=id==='carbine-line'&&!partOnly;
+  if(line){
+    if(item.magazine!==null){
+      lineMagazine({...tools,studio,reserve,xl});
+      markMag(0);
+    }
+    if(loose)return faces;
+  }
   const heavy=['anvil','sleet','hail'].includes(key);
   if(partOnly&&!attach('stock')){
     mount(Object.values(mods)[0].id,0,0);
@@ -167,7 +177,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
     const stockStart=faces.length;
     const stock=ITEMS[attach('stock')];
     if(stock?.lineSupply)faces.push(...fittingModel(stock,...supplyPaint(stock.id),x));
-    else if(!attach('stock'))butt(key,x,tools,timber);
+    else if(!attach('stock')){if(!line)butt(key,x,tools,timber);}
     else if(wire) {
       tube(8,-5,x,4,blue);tube(8,-30,x,3,metal);
       panel([[1,-43],[0,2],[12,3],[17,-43]],20,dark);
@@ -210,6 +220,11 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
       for(let i=stockStart;i<faces.length;i++)faces[i].part=attach('stock');
     }
     if(partOnly) return faces;
+    if(line){
+      lineCarbine({faces,...tools,studio,stock:attach('stock'),muzzle:attach('muzzle')});
+      mountParts();
+      return faces;
+    }
     box(x-5,-24,10,29,23,dark);
     tube(front-9,0,end-front+8,shotgun?8:5,blue);
     if(kind==='double'){
@@ -241,7 +256,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
       const h=depth+(reserve?42:xl?24:0), lean=compact?-6:depth>60?16:4, w=compact?21:32;
       // A few stampings have a bowed spine. Split the sides into
       // convex strips, keeping both feed lips and base on the reload bone.
-      const curve=!reserve&&['drift','line','marker','switch','basin','rattle','kite','tug','spur','summit'].includes(key);
+      const curve=!reserve&&['drift','marker','switch','basin','rattle','kite','tug','spur','summit'].includes(key);
       const bow=compact?13:24;
       const bend=t=>lean*t+bow*t*t;
       if(curve){
@@ -303,7 +318,6 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
     if(xl)for(let j=8;j<h;j+=6)stud(29,-gripH-j,12.3,1.25,black);
     markMag(m);
   }
-  const width=wheel?94:sawed?103:pistol?end:122;
   if(kind==='pistol')sidearm(key,end,metal,tools);
   else{
     panel([[x,-15],[x+8,-24],[x+width-8,-24],[x+width,-14],[x+width,7],[x,7]],24,blue);
@@ -670,25 +684,28 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
       }
     }
   }
-  // Mounts use the actual top bridge and fore-end. Grip rails wrap a
-  // pump's deeper fore-end. Lamps and pointers occupy opposite flanks.
-  if(attach('optic')){
-    const top=wheel?21:kind==='pistol'?Math.max(14,sideSeries[key][1]+4):heavy||kind==='rail'||compact?17:14;
-    box(x+28,9,56,top-8,19,dark);
-    for(let j=0;j<6;j++)box(x+29+j*9,top-2,6,3,22,metal);
-    mount(attach('optic'),x+56,top+1);
+  function mountParts(){
+    // Mounts use the actual top bridge and fore-end. Grip rails wrap a
+    // pump's deeper fore-end. Lamps and pointers occupy opposite flanks.
+    if(attach('optic')){
+      const top=wheel?21:kind==='pistol'?Math.max(14,sideSeries[key][1]+4):heavy||kind==='rail'||compact?17:14;
+      box(x+28,9,56,top-8,19,dark);
+      for(let j=0;j<6;j++)box(x+29+j*9,top-2,6,3,22,metal);
+      mount(attach('optic'),x+56,top+1);
+    }
+    if(attach('grip')){
+      const u=front+(kind==='pump'?47:10),v=kind==='pump'?-35:shotgun?-27:-21;
+      box(u-2,v,41,-v-14,20,dark);
+      mount(attach('grip'),u,v-1);
+    }
+    for(const [slot,side] of [['light',-1],['laser',1]])if(attach(slot)){
+      const u=pistol?Math.min(end-51,width-37):front+9,v=pistol?-14:-7;
+      box(u,v-5,23,12,10,dark,side*15);
+      mount(attach(slot),u,v,side*(pistol?23:26));
+    }
+    if(attach('muzzle'))mount(attach('muzzle'),end-2,wheel?1:0);
   }
-  if(attach('grip')){
-    const u=front+(kind==='pump'?47:10),v=kind==='pump'?-35:shotgun?-27:-21;
-    box(u-2,v,41,-v-14,20,dark);
-    mount(attach('grip'),u,v-1);
-  }
-  for(const [slot,side] of [['light',-1],['laser',1]])if(attach(slot)){
-    const u=pistol?Math.min(end-51,width-37):front+9,v=pistol?-14:-7;
-    box(u,v-5,23,12,10,dark,side*15);
-    mount(attach(slot),u,v,side*(pistol?23:26));
-  }
-  if(attach('muzzle'))mount(attach('muzzle'),end-2,wheel?1:0);
+  mountParts();
   return faces;
 }
 

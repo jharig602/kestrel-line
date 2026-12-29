@@ -10,3 +10,13 @@ for(const [id,note] of [
   note,file:'operatorHead.js',reference:'5a69047',comparison:'Kestrel-Line-Operator-Head.jpg',
   camera:'Local operator, Resort 90.5 125.7, 1x and 0.25, day 201 at 13:00. Kit inspection at 4.1x, yaw -0.87 and -1.55'
 });
+
+for(const part of ['','mag-','long-','reserve-']){
+  const id=part+'carbine-line';
+  wornRebuilds.set('equipped/'+id,{
+    pickup:'pickup/'+id+'/weaponmesh',file:'lineCarbine.js',reference:'5a69047',
+    note:part?'Detachable magazine on the reload joint with a fitted feed end':'Stock substitution, muzzle and hand anchors for the held Line Carbine',
+    camera:'Kit inspection and equipped weapon in Resort 88.5 125.7, day 201 at 13:00 clear, 1x and 0.19',
+    comparison:'Kestrel-Line-Line-Carbine.jpg'
+  });
+}
