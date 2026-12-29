@@ -28,6 +28,20 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.26 • Graphics • game-97d9e86091
+
+Based on v2.25 commit 3a27c6d. All thirteen incoming file changes are retained apart from the version number. The release changes 25 game paths, limited to graphics, the model binding, tests, the two art ledgers and the version. It preserves the calendar, light sources, weather, gameplay, profiles and UI.
+
+Busker, Hatter and Post bring the release inventory to 317 of 1,660 original entries and 227 of 428 supplementary appearances. The added quest items remain outside those totals. Work after Post stays in private checkpoints until its release. See #129 for coordination and #111 for progress only. Never merge the prototype in #111.
+
+All 248 tests passed. The Busker checks covered 388 mounted combinations, 120 stowed sets and 17 weapon states. The grip test covered 1,323 magazine clearances. The audio size check used the existing Git tree metadata for 20 recordings. The local graphics test server omitted the audio files and only those URLs returned 404. All 20 blob references are unchanged.
+
+The eight-map inventory audit sampled 256 raids per map in each of two ordered runs. All five tables matched the reviewed batch. Seventeen Checkpoint renders matched the saved camera positions, including all twelve sites at 1×, three close views and two winter views. Nearby structures now appear together. Trees can partly obscure Motor Pool, and the existing visibility system still cuts diagonal openings into roofs. Further surface work is pending.
+
+Inspection opened at 1440 × 900 and 844 × 390 with touch emulation. In a local two-person Squad Lineup fixture, Viper carried a Fjord 10 and Imre carried a Stub shotgun. Both attempts reached the lineup and Imre’s portrait without visible spikes or WebGL context loss. Deploy to lineup took 86.6 and 70.3 seconds under SwiftShader. The first-open freeze reported on PC remains unconfirmed on physical hardware.
+
+On Resort, all twelve loose items rendered at 1× and close range. Five assembled weapons rendered with their fittings and magazine geometry intact. The three views returned zero WebGL errors. At 1× small fittings still occupy very few pixels and can be difficult to distinguish against grass.
+
 ### v2.24 • Graphics • game-57e9844a58
 
 Base 037c277, Claude’s v2.23 release. The 32 game files include 19 renderers, one model binding in client/ui/fieldModels.js, nine tests, two review tables and the version. The five v2.23 UI and CSS changes remain byte-identical. The server, shared data, item IDs, saves, maps, clock, lighting and weather are unchanged. Rotate out game-244a2863e8 (v2.19) to keep the latest five builds. Leave #111 open for the graphics handoff. The trade bench in #134 is separate.
