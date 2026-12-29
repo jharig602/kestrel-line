@@ -323,7 +323,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   const sport=series[key]?.[0]==='slope'||series[key]?.[0]==='saddle';
   const grip=x+(pistol?20:13), gripH=pistol?91:sport&&(long||shotgun)?44:73;
   furniture(tools,{key,kind,x,grip,gripH,wood,metal,wire,pistol,synthetic,shotgun,timber,stock:attach('stock'),compact,depth,magX});
-  if(kind==='pistol' && item.magazine!==null){
+  if(!standard && kind==='pistol' && item.magazine!==null){
     const m=faces.length,h=reserve?37:xl?19:5;
     // Inside a closed grip this only becomes visible during the reload.
     // Include the full body on the moving bone as well as in loose loot.

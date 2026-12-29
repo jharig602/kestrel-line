@@ -5,7 +5,9 @@ export const issueFittings={
   'rifle-drift':drift, 'rifle-kestrel':kestrel,
   'pistol-mk3':vessel, 'smg-rattle':rattle,
   'carbine-talus':talus, 'carbine-switch':switchback, 'rifle-signal':signal,
-  'carbine-summit':summit, 'smg-swift':swift, 'smg-pipit':pipit, 'rifle-cirque':cirque
+  'carbine-summit':summit, 'smg-swift':swift, 'smg-pipit':pipit, 'rifle-cirque':cirque,
+  'carbine-rook':rook, 'smg-kite':kite, 'rifle-rampart':rampart,
+  'pistol-union':union, 'pistol-zarya':zarya
 };
 
 const ink=0x15191c, blue=0x37434b, oxide=0x252b2c;
@@ -426,4 +428,135 @@ function cirque(t){
     t.box(253.6,-54,6.41,.94,6.84,ink);
     t.box(254.32,-54,5,.78,5.33,steel);
   }
+}
+
+// Rook 18. A stubby blued box with a folded shoulder. A shallow chevron
+// pressed into the center sets the witness row apart from the raised edges.
+function rook(t){
+  const point=(a,u)=>[208+u+4*a,-14-56.76*a+.12*u*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const navy=0x334251, worn=0x586876, enamel=0x294250;
+  lips(208,-14,32,8.61,steel);
+  shell(.085,.923,0,32,8.87,navy,1.92);
+  shell(.118,.182,-1.472,32.64,9.61,blackSteel,1.2);
+  shell(.213,.275,-.37,32.43,9.55,worn,.74);
+  for(const u of [3.15,23.92])rib(.283,.847,u,u+4.88,8.84,.86,worn);
+  for(const side of [-1,1]){
+    const z=side*9.11;
+    for(const u of [0,1]){
+      const x=u?22.36:9.64;
+      t.panel([point(.31,x),point(.362,16),point(.419,16),point(.374,x)],.69,steel,z);
+    }
+  }
+  rib(.458,.821,11.34,20.66,8.81,.56,0x26323c);
+  for(const a of [.52,.638,.756])witness(a,16,9.35,1.21,bright);
+  shell(.83,.893,-.34,32.6,9.69,enamel,.91);
+  shell(.888,.939,-.74,32.87,10.36,steel,1.32);
+  shell(.929,1,-2,34,11,oxide,1.52,1,'rubber');
+  if(t.studio){
+    rib(.947,.981,4.9,27.1,10.82,.18,navy);
+    rib(.267,.29,3.71,28.29,9.43,.31,blue);
+  }
+}
+
+// Kite 10. The rolled-steel shell bows backward at the well and flares
+// forward at the heel. Narrow rails and a dark inset trace the whole bend.
+function kite(t){
+  const bend=a=>13*a*a-6*a;
+  const point=(a,u)=>[154+u+bend(a),-14-80.58*a+.21*u*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const deep=0x28403d, jade=0x496f61, chrome=0x717e7e;
+  const n=t.studio?7:4;
+  lips(154,-14,21,8.14,blackSteel);
+  shell(.056,.94,0,21,8.79,0x3d4a49,1.65,n);
+  shell(.112,.173,-1-bend(.173),21.48,9.49,steel,.88);
+  shell(.196,.228,-.26,21.3,9.29,deep,1.21);
+  rib(.235,.872,2.06,5.44,8.74,.78,chrome,n);
+  rib(.235,.872,15.6,19.01,8.74,.85,chrome,n);
+  rib(.272,.828,6.88,14.13,8.7,.63,0x243132,n);
+  if(t.studio){
+    for(let i=0;i<6;i++)witness(.315+.092*i,10.48,9.38,1.06,bright);
+    rib(.306,.813,12.43,13.47,9.31,.31,steel,n);
+    rib(.202,.224,4.3,16.7,9.22,.32,jade);
+  }
+  shell(.857,.9,-.21,21.34,9.62,deep,.85,1,'polymer');
+  shell(.891,.952,-.87,22.27,10.28,jade,1.13,1,'polymer');
+  shell(.94,1,-2,23,11.07,oxide,1.67,1,'rubber');
+  for(const u of [4,9.4,14.8])rib(.956,.994,u,u+2.16,11.04,.21,blue);
+}
+
+// Rampart DMR. A heavy parkerized shell with broad formed recesses and a
+// textured olive bumper. The low inspection port sits between the ribs.
+function rampart(t){
+  const point=(a,u)=>[208+u+4*a,-14-66*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const zinc=0x6c756d, field=0x555a40, moss=0x3b412d;
+  lips(208,-14,32,8.27,zinc);
+  shell(.069,.923,0,32,8.91,0x51594f,2.04);
+  shell(.135,.196,-1.54,32.8,9.76,oxide,1.34);
+  shell(.211,.247,-.28,32.44,9.15,zinc,.74);
+  rib(.267,.791,3.33,11.17,8.82,.96,zinc);
+  rib(.305,.746,4.71,9.79,9.79,.24,0x424c45);
+  rib(.267,.791,20.83,28.67,8.82,.96,zinc);
+  rib(.305,.746,22.21,27.29,9.79,.24,0x424c45);
+  rib(.608,.773,12.71,19.29,8.85,.6,oxide);
+  witness(.697,16,9.43,1.62,bright);
+  if(t.studio){
+    for(const a of [.294,.374,.454])
+      rib(a,a+.039,12.5,19.5,8.85,.55,steel);
+    rib(.804,.828,5.63,26.37,8.85,.57,zinc);
+  }
+  shell(.83,.883,-.72,32.62,9.38,blue,.93);
+  shell(.881,.931,-1,33,10.12,moss,.99,1,'polymer');
+  shell(.92,1,-1.88,34,10.54,field,1.42,1,'rubber');
+  for(let i=0;i<7;i++)
+    rib(.936,.982,3.1+4*i,4.98+4*i,10.47,.33,moss);
+}
+
+// Union .45. Bright rolled nickel, a long return seam, a small catch
+// and a single line of stamped openings above a short black steel base.
+function union(t){
+  const point=(a,u)=>[21+u-18*a,-22-74*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const nickel=0x91928b, roll=0x666c6c;
+  lips(21,-22,27,8.11,steel);
+  shell(.061,.957,.7,26.21,8.48,nickel,2.18);
+  shell(.081,.113,.13,26.49,8.87,roll,1.3);
+  rib(.134,.897,3.24,5.68,8.43,.69,bright);
+  rib(.14,.912,22.08,23.94,8.43,.58,roll);
+  rib(.163,.224,7.3,14.81,8.42,.39,blue);
+  if(t.studio){
+    rib(.184,.218,7.68,14.23,8.8,.13,ink);
+    for(let i=0;i<7;i++)witness(.254+i*.0969,16.07,8.47,1.39,alloy);
+    rib(.33,.838,6.47,7.38,8.41,.28,0xb2b3ab);
+  }
+  shell(.885,.934,-.7,27.38,9.36,roll,.97);
+  shell(.923,.971,-.5,28.93,10.58,oxide,1.07);
+  shell(.964,1,0,30,12.23,blackSteel,1.68);
+  rib(.975,.993,2.16,25.84,12.13,.37,steel);
+}
+
+// Zarya 33. The narrow blued pressing has a long recessed guide, with a
+// separate follower stud. A flanged heel exposes the crimson release tab.
+function zarya(t){
+  const point=(a,u)=>[21+u-18.2*a,-22-74*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const cobalt=0x303c51, edge=0x596478;
+  lips(21,-22,27,8.49,cobalt);
+  shell(.059,.959,1.42,25.34,8.23,cobalt,2.61);
+  shell(.079,.128,.64,26.27,8.82,steel,1.51);
+  rib(.143,.848,7.26,15.72,8.17,.6,edge);
+  rib(.171,.817,8.46,14.52,8.75,.33,ink);
+  rib(.179,.842,19.48,21.92,8.17,.69,edge);
+  const [x,y]=point(.737,11.49);
+  t.stud(x,y,9.57,2.42,steel);
+  if(t.studio){
+    t.stud(x,y,9.79,1.61,bright);
+    t.box(x-1.14,y-.32,2.28,.64,19.72,ink);
+    for(const a of [.245,.433,.621,.809])witness(a,17.61,8.24,.99,bright);
+  }
+  shell(.872,.933,-.19,26.78,9.34,blue,1.18);
+  shell(.927,.963,-.39,28.15,10.37,blackSteel,1.24);
+  shell(.956,1,.2,31,12.19,oxide,1.68);
+  rib(.965,.993,9.52,19.22,12.11,.39,0x803e36);
 }

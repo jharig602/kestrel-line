@@ -366,3 +366,43 @@ rebuilds.set('roof/blackpine-4/roofs', {
   "comparison": "Kestrel-Line-Blackpine-Rescue.jpg",
   "camera": "Blackpine day 201 at 13:00 clear. Player 63.44 59.8 at 1x. Roof 58.33 52.4 height 4.029 distance 19.61 tilt 0.793 azimuth -0.365."
 });
+
+rebuilds.set('pickup/mag-carbine-rook/weaponmesh', {
+  "note": "Short blued case with folded shoulders, pressed chevron, recessed three-hole inspection strip and stepped heel",
+  "reference": "d8f06ff",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Glade-Magazines.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+rebuilds.set('pickup/mag-smg-kite/weaponmesh', {
+  "note": "Bowed steel case with rolled rails, six openings along a curved channel and an emerald band over the rubber shoe",
+  "reference": "d8f06ff",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Glade-Magazines.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+rebuilds.set('pickup/mag-rifle-rampart/weaponmesh', {
+  "note": "Parkerized box with twin formed recesses, a low inspection port and textured olive bumper",
+  "reference": "d8f06ff",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Glade-Magazines.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+rebuilds.set('pickup/mag-pistol-union/weaponmesh', {
+  "note": "Raked nickel case with a rectangular catch, rolled seam, seven witness holes and steel base",
+  "reference": "d8f06ff",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Glade-Magazines.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+rebuilds.set('pickup/mag-pistol-zarya/weaponmesh', {
+  "note": "Narrow blued pressing with a recessed guide, follower stud, offset witness row and red release tab",
+  "reference": "d8f06ff",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Glade-Magazines.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});

@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-31d9373d5d. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-fb2003bd90. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `31d9373d5d48a4c266e95ff1b2aec593593a4087`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `fb2003bd90fc3034a87ed22431bc9572ba896629`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-31d9373d5d. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-fb2003bd90. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -2101,4 +2101,11 @@ Check test/mapFixtures.mjs and test/fixturePower.mjs for placement, model integr
 Nine added appearance reviews, from 48 to 57 of 428. The original queue stays at 90 of 1,660. Ten sampled field kits use the regular NPC construction, with the radio-equipped contractor, red guard and scavenger, including the six different scavenger garment cuts. The figures have separate garment profiles, reinforced work boots, layered collars and headgear, inset eyelids and smaller irises. Equipped kits still come from the actual appearance packet. Nine bosses and player geometry remain unchanged.
 
 See Kestrel-Line-Field-Cast-Uniforms.jpg, Kestrel-Line-Field-Cast-Coats.jpg, Kestrel-Line-Field-Cast-Workwear.jpg and Kestrel-Line-Field-Cast-Faces.jpg against d8f06ff. Matched 1× and closer field views at Resort and studio checks. Four overhead views predate the final eye adjustment. Affected close portraits were refreshed. The models use fixed expressions. The ten sampled bodies total 170,623 vertices and 205,758 triangles. No physical phone measurement. The fieldCast test exercises four poses. The adjacent lighting comparison is Kestrel-Line-Crossing-After-Dark.jpg. Preserve v2.11 armBind and all v2.12 gameplay at release.
+
+
+## v2.13 • Five fitted magazines • Set 3 of 3
+
+Rook 18, Kite 10, Rampart DMR, Union .45 and Zarya 33 each have new sidewalls, feed profiles and floor plates. The five pickup IDs 1196, 1228, 1221, 1209 and 1211 and their five equipped variants were reviewed independently. Counts in order are 95 of 1,660 and 62 of 428. The 2,048-raid simulation estimates usage and does not estimate screen time.
+
+Kestrel-Line-Glade-Magazines.jpg compares d8f06ff with the revised items at Resort, July 21 at 13:00 and in the equipment studio, including seated and loose states. Sidearm grips hide much of both pistol magazines. The gladeMagazines test checks equivalent dimensions, host fit and the reload bone. See Kestrel-Line-Graphics-Gallery.pdf for matching evidence. Draft only. Do not publish this branch directly. Start with the latest gameplay on main and preserve concurrent changes, then verify the combined release.
 
