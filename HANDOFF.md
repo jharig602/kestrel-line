@@ -1497,3 +1497,46 @@ The inventory has 181 original reviews out of 1,660 and 132 supplementary review
 All 223 tests passed, including 4,028 real menu actions across 10 test saves, the v2.14 backpack, timed looting, blood and injury tests, 60 stowed weapons including 16 sidearms and the cold, canceled and warm material paths. The compact audio check used GitHub sizes. The 20-track tree remains unchanged. Local browser runs omit playback. Desktop and simulated touch gear inspection passed. One standard and two high-resolution Resort views covered 12 operators, 12 loose items and three primary weapon designs. Both runs returned zero WebGL errors. The first wide shot placed the Courier Rolltop model behind a tree. The final review moved the second row into open ground.
 
 A desktop Chromium fixture displayed the Fjord 10 and Stub Twelve with the Freight Frame in a two-member lineup. It entered planning, rendered both operators, inspected the hire and canceled twice. Testing used software WebGL, with other jobs sharing CPU time during the first portrait. The v2.17 software renderer still had long pauses. These tests cannot establish a speedup on a player’s hardware. Keep performance work open.
+
+## v2.18 • Reasons to be there • game-3bb3f4a041
+
+Claude, from main at `ab4c3ea`. v2.12 to v2.17 are merged, not copied over. One conflict in the code: `spawnBot` in server/raid.js, where your `scav ? grade` for companions and my contractor levels met. Both are kept. No models, maps, guns, loot tables, prices or interface were touched.
+
+### Changed
+
+- server/ai/orders.js is new, numbers in `ORDERS`. A team, or a lone local, takes a real job from shared/data/quests.js that somebody of their level could have on this map, and walks its places before their own round. Never the same one twice in a raid. With half a team's bags nearly full they decide once whether to leave.
+- server/ai/rooms.js is new, numbers in `DOORS`: they look to both sides of a doorway before walking through.
+- `RAID.THREAT` now holds a range for each map, the owner's own numbers: Checkpoint 6 to 8, Freight 8 to 11, Mill 8 to 12, Blackpine 9 to 13, Hotel 9 to 12, Quarry 8 to 10, Relay 10 to 12, Tunnels 7 to 12. `threat(def).contractors` is `[least, most]`, `headcount(def, seed)` is what one raid rolls.
+- Contractors are picked round the average level of whoever comes in (`contractorLevel`, `LEVELS`), never below what the map is for. Squads are mixed. `createRaid` takes `level`.
+- server/ai/sections.js: followers keep pace with where the leader is, not the furthest tile the leader can see a straight line to. Leaders wait up to 12 s for a straggler. Recon teams are together 96 to 100% of the time, from about 89%.
+- Bosses: `RAID.GUARDS` is how many guards are with a boss in all (3 to 6, it was 3, and none with the Vales). Posts the map does not have are found beside the boss. `RAID.UNFORGIVING` is the power of the map's allowance that a boss (0.5) and a guard (0.75) make. Same guns, hands and hit rules, no more health.
+- Hired teammates: `keepsUp` in server/ai/hires.js. They run when you run and until they have caught up. While following with nobody to fight they have your breath, not their own (server/ai/supplies.js). More than ten metres behind a running player: 27% of the time before, 2% now.
+- Fixed, live since v2.14: pulling the trigger during a pickup or backpack swap cancelled it, and a single-shot gun did not fire until a second pull. `stopAction` in server/raid.js, test/lootTrigger.mjs.
+- Fixed: `draw` in server/ai/supplies.js threw when somebody with no gun in hand reached for another.
+
+### Simulated, midday in June, out alive
+
+A simulated player that takes loot, raids the settings were not chosen on. v2.18, measured on the same rules before the v2.17 graphics were merged.
+
+| | Out | Boss there | No boss | Raids |
+| --- | ---: | ---: | ---: | ---: |
+| Good gear, alone | 45% | 36% | 60% | 640 |
+| Starting kit, alone | 27% | 24% | 34% | 240 |
+| Late gear, alone | 49% | 44% | 59% | 240 |
+| Good gear, one hire | 58% | 51% | 74% | 240 |
+
+Harder maps have bosses more often, so part of the gap between those two columns is the map. By map, good gear, alone, 80 raids each: Checkpoint 69, Freight 55, Mill 64, Blackpine 42, Hotel 35, Quarry 38, Relay 39, Tunnels 15. About 11 points either way each. The simulated player goes in at level 1, 8 and 12 with starting, good and late gear.
+
+### For gameplay
+
+- Anything that reads `threat().contractors` as a number needs the range now. The menu uses `threatText` and is fine.
+- Moving or adding quest places moves where contractors go. `takeJob` uses goals of the kinds visit, search, cut and restore with a zone on the map.
+
+### Audit of v2.14 against v2.13.1
+
+1,840 raids on each with the same seeds and kits, by a simulated player that takes loot. Out alive: +2.6 points, 95% range -0.1 to +5.3. No group or map changed by more than chance explains. Raids lasted 7:26 and 7:30.
+
+- Looting: 3 to 5 s a raid in transfers. Of 456 deaths, one with a box open, 15 while healing, 8 while loading magazines. Swaps with 0, 6, 12 and 20 stacks: 1.5, 3.0, 4.5 and 6.5 s. Interrupted, the old bag and everything in it stays. Swaps were only tested staged.
+- Expanding 5.45 needs fewer hits than armour piercing on every armour when hits are spread over the body (10.8 against 15.4 on late armour), because most land on bare arms. On the chest alone armour piercing wins. In 400 full raids each, both got out 56% of the time, so it is not urgent. Other calibres were not measured.
+- The simulated player shot past teammates, so numbers for squads of four are probably low. It compares versions. It does not predict a person's odds.
+- `tools/playtest.mjs --loot 1 --role scav --ammo 545-hp` and `tools/duels.mjs --ammo 545-ap` repeat this.
