@@ -1253,3 +1253,11 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 - test/masher.mjs presses everything at random, at home and in raids, and counts every item, round and coin after each press. New items are covered as soon as they are in the registry. `node test/masher.mjs 60 250` looks harder. 111,000 presses found nothing made or lost.
 - test/moneyLoops.mjs fails when something can be bought, crafted or traded in and sold for more. It found the Cinder recipe: parts 4,400, sold for 6,930. The parts are now two batteries and three wires.
 - Nobody has listened to this on real speakers yet. It was only measured.
+
+## Draft • Anatomical aim • game-8b5fdf012c
+
+Gameplay branch `gameplay/anatomical-aim` from main 4e00ad9. Unpublished test build, still labelled 2.03. Graphics has 2.04. Apply the 14 source and test changes to the newest game before packing an approved release. Use a fresh folder, refresh the register and keep the newest five published builds. Do not merge this preview loader over a newer one.
+
+The mouse samples the visible animated rig. The network carries yaw and optional pitch, never a requested victim or body part. Stick input keeps its bearing and uses chest elevation. Server and solo raid rounds intersect the same 18 stance and lean volumes for all shooters. A nearer arm, another actor or solid cover can intercept a shot. Paper range scoring stays two-dimensional. No save fields or media changed.
+
+Claude should remeasure raid difficulty before release. The old opening-hit exemption for head and neck is gone. Opening warning aim remains. Vertical tracking error is bounded separately from horizontal reaction error. No THREAT, MERCY, SQUAD or BOT values changed. Graphics should keep the skeleton order and arm bind positions exposed by `client/render/people.js` or update `client/bodyAim.js` with any rig change. Run `node test/anatomy.mjs` when combining.
