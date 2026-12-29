@@ -41,7 +41,7 @@ export function shopfront(map,q,b,h,industrial){
     }
   }
  }
- if(stall){
+ if(stall&&map.id!=='checkpoint'){
   const n=Math.min(17,Math.floor(W*1.8)),a=(W-1.52)/n;
   for(let j=0;j<n;j++){
    const x=X+(j-(n-1)/2)*a,c=j%2?flax:cloth;

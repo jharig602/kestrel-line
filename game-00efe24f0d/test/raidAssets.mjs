@@ -1,15 +1,21 @@
+import {trafficPlan,household,allocate} from '../client/render/trafficPlan.js';
 // Exercise the live district paths, including props that use a dedicated
 // renderer instead of the generic fitting. No DOM or GPU needed.
 import assert from 'node:assert/strict';
 import {loadMap,mapIds} from '../shared/world/maps/index.js';
 import {ITEMS} from '../shared/items/registry.js';
 import {furniture,monument,containerSkins,refit} from '../client/render/specimen.js';
+import {motorPool} from '../client/render/motorPool.js';
+import {outerSkins} from '../client/render/expedition.js';
+import {fleet,livery} from '../client/render/districtArt.js';
 import {Builder} from '../client/render/surface.js';
 import {containerStyles,styles} from '../client/render/containerStyles.js';
 import {container} from '../client/render/containers.js';
 import {fitting} from '../client/render/fittings.js';
 import {equipment} from '../client/render/outdoors.js';
-import {vehicle,streetFurniture} from '../client/render/crossingKit.js';
+import {sections,elevation} from '../client/render/architecture.js';
+import {buildings,roof} from '../client/render/roofs.js';
+import {vehicle,streetFurniture,port} from '../client/render/crossingKit.js';
 import {cargo} from '../client/render/railPort.js';
 import {cinemaSeats} from '../client/render/aurora.js';
 import {landmark} from '../client/render/marks.js';
@@ -29,7 +35,34 @@ let fixtures=0,boxes=0,marks=0,dedicated=0,gear=0;
 const variants=new Set();
 for(const id of mapIds()){
   const m=loadMap(id),order=new Map(),layout=containerStyles(m);
-  for(const f of m.fittings){
+  if(id==='checkpoint'){
+    const plan=buildings(m),booths=new Builder();
+    port(booths);validate(booths,'inspection cabins');
+    const named=new Set();
+    for(const section of sections(m,plan)){
+      if(!section.q)continue;
+      const shell=elevation(m,section,roof(m,section,plan.which));
+      for(const key of ['skin','bits','panes','facade']){
+        if(!shell[key].empty)validate(shell[key],section.q.id+' '+key);
+      }
+      if(shell.sign){
+        assert.ok(shell.sign.slice(1,6).every(Number.isFinite));
+        named.add(section.q.id);
+      }
+    }
+    for(const place of ['bank','police','bakeryRow'])assert.ok(named.has(place));
+  }
+  const traffic=trafficPlan(m),civilian=[...traffic.values()].filter(f=>f.body!=='patrol');
+  const mirror=trafficPlan({...m,fittings:[...m.fittings].reverse()});
+  assert.deepEqual(civilian.map(f=>f.body).sort(),allocate(household,civilian.length).sort());
+  for(const [slot,item] of traffic){
+    assert.equal(mirror.get(slot).livery,item.livery);
+    assert.equal(mirror.get(slot).body,item.body);
+    assert.match(item.livery,/^#[a-f0-9]{6}$/);
+    assert.ok(!slot.body);
+  }
+  for(const slot of m.fittings){
+    const f=traffic.get(slot)||slot;
     const b=new Builder(),key=[f.z,f.venue].join(':'),index=order.get(key)||0;
     order.set(key,index+1);
     assert.ok(furniture[f.kind],f.kind);b.profile=furniture[f.kind];
@@ -40,11 +73,24 @@ for(const id of mapIds()){
     else if(f.venue==='cinema')cinemaSeats(b,f);
     else fitting(b,f,id,index);
     refit(b,0,b.profile);validate(b,[id,f.kind,f.x,f.y].join('/'));fixtures++;
-    if(['saloon','pickup','sedan','wreck'].includes(f.kind)&&(f.roadside||f.motor)){
+    if(['saloon','pickup','sedan','wreck','tow'].includes(f.kind)&&(f.roadside||f.motor)){
+      if(id==='checkpoint')for(const tag of [42,43,44,45])
+        assert.ok(b.uv.some((x,i)=>!(i%2)&&Math.floor((x+.25)/4)===tag),f.kind+' finish '+tag);
       for(let i=0;i<b.p.length;i+=3){
         assert.ok(b.p[i]>=f.x-.001&&b.p[i]<=f.x+f.w+.001,f.kind+' width');
         assert.ok(b.p[i+2]>=f.y-.001&&b.p[i+2]<=f.y+f.h+.001,f.kind+' depth');
       }
+    }
+  }
+  for(const {type,x,y,rx,ry} of m.land.props){
+    if(!fleet.includes(type))continue;
+    const b=new Builder();b.profile=outerSkins[type];
+    motorPool(b,(...a)=>b.box(...a),x+.5,y+.5,ry>rx,type,livery(type,x,y));
+    refit(b,0,b.profile);validate(b,id+'/'+type);
+    for(let i=0;i<b.p.length;i+=3){
+      assert.ok(Math.abs(b.p[i]-x-.5)<=rx+.501,id+' '+type+' lateral bounds');
+      assert.ok(Math.abs(b.p[i+2]-y-.5)<=ry+.501,id+' '+type+' longitudinal bounds');
+      assert.ok(b.p[i+1]>=-.005,id+' '+type+' grounded');
     }
   }
   for(const c of m.containers){

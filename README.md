@@ -8,9 +8,11 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 
 ## v2.04 • Raid environments
 
-Blackpine has a rebuilt dock and canoe fittings. At the crossing, look for glazed toll windows, contrasting signals and roof racks. At Relay, look for the tower anchors and cable runs. The eight maps share new surface detail, from wind-packed snow to wet stone and worn tread plate.
+Blackpine has a rebuilt dock and canoe fittings. At Checkpoint, look for curved car bodies, patrol wagons, recovery booms, sloped truck windscreens and raised lane barriers. Downtown, the bakery, bank, police station and other street fronts have new architecture. Their signs and roofs lift away together on entry. At Relay, look for the tower anchors and cable runs. The eight maps share new surface detail, from wind-packed snow to wet stone and worn tread plate.
 
-From the active game directory, run `node tools/raidInventory.mjs > raid-assets.csv` for a list of map placements, material samples, tile counts and pickup IDs. Keep the count units separate. Repeated props use shared models.
+From the active game directory, run `node tools/raidInventory.mjs > raid-assets.csv` for a list of map placements, material samples, tile counts and pickup IDs. Use the same command with `--queue` or `--traffic` before the output redirect for the art review order and vehicle assignments. The Work ID joins each placement to its review row. Repeated props use shared models. Keep tile counts, map placements and model reviews separate.
+
+For ordinary vehicles the fictional districts use the [2022 National Household Travel Survey, Table 6-4](https://nhts.ornl.gov/media/2022/pub/2022_NHTS_Summary_Travel_Trends.pdf#page=52) as a US proxy. Normalize the four supported categories and allocate whole vehicles within each map. [iSeeCars 2025 color shares](https://www.iseecars.com/most-popular-car-colors-study) supply passenger, pickup and SUV paint weights. The minivan uses overall color shares. Finish shades are art choices. Police, recovery, commercial traffic and wrecks keep separate roles.
 
 ## v2.03 • Clean gunfire
 

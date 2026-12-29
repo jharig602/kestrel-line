@@ -125,6 +125,16 @@ const MATTER = /* glsl */`
       in_=max(in_,.42*high*(1.-smoothstep(3.,12.,gap)));
     }
   #endif
+  #if ROOF == 3 || ROOF == 4 || ROOF == 5
+    // The brick skin and window casings sit on the street side of the
+    // existing wall. Keep these at wall height when the storey lifts.
+    // The same lid still removes everything on entry. Preserve the local
+    // actor aperture, all high cutaways and the room visibility mask.
+    if(uRegionID==1. && localY<1.9 && uIn<.01){
+      vec2 foot=vW.xz+down.xz*max(0.,localY-.85);
+      in_*=1.-smoothstep(1.2,1.85,distance(foot,uMe.xy));
+    }
+  #endif
   float keep = uLid * (1. - (1.-uSurvey)*smoothstep(.12, .5, in_));
   keep = clamp(keep * 1.25 - .125 + (noise - .5) * .25 * step(.01, keep) * step(keep, .99), 0., 1.); if (keep < .02) discard; diffuseColor.a = keep;
 }
@@ -565,6 +575,27 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     diffuseColor.rgb=mix(diffuseColor.rgb,roofTile.rgb*baseTint,.41*(1.-lying));
     diffuseColor.rgb*=.58+.85*mix(roofTile.a,swatch(1.,run*.22).a*.71,lying);
   }
+  if(uRegionID==1.){
+    // Let the slope set the direction of water and tile laps on the hips.
+    bool end=abs(kFace.x)>.15;
+    vec2 roofUV=end?vW.zx:vW.xz;
+    roofUV.y*=end?sign(kFace.x):sign(kFace.z);
+    float weather=.72+.29*grit+.23*mid+.16*big;
+    #if ROOF == 1
+      vec2 tile=roofUV/vec2(.271,.378);
+      float rand=fract(sin(dot(floor(tile),vec2(17.9,51.43)))*17912.1);
+      float roll=cos(fract(tile.x)*6.283);
+      float lap=1.-smoothstep(.018,.165,fract(tile.y));
+      float aa=1.-smoothstep(.23,.81,max(fwidth(tile.x),fwidth(tile.y)));
+      float joints=1.-smoothstep(.01,.098,fract(tile.x));
+      vec3 clay=baseTint*weather*(.95+aa*(.27*roll-.47*lap-.25*joints+.37*(rand-.5)));
+      diffuseColor.rgb=mix(clay,diffuseColor.rgb,.23);
+      sl=end?vec2(-.24*lap,.32*sin(tile.x*6.283)):vec2(.32*sin(tile.x*6.283),-.24*lap);
+      sl*=aa;
+    #else
+      diffuseColor.rgb=mix(diffuseColor.rgb,baseTint*weather,.58);
+    #endif
+  }
   kN=normalize(kFace-vec3(sl.x,0.,sl.y));
 }
 #elif defined(WALL)
@@ -714,7 +745,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   kRough=mix(kRough,.22+.17*sheet.a,kTrim);
   kRough=mix(kRough,.67+.12*pores.a,oak);
   if(uField>.5){
-    float cell=hardwood+oak>.5?4.:fabric>.5?15.:tyre>.5?20.:finish==8.?9.:finish==9.?1.:finish>=10.?finish-10.:5.;
+    float cell=hardwood+oak>.5?4.:fabric>.5?15.:tyre>.5?20.:finish==8.?9.:finish==9.?1.:finish>=42.?22.:finish>=10.?finish-10.:5.;
     if(kGlaze>.5)cell=21.;
     if(kTrim>.5)cell=17.;
     if(kCoat>.5)cell=22.;
@@ -734,6 +765,17 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     if(tyre>.5)worn+=pat.rgb*.12;
     diffuseColor.rgb=mix(original,worn,(1.-kGlaze)*(.91-.36*kTrim-.41*kCoat));
     kRough=clamp(kRough+(pat.a-.44)*.27*(1.-clear),.09,.97);
+  }
+  // Vehicle panels have their own coating. The general oxide and chip
+  // layers would turn the dark glazing and red optics into pale grey steel.
+  if(finish>=42.){
+    bool body=finish==42., pane=finish==43.;
+    kLip*=.12;
+    kRough=body?.33:pane?.19:finish==44.?.88:.27;
+    kSlope=vec2(d-.5,h-.5)*.031;
+    diffuseColor.rgb=vColor.rgb*(.91+.18*g+.14*d);
+    if(body)diffuseColor.rgb*=1.14-.41*(1.-foot)-.18*runOff;
+    if(pane)diffuseColor.rgb*=.41;
   }
   kSlope*=1.-.88*clear;
   kSlope+=clear*(faceCoord-.5)*(.085+.34*kLip)*span;
@@ -810,6 +852,17 @@ const LIGHT = /* glsl */`
   #ifdef ROOF
   #if ROOF == 4
     vec2 faceUV=vec2(dot(vW.xz,abs(kFace.zx)),vW.y);
+    if(uRegionID==1.){
+      vec2 wallUV=faceUV/vec2(.43,.174);
+      wallUV.x+=.5*mod(floor(wallUV.y),2.);
+      vec2 joints=abs(fract(wallUV)-.5);
+      float grout=smoothstep(.416,.49,max(joints.x,joints.y));
+      float shade=fract(sin(dot(floor(wallUV),vec2(33.62,7.3)))*13261.);
+      float rain=texture2D(uDetail,faceUV*vec2(.33,.044)).r;
+      vec3 value=vColor.rgb*(.61+.38*shade+.28*rain);
+      diffuseColor.rgb=mix(value,vec3(.32,.268,.201),grout*.41);
+      outgoingLight=diffuseColor.rgb*(.19+.37*max(0.,kFace.y))*(1.-.91*uNight)+outgoingLight*.55;
+    }
     float age=texture2D(uDetail,faceUV*.23).r;
     float soot=texture2D(uCloud,faceUV*vec2(.21,.057)).g;
     vec2 course=faceUV/vec2(.51,.216);
@@ -929,6 +982,16 @@ const LIGHT = /* glsl */`
     #ifdef GRIME
       float horizon=1.-smoothstep(.018,.11,abs(reflectedRay.y+.15*(cloudBand-.5)));
       outgoingLight+=env*(kGlaze*(.07+.29*horizon)+kCoat*(.026+.18*horizon));
+      // Reflected weather follows the curvature of each shell.
+      float enamelID=floor((vFaceUV.x+.25)*.25);
+      if(enamelID>=42.){
+        float band=smoothstep(.36,.61,cloudBand+.21*reflectedRay.y);
+        if(enamelID==42.)outgoingLight=outgoingLight*.72+diffuseColor.rgb*open*(1.-uNight)*.39
+          +env*(.018+.44*horizon+.31*fresnel+.15*band);
+        if(enamelID==43.)outgoingLight=outgoingLight*.19+env*vec3(.45,.73,.95)*(.024+.32*band+.36*horizon+.19*fresnel);
+        if(enamelID==44.)outgoingLight*=.53;
+        if(enamelID==45.)outgoingLight=outgoingLight*.67+vColor.rgb*(.16+.27*open);
+      }
       // Sky and dark treeline split across curved glass and enamel.
       // These are weather samples only. Nothing behind cover is read.
       float woods=texture2D(uCloud,vec2(dot(reflectedRay.xz,vec2(2.7,3.1))+.063*vW.x,.17*vW.z)).r;

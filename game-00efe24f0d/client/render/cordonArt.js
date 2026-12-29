@@ -1,3 +1,4 @@
+import {frontage,lantern} from './frontage.js';
 import {shopfront} from "./quayside.js";
 // Architectural kit for the Cordon valley. Each shell belongs to its interior's cutaway.
 import {THREE,Builder,FLOOR_H,matrixAt} from './surface.js';
@@ -33,10 +34,11 @@ export function cordonHouse(map,{q,count}){
  const camp=['isolation','bazaar','linden','warden','watch','trades','dogrun','wool'].includes(id);
  const height=FLOOR_H*count+(cin?2.33:works?1.6:hall?.83:.62);
  const k=x0*3+y0*11;
- const wall=cin?'#f2deaa':print?'#a24d30':hall?'#e0d6bf':works?['#955335','#bc734e','#ab6448'][k%3]:camp?'#ccc299':['#cfb495','#deb17e','#c48054','#ebe1c7','#c69978','#b58266','#cbc7af'][k%7];
+ const wall=id==='bank'?'#d3bea1':id==='police'?'#b8bfc4':cin?'#f2deaa':print?'#a24d30':hall?'#e0d6bf':works?['#955335','#bc734e','#ab6448'][k%3]:camp?'#ccc299':['#cfb495','#deb17e','#c48054','#ebe1c7','#c69978','#b58266','#cbc7af'][k%7];
  const trim=print?'#7a351f':cin?'#8e2524':works?'#383e40':camp?'#3d534f':hall?'#927e6b':['#5d3929','#874635','#475849'][k%3];
  if(!cin&&!hall)shopfront(map,q,b,height,works||print);
- const paint=print?facade:b;
+ const paint=facade;
+ const sign=frontage(map,q,b,panes,height,works||print);
  for(const s of side)for(const turn of [false,true]){
    const length=turn?d:w;
    const at=(u,y,o,a,h,l,c,G=b)=>G.box(x+(turn?s*(w/2+o):u),y,z+(turn?u:s*(d/2+o)),turn?l:a,h,turn?a:l,c);
@@ -85,6 +87,14 @@ export function cordonHouse(map,{q,count}){
      b.box(x+a*w*.5,height,z,.23,.36,d+.31,cream);
      b.box(x,height,z+a*d*.5,w,.36,.21,cream);
    }
+   for(const t of side){
+     lantern(b,x+t*w*.29,height+.11,z+d*.29,0,w*.281,Math.min(2.58,d*.198),6);
+     for(let j=0;j<6;j++){
+       const X=x+t*(w*.5-.62),Z=z+j*.58-1.45;
+       b.box(X,height+.1,Z,.72,.34,.39,iron);
+       b.box(X,height+.44,Z,.78,.057,.434,cold);
+     }
+   }
    if(hall){
     for(let j=0;j<4;j++)for(let l=0;l<3;l++)b.box(x-5+j*3.48,height+.14,z-2+l*1.37,3.18,.16,1.28,'#304452');
     for(const t of side)for(let j=0;j<4;j++)b.box(x+t*11.8,height+.95,z-.49+j*.32,2.28,.1,.14,iron);
@@ -112,20 +122,30 @@ export function cordonHouse(map,{q,count}){
     for(const t of side)b.box(x+t*4.37,0,y1+3.35,.13,2.17,.14,steel);
    }
  }else{
-   const c=works?['#627986','#809099','#72777a'][k%3]:camp?'#66765c':print?'#464e50':['#9b4128','#bc6141','#575966','#99513d','#ba6643','#684737'][k%6];
+   const c=id==='bank'?'#296459':id==='police'?'#324f62':id==='bakeryRow'?'#b95128':works?['#627986','#809099','#72777a'][k%3]:camp?'#66765c':print?'#464e50':['#9b4128','#bc6141','#575966','#99513d','#ba6643','#684737'][k%6];
    const n=print?3:id==='warehouse'?2:1;
-   const rise=works?1.37:print?1.85:Math.min(3.6,d*.27);
+   const rise=works?1.82:print?2.02:Math.min(4.23,d*.343);
    for(let j=0;j<n;j++){
      const depth=d/n,Z=y0+depth*(j+.5);
      hip(skin,b,x,Z,w,depth,height,rise,c,works||print);
-     if(print||works&&w>16)for(let k=0;k<2;k++){
-       const X=x+(k?1:-1)*w*.23;
-       const h=height+rise*.5+.08, a=rise/(depth*.5+.41);
-       const angle=Math.atan(a);
-       for(let r=-2;r<=2;r++){
-         const m=new THREE.Matrix4().makeRotationX(angle).scale(new THREE.Vector3(1.02,.09,Math.min(1.74,depth*.29))).setPosition(X+r*1.09,h,Z+depth*.25);
-         b.add(new THREE.BoxGeometry(),m,r%2?'#abc6cd':'#748d99');
+     const D=depth*.5+.41,angle=Math.atan(rise/D),r=height+rise;
+     const seam=(u,s,offset,width,colour)=>b.limb([x+u,r+.031,Z],[x+u,height+offset,Z+s*D],width,colour);
+     if(works||print||camp||id==='bank'||id==='police'){
+       for(const s of side)for(let k=-Math.floor(w*.5/.749);k<=Math.floor(w*.5/.749);k++){
+         if(!(works||print)&&Math.abs(k*.749)>w*.5-D*.76)continue;
+         seam(k*.749,s,.046,.065,'#6a8481');
        }
+       for(const t of side){
+         lantern(b,x+t*w*(w>15?.26:.19),height+rise*.47,Z+.53*D,angle,Math.min(w*.277,5.67),Math.min(D*.57,2.23),w>15?6:3);
+       }
+     }else if(!church){
+       // Half-round ridge caps along the crown and hips.
+       const A=w*.5+.42,L=A-Math.min(A*.85,D*.76);
+       for(const t of side)for(const s of side){
+         const pos=k=>[x+t*(L+(A-L)*k),r+.066-rise*k,Z+s*D*k];
+         for(let k=0;k<12;k++)b.limb(pos(k/12),pos((k+1)/12),.211,k%3?c:'#964629');
+       }
+       b.box(x,height-.074,Z+D,w+.94,.118,.192,iron);
      }
    }
    if(camp){
@@ -136,10 +156,14 @@ export function cordonHouse(map,{q,count}){
      b.box(X,height+.27,z-.93,.79,rise+.66,.83,brick);
      b.box(X,height+rise+.87,z-.93,1,.15,1.03,trim);
      for(const t of side)b.add(pipe,matrixAt(X+.22*t,height+rise+1.19,z-.93,.29,.39,.29),brick);
-     if(w>=10&&k%3===0)for(const t of side){
+     if(w>=10&&id!=='bank'&&id!=='police')for(const t of side){
        const X=x+t*w*.225,Z=z+d*.25;
        b.box(X,height+rise*.41,Z,1.51,1.17,1.44,cream);
-       b.box(X,height+rise*.41+.12,Z+.729,.85,.81,.074,night);
+       const H=height+rise*.41;
+       panes.box(X,H+.12,Z+.729,1.13,.894,.074,t<0&&k%2?bulb:night);
+       for(const i of [-1,0,1])b.box(X+i*.585,H+.08,Z+.788,.07,.983,.082,trim);
+       b.box(X,H+.642,Z+.782,1.181,.058,.082,cream);
+       b.box(X,H+.026,Z+.781,1.443,.089,.29,iron);
        hip(skin,b,X,Z,1.24,1.39,height+rise*.41+1.17,.51,c,false);
      }
    }
@@ -164,6 +188,6 @@ export function cordonHouse(map,{q,count}){
     }
    }
  }
- return {skin,bits,facade,panes,vents:[],steel:works};
+ return {skin,bits,facade,panes,sign,vents:[],steel:works||print||camp||id==='bank'||id==='police'};
 }
 const steel='#868d91';

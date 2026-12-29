@@ -3,11 +3,20 @@ import {THREE,Builder,matrixAt} from './surface.js';
 import {stops,getRail} from '../../shared/world/maps/cordon.js';
 const signs=[-1,1],steel='#758087',charcoal='#20262a',red='#ac2e21',white='#e3e4da',blue='#285164',yellow='#ebac26';
 const ice=new THREE.Color().setRGB(1.91,2.11,2.16),green=new THREE.Color().setRGB(.035,4.1,1.2),stop=new THREE.Color().setRGB(6,.13,.02);
+const roofPanel=new THREE.BoxGeometry();
 const cylinder=new THREE.CylinderGeometry(.5,.5,1,16),tyre=new THREE.CylinderGeometry(.5,.5,1,10).rotateX(1.571);
 const enamel=[white,'#42617a','#ded3af','#8e2724','#1d2e35','#527575','#876647','#c4c5c1','#315b97','#813626'];
+export function commercialPaint(f){
+ const i=(f.x*21+f.y*3)%10;
+ if(f.kind==='semi'){
+   const j=Math.floor(f.x/2)%4;
+   return {livery:['#a02a19','#25607b','#c96614','#276050'][j],color:['red','blue','orange','green'][j]};
+ }
+ return {livery:enamel[i],color:['white','blue','beige','red','black','green','brown','silver','blue','red'][i]};
+}
 export function vehicle(b,f){
  const {kind,x,y,w,h,rev}=f,X=x+w/2,Z=y+h/2,train=kind==='railcar',odd=kind==='semi',heavy=odd||kind==='van';
- if(!train&&!heavy&&['sedan','pickup','wreck','saloon'].includes(kind))return coachwork(b,f);
+ if(!train&&!heavy&&['sedan','pickup','wreck','saloon','tow'].includes(kind))return coachwork(b,f);
  const paint=enamel[(x*21+y*3)%10],night='#12232c',begin=b.p.length;
  if(kind==='oil'){
   for(const [r,H,Y,c] of [[3.75,4.9,2.44,'#c9c5ac'],[3.78,.54,3.41,red],[3.86,.11,4.9,steel],[.81,.26,5.06,charcoal]])b.add(cylinder,matrixAt(X,Y,Z,r,H,r),c);
@@ -31,7 +40,7 @@ export function vehicle(b,f){
  const box=(...args)=>{
    const start=b.uv.length;
    b.box(...args);
-   if(args[6]===night||args[6]===paint)b.finish(start,args[6]===night?1:2);
+   if(args[6]===night||args[6]===paint)b.finish(start,args[6]===night?43:42);
  };
  const scale=Math.max(w,h),L=scale*.5-.09,W=Math.min(w,h)*.44;
  box(0,.27,0,L*1.95,.4,W*1.9,charcoal);
@@ -42,30 +51,66 @@ export function vehicle(b,f){
    for(let j=-6;j<=6;j++)box(j*.59,.75,0,.09,2.23,2.54,steel);
    for(const s of signs)box(0,.81,s*1.31,2.36,1.95,.12,charcoal);
  }else if(heavy){
-   const l=odd?2.47:2.08;
-   box(L-l/2,.53,0,l,2.11,W*1.91,paint);
-   box(L-l*.51,1.42,0,l+.06,.83,W*1.94,night);
-   box(L-l*.51,2.63,0,l-.07,.23,W*1.87,white);
-   box(L+.01,.74,0,.08,.54,W*1.15,charcoal);
-   const len=L*2-l-.32,x=-L+len*.5;
-   const c=odd?[white,'#d2cab0','#8d3023','#e5ad36','#547186'][(f.x+f.y)%5]:white;
-   box(x,.71,0,len,odd?2.63:2.09,W*1.92,c);
-   const top=odd?3.34:2.8;
-   box(x,top,0,len,.087,W*1.94,white);
-   // Rolled seams on the box roof. Marker lamps and a cab roof vent.
-   const seams=Math.ceil(len/.69);
-   for(let i=1;i<seams;i++)box(x+len*(i/seams-.5),top+.087,0,.035,.021,W*1.83,'#969c98');
-   box(L-l*.51,2.86,0,.76,.08,1.28,steel);
-   for(let i=-2;i<=2;i++)box(L-l*.51+i*.128,2.94,0,.048,.027,1.09,charcoal);
+   const l=odd?2.69:2.32,back=L-l,base=odd?1.47:1.26;
+   const angle=odd?.44:.66,rise=odd?.9:.81;
+   const lip=L-(odd?.23:.54),upper=lip-rise*Math.tan(angle);
+   const top=base+rise+(.19),shell=(upper+back)*.5;
+   const panel=(x,h,z,a,d,t,c,k=42,tilt=0)=>{
+     const at=b.uv.length;
+     b.add(roofPanel,new THREE.Matrix4().makeRotationZ(tilt).scale(new THREE.Vector3(a,d,t)).setPosition(x,h,z),c,.18);
+     b.finish(at,k);
+   };
+   const cab=commercialPaint(f).livery;
+   panel(L-l/2,(base+.51)/2,0,l,base-.51,1.84*W,cab);
+   panel(shell,base+.5*rise,0,upper-back,rise,1.8*W,cab);
+   panel((upper+lip)/2,base+.5*rise,0,.078,rise/Math.cos(angle),1.81*W,night,43,angle);
+   panel(shell,top-.099,0,upper-back+.17,.211,1.9*W,cab);
+   panel(L-.164,base+.026,0,.333,.051,W*1.73,cab);
+   panel(L+.025,base-.387,0,.067,.537,1.322*W,charcoal,44);
+   for(let j=0;j<5;j++)panel(L+.061,base-.602+j*.109,0,.024,.032,1.24*W,steel,5);
+   panel(L-.026,.501,0,.164,.235,1.842*W,steel,5);
    for(const t of signs){
-     box(L-.09,2.79,t*.88,.116,.083,.225,'#eb963c');
-     box(x,top+.09,t*W*.94,len,.034,.052,steel);
-     b.limb([L-.11,1.46,t*1.08],[L-.11,1.74,t*.24],.033,charcoal);
+     const z=t*W;
+     const glass=[[upper-.862,base,z*.917],[lip,base,z*.917],[upper,top-.193,z*.917],[upper-.862,top-.193,z*.917]];
+     if(t<0)glass.reverse();
+     b.quad(...glass,[0,0,t],[[172,0],[173,0],[173,1],[172,1]],[.009,.036,.048]);
+     panel((upper+lip)/2,base+.5*rise,z*.916,.083,rise/Math.cos(angle),.09,cab,42,angle);
+     panel(upper-.882,base+rise*.5,z*.922,.072,rise,.055,cab);
+     panel(upper-.909,1.063,z*.928,.03,.794,.039,charcoal,44);
+     panel(upper-.721,base-.17,z*.934,.223,.048,.039,steel,5);
+     panel(upper-.073,top+.022,z*.73,.172,.082,.157,'#ff8a12',45);
+     panel(L-.047,.916,z*.739,.159,.201,.346,'#fcf3cb',45);
+     panel(lip-.19,base+.289,z*1.043,.163,.319,.134,charcoal,44);
+     panel(lip-.19,base+.163,z*.961,.058,.053,.287,steel,5);
+     b.limb([lip+.019,base+.027,z*.83],[lip-.102,base+.241,z*.162],.034,charcoal);
+     if(odd){
+       b.add(cylinder,matrixAt(back-.114,1.926,z*.857,.146,2.47,.146),steel);
+       b.add(cylinder,matrixAt(back-.114,3.178,z*.857,.128,.028,.128),charcoal);
+       panel(back+.28,top+.247,z*.692,.684,.137,.058,cab,42,-.41);
+     }
    }
+   if(odd){
+     panel(back+.384,top+.198,0,1.02,.104,W*1.71,cab,42,-.397);
+     panel(back+.025,top+.169,0,.145,.384,W*1.681,cab);
+   }
+   const len=L*2-l-(odd?.51:.081),x=-L+len*.5,cap=odd?3.24:top+.163;
+   const c=odd?[white,'#d2cab0','#8d3023','#e5ad36','#547186'][(f.x+f.y)%5]:white;
+   box(x,.71,0,len,cap-.71,W*1.92,c);
+   box(x,cap,0,len,.087,W*1.94,odd?'#c6bfaa':c);
+   const seams=Math.ceil(len/(odd?.316:.424));
+   for(let i=1;i<seams;i++)box(x+len*(i/seams-.5),cap+.087,0,.05,.031,W*1.82,'#979a94');
    for(const t of signs){
-     box(x,.86,t*W*.969,len,.15,.057,red);
-     for(let i=0;i<7;i++)box(-L+.14+i*(len-.28)/6,.75,t*W*.97,.042,odd?2.57:2,.04,'#9c9e9a');
-     box(L-.22,1.98,t*W,.18,.29,.24,charcoal);
+     box(x,cap+.09,t*W*.94,len,.064,.062,steel);
+     panel(x,.874,t*W*.969,len,.152,.059,red);
+     panel(x,cap-.123,t*W*.968,len,.147,.054,cab);
+     for(let i=0;i<7;i++)box(-L+.14+i*(len-.28)/6,.75,t*W*.97,.042,cap-.74,.04,'#9c9e9a');
+     for(let i=0;i<5;i++)panel(-L+.23+i*(len-.46)/4,.88,t*W*.998,.179,.064,.028,'#ffbd49',45);
+     panel(-L-.032,1.87,t*.773,.055,1.93,.065,steel,5);
+   }
+   if(odd){
+     const X=x+len*.24;
+     panel(X,cap+.174,0,.92,.111,1.358,'#677879');
+     for(let j=-3;j<=3;j++)panel(X+j*.108,cap+.239,0,.041,.036,1.174,charcoal,44);
    }
  }
  for(const s of signs){
@@ -91,29 +136,45 @@ export function port(b){
    const panel=(u,y,v,w,h,d,col,k)=>{
      const at=b.uv.length;b.box(X+u,y,Z+v,w,h,d,col,0,.25);b.finish(at,k);
    };
-   panel(0,.24,0,3,1.94,1.15,'#216362',2);
-   panel(0,1.09,0,3.05,.88,1.19,charcoal,1);
+   const enamel='#be4023',strut='#27414b',ivory='#ffe9bb';
+   panel(0,.24,0,3,1.89,1.15,ivory,42);
+   panel(0,1.03,0,3.07,.99,1.21,'#11364c',43);
    for(const s of signs){
-     panel(0,.27,s*.584,2.99,.22,.045,white,32);
-     for(const t of [-1.46,-.52,.48,1.46]) panel(t,1.04,s*.613,.057,.98,.068,steel,5);
-     panel(0,1.94,s*.62,3.16,.14,.098,yellow,2);
-     panel(-.015,1.125,s*.618,.91,.24,.038,'#305261',1);
+     panel(0,.26,s*.584,2.99,.62,.045,enamel,42);
+     for(let i=-6;i<=6;i++)panel(i*.223,.32,s*.61,.032,.49,.042,'#752114',42);
+     for(const t of [-1.46,-.52,.48,1.46])panel(t,1.04,s*.621,.074,1.06,.081,ivory,42);
+     panel(0,1.96,s*.62,3.16,.14,.098,strut,42);
+     panel(-.015,1.124,s*.626,.91,.23,.038,'#30616d',43);
      panel(-.015,1.06,s*.676,1.03,.058,.24,steel,5);
      panel(s*1.506,.46,0,.062,.52,.83,blue,33);
      panel(0,.04,s*.676,5.32,.164,.035,yellow,29);
+     panel(1.22*s,.23,0,.155,4.15,.26,strut,42);
+     panel(2.29*s,.23,0,.26,1.18,.23,yellow,42);
+     panel(2.29*s,.77,0,.27,.21,.24,charcoal,44);
+     // Standing seams run up both sides of a folded zinc roof.
+     const angle=s*.48;
+     const slope=(u,y,l,h,c,k)=>{
+       const start=b.uv.length;
+       b.add(roofPanel,new THREE.Matrix4().makeRotationX(angle).scale(new THREE.Vector3(l,h,.99)).setPosition(X+u,y,Z+s*.42),c);
+       b.finish(start,k);
+     };
+     slope(0,2.392,3.52,.138,'#215856',42);
+     for(let j=-5;j<=5;j++)slope(j*.31,2.478,.041,.053,'#57908a',42);
+     panel(0,2.087,s*.87,3.62,.183,.092,enamel,42);
+     panel(0,2.238,s*.89,3.64,.049,.103,ivory,42);
+     panel(0,2.061,s*.812,2.61,.051,.113,'#ffe086',45);
    }
-   for(const s of signs){
-     b.box(X+1.22*s,.23,Z,.155,4.15,.26,steel);
-     b.box(X+2.29*s,.23,Z,.26,1.18,.23,yellow);
-     b.box(X+2.29*s,.77,Z,.27,.21,.24,charcoal);
+   panel(0,2.67,0,3.61,.086,.17,'#598f81',42);
+   // Raised boom rests over its pivot on the crash island.
+   panel(1.97,.26,.32,.43,.81,.48,enamel,42);
+   for(let i=0;i<9;i++){
+     const at=b.uv.length;
+     b.add(roofPanel,new THREE.Matrix4().makeRotationZ(-.258).scale(new THREE.Vector3(.153,.338,.124)).setPosition(X+1.98+.083*i,1.12+.32*i,Z+.34),i%2?ivory:'#df2712');
+     b.finish(at,42);
    }
-   panel(0,2.2,0,3.28,.18,1.39,'#368580',22);
-   for(const s of signs)panel(0,2.192,s*.714,3.35,.137,.089,red,2);
-   for(let j=-5;j<=5;j++)panel(j*.291,2.38,0,.039,.048,1.368,'#7b928d',5);
-   panel(.7,2.387,.016,.76,.191,.75,white,32);
-   panel(.7,2.58,.016,.65,.026,.62,blue,33);
-   panel(-1.23,2.39,.48,.32,.12,.31,charcoal,7);
-   b.add(cylinder,matrixAt(X-1.23,2.619,Z+.48,.22,.24,.22),new THREE.Color().setRGB(3,.72,.02));
+   panel(1.96,.887,.6,.249,.174,.092,charcoal,44);
+   panel(-1.23,2.57,.31,.32,.19,.31,charcoal,7);
+   b.add(cylinder,matrixAt(X-1.23,2.875,Z+.31,.22,.24,.22),new THREE.Color().setRGB(3,.72,.02));
    for(const s of signs){
      panel(1.36*s,1.04,.68,.23,.74,.19,charcoal,7);
      for(let j=0;j<3;j++){
@@ -248,7 +309,7 @@ export function streetFurniture(b,f){
   return;
  }
  if(['saloon','tow','pickup','wreck'].includes(kind)){
-   vehicle(b,{...f,kind:kind==='tow'?'van':kind});
+   vehicle(b,f);
    return;
  }
  const long=w>h,s=long?1:0;

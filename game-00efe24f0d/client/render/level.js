@@ -1,3 +1,4 @@
+import {trafficPlan} from './trafficPlan.js';
 import {boards} from './districtDetails.js';
 import {refit,furniture,monument,containerSkins} from './specimen.js';
 import {gateAssembly} from './dockNine.js';
@@ -224,7 +225,16 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
   // Roofs. One shutter each: 1 is on, 0 is lifted off because you are under it.
   const plan = map.light === 'dark' ? { list: [], which: null } : buildings(map); level.vents = [];
   const roofs = sections(map,plan).map((q) => {
-    const { skin, bits, vents, steel, facade, panes } = elevation(map,q,roof(map, q, plan.which)), lid = { value: 1 }, lamp = level.floors[0].lamp, group = new THREE.Group();
+    const { skin, bits, vents, steel, facade, panes, sign } = elevation(map,q,roof(map, q, plan.which)), lid = { value: 1 }, lamp = level.floors[0].lamp, group = new THREE.Group();
+    if(sign){
+      // Shop names lift with their parent. A passing actor can still open
+      // the cutaway through the sign and its mounting board.
+      const mount=(panel,material)=>{
+        const m=new THREE.Mesh(lift(map,panel).build(),material);
+        m.matrixAutoUpdate=false;group.add(m);disposables.push(m.geometry,material);
+      };
+      signage(bits,mount,o=>surface(matte(o),{lamp,lid,roof:3,grime:true}),disposables,[sign]);
+    }
     level.vents.push(...vents.map(([x,h,y]) => [x,h+heightAt(map,x,y),y,lid]));
     for (const [b, o] of [[skin, { roof: steel ? 2 : 1 }], [bits, { grime: true, roof: 3 }], [facade,{grime:true,roof:4}], [panes,{grime:true,roof:5}]]) { if(!b||b.empty)continue; const m = new THREE.Mesh(lift(map,b).build(), surface(matte(), { lamp, lid, ...o })); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); disposables.push(m.geometry, m.material); }
     root.add(group); return { id: q.id, lid, group };
@@ -722,8 +732,9 @@ function furnish(map, z, { props, glass, fence, wild }) {
   }
   for (const m of map.marks) if ((m.z || 0) === z) { const begin=props.p.length; props.profile=monument[m.kind]; if(!(map.id==='freight'&&['gantry','shunter'].includes(m.kind))&&m.kind!=='paddle'&&!(map.id==='relay'&&m.kind==='dish'))landmark(props, m, !thawed(map)); refit(props,begin,props.profile); props.profile=null; for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) taken.add(y * f.w + x); }
   if(!z&&map.id==='resort')for(let j=90;j<=106;j++)for(let i=45;i<=75;i++)taken.add(j*map.w+i);
-  const order=new Map();
-  for(const item of map.fittings||[]) if(item.z===z) {
+  const order=new Map(),traffic=trafficPlan(map);
+  for(const slot of map.fittings||[]) if(slot.z===z) {
+    const item=traffic.get(slot)||slot;
     const index=order.get(item.venue)||0;
     order.set(item.venue,index+1);
     const begin=props.p.length;
