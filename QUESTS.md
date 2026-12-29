@@ -1,44 +1,34 @@
-# Quest and loot review • Night shift
+# Night shift • Quest and loot review
 
-**Current build** — Evidence follows a named room and a reachable container. The map names its actual rendered appearance and routes to a place from which the player can interact. The server keeps each player’s personal evidence separate. The handler lines change as reports come in.
+## Routes in v1.94
 
-**Proposed after the map redesign** — The routes, rewards and challenges below are design notes. No prototype layout or loot table was installed. Use stable IDs when comparing map names. The demo still uses the previous names for the crossing and Blackpine.
+The Night Line follows thirty missing passengers through eight districts. A broken ticket punch connects the border registry to a freight manifest. At Blackpine, The Long Line now sends you to the Ranger Map Room and then Canoe Hire. The two stops used to occupy the same room. Floor labels and bearings distinguish upper floors, basements and the three Motor Pools.
 
-## What the prototype shows
+The existing 95 contractor and 28 scav jobs keep their IDs, prerequisite chains, rewards and progress positions. A completed step stays completed. Unfinished steps use the current room.
 
-The strongest opportunity is vertical exploration. Of 77 named areas above or below the ground floor, **71 have no direct zone objective**. Of those, **67 already contain reachable unlocked loot**. Start there before increasing loot density. Activities like taking a shortcut, fighting a patrol or completing a map-wide goal can still make an area useful.
+| Map | Earlier direct stops | Current direct stops | Current upper or basement stops | Rooms with ordinary loot covered only by the circuit |
+| --- | ---: | ---: | ---: | ---: |
+| Kestrel Crossing | 19 | 26 | 5 | 30 |
+| Freight Yard | 20 | 24 | 5 | 12 |
+| Millrace | 15 | 21 | 6 | 4 |
+| Blackpine Timberlands | 14 | 22 | 6 | 1 |
+| Kestrelhorn Hotel | 24 | 29 | 5 | 5 |
+| Redwater Quarry | 16 | 22 | 7 | 4 |
+| Summit Relay | 16 | 25 | 8 | 5 |
+| Tunnel Complex | 15 | 19 | 3 | 3 |
 
-| Map | Unlocked boxes | Safes | Named areas | No direct goal | Upper or lower areas with loot and no direct goal |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Kestrel Crossing | 88 | 8 | 40 | 21 | 11 |
-| Freight Yard | 88 | 8 | 40 | 20 | 10 |
-| Millrace | 63 | 8 | 30 | 15 | 9 |
-| Blackpine Timberlands | 46 | 5 | 24 | 10 | 5 |
-| Kestrelhorn Hotel | 73 | 7 | 36 | 12 | 8 |
-| Redwater Quarry | 65 | 9 | 31 | 15 | 10 |
-| Summit Relay | 74 | 8 | 32 | 16 | 11 |
-| Tunnel Complex | 46 | 3 | 27 | 12 | 3 |
+Direct objectives now cover 188 distinct areas, up from 139. Of those, 45 are off the ground floor, up from six. Areas with identical bounds on the same floor count once. Partial overlaps can share containers. The figures describe the default layout. The old and new builds have the same container locations.
 
-The prototype has 543 accessible ordinary boxes, 56 safes and 37 ration caches. The v1.84 standard layout has 1,316 ordinary boxes and its long layout has 1,620. The footprints and room designs also changed. Use time to the next useful find during testing before setting a target density.
+On odd-numbered circuits the Postmaster sends players to rotating pairs of side rooms. Even circuits use the district routes. Across 40 circuits, these visits and ordinary quest goals together cover every named area with an unlocked ordinary container on both map settings. Repeat jobs still use the existing progress record.
 
-Four jobs target Broadcast Hall or Cable Station at Summit Relay, which have the same mapped footprint. At Blackpine, both the visit and the search in The Long Line lead to Canoe Hire under different zone IDs. These are valid interactions, but the player can finish two intended stops without moving. The audit groups identical bounds on the same floor so alternate names do not inflate coverage.
+Two ordinary boxes per map can hold an extra local find. A seeded 65% roll runs only on an eligible stocked box, and the item must fit. A site may be empty. The bonus never displaces evidence, supplies, safe contents or normal rolls.
 
-## Eight proposed routes
+Run `node test/districtJobs.mjs` and `node test/questAudit.mjs` for both map settings. Run `node tools/lootReview.mjs --json` with or without `--long` to inspect ordinary loot and fixed goals. The offline audit cannot predict how often players choose a route.
 
-The median below is the combined base item value in unlocked containers inside that room over 64 sample rolls. It is measured in marks before selling. It is not a guaranteed payout. These rooms already exist in the prototype.
+## Future proposal after the Postmaster Case
 
-| Map and proposed stop | Median | Story and route | Loot treatment |
-| --- | ---: | --- | --- |
-| Kestrel Crossing · Print Archive (`print-level-4`) | 20,210 | Send Vessel’s second-postmark investigation upstairs. Let players compare the plate in Typesetting with a redacted proof in the archive. | A print plate and blue signal ink would fit the desks. Leave the outbound traffic lane clear. |
-| Freight Yard · Wheelhouse (`bridge-level-3`) | 17,447 | Follow a cargo tag up from the Bonded Store, then compare the log with the Signal Cabin copy. | Put the scarce repair parts in the wheelhouse toolbox. Keep the open deck a crossing. |
-| Millrace · Mill Records (`mill-level-4`) | 20,725 | Carry the duplicate wage sheet past the Roller Gallery to Mill Records for Marchetti. | Add old bonds and the mill seal to the cabinets. Route the return through the Flood Archive. |
-| Blackpine Timberlands · Ranger Map Room (`ranger-level-2`) | 24,533 | Split Maren’s two Canoe Hire stops. Read the trap line on the ranger map before checking the canoes. | A compass or dry batteries make sense by the maps. Leave the high deck as a lookout. |
-| Kestrelhorn Hotel · Laundry (`laundry`) | 43,049 | Have the Cousin match a table napkin to a laundry ticket, then check which guest paid. | Keep the existing high-value mix here. Give the rink a sightline or skating-party clue instead of a crate. |
-| Redwater Quarry · Winch Gallery (`winch-level-3`) | 29,412 | Separate the clinic and crew stories. Follow a recovery order from Shift Records to the winch brake. | Place a gauge or hoist bearing with the spare cable. Give the second approach a sheltered landing. |
-| Summit Relay · On Air Studio (`broadcast-level-4`) | 30,724 | Move one of the four Broadcast Hall objectives to the studio. Follow a recording downstairs to Monitoring. | Use a headset or recording tape in the locker. Keep power objectives on real working panels. |
-| Tunnel Complex · Rotor Gallery (`turbines-level-2`) | 26,030 | Start the missing-pump investigation in the gallery and compare a serial number at Pressure Gauges. | Reserve the toolbox for electrical parts. Leave the Spine open for crossing fire and squad movement. |
+The following story and optional rewards remain design ideas.
 
-## After the Postmaster Case
 
 Keep the existing Postmaster circuit, Nine Names boss challenge and Return Address reward. Add an optional second story about the passengers signing the arrivals board. **The Unclaimed Book** starts when Vessel opens a ledger full of return addresses that never received a delivery. The player can finish any pair in either order. Each leg can span raids. Leave ordinary raids and existing rewards available throughout.
 
@@ -59,10 +49,3 @@ Keep the existing Postmaster circuit, Nine Names boss challenge and Return Addre
 
 Keep all rewards cosmetic. Preserve personal hand-ins for each eligible squad member and existing shared kill rules. Never require the final shot or ownership of a single shared drop. Solo players can complete every requirement. Use existing career progress where possible and agree any new persistent identifiers in HANDOFF.md with Claude before coding. No hire, revive, AI balance or profile changes are part of this proposal.
 
-## Validation and limitations
-
-- In the active game directory run `node test/questAudit.mjs` for both scale settings and `node test/personalEvidence.mjs` for the squad pickup and delivery test. The prototype always selects its single layout. The second invocation checks the other flag against that same layout.
-- Run `node tools/lootReview.mjs` or `node tools/lootReview.mjs --long`. Append `--json` for the full area breakdown. The tool samples the project’s own container generator offline. No player data is collected.
-- The snapshot uses Kestrel-Line-Maps-02, tested in an isolated copy against the v1.83 base plus this quest work. A local compatibility check preserved v1.83 outage handling alongside the prototype’s fixture discovery. The untouched prototype controls omit exports required by the v1.83 server. Resolve that overlap before integration.
-- A direct goal explicitly names the zone. The analysis merges exact bounds and floor matches. Partly overlapping zones can both include a box. Counts for the whole map count each container once. Safes, loose loot, personal evidence, rations, enemy gear and timed events are excluded from value estimates. Walkable interaction points are measured on the navigation grid with operable doors. Dynamic combat conditions and actual travel times require playtesting.
-- The quest check scans prerequisites and route gates assuming levels can be earned independently. It samples exit assignments at each authored start. It cannot prove every possible randomized raid or the accuracy of every line of prose. Recheck after the last geometry change, then walk the directions with solo players and a squad. Verify upstairs travel, both approaches, cover and extraction before moving any live goal.

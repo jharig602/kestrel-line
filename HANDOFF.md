@@ -615,6 +615,31 @@ Chromium decoded 74 images and checked 525 inventory icons and pickup geometries
 
 The first pass exposed a browser-only icon import in atlas, districtJobs and nightLine and a supply painter contract failure in raidRendering. Moved icon injection to the browser entry and evidence selection to stockArt. All 142 Node 24 test scripts passed after correction, including the 3,918 menu presses. Rechecked affected tests after final alignment and stash adjustments. The score size test used Git names and byte lengths for 20 unchanged recordings. Asset coverage uses Git blob IDs for those files and local hashes for the remaining files. Existing commercial review holds remain.
 
+## v1.93 • Clear views under toll canopies • game-a699ef8517
+
+Graphics branch art/crossing-canopies starts at v1.92 (34c88a763bc4). The earlier stash draft #101 is already covered by v1.92. Keep the v1.92 stash and evidence work and all published game folders.
+
+The toll banks and fuel station use the existing quarter-second roof fade. Each bank tests the viewed actor against its three rotated panels. A small margin closes the seams. Booths, pumps and columns stay in the street mesh. The fuel sign follows its roof. These areas stay outdoors for visibility and lighting. No changes to collision, weather, networking, saves or server code.
+
+Chromium reproduced the original small opening in rain near (181.3, 74.1). On desktop, all three banks and the fuel roof cleared independently and returned after exit. The middle bank also cleared with emulated touch. Both views checked a simulated teammate using the spectator interpolation from client/main.js. No live multiplayer or physical phone test.
+
+The first names check caught an imported function hidden by a local variable. Renamed the variable and reran the check successfully. The unchanged score uses Git filenames, lengths and blob IDs for inventory checks. No music playback test. Existing commercial holds still apply.
+
+All 143 Node 24 scripts passed after correction. Asset coverage matched 608 game files and three root files.
+
+## v1.94 • The night ferry and the firing range • game-27e788d27b
+
+Gameplay branch based on the v1.93 canopy fix (8d70e38a85e5). All previous folders retained. No changes to AI, shared tuning, save fields, network protocol or art. All 123 job IDs and progress slot structures match the earlier build. See QUESTS.md for the layout audit.
+
+The shared simulation selects playerWeapon for players, including practice and prediction. The inventory, camera and controller use the same profile. AI retains the original weapon data. Ten SMGs have individual spread, buildup, ceiling and movement values. The first pass gave fully equipped SMGs a sustained accuracy edge at 45 m. Reducing sight control from .70 to .54 on those profiles brings the median ten-shot hit rate to 54% at maximum training at 45 m, similar to assault rifles. Rifle rounds still have an advantage against armor.
+
+Run `node tools/range.mjs 600` inside the game folder. Append weapon IDs to restrict the run. Output rows include the compatible parts, ammunition, magazine size and pellets. Each data array gives metres, first, three, ten, aimed walking three and hip three hit percentages, then median milliseconds and one-magazine kill percentage first without equipment and then with a fresh Quay Guard Vest and Trail Helmet. Null means under 50% killed. Accuracy is per projectile up to magazine capacity. TTK uses standing ADS, centered aim, real trigger timing, flight time, random parts, penetration and armor wear. No movement during TTK, bleed ticks, revival, jamming, weapon wear or latency. The fresh, level 1 and level 10 runs set marksman, class and model training together. Stock magazine and default rounds throughout.
+
+Compared with v1.92, level 1 stock SMGs at 20 m went from 59% to 71% per round over the first three shots. Median of model medians against bare targets fell from 1.28 s to 0.77 s, with models below 50% counted as beyond a magazine. At 5 m it stayed at 0.31 s. All 50 other models matched exactly. These are controlled simulations. Check live tracking and feel in play.
+
+The earlier district test expected retired survey names. Its replacement checks the physical coverage of all previous district sites, distinct destinations, both map flags and seeded loot. Chromium desktop and touch fixtures showed the Evidence Lockup basement and tracked quest, activity and exit changes. Unchanged soundtrack inventory was checked using Git metadata. No audio playback test.
+
+
 ## v1.93 • Longer fights • game-5f45fd2023
 
 Claude, from main at `34c88a7`. The owner asked for fights with contractors that last, for scavengers that are not dumb, and for a jog sideways and backwards.
@@ -639,6 +664,146 @@ Claude, from main at `34c88a7`. The owner asked for fights with contractors that
 - All test scripts pass, with the new test/jog.mjs. The old test/run.js suites were failing in 24 files before this and still are. The movement ones are up to date.
 - Not tried: a real phone, a real controller, two real players.
 
+## v1.95 • Field equipment and duo hires • game-6988ff9f1b
+
+Gameplay draft. Starts from main 730301ee (Longer fights) and includes ce2635ad (#104) and its canopy parent 8d70e38a (#103). Both branches called different changes v1.93. The original folders remain intact. Use this combined draft as the starting point for equipment art. Avoid merging the older loaders over this one.
+
+### Gameplay
+
+- Definitions in shared/items/outfit.js. All old IDs and quest slots remain stable. No new save fields or migrations. Gear and condition travel as ordinary items. The lobby and assembly add an optional array of hire display names. Private profile IDs stay on the server.
+- Private contractor duos reserve one eligible hire in roster order at launch. Both clients see the same plan. The server waits for both human spawns. Recovery follows the original bunk. No changes to crew capacity, station price or bot tactics.
+- The existing resistance curve is ten times class times the square root of remaining condition fraction. Only one protector wears per hit. Front head impacts on new helmets resolve as 12% jaw, 24% face and 64% skull. Older helmets retain their original coverage. Masks and visors are fixed. All impacts still use the existing head health pool.
+- Ground draws, fitting containers, scavengers, contractors, guards, bosses, hires, five district rewards and Marchetti supply equipment. The largest pieces need open ground, trade or an equipped carrier when containers are too small. Patrol leaders retain issue gear to keep formation speed. Hired kits carry no raid-find credit.
+- Run `node tools/equipment.mjs > equipment.json` in the active folder. Each row compares one item and a common 10 kg baseline. Full bags contain one 0.7 kg water per cell. Repair quotes use half condition, no workbench. Rates use 2,000 kits per role, the Warden for bosses, and 100,000 ground rolls at luck 1.5. High means a new loyalty 4 piece.
+- Each ammo and loadout pairing runs 1,000 one-magazine strings at 10 m with a standing level 1 shooter and stock gun. TTK includes travel and wear, excludes bleed ticks, revival, latency, jams and aim tracking. The two values are median milliseconds and kill percentage. A missing median means fewer than half were lethal. Separate single hits measure fresh chest or skull protection. See the v1.94 range notes above.
+
+### Graphics
+
+Keep these exact IDs for inventory art, loose pickups, inspection and worn equipment. Replace the temporary mappings in client/ui/gearArt.js, client/ui/lootArt.js and client/render/people.js as each item gains dedicated art. Remove the corresponding entry from gearStandIn only once all views can draw it. Keep grid sizes, combat data, and all original art IDs. Record provenance in ASSETS.md.
+
+| Permanent ID | Display name | Category | Outside W×H | Inside W×H | Attachment compatibility | Temporary art ID |
+| --- | --- | --- | --- | --- | --- | --- |
+| bag-ticket | Ticket Satchel | Backpack | 2×2 | 3×3 | No detachable attachments | bag-sling |
+| bag-quiver | Scrapper Sack | Backpack | 2×3 | 3×6 | No detachable attachments | bag-sling |
+| bag-parcel | Parcel Assault Bag | Backpack | 3×2 | 6×3 | No detachable attachments | bag-day |
+| bag-wader | Wader Trail Pack | Backpack | 3×3 | 4×6 | No detachable attachments | bag-day |
+| bag-climber | Climber Pack | Backpack | 3×4 | 5×6 | No detachable attachments | bag-line |
+| bag-toolbox | Waypost Patrol Pack | Backpack | 4×3 | 7×5 | No detachable attachments | bag-line |
+| bag-frost | Frostline Frame | Backpack | 4×5 | 7×7 | No detachable attachments | bag-freight |
+| bag-aid | Hearth Aid Pack | Backpack | 3×3 | 5×4 | No detachable attachments | bag-day |
+| bag-rapid | Crosswind Assault Pack | Backpack | 3×4 | 6×5 | No detachable attachments | bag-line |
+| bag-portage | Portage Frame | Backpack | 5×5 | 8×8 | No detachable attachments | bag-freight |
+| rig-sorter | Sorter Chest Rig | Body rig | 2×2 | 4×3 | No detachable attachments | rig-canvas |
+| rig-underpass | Underpass Liner | Body rig | 2×2 | 2×1 | No detachable attachments | rig-canvas |
+| rig-ferry | Ferry Vest | Body rig | 3×3 | 2×2 | No detachable attachments | rig-scout |
+| rig-stoker | Stoker Bib | Body rig | 3×4 | 3×2 | No detachable attachments | rig-linesman |
+| rig-pathfinder | Pathfinder Webbing | Body rig | 3×3 | 4×2 | No detachable attachments | rig-scout |
+| rig-gantry | Gantry Plate Rig | Body rig | 4×3 | 3×2 | No detachable attachments | rig-quartermaster |
+| rig-porcelain | Porcelain Carrier | Body rig | 3×3 | 2×2 | No detachable attachments | rig-linesman |
+| rig-redoubt | Redoubt Shell | Body rig | 3×4 | 3×3 | No detachable attachments | rig-quartermaster |
+| rig-keystone | Keystone Plate | Body rig | 3×3 | 3×1 | No detachable attachments | rig-revetment |
+| rig-bulwark | Bulwark Suit | Body rig | 4×5 | 3×2 | No detachable attachments | rig-revetment |
+| helm-brakeman | Brakeman Cap | Helmet | 2×1 | None | No detachable attachments · Open face | helm-liner |
+| helm-foundry | Foundry Hood | Helmet | 2×3 | None | No detachable attachments · Open face | helm-signals |
+| helm-rivet | Rivet Pot | Helmet | 2×2 | None | No detachable attachments · Open face | helm-signals |
+| helm-skylark | Skylark Shell | Helmet | 2×2 | None | No detachable attachments · Open face | helm-signals |
+| helm-lock | Lockkeeper Helm | Helmet | 3×2 | None | No detachable attachments · Fixed face shield | helm-breaker |
+| helm-flint | Flint Crown | Helmet | 2×2 | None | No detachable attachments · Open face | helm-signals |
+| helm-switchyard | Switchyard Guard | Helmet | 3×3 | None | No detachable attachments · Fixed face and jaw guard | helm-breaker |
+| helm-bastion | Bastion Helm | Helmet | 3×2 | None | No detachable attachments · Fixed face shield | helm-breaker |
+| helm-tarn | Tarn Patrol Shell | Helmet | 2×2 | None | No detachable attachments · Open face | helm-signals |
+| helm-warden | Nightwatch Helm | Helmet | 3×3 | None | No detachable attachments · Fixed face and jaw guard | helm-breaker |
+
+### Protection, economy and storage
+
+| Permanent ID | Armor class | Material | Max durability | Empty kg | Rarity | Base price mk | Coverage | Storage rules |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| bag-ticket | None | Waxed canvas | None | 0.32 | Common | 3100 | None | General storage |
+| bag-quiver | None | Salvaged sailcloth | None | 0.82 | Common | 9600 | None | General storage |
+| bag-parcel | None | Coated nylon | None | 0.96 | Common | 11300 | None | General storage |
+| bag-wader | None | Waterproof canvas | None | 1.18 | Uncommon | 17500 | None | General storage |
+| bag-climber | None | Ripstop nylon | None | 1.52 | Uncommon | 32700 | None | General storage |
+| bag-toolbox | None | Ballistic nylon | None | 2.05 | Rare | 43900 | None | General storage |
+| bag-frost | None | Aluminum and canvas | None | 3.92 | Exotic | 102000 | None | General storage |
+| bag-aid | None | Coated nylon | None | 1.45 | Uncommon | 23600 | None | General storage · 12% shorter treatment with medicine from bag |
+| bag-rapid | None | Ripstop composite | None | 1.06 | Exotic | 72800 | None | General storage |
+| bag-portage | None | Steel and tarpaulin | None | 5.65 | Exotic | 179000 | None | General storage |
+| rig-sorter | 0 | Canvas | None | 1.05 | Common | 8800 | None | Magazines, ammo, grenades, medicine |
+| rig-underpass | 1 | Aramid | 24 | 1.3 | Common | 7900 | chest | Magazines, ammo, grenades |
+| rig-ferry | 2 | Aramid | 34 | 3.15 | Common | 14800 | chest, stomach | Magazines, ammo, grenades |
+| rig-stoker | 2 | Steel | 60 | 5.8 | Uncommon | 20600 | chest, stomach, left shoulder, right shoulder | Magazines, ammo, grenades |
+| rig-pathfinder | 3 | UHMWPE | 38 | 4.1 | Uncommon | 37200 | chest | Magazines, ammo, grenades, medicine |
+| rig-gantry | 4 | Steel | 76 | 8.85 | Rare | 63500 | chest, left shoulder, right shoulder | Magazines, ammo, grenades |
+| rig-porcelain | 4 | Ceramic | 39 | 5.1 | Rare | 59200 | chest | Magazines, ammo, grenades |
+| rig-redoubt | 5 | Ceramic | 55 | 8.1 | Exotic | 114000 | chest, stomach, left shoulder, right shoulder | Magazines, ammo, grenades, medicine |
+| rig-keystone | 6 | Ceramic | 46 | 7.9 | Exotic | 146000 | chest | Magazines, ammo, grenades |
+| rig-bulwark | 6 | Composite | 84 | 14.8 | Exotic | 248000 | chest, stomach, neck, left shoulder, right shoulder, left upper arm, right upper arm, left thigh, right thigh | Magazines, ammo, grenades |
+| helm-brakeman | 1 | Aramid | 14 | 0.42 | Common | 2900 | head | None |
+| helm-foundry | 2 | Aramid | 26 | 1.3 | Common | 14400 | head, neck | None |
+| helm-rivet | 2 | Steel | 49 | 1.85 | Common | 10300 | head | None |
+| helm-skylark | 3 | UHMWPE | 23 | 1.02 | Uncommon | 24600 | head | None |
+| helm-lock | 3 | Steel | 48 | 2.45 | Uncommon | 31500 | head, neck, face | None |
+| helm-flint | 4 | Ceramic | 26 | 1.54 | Rare | 43200 | head | None |
+| helm-switchyard | 4 | Composite | 53 | 2.65 | Rare | 63800 | head, neck, face, jaw | None |
+| helm-bastion | 5 | Composite | 37 | 3.15 | Exotic | 89500 | head, face | None |
+| helm-tarn | 3 | Composite | 36 | 1.48 | Uncommon | 22900 | head | None |
+| helm-warden | 6 | Composite | 46 | 4.25 | Exotic | 159000 | head, neck, face, jaw | None |
+
+### Visual direction
+
+| Permanent ID | Gameplay role | Visual appearance | Suggested colors | Distinguishing features |
+| --- | --- | --- | --- | --- |
+| bag-ticket | Light courier sling | Flat trapezoid worn high over one shoulder | Ochre, espresso, cream | Brass turn lock and a punched fare stub |
+| bag-quiver | Scavenger hauler for tall finds | Long gathered sack tied to a scrap frame | Tobacco, faded blue, rust | Offset rope cinch and mismatched patches |
+| bag-parcel | Compact assault pack for wide gear | Broad low rectangle with chamfered corners | Slate blue, sand, amber | Two horizontal compression belts and a routing stripe |
+| bag-wader | Civilian hiking bag | Round rolltop with a flared base | Pine green, river teal, yellow | Rolled lip and stitched contour lines |
+| bag-climber | Light expedition pack | Tall tapered alpine bag with a raised lid | Cranberry, graphite, ice gray | Rope loop on one side and snow pockets |
+| bag-toolbox | Military patrol pack | Boxy long flap over twin side pockets | Olive, black, khaki | Webbing ladder and folded route card |
+| bag-frost | Heavy freight pack | Twin frame rails extending above the load | Oxide red, iron, tan | Exposed top crossbar and wide cargo straps |
+| bag-aid | Medical pack for quicker treatment | Square clamshell with two pull tabs | Ivory, forest teal, orange | Orange pulse stitch and numbered compartment tabs |
+| bag-rapid | Elite mobility pack | Slim sculpted body with swept sides | Charcoal, muted cyan, ash | Flush seams and paired diagonal zippers |
+| bag-portage | Rare oversized loot hauler | Towering external cage with an underslung shelf | Soot, mustard, steel | Rolled tarp, cargo net and stenciled load limit |
+| rig-sorter | Unarmored tactical utility rig | Open straps across an empty chest | Tobacco, khaki, brass | Three staggered rows of soft pockets, no plates |
+| rig-underpass | Concealable light armor | Thin sleeveless undershirt with narrow straps | Fog gray, cream, navy | Quilted chest seam and flat side fasteners |
+| rig-ferry | Harbor police vest | Short split soft vest with a broad waist wrap | Harbor blue, charcoal, teal | Two reflective bars and a ferry service patch |
+| rig-stoker | Budget industrial armor | Long riveted apron with shoulder flaps | Oxide, charcoal, brass | Overlapping belly panels and heat discoloration |
+| rig-pathfinder | Mobile military assault rig | Open side webbing with a narrow front insert | Pine, moss, sand | Split pocket belt and small compass flap |
+| rig-gantry | Durable steel plate carrier | Wide shoulder yoke and a short flat breastplate | Gunmetal, faded yellow, brown | Corner rivets and an offset lifting tab |
+| rig-porcelain | Lightweight plate carrier | Small rounded rectangular plate on sparse straps | Bone, slate, teal | Pale beveled rim and two blue inspection marks |
+| rig-redoubt | Heavy ceramic assault armor | Segmented shoulder caps over a long armored core | Burgundy, graphite, ash | Blocky tiled panels and a square front pouch bank |
+| rig-keystone | Class 6 chest protection for mobile kits | Thick central shield with exposed sides | Dark navy, ivory, copper | A contrasting wedge-shaped center tile |
+| rig-bulwark | Elite full-coverage assault suit | Tall collar, broad shoulders, upper arm and thigh guards | Blackened steel, olive, muted gold | Layered skirt, hinged cuffs and large collar ring |
+| helm-brakeman | Civilian rail safety cap | Shallow reinforced cap with a short brim | Chestnut, mustard, cream | Stitched ribs and a brass rail badge |
+| helm-foundry | Industrial neck protection | Rounded shell with hanging protective neck shroud | Brick red, tan, charcoal | Long quilted drape and open face |
+| helm-rivet | Surplus steel helmet | Deep plain bowl with flared rim | Drab olive, dark rust, tan | Three bright rivets and worn leather chin strap |
+| helm-skylark | Light recon helmet | High ear cuts and low crown | Lichen, sand, dark green | Twin ventilation slots and thin retention straps |
+| helm-lock | Police riot helmet | Deep rounded dome and clear visor ending above the jaw | Midnight blue, smoke, silver | Silver visor hinges and a rear neck skirt |
+| helm-flint | Light tactical helmet | Compact angular high-cut shell | Stone, ochre, charcoal | Faceted crown with pale edges and exposed ears |
+| helm-switchyard | Full-face assault helmet | Boxy armored mask with neck guard | Iron blue, orange, black | Narrow eye slit, cheek vents and solid jaw guard |
+| helm-bastion | Heavy helmet with face shield | Broad brow and an angled ballistic visor | Graphite, dull gold, smoke | Thick visor edge and exposed jaw, no neck skirt |
+| helm-tarn | General issue combat helmet | Medium-cut rounded military shell | Marsh green, clay, khaki | Fabric cover and crossed elastic straps |
+| helm-warden | Elite military helmet | Large enclosed shell over a high neck collar | Obsidian, cold steel, amber | Continuous amber eye band, reinforced chin and neck bib |
+
+### Validation on the combined draft
+
+All 148 active test/*.mjs scripts passed on Node 24, including 3,918 menu actions over ten saves. Earlier failures were the missing duo hire, a missing bot list in the squad test fixture, an unrelated seed change in spent.mjs, and a recon leader moving ahead of the formation in sections.mjs. The fix keeps substitution draws separate from patrol and ammunition draws and leaves issued lead kits intact. Test assertions for those existing scenarios remain unchanged from their source branches. There is no test/run.js in this tree.
+
+Kestrel Crossing duo sessions covered either player loading first, both bunks, neither bunk, leader only, partner only and leader opt-out. Checked the actual lobby, planning and raid messages from both clients. Desktop and emulated touch Chromium fixtures searched the trader and deployed with the 8×8 pack, class 6 suit, class 6 helmet and two solo hires. No physical device or live internet match. The original score inventory test used Git paths and lengths for unchanged recordings, without playback. Register checks matched 616 game files plus three root entries.
+
+From 2,000 kits each, new loyalty 4 gear appeared on 0 scavengers, 14 ordinary contractors, 9 guards and 461 Wardens. Loose loot had 40 in 100,000. The initial Warden sample was over 57% before reducing the substitution chance. Treat those rates as controlled samples. Original top-tier items are outside these counts.
+
+## v1.96 • Equipment models • game-5e7ebf180a
+
+Graphics branch art/equipment-models is based on gameplay/equipment-and-duo-crew at a9d0fb54b7fe (#105). Keep this combined loader and every previous folder during integration. The v1.95 build already includes the earlier canopy and district work alongside the longer fights update. There are no server, shared data, collision, inventory rules, item ID or save changes in this graphics pass.
+
+The v1.95 temporary art column is superseded for all 30 IDs. The character worker uses the actual item IDs. Equipment faces in millimetres feed the armory rasterizer, floor geometry and actor skin. Body rigs and backpacks follow the chest, helmets follow the head, and the Bulwark cuffs and thigh plates follow the limbs. The art represents gameplay coverage without changing hit detection. The old atlas remains available for legacy items.
+
+Early local checks caught a repeated silhouette and a helper name hidden by the clothing binding. The Gantry radio now has a distinct outline and the helper name is unique. The single-row cap test now uses the same oversampling as the inventory. The final icon check uses the real registry and verifies untouched edges at both tested cell sizes.
+
+Chromium checked all 30 icons and pickup meshes on desktop and emulated touch. A separate studio pass inspected the character from both sides. No physical handset or live multiplayer session. Unchanged music size checks used Git metadata. The register covers all 618 game files and three root files. Commercial review remains open.
+
+All 149 active Node 24 scripts passed, including equipment fitting and wear, 30 distinct silhouettes, 60 inventory renders, 30 pickup geometries, 20 full loadouts, both duo deployment orders and 3,918 menu presses across ten saves.
+
 ## v1.97 • Scavengers dig in • game-8366a96b5b
 
 Claude, from main at `730301e`. The owner asked for scavengers who react more like contractors, less grouped, less tactical, with a small chance to run.
@@ -653,6 +818,341 @@ Claude, from main at `730301e`. The owner asked for scavengers who react more li
 - Usual gear, alone, 64 raids each, give or take 10: Crossing 91, Freight 75, Mill 66, Blackpine 64, Hotel 55, Quarry 43 (135 raids), Relay about 40, Tunnels 20% out.
 - Trial merge with art/equipment-models (18f36a5): no conflicts, and difficulty holds (91, 81, 73, 59, 70, 44, 28, 27).
 - Not tried: a real phone, a real controller, two real players.
+
+## v1.98 • District reserves and shared SMG handling • game-86fa7b6793
+
+Gameplay branch gameplay/line-supply, draft #107. Includes Graphics 18f36a5 with equipment models and canopy work, and main e013b6e with Claude’s v1.97. No merge or publishing until owner approval. The next publisher should check main again before shipping.
+
+### For Claude • please remeasure
+
+This supersedes the player-only SMG note in v1.94. All ten profiles are assigned after the variants are built in shared/items/weapons.js. The older playerWeapon export now points to weapon. Recoil and spread in shared/sim/weapon.js read the same template for all actors. Both equipped and bare tests matched at levels 1 and 10. No difficulty values were retuned here. The combined build adds sight entries to RAID.SPOTS_WITH for new optics.
+
+Use [the isolated build](https://github.com/jharig602/kestrel-line/tree/1039f97f278af86a031ad67f035f0f45d5eadfe4/game-f344fd6cd1) for the first comparison. That snapshot has both parents and the SMG fix without the extra supplies. Run the same extraction and engagement measurements across all eight districts, then compare game-86fa7b6793. The v1.97 estimates above predate shared handling. Please record the results before changing difficulty.
+
+### Gameplay and Graphics
+
+- 40 keys and passes, 25 wearables, 125 district finds, 20 field tools and throwables, 20 medical items, 12 storage cases, 50 attachments and 20 relics. Keep the IDs in the table below. Existing IDs are unchanged. The reserve system adds compartments to existing containers and leaves routes and quest access intact.
+- Five optional equipment slots use ears, face, eyes, hands and feet. Keep those keys when reading loadouts. All new slots may be empty on old saves. Reserve state belongs to the raid. Tool snapshots use tools in shared/net/protocol.js. Keep the host and clients on the same build.
+- Graphics can replace temporary inventory art and attachment details in client/ui/lootArt.js and client/ui/fieldModels.js. Coordinate changes to client/main.js, client/ui, shared/items/registry.js and the snapshot format. New parts use existing slots. No unique new art assets or audio were imported.
+- All 151 Node 24 scripts passed on the combined build. For compactAudio, the track listing and byte sizes came from the unchanged Git tree. This did not exercise playback. The menu test used 10 save fixtures and 3,918 presses. Chromium checks covered desktop and emulated touch. Two simulated clients shared one reserve unlock. Live multiplayer, physical phones and controllers remain untested.
+- Earlier development failures in benchArt, quartermaster, fieldcraft, raidRendering, workbench, weaponFinish and finds were addressed with fallback art and distinct part trims. districtJobs now keeps reserve contents separate from normal district stock. accessories now checks the expanded inventory and loyalty requirements. All passed on rerun. The isolated trial passed range, ambushed and enemyAi.
+
+### Graphics item register
+
+| Permanent ID | Display name | Category | Group or slot | Grid W×H | Compatibility |
+| --- | --- | --- | --- | --- | --- |
+| pass-checkpoint-courtyard-apartments | Courtyard Apartments Key | key | house | 1×1 | 1.35.21 · 12 uses |
+| pass-checkpoint-dispensary | Dispensary Key | key | medical | 1×1 | 0.85.15 · 8 uses |
+| pass-checkpoint-motor-pool | Motor Pool Key | key | motor | 1×1 | 0.21.107 · 8 uses |
+| pass-checkpoint-print-archive | Print Archive Pass | key | electronics | 1×1 | 3.27.50 · 5 uses |
+| pass-checkpoint-watch-house | Watch House Pass | key | military | 1×1 | 0.187.113 · 4 uses |
+| pass-freight-diesel-shop | Diesel Shop Key | key | motor | 1×1 | 0.12.41 · 12 uses |
+| pass-freight-dead-letter-office | Dead Letter Office Key | key | value | 1×1 | 0.51.65 · 8 uses |
+| pass-freight-port-infirmary | Port Infirmary Key | key | medical | 1×1 | 0.146.25 · 8 uses |
+| pass-freight-engine-control | Engine Control Pass | key | electronics | 1×1 | 1.207.56 · 5 uses |
+| pass-freight-left-luggage | Left Luggage Pass | key | house | 1×1 | 0.122.120 · 4 uses |
+| pass-mill-mill-records | Mill Records Key | key | electronics | 1×1 | 3.71.39 · 12 uses |
+| pass-mill-paymasters-office | Paymaster’s Office Key | key | value | 1×1 | 1.52.56 · 8 uses |
+| pass-mill-recovery-ward | Recovery Ward Key | key | medical | 1×1 | 1.129.51 · 8 uses |
+| pass-mill-pump-exchange | Pump Exchange Pass | key | tool | 1×1 | 0.130.97 · 5 uses |
+| pass-mill-sluice-control | Sluice Control Pass | key | military | 1×1 | 4.111.57 · 4 uses |
+| pass-blackpine-ranger-map-room | Ranger Map Room Key | key | military | 1×1 | 1.43.38 · 12 uses |
+| pass-blackpine-trail-garage | Trail Garage Key | key | motor | 1×1 | 0.214.50 · 8 uses |
+| pass-blackpine-germination-lab | Germination Lab Key | key | medical | 1×1 | 1.188.124 · 8 uses |
+| pass-blackpine-crew-dormitory | Crew Dormitory Pass | key | house | 1×1 | 1.208.103 · 5 uses |
+| pass-blackpine-boat-cellar | Boat Cellar Pass | key | value | 1×1 | 2.95.97 · 4 uses |
+| pass-resort-north-loft | North Loft Key | key | house | 1×1 | 1.171.27 · 12 uses |
+| pass-resort-ski-patrol | Ski Patrol Key | key | medical | 1×1 | 0.26.129 · 8 uses |
+| pass-resort-wine-cellar | Wine Cellar Key | key | value | 1×1 | 2.78.29 · 8 uses |
+| pass-resort-boiler-room | Boiler Room Pass | key | tool | 1×1 | 2.110.38 · 5 uses |
+| pass-resort-rental-shop | Rental Shop Pass | key | electronics | 1×1 | 0.162.81 · 4 uses |
+| pass-quarry-core-archive | Core Archive Key | key | value | 1×1 | 1.49.30 · 12 uses |
+| pass-quarry-screen-controls | Screen Controls Key | key | electronics | 1×1 | 2.133.30 · 8 uses |
+| pass-quarry-dust-clinic | Dust Clinic Key | key | medical | 1×1 | 0.30.103 · 8 uses |
+| pass-quarry-haul-garage | Haul Garage Pass | key | motor | 1×1 | 0.192.129 · 5 uses |
+| pass-quarry-powder-vault | Powder Vault Pass | key | military | 1×1 | 0.185.110 · 4 uses |
+| pass-relay-monitoring-room | Monitoring Room Key | key | electronics | 1×1 | 2.118.63 · 12 uses |
+| pass-relay-tape-library | Tape Library Key | key | value | 1×1 | 0.64.77 · 8 uses |
+| pass-relay-weather-lab | Weather Lab Key | key | medical | 1×1 | 0.35.74 · 8 uses |
+| pass-relay-snowcat-shed | Snowcat Shed Pass | key | motor | 1×1 | 0.203.129 · 5 uses |
+| pass-relay-command-bunker | Command Bunker Pass | key | military | 1×1 | 4.90.63 · 4 uses |
+| pass-tunnels-barracks | Barracks Key | key | military | 1×1 | 0.37.28 · 12 uses |
+| pass-tunnels-hoist-controls | Hoist Controls Key | key | electronics | 1×1 | 1.68.121 · 8 uses |
+| pass-tunnels-repair-bay | Repair Bay Key | key | motor | 1×1 | 0.191.112 · 8 uses |
+| pass-tunnels-filter-vault | Filter Vault Pass | key | medical | 1×1 | 0.130.75 · 5 uses |
+| pass-tunnels-rotor-gallery | Rotor Gallery Pass | key | tool | 1×1 | 1.158.60 · 4 uses |
+| supply-graphics-board | Graphics Board | loot | electronics | 1×1 |  |
+| supply-socket-processor | Socket Processor | loot | electronics | 1×1 |  |
+| supply-archive-drive | Archive Drive | loot | electronics | 2×1 |  |
+| supply-mesh-router | Mesh Router | loot | electronics | 2×1 |  |
+| supply-pocket-camera | Pocket Camera | loot | electronics | 1×1 |  |
+| supply-survey-tablet | Survey Tablet | loot | electronics | 2×1 |  |
+| supply-memory-pair | Memory Pair | loot | electronics | 1×1 |  |
+| supply-panel-display | Panel Display | loot | electronics | 2×1 |  |
+| supply-copper-heat-sink | Copper Heat Sink | loot | electronics | 1×1 |  |
+| supply-tape-transport | Tape Transport | loot | electronics | 1×1 |  |
+| supply-relay-crystal | Relay Crystal | loot | electronics | 1×1 |  |
+| supply-battery-bank | Battery Bank | loot | electronics | 1×1 |  |
+| supply-microphone-capsule | Microphone Capsule | loot | electronics | 1×1 |  |
+| supply-portable-printer | Portable Printer | loot | electronics | 2×2 |  |
+| supply-radio-scanner | Radio Scanner | loot | electronics | 1×1 |  |
+| supply-control-joystick | Control Joystick | loot | electronics | 1×1 |  |
+| supply-glass-diode | Glass Diode | loot | electronics | 1×1 |  |
+| supply-fiber-coupler | Fiber Coupler | loot | electronics | 1×1 |  |
+| supply-stepper-driver | Stepper Driver | loot | electronics | 2×1 |  |
+| supply-film-projector | Film Projector | loot | electronics | 2×2 |  |
+| supply-juniper-toothpaste | Juniper Toothpaste | loot | house | 1×1 |  |
+| supply-hotel-shampoo | Hotel Shampoo | loot | house | 1×1 |  |
+| supply-laundry-powder | Laundry Powder | loot | house | 1×1 |  |
+| supply-enamel-pan | Enamel Pan | loot | house | 2×1 |  |
+| supply-milk-glass-bulb | Milk Glass Bulb | loot | house | 1×1 |  |
+| supply-cedar-brush | Cedar Brush | loot | house | 1×1 |  |
+| supply-baking-scale | Baking Scale | loot | house | 2×1 |  |
+| supply-darning-kit | Darning Kit | loot | house | 1×1 |  |
+| supply-shoe-wax | Shoe Wax | loot | house | 1×1 |  |
+| supply-pocket-mirror | Pocket Mirror | loot | house | 1×1 |  |
+| supply-stoneware-mug | Stoneware Mug | loot | house | 1×1 |  |
+| supply-hand-crank-whisk | Hand Crank Whisk | loot | house | 1×1 |  |
+| supply-scented-oil | Scented Oil | loot | house | 1×1 |  |
+| supply-braided-mat | Braided Mat | loot | house | 1×1 |  |
+| supply-check-tea-towel | Check Tea Towel | loot | house | 1×1 |  |
+| supply-clothes-pegs | Clothes Pegs | loot | house | 1×1 |  |
+| supply-thread-shears | Thread Shears | loot | house | 2×1 |  |
+| supply-kitchen-timer | Kitchen Timer | loot | house | 1×1 |  |
+| supply-stove-kettle | Stove Kettle | loot | house | 2×1 |  |
+| supply-porcelain-vase | Porcelain Vase | loot | house | 2×1 |  |
+| supply-thrust-bearing | Thrust Bearing | loot | tool | 1×1 |  |
+| supply-welding-hood | Welding Hood | loot | tool | 1×1 |  |
+| supply-hydraulic-pump | Hydraulic Pump | loot | tool | 2×2 |  |
+| supply-air-compressor | Air Compressor | loot | tool | 2×2 |  |
+| supply-brass-gear-set | Brass Gear Set | loot | tool | 1×1 |  |
+| supply-locking-clamp | Locking Clamp | loot | tool | 1×1 |  |
+| supply-cold-chisel | Cold Chisel | loot | tool | 1×1 |  |
+| supply-bench-vise | Bench Vise | loot | tool | 2×2 |  |
+| supply-ratchet-handle | Ratchet Handle | loot | tool | 2×1 |  |
+| supply-spirit-level | Spirit Level | loot | tool | 1×1 |  |
+| supply-pipe-cutter | Pipe Cutter | loot | tool | 1×1 |  |
+| supply-spindle-chuck | Spindle Chuck | loot | tool | 1×1 |  |
+| supply-calibration-block | Calibration Block | loot | tool | 1×1 |  |
+| supply-chain-hoist | Chain Hoist | loot | tool | 2×2 |  |
+| supply-sealant-tube | Sealant Tube | loot | tool | 1×1 |  |
+| supply-rivet-box | Rivet Box | loot | tool | 1×1 |  |
+| supply-hacksaw-frame | Hacksaw Frame | loot | tool | 2×1 |  |
+| supply-gate-hinge | Gate Hinge | loot | tool | 1×1 |  |
+| supply-folding-rule | Folding Rule | loot | tool | 1×1 |  |
+| supply-grinding-wheel | Grinding Wheel | loot | tool | 2×1 |  |
+| supply-banked-blood | Banked Blood | loot | medical | 1×1 |  |
+| supply-suture-scissors | Suture Scissors | loot | medical | 1×1 |  |
+| supply-oxygen-bottle | Oxygen Bottle | loot | medical | 2×2 |  |
+| supply-specimen-rack | Specimen Rack | loot | medical | 2×1 |  |
+| supply-centrifuge-rotor | Centrifuge Rotor | loot | medical | 1×1 |  |
+| supply-sterile-drapes | Sterile Drapes | loot | medical | 1×1 |  |
+| supply-glass-pipettes | Glass Pipettes | loot | medical | 1×1 |  |
+| supply-portable-suction-unit | Portable Suction Unit | loot | medical | 2×2 |  |
+| supply-pulse-reader | Pulse Reader | loot | medical | 1×1 |  |
+| supply-cold-chain-bag | Cold Chain Bag | loot | medical | 1×1 |  |
+| supply-rescue-blankets | Rescue Blankets | loot | medical | 2×1 |  |
+| supply-glass-syringe-set | Glass Syringe Set | loot | medical | 1×1 |  |
+| supply-exam-light | Exam Light | loot | medical | 2×1 |  |
+| supply-wound-staples | Wound Staples | loot | medical | 1×1 |  |
+| supply-radiograph-film | Radiograph Film | loot | medical | 1×1 |  |
+| supply-dental-mirror | Dental Mirror | loot | medical | 1×1 |  |
+| supply-fluid-warmer | Fluid Warmer | loot | medical | 2×2 |  |
+| supply-diagnostic-lens | Diagnostic Lens | loot | medical | 1×1 |  |
+| supply-railway-chronometer | Railway Chronometer | loot | value | 2×1 |  |
+| supply-smoked-pearl-brooch | Smoked Pearl Brooch | loot | value | 1×1 |  |
+| supply-old-fare-coins | Old Fare Coins | loot | value | 1×1 |  |
+| supply-cut-topaz | Cut Topaz | loot | value | 1×1 |  |
+| supply-gold-cufflinks | Gold Cufflinks | loot | value | 1×1 |  |
+| supply-platinum-band | Platinum Band | loot | value | 1×1 |  |
+| supply-painted-miniature | Painted Miniature | loot | value | 1×1 |  |
+| supply-silver-tea-strainer | Silver Tea Strainer | loot | value | 1×1 |  |
+| supply-porcelain-crane | Porcelain Crane | loot | value | 1×1 |  |
+| supply-pearl-hairpin | Pearl Hairpin | loot | value | 1×1 |  |
+| supply-brass-opera-glasses | Brass Opera Glasses | loot | value | 1×1 |  |
+| supply-amber-comb | Amber Comb | loot | value | 1×1 |  |
+| supply-gilded-pen | Gilded Pen | loot | value | 1×1 |  |
+| supply-opal-earrings | Opal Earrings | loot | value | 1×1 |  |
+| supply-ivory-glass-cameo | Ivory Glass Cameo | loot | value | 1×1 |  |
+| supply-crystal-decanter | Crystal Decanter | loot | value | 2×1 |  |
+| supply-encoded-receiver | Encoded Receiver | loot | military | 1×1 |  |
+| supply-observation-lens | Observation Lens | loot | military | 1×1 |  |
+| supply-patrol-map-folio | Patrol Map Folio | loot | military | 2×1 |  |
+| supply-armored-cable | Armored Cable | loot | military | 1×1 |  |
+| supply-unit-cipher-wheel | Unit Cipher Wheel | loot | military | 2×1 |  |
+| supply-listening-dish | Listening Dish | loot | military | 2×2 |  |
+| supply-recon-film | Recon Film | loot | military | 1×1 |  |
+| supply-weatherproof-log | Weatherproof Log | loot | military | 1×1 |  |
+| supply-signal-reflector | Signal Reflector | loot | military | 1×1 |  |
+| supply-officer-compass | Officer Compass | loot | military | 2×1 |  |
+| supply-field-switchboard | Field Switchboard | loot | military | 2×2 |  |
+| supply-marching-orders | Marching Orders | loot | military | 1×1 |  |
+| supply-beacon-coil | Beacon Coil | loot | military | 1×1 |  |
+| supply-range-card-set | Range Card Set | loot | military | 1×1 |  |
+| supply-optical-sensor | Optical Sensor | loot | military | 1×1 |  |
+| supply-parachute-silk | Parachute Silk | loot | military | 2×1 |  |
+| supply-ignition-plugs | Ignition Plugs | loot | motor | 1×1 |  |
+| supply-truck-alternator | Truck Alternator | loot | motor | 2×1 |  |
+| supply-canister-oil-filter | Canister Oil Filter | loot | motor | 1×1 |  |
+| supply-starter-battery | Starter Battery | loot | motor | 2×2 |  |
+| supply-clutch-disc | Clutch Disc | loot | motor | 2×1 |  |
+| supply-fan-belt | Fan Belt | loot | motor | 1×1 |  |
+| supply-mirror-housing | Mirror Housing | loot | motor | 1×1 |  |
+| supply-starter-motor | Starter Motor | loot | motor | 2×1 |  |
+| supply-pressure-gauge | Pressure Gauge | loot | motor | 1×1 |  |
+| supply-radiator-core | Radiator Core | loot | motor | 2×2 |  |
+| supply-brake-shoe | Brake Shoe | loot | motor | 1×1 |  |
+| supply-axle-boot | Axle Boot | loot | motor | 1×1 |  |
+| supply-fuel-cap | Fuel Cap | loot | motor | 1×1 |  |
+| supply-injector-rail | Injector Rail | loot | motor | 2×1 |  |
+| supply-tail-lamp | Tail Lamp | loot | motor | 2×1 |  |
+| relic-first-crossing-die | First Crossing Die | Collectible | value | 1×1 |  |
+| relic-last-customs-seal | Last Customs Seal | Collectible | value | 2×1 |  |
+| relic-ivory-glass-falcon | Ivory Glass Falcon | Collectible | value | 1×1 |  |
+| relic-courier-zero-badge | Courier Zero Badge | Collectible | value | 1×1 |  |
+| relic-brass-tide-clock | Brass Tide Clock | Collectible | value | 2×1 |  |
+| relic-captain-s-star-chart | Captain’s Star Chart | Collectible | value | 1×1 |  |
+| relic-founders-press-plate | Founders’ Press Plate | Collectible | value | 1×1 |  |
+| relic-flood-year-medal | Flood Year Medal | Collectible | value | 2×1 |  |
+| relic-fireline-silver-axe | Fireline Silver Axe | Collectible | value | 1×1 |  |
+| relic-blackpine-amber-cone | Blackpine Amber Cone | Collectible | value | 1×1 |  |
+| relic-midwinter-music-box | Midwinter Music Box | Collectible | value | 2×1 |  |
+| relic-gondola-no-one | Gondola No. One | Collectible | value | 1×1 |  |
+| relic-redwater-star-ruby | Redwater Star Ruby | Collectible | value | 1×1 |  |
+| relic-prospector-s-platinum-dial | Prospector’s Platinum Dial | Collectible | value | 2×1 |  |
+| relic-prototype-aurora-lens | Prototype Aurora Lens | Collectible | value | 1×1 |  |
+| relic-lost-station-reel | Lost Station Reel | Collectible | value | 1×1 |  |
+| relic-surveyor-s-deep-compass | Surveyor’s Deep Compass | Collectible | value | 2×1 |  |
+| relic-tunnel-charter | Tunnel Charter | Collectible | value | 1×1 |  |
+| relic-sealed-border-dossier | Sealed Border Dossier | Collectible | value | 1×1 |  |
+| relic-postmaster-s-gold-punch | Postmaster’s Gold Punch | Collectible | value | 2×1 |  |
+| wear-whistle-earhooks | Whistle Earhooks | wearable | ears | 1×1 | ears · open helmet only |
+| wear-yard-monitor | Yard Monitor | wearable | ears | 1×1 | ears · open helmet only |
+| wear-hollow-reed-set | Hollow Reed Set | wearable | ears | 1×1 | ears · open helmet only |
+| wear-survey-phones | Survey Phones | wearable | ears | 1×1 | ears · open helmet only |
+| wear-night-clerk-set | Night Clerk Set | wearable | ears | 1×1 | ears · open helmet only |
+| wear-horizon-muffs | Horizon Muffs | wearable | ears | 1×1 | ears · open helmet only |
+| wear-coal-scarf | Coal Scarf | wearable | face | 1×1 | face |
+| wear-frost-wrap | Frost Wrap | wearable | face | 1×1 | face |
+| wear-sluice-mask | Sluice Mask | wearable | face | 1×1 | face |
+| wear-ash-filter | Ash Filter | wearable | face | 1×1 | face |
+| wear-drift-hood | Drift Hood | wearable | face | 1×1 | face |
+| wear-cut-glasses | Cut Glasses | wearable | eyes | 1×1 | eyes |
+| wear-slate-shades | Slate Shades | wearable | eyes | 1×1 | eyes |
+| wear-fitter-goggles | Fitter Goggles | wearable | eyes | 1×1 | eyes |
+| wear-blast-visor | Blast Visor | wearable | eyes | 1×1 | eyes |
+| wear-lampwick-mono | Lampwick Mono | wearable | night | 2×1 | eyes · open helmet only |
+| wear-snowblind-twin | Snowblind Twin | wearable | night | 2×1 | eyes · open helmet only |
+| wear-starling-array | Starling Array | wearable | night | 2×1 | eyes · open helmet only |
+| wear-parcel-gloves | Parcel Gloves | wearable | hands | 1×1 | hands |
+| wear-cable-mitts | Cable Mitts | wearable | hands | 1×1 | hands |
+| wear-mechanic-wraps | Mechanic Wraps | wearable | hands | 1×1 | hands |
+| wear-courier-gloves | Courier Gloves | wearable | hands | 1×1 | hands |
+| wear-canvas-walkers | Canvas Walkers | wearable | feet | 2×1 | feet |
+| wear-felt-patrol-boots | Felt Patrol Boots | wearable | feet | 2×1 | feet |
+| wear-needle-soles | Needle Soles | wearable | feet | 2×1 | feet |
+| box-magazine-file | Magazine File | case | case | 2×2 | magazine |
+| box-ordnance-drawer | Ordnance Drawer | case | case | 2×2 | grenade |
+| box-optician-latchbox | Optician Latchbox | case | case | 2×2 | mod |
+| box-archive-folio | Archive Folio | case | case | 2×1 | doc |
+| box-key-cabinet | Key Cabinet | case | case | 2×2 | key, keyring |
+| box-pantry-chest | Pantry Chest | case | case | 3×2 | food |
+| box-counting-safe | Counting Safe | case | case | 2×2 | money, cash, wallet |
+| box-relay-cabinet | Relay Cabinet | case | case | 3×2 | electronics |
+| box-fitters-locker | Fitters Locker | case | case | 3×2 | tool |
+| box-quartier-armoire | Quartier Armoire | case | case | 4×3 | helmet, body, wearable |
+| box-long-gun-cupboard | Long Gun Cupboard | case | case | 5×3 | weapon |
+| box-sealkeeper-vault | Sealkeeper Vault | case | case | 4×3 | value, streamer, doc, key, tags |
+| aid-cinder-clot | Cinder Clot | med | med | 1×1 |  |
+| aid-stopline-gauze | Stopline Gauze | med | med | 1×1 |  |
+| aid-harbor-clamp | Harbor Clamp | med | med | 1×1 |  |
+| aid-telescoping-brace | Telescoping Brace | med | med | 1×1 |  |
+| aid-rigging-splint | Rigging Splint | med | med | 1×1 |  |
+| aid-wayfarer-sutures | Wayfarer Sutures | med | med | 1×1 |  |
+| aid-canal-surgery-set | Canal Surgery Set | med | med | 2×1 |  |
+| aid-spine-rescue-kit | Spine Rescue Kit | med | med | 2×2 |  |
+| aid-emergency-plasma | Emergency Plasma | med | med | 1×1 |  |
+| aid-transit-trauma-pack | Transit Trauma Pack | med | med | 2×1 |  |
+| aid-relay-aid-chest | Relay Aid Chest | med | med | 2×2 |  |
+| aid-bitterleaf-antibiotic | Bitterleaf Antibiotic | med | med | 1×1 |  |
+| aid-clinic-refill-kit | Clinic Refill Kit | med | med | 1×2 |  |
+| aid-lantern-pain-ampoule | Lantern Pain Ampoule | med | med | 1×1 |  |
+| aid-numbroot-tabs | Numbroot Tabs | med | med | 1×1 |  |
+| aid-bellrush-injector | Bellrush Injector | med | med | 1×1 |  |
+| aid-long-haul-serum | Long Haul Serum | med | med | 1×1 |  |
+| aid-second-wind-vial | Second Wind Vial | med | med | 1×1 |  |
+| aid-triage-responder | Triage Responder | med | med | 2×1 |  |
+| aid-line-medic-console | Line Medic Console | med | med | 2×2 |  |
+| fit-busker-ring | Busker Ring | mod | optic | 1×1 | optic · all weapons |
+| fit-ledger-dot | Ledger Dot | mod | optic | 1×1 | optic · all weapons |
+| fit-parade-reflex | Parade Reflex | mod | optic | 1×1 | optic · all weapons |
+| fit-pinpoint-glass | Pinpoint Glass | mod | optic | 1×1 | optic · all weapons |
+| fit-spindle-prism | Spindle Prism | mod | optic | 1×1 | optic · all weapons |
+| fit-slope-magnifier | Slope Magnifier | mod | optic | 1×1 | optic · all weapons |
+| fit-sidetrack-canted-sight | Sidetrack Canted Sight | mod | optic | 1×1 | optic · all weapons |
+| fit-twin-gate-scope | Twin Gate Scope | mod | optic | 2×1 | optic · all weapons |
+| fit-vantage-variable | Vantage Variable | mod | optic | 2×1 | optic · all weapons |
+| fit-timberline-variable | Timberline Variable | mod | optic | 2×1 | optic · all weapons |
+| fit-skylight-surveyor | Skylight Surveyor | mod | optic | 2×1 | optic · all weapons |
+| fit-lookout-long-glass | Lookout Long Glass | mod | optic | 2×1 | optic · all weapons |
+| fit-stove-can | Stove Can | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-pinecone-hush | Pinecone Hush | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-spool-suppressor | Spool Suppressor | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-vesper-tube | Vesper Tube | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-night-ferry-can | Night Ferry Can | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-crown-brake | Crown Brake | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-foundry-barrel-kit | Foundry Barrel Kit | mod | muzzle | 1×1 | muzzle · all weapons |
+| fit-wye-compensator | Wye Compensator | mod | muzzle | 2×1 | muzzle · all weapons |
+| fit-highline-barrel-kit | Highline Barrel Kit | mod | muzzle | 2×1 | muzzle · all weapons |
+| fit-barrel-shroud | Barrel Shroud | mod | muzzle | 2×1 | muzzle · all weapons |
+| fit-pivot-grip | Pivot Grip | mod | grip | 1×1 | grip · long guns |
+| fit-skiff-palm-rest | Skiff Palm Rest | mod | grip | 1×1 | grip · long guns |
+| fit-forge-handguard | Forge Handguard | mod | grip | 1×1 | grip · long guns |
+| fit-canter-rail | Canter Rail | mod | grip | 1×1 | grip · long guns |
+| fit-sidecar-handstop | Sidecar Handstop | mod | grip | 1×1 | grip · long guns |
+| fit-herringbone-wrap | Herringbone Wrap | mod | grip | 1×1 | grip · long guns |
+| fit-crossbar-grip | Crossbar Grip | mod | grip | 1×1 | grip · long guns |
+| fit-static-bipod | Static Bipod | mod | grip | 2×1 | grip · long guns |
+| fit-longbridge-bipod | Longbridge Bipod | mod | grip | 2×1 | grip · long guns |
+| fit-pylon-stock | Pylon Stock | mod | stock | 2×1 | stock · long guns |
+| fit-cabin-pad | Cabin Pad | mod | stock | 2×1 | stock · long guns |
+| fit-tailboard-stock | Tailboard Stock | mod | stock | 2×1 | stock · long guns |
+| fit-contour-rest | Contour Rest | mod | stock | 2×1 | stock · long guns |
+| fit-tackle-fold | Tackle Fold | mod | stock | 2×1 | stock · long guns |
+| fit-reed-adjustable | Reed Adjustable | mod | stock | 2×1 | stock · long guns |
+| fit-railway-adjustable | Railway Adjustable | mod | stock | 2×1 | stock · long guns |
+| fit-shoulder-yoke | Shoulder Yoke | mod | stock | 2×1 | stock · long guns |
+| fit-atlas-brace | Atlas Brace | mod | stock | 2×1 | stock · long guns |
+| fit-fuchsia-line | Fuchsia Line | mod | laser | 1×1 | laser · all weapons |
+| fit-bluebell-pointer | Bluebell Pointer | mod | laser | 1×1 | laser · all weapons |
+| fit-signal-red-dot | Signal Red Dot | mod | laser | 1×1 | laser · all weapons |
+| fit-meadow-beam | Meadow Beam | mod | laser | 1×1 | laser · all weapons |
+| fit-sulfur-laser | Sulfur Laser | mod | laser | 1×1 | laser · all weapons |
+| fit-barge-lamp | Barge Lamp | mod | light | 1×1 | light · all weapons |
+| fit-porthole-flood | Porthole Flood | mod | light | 1×1 | light · all weapons |
+| fit-carriage-torch | Carriage Torch | mod | light | 1×1 | light · all weapons |
+| fit-narrow-cut-light | Narrow Cut Light | mod | light | 1×1 | light · all weapons |
+| fit-whitecap-beam | Whitecap Beam | mod | light | 1×1 | light · all weapons |
+| g-pebble | Pebble Frag | grenade | military | 1×1 |  |
+| g-scree | Scree Frag | grenade | military | 1×1 |  |
+| g-ruby | Ruby Smoke | grenade | military | 1×1 |  |
+| g-sapphire | Sapphire Smoke | grenade | military | 1×1 |  |
+| g-ochre | Ochre Smoke | grenade | military | 1×1 |  |
+| g-arc | Arc Flash | grenade | military | 1×1 |  |
+| g-kiln | Kiln Incendiary | grenade | military | 1×1 |  |
+| g-chatter | Chatter Decoy | grenade | military | 1×1 |  |
+| g-whistler | Whistler Trip Alarm | grenade | military | 1×1 |  |
+| g-lark | Lark Rescue Flare | grenade | military | 1×1 |  |
+| scout-skylark-recon-drone | Skylark Recon Drone | drone | military | 2×1 |  |
+| scout-bore-survey-rover | Bore Survey Rover | drone | military | 2×1 |  |
+| tool-glass | Overlook Binoculars | utility | military | 1×1 |  |
+| tool-range | Survey Pocket Meter | utility | military | 1×1 |  |
+| tool-sensor | Tripod Motion Sensor | utility | military | 1×1 |  |
+| tool-camera | Sill Camera | utility | military | 1×1 |  |
+| tool-wedge | Iron Door Wedge | utility | military | 1×1 |  |
+| tool-breach | Porter Breach Bar | utility | military | 1×1 |  |
+| tool-marker | Wayfinder Beacon | utility | military | 1×1 |  |
+| tool-screen | Escape Smoke Pot | utility | military | 1×1 |  |
 
 ## v1.99 • Raids that answer to your squad • game-da65cdd6d2
 

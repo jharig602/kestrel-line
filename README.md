@@ -14,6 +14,14 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 - Items that ended up on top of each other or outside their box go back to a free space, or to Lost property if there is none.
 - If the newest copy of your save cannot be used at all, the game goes back to the one before it.
 
+## v1.98 • District reserves and shared SMG handling
+
+The same ten SMG profiles now apply on both sides of a firefight, including your hired crew. Compare guns with the same ammo, stance, training and parts.
+
+Look for five keyed reserves in each district. You can still search the regular container and take quest items without a key. Unlocking the extra compartment spends one use and shares its contents with the raid. The Workshop archive shows the district relics you have stored.
+
+The 312 additions include five wearable slots, medical supplies, field tools, stash cases and weapon parts. Trade local finds for materials at the stash. Check your helmet before buying face or eye gear.
+
 ## v1.97 • Scavengers dig in
 
 - **Scavengers fight more like contractors.** They take cover, lean out to shoot, keep at it and come looking if you go quiet. They are not as clever about it, and their worse gear is what lets you beat them.
@@ -22,6 +30,30 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 - **Nobody drops a half filled magazine at every gunshot any more.** Enemies who ran dry in a long fight could start over again and again.
 - Enemies settle behind cover before they look out again, and patrols walk together without stopping at every step.
 - Difficulty is set again for Redwater Quarry and Summit Relay.
+
+## v1.96 • Equipment models
+
+All 30 new rigs, helmets and packs have their own models. Look for the Nightwatch’s amber visor, the Porcelain Carrier’s pale tiles and the Hearth Aid Pack’s orange pulse line. You can recognize the same details on a teammate, in your stash and on the ground.
+
+## v1.95 • Field equipment and duo hires
+
+Marchetti has ten new backpacks, ten rigs and ten helmets. Search the counter by material, armor class or grid size. Compare coverage and speed before buying. The Hearth Aid Pack cuts treatment time by 12% when you use medicine from the pack. The unarmored Sorter carries twelve cells of supplies. Check the shield on a helmet to see what it covers.
+
+In a private contractor duo, check the hire listed in the lobby and during planning. The leader gets first choice. If the leader has nobody coming along, your partner can supply the hire. There is still one hire seat between you.
+
+This build combines the longer fights and jogging update, the canopy fix and the night ferry quests with the equipment pass. Run `node tools/equipment.mjs` from the active game folder for the comparison data.
+
+## v1.94 • The night ferry and the firing range
+
+Follow a chipped ticket punch through eight Night Line chapters. Orders show floors, including basements. Look for trade goods in the map room, broadcast studios and maintenance galleries. The Postmaster now sends alternate circuits through places the regular jobs miss.
+
+All ten player SMGs group more tightly during short bursts. The Rattle Gun and Dart Courier get larger corrections than the Harbour Tug. The first shot still gets the full benefit of a sight. On SMGs, sights steady less of the movement and recoil that follow. Damage, ammunition, fire rate and AI handling stay the same.
+
+For the offline comparison run `node tools/range.mjs 600 > range.json` inside the active game directory. See HANDOFF.md for the columns and test conditions.
+
+## v1.93 • Clear views under toll canopies
+
+At The Crossing, walking under a row of toll booths now clears the whole canopy above that row. The other rows stay covered. The fuel station roof does the same, and both follow the teammate you’re watching in spectator mode.
 
 ## v1.93 • Longer fights
 
