@@ -10,6 +10,8 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 
 Blackpine has a rebuilt dock and canoe fittings. At Checkpoint, look for curved car bodies, patrol wagons, recovery booms, sloped truck windscreens and raised lane barriers. Downtown, the bakery, bank, police station and other street fronts have new architecture. Their signs and roofs lift away together on entry. At Relay, look for the tower anchors and cable runs. The eight maps share new surface detail, from wind-packed snow to wet stone and worn tread plate.
 
+At normal zoom, compare the Checkpoint lorry approach, the Resort hotel and the overturned coach by the ice rink. The new patina sheet supplies 16 synthetic materials. Missing sheets fall back to the existing renderer. The visual targets are separate concept images.
+
 The Checkpoint lorry, bus and ambulance and the Resort coach have new geometry. Desks, machines, screens, racks and bunks use a shared builder for each family with finishes and equipment by venue.
 
 Run `node tools/raidInventory.mjs --terrain` to see the surface code, material underneath, cover mask and deck count on each floor. A raw snow cell can represent grass and litter, scree or snow. The cover byte controls a continuous local blend. Deck cells include areas under props and walls and can have dedicated bridge or gallery geometry. Counts describe map inputs and do not measure visible area. The interactive terrain study uses fixed lighting and representative masks. Check transitions in the game separately.

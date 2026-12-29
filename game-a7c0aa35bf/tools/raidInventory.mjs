@@ -87,7 +87,7 @@ for(const d of Object.values(ITEMS)){
   record('Pickup',d.id,d.name,mesh?'weaponMesh.js':'drops.js',
     mesh?'Procedural panel remesh and surface shading':'Silhouette relief mesh rebuilt from item artwork','',{venue:d.type},1,'item ID');
 }
-for(const [i,m] of materials.entries())record('Material',i,m,i<16?'fieldwork.webp':'hardware.webp','New generated swatch','',{},1,'swatch');
+for(const [i,m] of materials.entries())record('Material',i,m,i<16?'fieldwork.webp':i<32?'hardware.webp':'patina.webp','New generated swatch','',{},1,'swatch');
 for(const k of ['birch','fir','juniper','thicket','grass','stone','grove','linden'])
   record('Vegetation and rock',k,k,['linden','grove'].includes(k)?'linden.js':'wild.js','Procedural family. Instances share geometry','',{},1,'family');
 for(const [id,name,source] of [

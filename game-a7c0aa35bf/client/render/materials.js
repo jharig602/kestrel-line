@@ -58,7 +58,7 @@ let made = null;
 export function materialArray() {
   if (made) return made;
   const soft = lumps(4, 6, 1), fine = lumps(32, 4, 20), grit = lumps(128, 2, 40), big = lumps(3, 3, 60), streak = lumps(8, 5, 80), peb = cells(34, 3), slab = cells(5, 9);
-  const data = new Uint8ClampedArray(S * S * 4 * 23);
+  const data = new Uint8ClampedArray(S * S * 4 * 27);
   const layer = (k, fn) => {
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const i = y * S + x, [r, g, b, h] = fn(x, y, i), o = (k * S * S + i) * 4;
@@ -199,7 +199,7 @@ export function materialArray() {
     const size=S*S*4;
     data.copyWithin(size*target,size*source,size*(source+1));
   }
-  const t = new THREE.DataArrayTexture(new Uint8Array(data.buffer), S, S, 23);
+  const t = new THREE.DataArrayTexture(new Uint8Array(data.buffer), S, S, 27);
   t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
   installFieldwork(data,S,()=>{t.needsUpdate=true;});

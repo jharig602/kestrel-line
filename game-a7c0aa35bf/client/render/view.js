@@ -209,7 +209,7 @@ export function makeView(canvas) {
     // Reflected sky and ground tones keep the districts distinct at the same hour.
     const palette = districts[view.level.map.id] || districts.checkpoint;
     mix(sun.color,0xbddeff,palette[0],minute<720?0xffc88a:0xff9055);
-    sun.color.lerp(blend.set(0xffda94),day*.39);
+    sun.color.lerp(blend.set(0xfff7e7),day*.52);
     mix(hemi.color,0x92b9ee,palette[1],0x91bbed);
     mix(hemi.groundColor,0x48485f,palette[2],0x805865);
     fill.color.copy(hemi.color);
@@ -227,10 +227,10 @@ export function makeView(canvas) {
     direction[1]=5+11*noon+14*moon;
     direction[2]=-15*Math.cos(hour)-24*Math.sin(hour);
     if(['checkpoint','freight'].includes(view.level.map.id)){
-      direction[2]+=42*day;
-      direction[1]+=8*day;
-      sun.intensity*=1.-.11*day;
-      hemi.intensity+=.073*day;
+      direction[2]+=25*day;
+      direction[1]+=4*day;
+      sun.intensity*=1.-.16*day;
+      hemi.intensity+=.26*day;
     }
     U.uMe.value.z = .15-.06*day;
     U.uMe.value.w = 42+148*day;

@@ -1,4 +1,5 @@
-import {fieldLoaded,fieldShader,deckShader,waterShader} from './surfaceDetail.js';
+import {propStudy,reflectedSky} from './surfaceStudy.js';
+import {patinaReady,fieldLoaded,fieldShader,deckShader,waterShader} from './surfaceDetail.js';
 import { fieldCloth } from './fieldCloth.js';
 /**
  * What every surface in the world has in common.
@@ -25,7 +26,7 @@ export const WALL_H = 1.9;
 export const FLASHES = 4;
 
 export const U = {
-  uField:fieldLoaded,
+  uField:fieldLoaded,uPatina:patinaReady,
   /** red: how well you are looking at it. green: whether anything at all is in the way. */
   uVis: { value: null },
   uWindow: { value: new THREE.Vector4(0,0,1,1) },
@@ -564,6 +565,17 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     #endif
     kRough=.74+.12*wash;
   }
+  if(uPatina>.5){
+    // Weather the roof across whole slopes. Preserve the existing tile
+    // spacing and its cast ridge shadow under the new material.
+    vec4 coverSheet=swatch(ROOF==2?32.:27.,run*vec2(.32,.29));
+    vec4 patina=swatch(43.,run*.172+vec2(.19*mid,.16*big));
+    float fade=smoothstep(.22,.72,.57*big+.43*grit);
+    vec3 undertone=diffuseColor.rgb*(.34+.95*coverSheet.a+.31*patina.a);
+    vec3 darkened=undertone*(.62+.44*fade)+coverSheet.rgb*.072;
+    diffuseColor.rgb=mix(diffuseColor.rgb,darkened,.84*(1.-lying));
+    kRough=mix(kRough,.57+.25*patina.a,.56);
+  }
   vec2 sl=mix((kColour.y>.5?pitch.yx:pitch)+.22*s0,s1,lying);
   // Weather the high points of exposed ridges and the lips of shingles.
   vec4 roofGrain=texture(uMat,vec3(vW.xz*.245,8.));
@@ -608,6 +620,11 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   if(uField>.5){
     vec4 cladding=swatch(uLayer==6.?6.:uLayer==7.?7.:uLayer==8.?12.:uLayer==9.?4.:9.,uv*.79);
     diffuseColor.rgb=mix(diffuseColor.rgb,cladding.rgb,.59)*(.61+.81*cladding.a);
+  }
+  if(uPatina>.5&&kFace.y<.8&&(uLayer==6.||uLayer==7.)){
+    vec4 face=swatch(uLayer==7.?42.:43.,uv*vec2(1.4,.94));
+    diffuseColor.rgb=mix(diffuseColor.rgb,face.rgb*(.54+.54*big),.69);
+    s0+=vec2(.19,-.23)*(face.a-.43);
   }
   if (kFace.y > .8) {                                       // a lid, with what fell on it still there
     vec2 s1; vec4 b = stuff(vW.xz / 4., 0., dFdx(vW.xz) / 4., dFdy(vW.xz) / 4., s1);
@@ -777,6 +794,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     if(body)diffuseColor.rgb*=1.14-.41*(1.-foot)-.18*runOff;
     if(pane)diffuseColor.rgb*=.41;
   }
+  ${propStudy}
   kSlope*=1.-.88*clear;
   kSlope+=clear*(faceCoord-.5)*(.085+.34*kLip)*span;
   // Dust is caught at the edges of the windscreen and lower sills.
@@ -912,6 +930,10 @@ const LIGHT = /* glsl */`
   vec3 toLamp = normalize(vec3(up2.x * lean, .62*(length(up2)+1e-4), up2.y * lean)), eye = normalize(cameraPosition - vW);
   float face = .30 + .98 * max(dot(kN, toLamp), 0.);
   lamp.rgb /= 1. + .85 * max(lamp.r, max(lamp.g, lamp.b));
+  // Daylight overwhelms exterior work lamps. Keep lamps visible under
+  // roofs and at night, and keep the bus fire bright in direct sun.
+  float emberBay=float(uRegionID==1.)*(1.-smoothstep(.82,2.08,distance(vW.xz,vec2(39.96,79.))));
+  lamp.rgb*=1.-.73*open*(1.-uNight)*(1.-emberBay);
   // Flames, not bulbs. Each few metres of light breathes on its own.
   vec3 fire = lamp.rgb * max(lamp.r, max(lamp.g, lamp.b)) * (6.8 + .5 * sin(uTime * 7.3 + floor(vW.x * .14) * 2.1) * sin(uTime * 4.1 + floor(vW.z * .14) * 1.7)) + lamp.rgb * .55, extra = fire * face;
   float shiny = 1. - kRough, tight = mix(6., 130., shiny * shiny);
@@ -992,6 +1014,7 @@ const LIGHT = /* glsl */`
         if(enamelID==44.)outgoingLight*=.53;
         if(enamelID==45.)outgoingLight=outgoingLight*.67+vColor.rgb*(.16+.27*open);
       }
+      ${reflectedSky}
       // Sky and dark treeline split across curved glass and enamel.
       // These are weather samples only. Nothing behind cover is read.
       float woods=texture2D(uCloud,vec2(dot(reflectedRay.xz,vec2(2.7,3.1))+.063*vW.x,.17*vW.z)).r;

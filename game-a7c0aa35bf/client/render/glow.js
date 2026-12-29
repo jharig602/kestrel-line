@@ -10,9 +10,9 @@ import { THREE } from './surface.js';
 
 const LOOK = {
   /** Contact shade: reach in metres, and strength. */
-  reach: .87, shade: 1.48,
-  bloom: 0.037, over: 1.38,
-  exposure: 1.51, vignette: 0.15, grain: 0.004, colour: .985,
+  reach: 1.14, shade: 1.68,
+  bloom: 0.025, over: 1.38,
+  exposure: 1.43, vignette: 0.086, grain: 0.005, colour: .87,
 };
 const VERT = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const LEVELS = 5;
@@ -55,7 +55,7 @@ export function makeGlow(gl) {
       float n=luminanceAt(vec2(0.,1.)), s=luminanceAt(vec2(0.,-1.));
       float lo=min(y,min(min(w,e),min(n,s))), hi=max(y,max(max(w,e),max(n,s)));
       // Fade at hard silhouettes, luminous points and near-black fog.
-      float amount=.59*(1.-smoothstep(.38,.92,(hi-lo)/(hi+.008)))*smoothstep(.002,.023,y);
+      float amount=.29*(1.-smoothstep(.38,.92,(hi-lo)/(hi+.008)))*smoothstep(.002,.023,y);
       float detail=y-.25*(w+e+n+s);
       // Reduce shimmering single-texel peaks on roofs, fir needles and
       // patterned floors. Leave silhouettes and luminous points alone.
@@ -85,7 +85,7 @@ export function makeGlow(gl) {
       float leaf=max(0.,c.g-max(c.r,c.b));
       c=mix(c,vec3(l),min(.22,leaf*.73));
       // Fade the warm shoulder back to neutral for white snow and tracers.
-      c+=vec3(.018,.009,-.012)*smoothstep(.34,.76,l)*(1.-smoothstep(.8,1.,l));
+      c+=vec3(.007,.004,-.002)*smoothstep(.34,.76,l)*(1.-smoothstep(.8,1.,l));
       vec2 q=(v-.5)*vec2(1.12,1.); c*=1.-smoothstep(.34,.88,length(q))*${LOOK.vignette};
       float n=fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)*${LOOK.grain}*(1.-l*.6);
       gl_FragColor=vec4(c,1.); }`, { blending: THREE.NoBlending });

@@ -1,19 +1,24 @@
 import {terrainMath,terrainFinish} from "./surfaceTerrain.js";
-// Eight 512-square layers use the existing material sampler. Each layer holds
+import {groundStudy} from "./surfaceStudy.js";
+// Twelve 512-square layers use the existing material sampler. Each layer holds
 // four padded swatches. Mirroring at cell boundaries keeps the mip chain local.
 export const fieldLoaded={value:0};
 const sheet=globalThis.Image?.prototype?.decode?new Image():null;
 if(sheet) sheet.src=new URL('../art/fieldwork.webp',import.meta.url).href;
 const parts=sheet?new Image():null;
 if(parts) parts.src=new URL('../art/hardware.webp',import.meta.url).href;
+export const patinaReady={value:0};
+const stock=sheet?new Image():null;
+if(stock)stock.src=new URL('../art/patina.webp',import.meta.url).href;
 export function installFieldwork(bytes,S,update){
   if(!sheet)return;
-  const groundImage=sheet;
-  const upload=()=>{
+
+  const upload=(sheets=[])=>{
     const c=document.createElement('canvas'); c.width=c.height=S;
     const g=c.getContext('2d',{willReadFrequently:true});
     if(!g)return;
-    for(const [index,sheet] of [groundImage,parts].entries()){
+    for(const [index,sheet] of sheets.entries()){
+      if(!sheet)continue;
       const w=sheet.naturalWidth/4,h=sheet.naturalHeight/4;
       for(let row=0;row<4;row++){
         for(let i=0;i<4;i++)
@@ -23,15 +28,17 @@ export function installFieldwork(bytes,S,update){
         bytes.set(p,(15+index*4+row)*4*S*S);
       }
     }
-    fieldLoaded.value=1;
+    if(sheets[0])fieldLoaded.value=1;
+    if(sheets[2])patinaReady.value=1;
     update();
     c.width=c.height=1;
   };
-  if(sheet.complete&&sheet.naturalWidth&&parts.complete&&parts.naturalWidth)upload();
-  else Promise.all([sheet.decode(),parts.decode()]).then(upload).catch(()=>{}); // Retain the offline materials.
+  if(sheet.complete&&sheet.naturalWidth&&parts.complete&&parts.naturalWidth)upload([sheet,parts]);
+  else Promise.all([sheet.decode(),parts.decode()]).then(()=>upload([sheet,parts])).catch(()=>{});
+  stock.decode().then(()=>upload([null,null,stock])).catch(()=>{}); // Retain the offline materials.
 }
 export const fieldShader=`
-uniform float uField;
+uniform float uField,uPatina;
 ${terrainMath}
 vec4 swatch(float id,vec2 p){
   vec2 quadrant=vec2(mod(id,2.),mod(floor(id*.5),2.));
@@ -93,6 +100,7 @@ if(uField>.5){
     kRough=clamp(kRough+.31*(tile.a-.47),.18,.96);
   }
 ${terrainFinish}
+${groundStudy}
 }
 `;
 export const waterShader=`

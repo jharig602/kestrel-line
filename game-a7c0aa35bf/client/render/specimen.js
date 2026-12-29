@@ -1,7 +1,9 @@
 // Built per placed object *before* the map combines its meshes. Each record
 // selects substrate, recess darkness and corner radius in millimetres.
 // Explicitly tagged glass, seals, webbing, etc. retain their own material.
-export const materials=['asphalt','snow','lake','shoal','planks','oxide','concrete','brick','forest','granite','ballast','spruce','zinc','ceramic','leather','cloth','plate','steel','ribs','stripe','rubber','window','paint','vents','bark','logs','pine','slate','rope','webbing','paper','wool'];
+export const materials=['asphalt','snow','lake','shoal','planks','oxide','concrete','brick','forest','granite','ballast','spruce','zinc','ceramic','leather','cloth','plate','steel','ribs','stripe','rubber','window','paint','vents','bark','logs','pine','slate','rope','webbing','paper','wool',
+  'stamped roof','container steel','burnt panel','reflected trees','service panel','walnut','carton','quilt',
+  'mixer','old boards','masonry','stucco','worn pavement','churned snow','ground litter','steel tread'];
 export const furniture={
   bagsCart:[14,32,13], battery:[17,26,4], bits:[17,41,2], blocks:[6,27,16],
   bones:[9,19,9], bunk:[15,32,20], cart:[4,31,6], coal:[10,34,14],

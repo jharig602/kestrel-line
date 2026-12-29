@@ -59,6 +59,6 @@ for(const id of ['helm-liner','helm-patrol','helm-signals','helm-breaker']){
   assert.ok(a.uv.some((v,i)=>i%2===0 && v===3),'reflective lenses');
 }
 const atlas=materialArray();
-assert.equal(atlas.image.depth,23);
+assert.equal(atlas.image.depth,27);
 for(let i=11;i<15;i++)assert.ok(atlas.image.data.subarray(i*512*512*4,(i+1)*512*512*4).some(v=>v>0), "fallback layer "+i);
 console.log('Checked eight vehicle footprints, '+roofs+' cutaway roofs, seasonal instances, four helmet rigs and offline terrain.');

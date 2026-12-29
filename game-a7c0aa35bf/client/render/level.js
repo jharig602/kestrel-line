@@ -1,3 +1,5 @@
+import {deskVariant} from './workshopProps.js';
+import {deckShade} from './deckShade.js';
 import {trafficPlan} from './trafficPlan.js';
 import {boards} from './districtDetails.js';
 import {refit,furniture,monument,containerSkins} from './specimen.js';
@@ -319,7 +321,7 @@ function placeLanterns(map, z, exits) {
     if ((m.z || 0) !== z) continue;
     const [colour, r, power, up] = MARK_LIGHT[m.kind];
     // The glow comes from the side you can see, in front of the thing and not inside it.
-    out.push({ x: m.x + m.w / 2, y: m.y + m.h + 0.3, z, colour, r, power, up, mark: true });
+    out.push({ x: m.x + m.w / 2, y: m.y + m.h + 0.3, z, colour, r, power, up, vehicleLight:['lorry','coach','ambulance'].includes(m.kind), mark: true });
   }
   for (const q of map.zones) {
     if ((q.z || 0) !== z || !q.surface || !q.name) continue;
@@ -359,6 +361,18 @@ function placeLanterns(map, z, exits) {
       if(open(x-2,y+ry+1))add(x-1.6,y+ry+1.3,wall==='s'?[.52,.81,1]:[1,.61,.26],6,.85,{mark:true,up:1.61});
     }
   }
+  // Only desks with a working lamp contribute a small baked pool.
+  // Keep them out of the halo pass and out of game sight calculations.
+  if(map.id==='resort'&&z<=1){
+    const order=new Map();
+    for(const item of map.fittings)if(item.z===z){
+      const index=order.get(item.venue)||0;
+      order.set(item.venue,index+1);
+      if(item.kind!=='desk'||!['hotel','upstairs'].includes(item.venue))continue;
+      if(deskVariant(item,index)===2)continue;
+      add(item.x+.53,item.y+.35,[1,.68,.35],2.35,.62,{mark:true,up:1.08,shaded:true});
+    }
+  }
   // Mark both ends of a basement stair even where there is no room light.
   if (map.basement!=null && (z===0 || f.basement)) {
     for (let i=0;i<f.deck.length;i++) if (f.deck[i]===(z===0?DECK.STAIR_DOWN:DECK.STAIR_UP)) {
@@ -391,8 +405,8 @@ export function groundCells(map,z) {
 }
 function groundMaps(map,z) {
   const f=map.floors[z],{base,snow}=groundCells(map,z);
-  const tex = (d, filter) => { const t = new THREE.DataTexture(d, f.w, f.h, THREE.RedFormat); t.magFilter = t.minFilter = filter; t.needsUpdate = true; return { value: t }; };
-  return { base: tex(base, THREE.NearestFilter), snow: tex(snow, THREE.LinearFilter) };
+  const tex = (d, filter, format=THREE.RedFormat) => { const t = new THREE.DataTexture(d, f.w, f.h, format); t.magFilter = t.minFilter = filter; t.needsUpdate = true; return { value: t }; };
+  return { base: tex(base, THREE.NearestFilter), snow: tex(deckShade(map,z,snow), THREE.LinearFilter,THREE.RGFormat) };
 }
 
 /** Nobody sees a roof, but the sun does: indoors, daylight comes in by the windows and the doors. */
@@ -466,9 +480,10 @@ export function bakeLight(map, z, lanterns, mood, texture=null, dirty=null) {
 /** The air around a flame. One draw per floor, however many there are. One material for ever: a new one is a new program, built in the first moments of a raid. */
 let haloMat = null;
 function halos(lanterns) {
+  lanterns=lanterns.filter(l=>!l.shaded);
   const at = [], tint = [], g = new THREE.BufferGeometry();
   for (const l of lanterns) { const exit = l.exit; at.push(exit ? l.x + exit.radius*.68 : l.x, exit ? .76 : l.up || .24, exit ? l.y - exit.radius*.61 : l.y); tint.push(l.colour[0], l.colour[1], l.colour[2], exit ? 1.1 : (l.mark ? 2.6 : 1.9) * l.power); }
-  g.setAttribute('timed',new THREE.Float32BufferAttribute(lanterns.map(l=>l.spot?1:0),1));
+  g.setAttribute('timed',new THREE.Float32BufferAttribute(lanterns.map(l=>l.spot?1:l.vehicleLight?.97:0),1));
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 4));
   const m = new THREE.Points(g, haloMat ||= new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uStorm:U.uStorm,uTime: U.uTime, uScale: U.uScale, uVis: U.uVis, uWindow: U.uWindow },
