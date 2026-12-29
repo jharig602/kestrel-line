@@ -6,7 +6,7 @@ import { fittedArmLayout, BONE_COUNT, shape } from '../client/render/people.js';
 import { kitLook } from '../client/render/studio.js';
 import { newWardrobe } from '../shared/data/clothing.js';
 
-const compact={'smg-cutter':[.50,296,193,254],'smg-rattle':[.52,314,198,245]};
+const compact={'smg-cutter':[.50,296,193,254],'smg-rattle':[.52,314,198,245],'smg-pipit':[.45,270,203,238]};
 for(const {id} of itemsWhere(d=>d.type==='weapon')){
   if(!compact[id]){
     for(const len of [.25,.5,.95])assert.deepEqual(fittedArmLayout(id,len),armLayout(id,len),id);

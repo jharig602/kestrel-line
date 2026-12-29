@@ -104,12 +104,12 @@ const lengths = {
 
 // Use the same bind targets for the worker-built sleeves and animated wrists.
 // These short fore-ends end well behind the usual long-gun support position.
-const foreEndCenters={'smg-cutter':223,'smg-rattle':221};
+const foreEndCenters={'smg-cutter':223,'smg-rattle':221,'smg-pipit':213};
 export function fittedArmLayout(id,len=lengths[id]){
   const layout=armLayout(id,len);
   if(foreEndCenters[id]){
     const hand=layout[1][2];
-    // Local fore-end centers in fieldArms.js. Match heldWeapon's compact
+    // Local fore-end centers in fieldArms.js and fieldModels.js. Match heldWeapon's compact
     // grip reference and subtract the palm's 20 mm offset from the wrist.
     const center=foreEndCenters[id];
     hand[0]=.33+(center-98)*len/finishes[id][0]-.02;
