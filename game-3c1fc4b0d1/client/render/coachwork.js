@@ -1,3 +1,4 @@
+import {districtCars} from './districtCars.js';
 import {compactBodies} from './compactBodies.js';
 // Longitudinal stations in metres. The local +X axis runs toward the grille.
 // Keep every variant in its original parking bay, including both mirrors.
@@ -46,8 +47,9 @@ export function coachwork(b,f){
       if(i&&j){const a=start+i*n+j;b.i.push(a-n-1,a-n,a,a,a-1,a-n-1)}
     }
   }
-  if(f.kind==='sedan'){
-    compactBodies(patrol?6:style,{col,box,line,part,sheet,tyre,round});
+  if(f.kind==='sedan'||f.kind==='saloon'){
+    const build=f.kind==='sedan'?compactBodies:districtCars;
+    build(patrol?6:style,{col,box,line,part,sheet,tyre,round});
     return park(b,f,begin,false);
   }
   const r=truck?.384:suv?.381:estate?.348:.315,axles=[-L+.66,L-.7];

@@ -37,12 +37,18 @@ const hatch={
 };
 
 export function compactBodies(style,tools){
-  const spec=[fastback,hatch,estate,shortBed,utility,shuttle,patrol][style];
+  stampCar([fastback,hatch,estate,shortBed,utility,shuttle,patrol][style],style,tools);
+}
+
+// Shared construction tools, in metres. The caller supplies the complete
+// longitudinal profile, axle data, roof and nose for each body.
+export function stampCar(spec,style,tools){
   const {col,box,line,sheet,part,round,tyre}=tools;
   const {sections,axles,r,spokes,posts,rear,start,end,front,crown}=spec;
   const trace=(pts,d,c=black,k=seal)=>pts.slice(1).forEach((p,i)=>line(pts[i],p,d,c,k));
   const shell=(x,t)=>{
     const [,y,w]=along(sections,x),a=Math.abs(t);
+    if(spec.deck&&x<spec.deck[0]&&a<.89)return [x,spec.deck[1],w*.964*t];
     return [x,y+.032-.027*t*t-.048*Math.pow(a,8),w*.964*t];
   };
   const xs=sections.map(a=>a[0]),well=r+.061;
@@ -81,6 +87,7 @@ export function compactBodies(style,tools){
       sheet(s<0?lip:lip.reverse(),style===2?'#282b2d':col,style===2?seal:paint);
       const offset=along(sections,a)[2]-.013;
       const disk=(d,diam,w,c,k=seal)=>part(tyre,a,r,(offset+d)*s,diam*r,diam*r,w,c,k);
+      if(spec.wheel){spec.wheel(disk,tools,a,r,offset,s);continue}
       disk(-.101,2,.206,'#191b1c');disk(.002,1.538,.012,'#343536');disk(.009,1.416,.014,bright,5);
       disk(.018,1.304,.012,'#1b1c1e');disk(.025,.986,.01,'#515459',5);
       for(let j=0;j<spokes;j++){
@@ -107,7 +114,10 @@ export function compactBodies(style,tools){
   const tail=loft(rear,start,.016),roof=loft(start,end,crown),screen=loft(end,front,.038);
   const band=(fn,u,v,h=0)=>range(4,i=>range(10,j=>{const [x,y,z]=fn(u+(v-u)*i,2*j-1);return [x,y+h,z]}));
   for(const fn of [tail,screen]){
-    sheet(band(fn,0,1),smoke,glass);
+    if(spec.border){
+      const sealBand=(a,z)=>sheet(band(fn,a,z),black,seal);
+      sealBand(0,.046);sheet(band(fn,.046,.934),smoke,glass);sealBand(.934,1);
+    }else sheet(band(fn,0,1),smoke,glass);
     for(const u of [0,1])trace(range(10,i=>fn(u,2*i-1)),.027);
   }
   if(style!==3)for(let i=1;i<=4;i++)trace(range(6,t=>tail(i*.165,1.77*t-.885)),.005,'#966246',5);
@@ -129,7 +139,7 @@ export function compactBodies(style,tools){
     part(round,x-.081,y+.049,s*.914,.158,.102,.159,style===0?black:col,style===0?seal:paint);
     part(round,x-.141,y+.05,s*.917,.058,.077,.132,bright,5);
   }
-  const kit={...tools,trace,roof,tail,band,shell};
+  const kit={...tools,trace,roof,tail,band,shell,screen,spec};
   spec.roof(kit);spec.face(kit);
 }
 
@@ -152,7 +162,7 @@ function touring({sheet,band,roof,trace,col,line,box}){
 }
 // Hollow light units with a continuous wraparound lens. Bend the back
 // into the wing so the housing never floats away at a corner.
-function swept(sheet,edge,s){
+export function swept(sheet,edge,s){
   const layers=[
     [-.061,-.082,-.045],[-.005,-.055,0],[.015,-.034,.013],
     [.019,.009,.017],[.011,.032,.009],[-.017,.047,-.014],[-.122,.018,-.082]
