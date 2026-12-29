@@ -2292,3 +2292,16 @@ Claude, from main at `6c738a6`.
 - `client/main.js`: `pauseInfo` is everything the menu is told, and it may only hold what the player has been told already. `endPause` closes it. In `tap`, Esc goes to the open menu first, and the map and bag take its place.
 - Sections that are redrawn hold no buttons, so a press never lands on a button that has just been replaced. Keep it that way.
 - No server, save, quest, item or renderer changes.
+
+## v2.36 • A corner for the Roughnecks • game-ee7c710465
+
+Claude, from main at `aba82bd`.
+
+### Changed
+
+- `shared/data/projects.js` is new: `PROJECTS` is the 19 stations and `CORNER`, five upgrades for Roughneck raids. Their levels are in `profile.stations` under `rn-…` ids. `STATIONS` and its 19 ids are unchanged, so markers and the shelter need nothing.
+- `profile.parts` is new: parts handed in for the next level, by station. Use `stillNeeds(p, station)` for what is missing, never `cost` alone. `addParts` in `server/economy.js` is the request.
+- `client/ui/bivouac.js`: `nextLevel()` draws the cost of a station and of an upgrade in the corner, and `corner()` is the new page. `client/ui/supplies.js`: `shopping()` takes `give`, and `construction()` takes `given`. `client/corner.css` is new, imported from `client/signal.css`.
+- `index.html`: when the game cannot be loaded, the page is fetched past the browser's memory, and reloaded once if it names another version.
+- `canteenPrice(item, profile)`: Maren's rate depends on who sells. Crafting and hand-ins use the least valuable copy first.
+- No renderer, map, quest or item changes.
