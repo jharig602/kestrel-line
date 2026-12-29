@@ -2072,3 +2072,33 @@ All 230 Node 24 test scripts passed on both the initial merge and the tuned cand
 On headless Chromium with software WebGL and eight parallel test workers, the first browser run timed out waiting for Start raid. The retry spent over two minutes drawing terrain and returned to the menu. A separate run of the same candidate after the tests finished passed planning and manual start, entered Kestrel Crossing as a Viper and showed 730/730 HP and 100% blood. Cold loading on constrained devices still needs measurement. No timeout or rendering changes were made.
 
 The owner approved release of the tested game tree `244a2863e8012daf35302c75bde076d9b60d5224`. Retire v2.14 (game-b18a88b532) and keep v2.15 through v2.19. Preserve Graphics’ fieldModels.js bindings including mod-fold for v2.20.
+
+## v2.21 • One story leads to another • game-13a4d91fea
+
+Claude, from main at `3cf3296`.
+
+### Changed
+
+- Quests: 151 jobs, 21 main story, 99 in 16 arcs, 31 side. shared/data/fieldwork.js, arcs.js and missions.js, server/errands.js. Quest ids and goal positions in saves are unchanged. `q.arc` is `{id, name, part, of}`; `arcLabel` in client/ui/questSignals.js prints it.
+- New goal kinds: find, plant, hold, use, signal, spy, leave, ambush, hunt, event, trap. Numbers in `FIELD`, shared/tuning.js.
+- Daily (17), weekly (14) and squad (2) missions. New save field: `p.contracts[id].seen`.
+- Calls for help bring about one team.
+- Dump and Kit Up: `SUPPLIES`, `dumpRules` and `kitNeeds` in shared/items/dump.js. client/ui/dump.js, `kitUp` in client/ui/menu.js and the .dump rules in client/winter.css changed.
+- Quest XP is up by about 66,500 in total.
+
+### For graphics
+
+- `FINDS` and `KEYS` in shared/data/fieldwork.js have stable ids. Each find has an `art` fallback; the keys borrow the five older key pictures in client/ui/lootArt.js.
+
+### For interface
+
+- The journal can be grouped by `q.arc`. The Dump panel is plain; restyle it freely, keep the ids in `SUPPLIES`.
+
+### Balance
+
+- `RAID.THREAT`, how forgiving a map is: Freight 3.2 to 4, Mill 3.5 to 3.9, Blackpine 3.1 to 3.4, Hotel 2.3 to 2.2, asked for by the owner. Nothing else about difficulty changed.
+- Cleaning kits have 200 points, one for each percent of fouling. `points` on an item in shared/items/registry.js gives it the bar; `spendPoints` and `pointsIn` in shared/items/inventory.js, `scrub` in server/maintenance.js.
+
+### Simulated, good gear, alone, out alive
+
+Checkpoint 69% (80 raids), Freight about 60, Mill 59 (160), Blackpine 52 (160), Hotel 44 (160), Quarry 36 (80), Relay 32 (80), Tunnels 15 (80). Freight at 4 is read off its neighbours: 56% at 3.8 and 3.9 (320), 68% at 4.4 (320). About 8 points either way at 160 raids, 11 at 80.
