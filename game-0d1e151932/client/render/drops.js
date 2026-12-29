@@ -4,7 +4,8 @@ import { stockArt } from './stockArt.js';
 import { studioLight } from './itemFinish.js';
 import { THREE, Builder, surface, matte } from './surface.js';
 import { appearance,meshFaces } from './weaponMesh.js';
-import { fieldModel, partModel, magazineModel } from '../ui/fieldModels.js';
+import { ITEMS } from '../../shared/items/registry.js';
+import { finishes, fieldModel, partModel, magazineModel } from '../ui/fieldModels.js';
 import { painted } from '../ui/lootArt.js';
 
 // Give tiny items a minimum visible size. Scale uniformly to keep the silhouette.
@@ -28,7 +29,19 @@ export function hardware(d,parts=[],shape){
     geo.computeBoundingBox();
     geo.boundingBox.getSize(size);
   }
-  const span=dropSpan(Math.max(d.w,d.h || 1));
+  let span=dropSpan(Math.max(d.w,d.h || 1));
+  if(d.type==='magazine'){
+    // The loose and fitted meshes use the same drawing units. A single
+    // inventory cell is far too large for a spare on the floor.
+    const gun=ITEMS[d.gunId],length=finishes[d.gunId]?.[0];
+    if(gun&&length){
+      const fitted=dropSpan(Math.max(gun.w,gun.h))/length;
+      // Small guns already get a large visibility boost. Bound the
+      // magnification independently so pistols don't have rifle-sized spares.
+      const units=Math.min(fitted,gun.sidearm?.0023:.003);
+      span=Math.max(.16,Math.min(.32,Math.max(size.x,size.z)*units));
+    }
+  }
   // A helmet resting on its back must not stand as tall as a player.
   // Cap the enlargement of real millimetre-scale gear, preserving proportions.
   const scale=Math.min(span/Math.max(size.x,size.z,.001),gear ? .00146 : Infinity);

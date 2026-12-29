@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-2ca326d5cc. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-0d1e151932. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `2ca326d5cc97564d5dfe97682f4343ae383fcbd2`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `0d1e1519322ef92641e0629ba61cde297d7f996a`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-2ca326d5cc. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-0d1e151932. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1608,4 +1608,9 @@ The original inventory sorts roof IDs alphabetically, so the next elevations do 
 A four-season WebGL check at Resort caught a load error missed by testing the base roof model in isolation. The facade pass builds a separate gable. The gable now uses the same continuous snow shader as other roofs, avoiding the solid white duplicate panel. Each icicle has its own exposure threshold, with full index ranges for both camera and shadow passes. The extended roofSnow regression checks the final shell after the architecture pass on every map, including four alpine lodge roofs. The isolated candidate for v2.05 is game-2de49dff77, based on v2.04 (c679f97) and excludes the Blackpine change. Check the latest main and release PR before publishing.
 
 After the calendar release, the pending graphics change relative to v2.05 is the bunkhouse, its test and two review entries. Keep the v2.05 version label from main and increase for the next release. Do not use the draft loader. Original queue progress remains 37 of 1,660 with 1,623 outstanding. The next group has one of three sets staged.
+
+
+## Spare magazine scale check after dc2175d
+
+Loose magazines now use their host weapon's world scale, with a 16–32 cm readability range. The Line Carbine's 20, 30 and 40 round pickups previously spanned 59 cm each. They now span 16, 23 and 27 cm. All three are visible at 1× with the existing pickup glow. Lighting, loot and interaction rules remain in place. Kestrel-Line-Magazine-Scale.jpg compares Resort at (88.5,125.7) on day 201 at 13:00 in clear weather, aim 0.18, with detail centered on (90.5,125.22) at 19% camera distance. WebGL reported zero errors. The looseMagazines test checks 135 entries. Also checked equipmentArt, raidRendering and lineCarbine. This scale correction earns no new art reviews or batch credit. Still 37 of 1,660, with the Blackpine bunk as the first set since v2.05.
 
