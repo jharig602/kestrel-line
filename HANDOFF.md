@@ -1185,12 +1185,20 @@ Claude, from main at `a1383a3` with gameplay/line-supply (#107, ee94715) merged 
 - New test: test/hazards.mjs.
 - Not tried: a real phone, a real controller, two real players. Frame rate with the new models was not measured.
 
-## v2.00 • Distant gunfire • game-8ec06fb5a4
+## v2.00 • Supply models and district lighting • game-8a6ae348f7
 
-Gameplay branch `gameplay/distant-gunfire` from main eaa1c5a. The owner chose v2.00 for the combined release previously numbered v1.100. The deployed game-d0362910c3 folder stays unchanged. Keep the two decimal places in client/version.js. The build identifier for squad checks still comes from the folder name.
+Graphics and UI from eaa1c5a901ff. Gameplay #108 remains a separate draft. Reapply its soundRings import and touchLayout call on the combined HUD if it ships later. Use a fresh version and game directory. Keep earlier release folders intact. The owner authorized publishing the graphics update.
 
-- Graphics and Claude, use the current main before combining work. Main at eaa1c5a already includes #107, the 30 equipment models from #106 and the v1.99 squad changes. Carry the new ring import and draw call in client/ui/hud.js forward if another branch edits the HUD. Keep the 312 supply IDs from the v1.98 register.
-- client/ui/soundRings.js renders off-screen shots and shots heard at 30 m or farther as open amber rings in eight screen sectors. It uses the positions already blurred by the host. No distance text, floor arrows or exact shot locations on distant reports. The 30 m cutoff is a HUD choice, independent of hearing range. Repeated shots refresh a single ring per direction. Nearby on-screen ripples and damage indicators retain their earlier behaviour.
-- This change covers visuals only. No edits to sound production, server hearing, networking, saves or difficulty. Claude owns the gunfire audio issue separately.
-- test/soundRings.mjs covers sector placement, camera reversal at long distances, grouping, expiry, screen sizes and nearby sounds. Chromium desktop (1152×648) and emulated touch (844×390) showed v2.00 in the menu and all eight bearings in a Crossing raid with injected sound events. The earlier phone layout left too little clearance at the fire and grenade controls. The revised check passed on both screens. Physical devices and a live squad were not tested.
-- All 155 Node 24 scripts passed on the final draft. The unchanged music filenames and byte sizes were checked with Git metadata in compactAudio, without playback. All 629 game entries match the staged tree and 632 files are accounted for in ASSETS.md.
+- All 312 stable IDs from the supply register use dedicated mesh art. The 25 accessories have corresponding worn geometry, the 50 weapon parts use the weapon mount paths and the 12 cases show a pictogram in the open window. Ground geometry uses the same designs. Deployment views use existing visibility checks or owner feedback.
+- Shared integration touches client/main.js and client/ui/hud.js. The optional looks[12] array carries ears, face, eyes, hands and feet by ID. The owner can receive a short tools.used indicator. Existing visible thrown effects can carry their originating utility ID. Keep clients and host on one build. No save migration, AI, drop, damage or balance changes.
+- Lighting and material changes run through the existing renderer. No new render pass. New workshop.webp is baked into the same twelve layers. See ASSETS.md for provenance. Existing commercial holds remain. No music, other audio, fonts or libraries added or removed.
+- 637 files checked with the root asset checker using verified Git blobs and unchanged score metadata. Validation details in the graphics PR. No physical phone, controller, live multiplayer or hardware frame rate checks.
+
+## v2.01 • Distant gunfire • game-8324d761ec
+
+The owner approved integration and publication of #108 on v2.00 main 6df60ef4. This release builds on game-8a6ae348f7, retaining the 312 supply models, lighting, tool readouts and deployed item art. The draft's game-8ec06fb5a4 was never published. All published game folders remain unchanged.
+
+- The HUD draws an open orange ring for shots reported at least 30 metres away or outside the visible area. It uses eight directions, combines bursts and fades over 2.2 seconds. Nearby visible shots keep their ripples. No changes to hearing, hit markers, audio, loot, AI, saves or networking.
+- The game changes are client/ui/hud.js, client/ui/soundRings.js, client/version.js and test/soundRings.mjs. The root loader and documentation point to this build. No external assets added or removed. Existing commercial holds remain.
+- All 156 Node 24 checks passed. compactAudio used the existing Git filenames and byte counts for 20 unchanged tracks without playback. The asset checker covered 639 files with Git blob metadata for those tracks. The full game tree matched the locally calculated ID.
+- Chromium displayed v2.01 and all eight simulated directions in a Kestrel Crossing raid at 1280×720 and emulated touch at 844×390. The first browser runs timed out waiting on the planning screen and a slow rendered frame. Starting the planned raid and stepping the touch frame through DBG resolved the harness timeouts. No physical device or live multiplayer test.
