@@ -8,6 +8,8 @@ import {blackpineSawHall} from './blackpineSawHall.js';
 import {blackpineNursery} from './blackpineNursery.js';
 import {blackpineOutfit} from './blackpineOutfit.js';
 import {blackpinePayroll} from './blackpinePayroll.js';
+import {blackpineRanger} from './blackpineRanger.js';
+import {blackpineRescue} from './blackpineRescue.js';
 // Exterior shells belong to the same cutaway as their roof. Each vertical
 // extension is derived from the actual occupied storeys of its footprint.
 import {THREE,Builder,FLOOR_H,WALL_H,matrixAt} from './surface.js';
@@ -145,6 +147,8 @@ export function sections(map,plan){
   return parts;
 }
 export function elevation(map,section,source){
+  if(map.id==='blackpine'&&section.q?.id==='ranger')return blackpineRanger(map,section);
+  if(map.id==='blackpine'&&section.q?.id==='rescue')return blackpineRescue(map,section);
   if(map.id==='blackpine'&&section.q?.id==='payroll')return blackpinePayroll(map,section);
   if(map.id==='blackpine'&&section.q?.id==='outfit')return blackpineOutfit(map,section);
   if(map.id==='blackpine'&&section.q?.id==='mill')return blackpineSawHall(map,section);

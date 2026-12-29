@@ -334,3 +334,35 @@ rebuilds.set('pickup/mag-rifle-cirque/weaponmesh', {
   "comparison": "Kestrel-Line-Farm-Double.jpg",
   "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
 });
+
+rebuilds.set('street-elevation/blackpine/ranger/architecture', {
+  "note": "Two-storey ranger office with casing around the twelve upper panes, wrapped corner window returns, tailored door frames and sign clearance",
+  "reference": "4396c3e",
+  "file": "blackpineRanger.js",
+  "comparison": "Kestrel-Line-Blackpine-Ranger.jpg",
+  "camera": "Blackpine day 201 at 13:00 clear. Player 40.06 40.76 at 1x. Entrance 35.9 39.87 height 2.638 distance 14.3 tilt 0.28 azimuth 0.16."
+});
+
+rebuilds.set('roof/blackpine-2/roofs', {
+  "note": "Hipped slate roof with separate metal caps and eaves, raised lookout, exposed snow-bearing deck and directional radio aerial",
+  "reference": "4396c3e",
+  "file": "blackpineRanger.js",
+  "comparison": "Kestrel-Line-Blackpine-Ranger.jpg",
+  "camera": "Blackpine day 201 at 13:00 clear. Player 40.06 40.76 at 1x. Roof 35.09 32.65 height 6.91 distance 20.92 tilt 0.823 azimuth 0.341."
+});
+
+rebuilds.set('street-elevation/blackpine/rescue/architecture', {
+  "note": "Red vertical metal ribs, light trim, fitted jambs clear of breakable windows and high glazing flanking the Helitack sign",
+  "reference": "4396c3e",
+  "file": "blackpineRescue.js",
+  "comparison": "Kestrel-Line-Blackpine-Rescue.jpg",
+  "camera": "Blackpine day 201 at 13:00 clear. Player 63.44 59.8 at 1x. Entrance 58.9 58.9 height 2.13 distance 13.7 tilt 0.287 azimuth -0.139."
+});
+
+rebuilds.set('roof/blackpine-4/roofs', {
+  "note": "Curved standing-seam steel in place of the original slate. Raised seams carry snow, two louvred extractors have folded caps and the striped windsock has an open throat",
+  "reference": "4396c3e",
+  "file": "blackpineRescue.js",
+  "comparison": "Kestrel-Line-Blackpine-Rescue.jpg",
+  "camera": "Blackpine day 201 at 13:00 clear. Player 63.44 59.8 at 1x. Roof 58.33 52.4 height 4.029 distance 19.61 tilt 0.793 azimuth -0.365."
+});
