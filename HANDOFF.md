@@ -1193,3 +1193,12 @@ Graphics and UI from eaa1c5a901ff. Gameplay #108 remains a separate draft. Reapp
 - Shared integration touches client/main.js and client/ui/hud.js. The optional looks[12] array carries ears, face, eyes, hands and feet by ID. The owner can receive a short tools.used indicator. Existing visible thrown effects can carry their originating utility ID. Keep clients and host on one build. No save migration, AI, drop, damage or balance changes.
 - Lighting and material changes run through the existing renderer. No new render pass. New workshop.webp is baked into the same twelve layers. See ASSETS.md for provenance. Existing commercial holds remain. No music, other audio, fonts or libraries added or removed.
 - 637 files checked with the root asset checker using verified Git blobs and unchanged score metadata. Validation details in the graphics PR. No physical phone, controller, live multiplayer or hardware frame rate checks.
+
+## v2.01 • Distant gunfire • game-8324d761ec
+
+The owner approved integration and publication of #108 on v2.00 main 6df60ef4. This release builds on game-8a6ae348f7, retaining the 312 supply models, lighting, tool readouts and deployed item art. The draft's game-8ec06fb5a4 was never published. All published game folders remain unchanged.
+
+- The HUD draws an open orange ring for shots reported at least 30 metres away or outside the visible area. It uses eight directions, combines bursts and fades over 2.2 seconds. Nearby visible shots keep their ripples. No changes to hearing, hit markers, audio, loot, AI, saves or networking.
+- The game changes are client/ui/hud.js, client/ui/soundRings.js, client/version.js and test/soundRings.mjs. The root loader and documentation point to this build. No external assets added or removed. Existing commercial holds remain.
+- All 156 Node 24 checks passed. compactAudio used the existing Git filenames and byte counts for 20 unchanged tracks without playback. The asset checker covered 639 files with Git blob metadata for those tracks. The full game tree matched the locally calculated ID.
+- Chromium displayed v2.01 and all eight simulated directions in a Kestrel Crossing raid at 1280×720 and emulated touch at 844×390. The first browser runs timed out waiting on the planning screen and a slow rendered frame. Starting the planned raid and stepping the touch frame through DBG resolved the harness timeouts. No physical device or live multiplayer test.

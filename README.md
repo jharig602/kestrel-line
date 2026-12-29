@@ -6,6 +6,12 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v2.01 • Distant gunfire
+
+When you hear a shot off screen or at least 30 metres away, a large orange ring shows one of eight directions. A burst from the same direction refreshes one ring. Nearby shots in view still make small ripples.
+
+Reload together before joining a squad. Look for v2.01 and build 8324 on the menu.
+
 ## v2.00 • Supply models and district lighting
 
 All 312 Line Supply items now have their own artwork. Check the fob on a key, the plate underneath a relic, or the glass on a sight. The new wearables appear on the contractor. The same sight appears on the workbench, on your gun and on the ground.
