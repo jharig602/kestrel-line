@@ -28,6 +28,20 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.29 • Graphics • game-7eee3d3e6c
+
+Based on v2.28 commit 9a3b8da. The 24 changed game paths cover Checkpoint and Freight Yard buildings, the overhead sign, metal roof seams, equipment, tests, both art ledgers and the version. Gameplay, the interface, profiles, item definitions, calendar, weather, lighting and existing score files carry forward.
+
+Longspur, Crossing and Pier bring the release inventory to 389 of 1,660 original entries and 263 of 428 supplementary appearances. New quest objects and the Bivouac art review have separate inventories. Coordinate through #129. The tracking draft in #111 must remain unmerged.
+
+All 256 checks passed on the combined game, including the v2.28 pursuit, quest and squad changes. Recording sizes were verified using the unchanged Git blob metadata. The isolated visual tests excluded audio playback. Checked 925 game entries and compared 84 Longspur model configurations with the reviewed equipment.
+
+Reviewed 24 in-game building views at the recorded camera positions. The warehouse board sits above the canopy. The Dry Dock 9 sign clears the operator at the bridge stairs and the lower edge of the room stays clear inside. Sheet metal has continuous seams. Compared roofs in winter and summer. Buildings adjacent to Freight Yard differ from the advance preview because Basin and Harbor will ship separately. The straight ground transition by the Hull Workshop remains visible.
+
+Squad Lineup and the hire portrait both opened twice in Chromium with Fjord 10 and Stub equipped. Neither sidearm showed stretched geometry. Software WebGL took about 85 and 47 seconds from Deploy to Lineup. These runs cannot resolve the earlier physical PC freeze report. Inspected the desktop and simulated touch equipment views at 1440 × 900 and 844 × 390. No layout changes in this graphics release.
+
+A cold-start image of Meadow Beam showed a lighting difference from its review image. Repeated the test with Canter and Carriage preceding Longspur, matching the original frame order. All 24 Longspur crops matched pixel for pixel at both zoom levels. No equipment edits were needed.
+
 ### v2.27 • Graphics • game-897587f8f1
 
 Based on v2.26 commit 742b196. The 20 changed game paths cover Checkpoint building art, fittings, magazines, tests, both art ledgers and the version. Gameplay, the interface, profiles, item definitions, calendar, weather, lighting and existing score files carry forward.
