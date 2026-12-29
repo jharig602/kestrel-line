@@ -1184,3 +1184,12 @@ Claude, from main at `a1383a3` with gameplay/line-supply (#107, ee94715) merged 
 - Your build costs the simulation, the network and memory nothing that can be measured.
 - New test: test/hazards.mjs.
 - Not tried: a real phone, a real controller, two real players. Frame rate with the new models was not measured.
+
+## v2.00 • Supply models and district lighting • game-8a6ae348f7
+
+Graphics and UI from eaa1c5a901ff. Gameplay #108 remains a separate draft. Reapply its soundRings import and touchLayout call on the combined HUD if it ships later. Use a fresh version and game directory. Keep earlier release folders intact. The owner authorized publishing the graphics update.
+
+- All 312 stable IDs from the supply register use dedicated mesh art. The 25 accessories have corresponding worn geometry, the 50 weapon parts use the weapon mount paths and the 12 cases show a pictogram in the open window. Ground geometry uses the same designs. Deployment views use existing visibility checks or owner feedback.
+- Shared integration touches client/main.js and client/ui/hud.js. The optional looks[12] array carries ears, face, eyes, hands and feet by ID. The owner can receive a short tools.used indicator. Existing visible thrown effects can carry their originating utility ID. Keep clients and host on one build. No save migration, AI, drop, damage or balance changes.
+- Lighting and material changes run through the existing renderer. No new render pass. New workshop.webp is baked into the same twelve layers. See ASSETS.md for provenance. Existing commercial holds remain. No music, other audio, fonts or libraries added or removed.
+- 637 files checked with the root asset checker using verified Git blobs and unchanged score metadata. Validation details in the graphics PR. No physical phone, controller, live multiplayer or hardware frame rate checks.
