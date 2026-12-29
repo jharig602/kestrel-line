@@ -1,3 +1,4 @@
+import {operatorHead} from './operatorHead.js';
 import {wearFinish,headwear} from './wearFinish.js';
 import { COATS, TROUSERS, baseCloth } from '../../shared/data/fabric.js';
 import { hasEquipment, wornEquipment } from './equipment.js';
@@ -522,20 +523,24 @@ function fitEquipment(body,id,bone,armoured=false){
 function headInto(t, b, { ear,mask,eye,r, me, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded }) {
   const masked = me || (soldier && r.chance(0.45)), cloth = me ? '#2c3a36' : '#33372f', Y = 1.56, SKN = { k: 0.03, kind: 2 };
   const dome = (c, o = {}, g = 0.012) => t.ball(0.006, Y + 0.012, 0, 0.102 + g, 0.115 + g, 0.09 + g, c, { k: 0.006, over: Y + 0.012, ...o });
-  t.tube([-0.005, 1.38, 0], [0.012, 1.48, 0], 0.052, 0.05, masked ? cloth : skin, SKN);
-  t.ball(0.008, Y, 0, 0.1, 0.116, 0.086, masked ? cloth : skin, { k: 0.03, kind: masked ? 0 : 2 }); t.ball(0.042, 1.497, 0, 0.062, 0.055, 0.058, masked ? cloth : skin, { k: 0.04, kind: masked ? 0 : 2 });
-  t.ball(0.112, 1.545, 0, 0.02, 0.026, 0.014, masked ? cloth : skin, SKN);
-  if (masked) t.slab(0.088, 1.572, 0, 0.04, 0.036, 0.12, 0.012, skin, { k: 0.003, kind: 2 });
-  for (const z of [-0.035, 0.035]) t.ball(0.103, 1.573, z, 0.012, 0.012, 0.016, '#1a1512', { k: 0.003 });
-  if (!masked) { for (const z of [-0.09, 0.09]) t.ball(0.0, 1.548, z, 0.022, 0.03, 0.013, skin, SKN); if (!boss && r.chance(local ? 0.45 : 0.3)) t.ball(0.062, 1.478, 0, 0.058, r.range(0.05, 0.085), 0.062, hair, { k: 0.008 }); }
-
+  if(me){
+    b.bone=HEAD;
+    operatorHead(b,CHEST,{skin,ear,eye,mask,helm,custom:hasEquipment(helm)});
+  }else{
+    t.tube([-0.005, 1.38, 0], [0.012, 1.48, 0], 0.052, 0.05, masked ? cloth : skin, SKN);
+    t.ball(0.008, Y, 0, 0.1, 0.116, 0.086, masked ? cloth : skin, { k: 0.03, kind: masked ? 0 : 2 }); t.ball(0.042, 1.497, 0, 0.062, 0.055, 0.058, masked ? cloth : skin, { k: 0.04, kind: masked ? 0 : 2 });
+    t.ball(0.112, 1.545, 0, 0.02, 0.026, 0.014, masked ? cloth : skin, SKN);
+    if (masked) t.slab(0.088, 1.572, 0, 0.04, 0.036, 0.12, 0.012, skin, { k: 0.003, kind: 2 });
+    for (const z of [-0.035, 0.035]) t.ball(0.103, 1.573, z, 0.012, 0.012, 0.016, '#1a1512', { k: 0.003 });
+    if (!masked) { for (const z of [-0.09, 0.09]) t.ball(0.0, 1.548, z, 0.022, 0.03, 0.013, skin, SKN); if (!boss && r.chance(local ? 0.45 : 0.3)) t.ball(0.062, 1.478, 0, 0.058, r.range(0.05, 0.085), 0.062, hair, { k: 0.008 }); }
+  }
   b.bone = HEAD;
   if(ear||eye||mask)headwear(b,Y,ear,eye,mask);
   if(hasEquipment(helm)){
     fitEquipment(b,helm,HEAD);
     return;
   }
-  if (me || ((soldier || boss) && helm!=='helm-liner')) {
+  if (!me && (soldier || boss) && helm!=='helm-liner') {
     // Curved goggles with a rubber seal, temple hinges and a bright
     // upper bevel. The breaker has its own full-width face shield.
     if (!eye && helm!=='helm-breaker') {
@@ -546,14 +551,14 @@ function headInto(t, b, { ear,mask,eye,r, me, local, soldier, boss, helm, hat, s
         b.box(.082,Y+.014,side*.082,.059,.044,.028,'#232828',side*.59);
         b.box(.054,Y+.014,side*.092,.019,.038,.014,'#88795e');
         b.kind=3;
-        b.box(.132,Y+.014,z,.012,.041,.074,me?'#ba681f':'#345165',side*.25);
-        b.box(.112,Y+.02,side*.077,.013,.03,.032,me?'#744526':'#293d4a',side*.77);
+        b.box(.132,Y+.014,z,.012,.041,.074,'#345165',side*.25);
+        b.box(.112,Y+.02,side*.077,.013,.03,.032,'#293d4a',side*.77);
         b.kind=oldKind;
-        b.box(.139,Y+.043,z,.005,.006,.045,me?'#ffe4a4':'#90b2c0',side*.25);
+        b.box(.139,Y+.043,z,.005,.006,.045,'#90b2c0',side*.25);
       }
       b.box(.134,Y+.009,0,.012,.035,.012,'#151c20');
     }
-    if(!ear && (me || helm && helm!=='helm-liner')) {
+    if(!ear && helm && helm!=='helm-liner') {
       for(const side of [-1,1]){
         b.bar([-.014,Y+.058,side*.103],[-.028,Y+.005,side*.119],.015,'#212a2e');
         b.bar([-.019,Y-.004,side*.088],[-.019,Y-.004,side*.13],.087,'#212629');
@@ -617,7 +622,9 @@ function headInto(t, b, { ear,mask,eye,r, me, local, soldier, boss, helm, hat, s
       }
       if(helm==='helm-signals') {
         b.bar([-.061,Y+.025,.108],[-.102,Y+.205,.13],.011,'#343638');
-        b.box(-.01,Y+.004,.118,.087,.065,.044,'#282f2c');
+        // The operator already has ear cups. Keep only the aerial mount.
+        if(me)b.box(-.06,Y+.047,.105,.018,.052,.017,'#282f2c');
+        else b.box(-.01,Y+.004,.118,.087,.065,.044,'#282f2c');
       }
     }
     if (helm === 'helm-liner') { dome(c, {}, 0.02); t.ring(0.006, Y + 0.02, 0, 0.108, 0.097, 0.018, shade(c, 0.8), SEWN); for (const z of [-0.096, 0.096]) t.slab(-0.005, Y - 0.05, z, 0.09, 0.13, 0.026, 0.012, c, SEWN); return; }
@@ -625,7 +632,7 @@ function headInto(t, b, { ear,mask,eye,r, me, local, soldier, boss, helm, hat, s
     if (helm === 'helm-breaker') { t.slab(0.1, Y - 0.045, 0, 0.07, 0.1, 0.17, 0.03, '#181b1f', HARD); for (const z of [-0.12, 0.12]) t.slab(0, Y + 0.03, z, 0.15, 0.03, 0.016, 0.006, '#15171a', HARD); }
     for (const z of [-0.082, 0.082]) t.tube([0.02, Y, z], [0.05, 1.465, z * 0.5], 0.009, 0.009, '#22241f', { k: 0.004 });
     const extra = me ? 0 : r.int(0, 4);
-    if (!eye && extra === 0) { t.ring(0, Y + 0.055, 0, 0.133, 0.118, 0.012, '#17191c', { k: 0.004 }); t.slab(0.128, Y + 0.06, 0, 0.045, 0.058, 0.155, 0.02, '#17191c', { k: 0.004, kind: 1 }); t.slab(0.143, Y + 0.06, 0, 0.03, 0.04, 0.135, 0.014, me ? '#c2702a' : r.pick(['#c2702a', '#5a8fb0', '#4a5056']), { k: 0.002, kind: 3 }); }   // goggles, pushed up
+    if (!me && !eye && extra === 0) { t.ring(0, Y + 0.055, 0, 0.133, 0.118, 0.012, '#17191c', { k: 0.004 }); t.slab(0.128, Y + 0.06, 0, 0.045, 0.058, 0.155, 0.02, '#17191c', { k: 0.004, kind: 1 }); t.slab(0.143, Y + 0.06, 0, 0.03, 0.04, 0.135, 0.014, me ? '#c2702a' : r.pick(['#c2702a', '#5a8fb0', '#4a5056']), { k: 0.002, kind: 3 }); }   // goggles, pushed up
     if (!ear && extra === 1) { for (const z of [-0.118, 0.118]) t.ball(0.005, Y - 0.02, z, 0.042, 0.052, 0.024, '#1c1f22', HARD); t.tube([0.03, Y - 0.05, 0.12], [0.11, 1.49, 0.05], 0.007, 0.007, '#1c1f22', { k: 0.004 }); }   // a headset
     if (extra === 2) for (let k = 0; k < 9; k++) { const a = r.range(0, 6.28), d = r.range(0, 0.11); t.ball(Math.cos(a) * d, Y + 0.02 + Math.sqrt(1 - (d / 0.14) ** 2) * 0.13, Math.sin(a) * d * 0.88, 0.035, 0.02, 0.035, uniform[2 + (k & 1)], { k: 0.006 }); }   // a scrim cover
     if (extra === 3) t.slab(0.132, Y + 0.075, 0, 0.05, 0.05, 0.045, 0.01, '#111315', HARD);
@@ -634,7 +641,7 @@ function headInto(t, b, { ear,mask,eye,r, me, local, soldier, boss, helm, hat, s
   const brim = (c, w = 0.055) => t.ring(0.006, Y + 0.02, 0, 0.115, 0.105, w, c, { k: 0.006, tall: 0.2 });
   if (boss === 'registrar') { dome('#2b2f55', {}, 0.014); t.ball(0, Y + 0.115, 0, 0.145, 0.032, 0.138, '#2b2f55', { k: 0.02 }); t.ring(0.006, Y + 0.035, 0, 0.112, 0.1, 0.018, '#d8b24a', SEWN); t.slab(0.13, Y + 0.018, 0, 0.09, 0.014, 0.15, 0.006, '#14151c', HARD); return; }
   if (boss) { t.ball(0, Y + 0.07, 0, 0.125, 0.05, 0.12, '#7d2432', { k: 0.01 }); return; }
-  if (me) { dome('#2c3a36'); return; }
+  if (me) return;
   if (hooded) { t.ball(-0.022, Y + 0.004, 0, 0.128, 0.142, 0.118, coat, { k: 0.02 }); t.ball(0.075, Y - 0.01, 0, 0.068, 0.092, 0.07, skin, { k: 0.004, kind: 2 }); for (let q = 0; q < 12; q++) { const w = q / 12 * 6.283; t.ball(0.082 - Math.abs(Math.cos(w)) * 0.012, Y - 0.002 + Math.cos(w) * 0.105, Math.sin(w) * 0.088, 0.03, 0.03, 0.03, trim, { k: 0.02 }); } return; }
 
   switch (local ? r.pick(['beanie', 'bobble', 'flaps', 'cap', 'hair', 'long', 'kerchief', 'wide']) : r.pick(['cap', 'boonie', 'beret', 'headset', 'watch', 'hair'])) {

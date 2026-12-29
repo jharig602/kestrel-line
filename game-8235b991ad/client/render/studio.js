@@ -37,16 +37,17 @@ export function studio(gl, profile) {
       float twill = sin(543.*p.y + u*176.)*(1.-smoothstep(.002,.008,fwidth(p.y)));
       float hem = smoothstep(.70,.88,cos(p.y*56.+u*5.));
       float dirt = 1.-smoothstep(.12,.47,p.y+grain*.06);
-      diffuseColor.rgb *= 1. + soft*(.14*fold + .11*twill - .13*hem) + (grain-.5)*.35;
-      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.14,.091,.05),dirt*grain*.42);
       float lens=smoothstep(2.5,3.,clothKind);
-      diffuseColor.rgb += lens*vec3(.35,.145,.035)*smoothstep(.05,.9,fold);
-      diffuseColor.rgb += (1.-soft)*max(0.,grain-.90)*.33;
+      diffuseColor.rgb *= 1. + soft*(.14*fold + .11*twill - .13*hem) + (grain-.5)*mix(.35,.02,lens);
+      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.14,.091,.05),dirt*grain*.42);
+      // Keep the amber lens clear of cloth print and metal speckle.
+      // The inspection lights drive its reflections through the BRDF.
+      diffuseColor.rgb += (1.-soft)*(1.-lens)*max(0.,grain-.90)*.33;
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
       float enamel = 1.-smoothstep(.14,.5,abs(clothKind-1.));
       roughnessFactor=mix(.87,.35+.12*grain,enamel);
-      roughnessFactor=mix(roughnessFactor,.14,lens);
+      roughnessFactor=mix(roughnessFactor,.21,lens);
     `);
   };
   const actor = makePerson(scene, kitLook(profile), { me:true, studio:mat });

@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-4fa68aabc0. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-8235b991ad. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `4fa68aabc0015da03a531ff568de76d88dc4eed9`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `8235b991adb554bfe120022daa846031c73ab2e5`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-4fa68aabc0. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-8235b991ad. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1380,4 +1380,44 @@ The owner requested parallel work, a save after every batch and incremental game
 | Calendar | In parallel, verify three-hour days across a 365-day year and test gradual weather and raid synchronization | Keep the prototype separate from graphics releases |
 | Integration | Serial review, queue and evidence, asset register, regression tests and publication | save each accepted set here, integrate with current main on a release PR after three accepted sets, verify Pages |
 
-Next is the operator set. Keep separate records for human assets missing from the original inventory. Review people first, weapons second and buildings third. Stage independent changes in parallel. Then rank remaining assets by measured usage and identify proxies for items whose definitions are counted only once. Include all rare entries. Check for conflicts before combining and validate the combined camera views. Do not merge the entire prototype branch for an interim release. Preserve newer gameplay work, save compatibility and current release checks. Keep the 365-day prototype on this draft until the asset work and visual reviews are complete.
+Next is the operator set. Keep separate records for human assets missing from the original inventory. Review people first, weapons second and buildings third. Stage independent changes in parallel. Then rank remaining assets by measured usage and identify proxies for items whose definitions are counted only once. Include all rare entries. Check for conflicts before combining and validate the combined camera views. Do not merge the entire prototype branch for an interim release. Preserve newer gameplay work, save compatibility and current release checks. The owner authorized a separate calendar release after validation. Keep it independent of the remaining art backlog.
+
+## First release group • set 2 of 3 • Local operator
+
+31 of 1,660 original IDs reviewed plus four worn components in tools/wornRebuilds.mjs. Actual baseline for these comparisons is the recovery build at 5a69047. No change to player assets in the intervening vehicle set. Next for integration is the Line Carbine set.
+
+### Operator head and standard fittings
+
+This set updates the local player in the raid and kit inspection. The three fittings and head are components of one skinned mesh. Ground pickups, inventory thumbnails, remote players, NPC heads and individual helmet models are separate work. No rows from the pickup inventory should be credited for this set.
+
+#### Models and finish
+
+| Component | Implementation in `client/render/operatorHead.js` | Visual check |
+| --- | --- | --- |
+| Operator head and neck | Twenty elliptical sections shape the skull, cheekbones, nose, jaw and throat. The neck blends between chest and head joints. | Front, side, reverse and upper silhouette. Check the jaw against the collar and the crown under the band. |
+| Balaclava | Fitted knit with raised panel seams, reinforced mouth and nose panel, three rows of vents and a curved chin seam. An equipped mask suppresses the mouth reinforcement. | Front and side against the original face, then with a Sluice Mask. |
+| Default goggles | Double-curved amber lens in a rubber frame, nose bridge, forehead and cheek seals, wraparound strap, temple hinges and pins. The studio removes textile speckle on glass and uses a smoother specular response under its lights. | Front and three-quarter view, then replacement glasses, night optics and full visor. |
+| Default communications headset | Padded band with piping and keepers, two cushioned ear cups with domed shells, pivoting yokes, vent slots, curved microphone boom and foam tip. The boom moves outboard around a face filter. | Side and rear, then alternate ear gear, helmet mounts and masks. |
+
+`client/render/people.js` routes the local character through this mesh, removes duplicate raised goggles and uses a small aerial mount instead of a second Signals ear cup. `client/render/studio.js` adjusts the glass material in kit inspection. The live shader, lighting, body shadow flags, skeleton, movement and hit detection stay unchanged. There are no baked cast shadows or extra character draw calls.
+
+The stock wardrobe with Line carbine went from 16,409 vertices and 23,956 triangles to 22,352 vertices and 33,076 triangles. Empty equipment went from 12,121 vertices and 21,348 triangles to 18,064 vertices and 30,468 triangles. Counts use `kitLook` and `newWardrobe`. Frame rate on mobile hardware was not measured.
+
+#### Evidence
+
+`Kestrel-Line-Operator-Head.jpg` pairs the recovery build on the left with the new local operator on the right. Both use the same default wardrobe and Line carbine. The upper pairs are crops of kit inspection with the same lights and a neutral gray background. The lower pairs are native-resolution crops of the live game renderer. At regular playing distance the change is subtle because the head occupies only a few pixels. The close inspection shows the largest difference.
+
+- Studio renders use 576 × 720 with camera zoom 4.1, position (0, 1.823, 6) looking at (0, 1.737, 0). The first pair uses yaw −0.87 and the second −1.55 radians. Other checks include rear, opposite side, full figure and Signals helmet.
+- Resort renders use 1152 × 648 at (90.5, 125.7), aim 1.07, clear weather, day 201, 13:00. The first view uses normal camera distance. The second uses 0.25 distance and moves the focus 0.98 m along negative Y to keep the head in frame. This is an inspection setting.
+- Raw capture pairs use `kitOld` and `kitFinal` with suffixes `side.webp`, `face.webp`, `operator-201.webp` and `operatorD-201.webp`. `personCheck.py`, `peopleCam.py` and `kitSheet.cjs` are the working capture and layout scripts. The comparison uses matching crops without retouching.
+
+#### Checks
+
+Nine suites passed from the game directory with `node test/<name>.mjs`.
+
+- `operatorHead` covers 12 loadouts, geometry and index bounds, finite data, unit normals, normalized weights, a blended neck and correct substitution of stock gear. It passed again after moving the microphone away from equipped filters.
+- `people`, `equipmentArt`, `supplyArt`, `outfit`, `tailor`, `armoryArt`, `weaponFinish` and `names` passed, including character cache behavior, 20 equipment loadouts, 45 garments, 60 weapons and equipment combinations.
+- `peopleBaseline.mjs` compared 25 remote and NPC outputs against the vehicle build with deep equality. Scav, contractor, guard, boss and remote player were identical across five helmet states.
+- All four new Resort views returned WebGL error 0 with finite geometry. `kitBareoperator-201.webp` and `kitBareoperatorD-201.webp` show empty equipment. The six armed inspection views and eleven additional empty-hand and substitution checks also returned WebGL error 0. Checked Breaker, Signals, Cotton Liner, Switchyard, Yard Monitor, Sluice Mask, Fitter Goggles, Snowblind Twin and a combined loadout.
+- The first Sluice Mask check showed the microphone disappearing into the filter. Rechecked the revised boom in `kitFixmask.webp` and `kitFixfilter.webp` with the Sluice Mask and Ash Filter, both WebGL error 0. Replacement wearables and existing helmet shells still show their original angular geometry.
+
