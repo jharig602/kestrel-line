@@ -70,10 +70,26 @@ function roofDetails(b,map,q,x,z,w,d,h,pitch) {
     if(id==='aerial')dish(b,x-3,h+.08,z,2.36);
   }
   if(id==='hotel'||id.startsWith('chalet-')||id==='lift'){
+    // The lodge replaces the generic roof after it is built. Preserve
+    // any existing caps, then sort individual icicles by local exposure.
+    const patches=[];
+    let offset=0;
+    for(const {threshold,end} of b.iceRanges??[]){
+      patches.push({threshold,indices:b.frozen.slice(offset,end)});
+      offset=end;
+    }
     for(let i=0;i<w*3;i++){
       const u=x-w*.5+i/3,l=.12+.39*Math.sin(i*16.5)**4;
+      const start=b.i.length;
       b.add(icicle,matrixAt(u,h-pitch-.13-l/2,z+d/2+.39,.09,l,.09),'#b5d4e5');
+      const local=Math.sin(u*97.5+z*23.1)*16473.7;
+      patches.push({threshold:.17+l*.72+.37*(local-Math.floor(local)),indices:b.i.splice(start)});
     }
+    b.frozen=[];
+    b.iceRanges=patches.sort((a,b)=>a.threshold-b.threshold).map(patch=>{
+      b.frozen.push(...patch.indices);
+      return {threshold:patch.threshold,end:b.frozen.length};
+    });
   }
   if(id==='hotel'||id.startsWith('chalet-')){
     for(const s of side) {
@@ -164,11 +180,8 @@ function facadeFor(map,section,source){
       for(const s of side){
         const a=Math.atan(slope)*s;
         roll(b,x,eave+pitch*.5-.18,z+s*d/4,w+.85,.24,Math.hypot(d/2,pitch)+.74,a,trim);
-        if(alpine){
-          const start=b.i.length;
-          roll(b,x,eave+pitch*.5+.134,z+s*d/4,w+.81,.18,Math.hypot(d/2,pitch)+.69,a,'#dfe9f8');
-          (b.frozen??=[]).push(...b.i.splice(start));
-        }
+        // Powder on the slope is already continuous in the ROOF shader.
+        // A second solid white slab would hide the slate until it vanished.
         for(let j=-w/2;j<=w/2;j+=1.28)
           roll(b,x+j,eave+pitch*.5+.044,z+s*d/4,.06,.083,Math.hypot(d/2,pitch)+.68,a,metals);
         for(let j=0;j<d;j++){
