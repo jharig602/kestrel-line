@@ -2279,3 +2279,16 @@ Claude, from main at `c33ae40`.
 - `capFor(job)` in client/ui/padGlyph.js gives the button for a job, or nothing when no controller is in use. Use it for hints.
 - `data-panel` on `.menuscreen` names the open Deploy panel.
 - No quest IDs, saves, items, slots or renderer interfaces changed.
+
+## v2.35 • Take stock • game-51e821ec60
+
+Claude, from main at `6c738a6`.
+
+### Changed
+
+- `client/ui/raidMenu.js` is rebuilt. `raidMenu({ info, go, ... })` returns a `.pause.raid-pause` element with `tick(now)`, called with every picture, and `back()`, one step out. The practice range keeps its own menu.
+- `client/ui/pauseFacts.js` is new and has no page in it: `jobsHere`, `atRisk`, `waysOut`.
+- `client/pause.css` is new, imported from client/signal.css.
+- `client/main.js`: `pauseInfo` is everything the menu is told, and it may only hold what the player has been told already. `endPause` closes it. In `tap`, Esc goes to the open menu first, and the map and bag take its place.
+- Sections that are redrawn hold no buttons, so a press never lands on a button that has just been replaced. Keep it that way.
+- No server, save, quest, item or renderer changes.
