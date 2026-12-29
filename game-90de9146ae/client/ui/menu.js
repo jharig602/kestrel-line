@@ -87,6 +87,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       : ['contractor','scav'].flatMap(side=>objectives(map,p,side,goalLine).map(t=>({...t,name:(side==='scav'?'Scavenger':'Contractor')+' · '+t.name})));
     if(route?.map!==map.id) route={map:map.id,lines:[]};
     preview=planner(map,tasks,{close:closePreview,lines:route.lines,scav:sq?.role==='scav',shared:!!sq});
+    if(sq)preview.showRoster(sq.members);
     dom.append(preview);
   }
   const squadDo = async (what, args = {}) => { const r = solo && what==='make' && onMake ? await onMake(!!args.replace) : solo && what === 'join' ? { err: await onVisit(args.code, args) } : await ask('squad', { do: what, role: args.role, map: args.map, n: args.n, on: args.on, code: args.code }); ui(r.err ? 'bad' : 'move'); if (r.err && what !== 'join') note(r.err, 'bad'); return r; };
@@ -581,7 +582,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             h('div',{},h('strong',{},p.name),h('small',{},'Contractor · '+rankOf(lvl)+' / '+lvl)),
             h('div',{},h('small',{},(levelXp(lvl+1)-p.xp).toLocaleString('en-US')+' XP to level '+(lvl+1)),levelBar('contractor'))),
           h('div.lab', {}, 'Loadout', kits(), inspect(), gun && h('button.gs-open', { onclick: () => openBench(base, gun.uid) }, 'Gunsmith'), h('span', {}, carriedWeight(p.inv).toFixed(1) + ' kg')), kitEl(p.inv)));
-      if (st.panel==='crew') return stationPage('Team',back,deskButton('Team',sq?.trade?'Review trade · Supply desk':'Preflight · requests & trades'),squadPanel,!scavSquad && crewLine(),contractButton(),
+      if (st.panel==='crew') return stationPage('Team',back,deskButton('Team',sq?.trade?'Review trade · Supply desk':'Roster · preflight & trades'),squadPanel,!scavSquad && crewLine(),contractButton(),
         sq && h('button.small',{onclick:playCabinet},'Arcade'));
       if (st.panel==='keys') return stationPage('Controls',back,
         h('div.keys', {}, (keyOf('use') ? [['Left stick', 'move, including on stairs'], ['Light tilt', 'move quietly'], ['Right stick', 'aim'], ...JOBS.map((j) => [keyOf(j.id), j.label.toLowerCase()])] : [['WASD', 'move, including on stairs'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, interact'], ['Tab', 'your bag'], ['H', 'treat wounds, eat, drink'], ['R', 'reload'], ['M', 'map'], ['P', 'full screen'], ...(seats(p.stations) ? [['T', 'your crew: stay here or follow'], ['Y', 'your crew: hold fire']] : [])]).map(([k, t]) => h('div', {}, h('kbd', {}, k), t))));
@@ -903,7 +904,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     },
     live(s,url=null) { live = s; link=url; if (dom.style.display !== 'none') draw(); },
     get team(){return sq;},
-    squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code) { closePreview();route=null; }sq = now; box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
+    squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code) { closePreview();route=null; }sq = now; preview?.showRoster(sq?.members||[]); box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
     loading: (o) => {
       const lines=route?.map===o.map ? route.lines : [];
       route=null;

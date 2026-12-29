@@ -1,3 +1,4 @@
+import { rosterPanel } from './roster.js';
 import { objectivePlace } from '../../shared/world/floors.js';
 import { evidenceTask } from './proof.js';
 import { postRun } from '../../shared/data/postmaster.js';
@@ -35,7 +36,7 @@ export function planner(map,tasks,{send,close,floors,shared=false,scav=false,lin
   let me=0, pen=false, mine=false, leader=false, locked=false, draft=null;
 
   const button=(s,click)=>h('button',{type:'button',onclick:click},s);
-  const roster=h('div.plan-team'), info=h('div.plan-info');
+  const roster=rosterPanel(), info=h('div.plan-info');
   const ready=button('Ready',()=>leader ? send('planStart',{on:!locked}) : send('planReady',{on:!mine}));
   ready.disabled=true;
   ready.className='plan-ready';
@@ -125,6 +126,7 @@ export function planner(map,tasks,{send,close,floors,shared=false,scav=false,lin
   };
   const sheet=mapSheet(map,null,[],tasks,[],()=>{},floors,board);
   sheet.classList.add('planning');
+  sheet.showRoster=members=>roster.update(members);
   sheet.message=m=>{
     if (m.edit) { receive(m.edit);return; }
     if (!m.team) return;
@@ -137,7 +139,7 @@ export function planner(map,tasks,{send,close,floors,shared=false,scav=false,lin
       : locked?'Deploying':mine?'Cancel ready':'Ready';
     actions.hidden=locked;
     if(locked) { pen=false;draft=null; }
-    if(shared) roster.replaceChildren(...m.team.map((q,i)=>h('div',{},h('b',{style:'color:'+colourOf(i)},q.name+(i===me?' · You':'')+(q.leader?' · Leader':'')),h('span',{},q.ready?'Ready':q.loaded?'Planning':'Loading'))));
+    roster.update(m.team.map((q,i)=>({...q,you:i===me})),m.hires);
     info.textContent=locked ? '' : leader
       ? (m.count===m.total ? 'Start the 10-second countdown when you’re ready.' : 'Waiting for the squad to be ready.')
       : mine ? 'Waiting for the leader to start.' : 'Choose Ready when you’re done planning.';

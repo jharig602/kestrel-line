@@ -25,7 +25,14 @@ try {
       const code=last(a,S2C.SQUAD).code;
       assert.equal(does(b,'squad',{do:'join',code}),null);
       if (leader && source===1) assert.equal(does(a,'crewStay',{n:0,on:true}),null);
+      Object.assign(b.profile.sides.contractor,{raids:15,out:9,kills:20,died:5,missing:1,streak:3});
       assert.equal(does(b,'squad',{do:'ready',on:true}),null);
+      const lobby=last(a,S2C.SQUAD).members[1].card;
+      assert.equal(lobby.role,'contractor');
+      assert.deepEqual(lobby.stats,{raids:15,out:9,kills:20,died:5,missing:1,streak:3});
+      assert.equal(lobby.gear.find(row=>row.slot==='primary').id,b.profile.inv.equip.primary.id);
+      assert(!JSON.stringify(lobby).includes(b.profile.id));
+      assert(!JSON.stringify(lobby).match(/"(uid|keys|pack|money|stash|secure|fir|pockets|token)"/));
       assert.equal(does(a,'squad',{do:'go'}),null);
       const expected=source<0?[]:[duo[source].p.crew[0].name];
       for(const c of reverse?[b,a]:[a,b]){
@@ -36,7 +43,19 @@ try {
         assert.equal(does(c,'loaded',{id:c.raid.id}),null);
         tickRaid(c.raid);
       }
-      for(const c of [a,b]) assert.deepEqual(last(c,S2C.STAGE).crew,expected);
+      for(const c of [a,b]){
+        const stage=last(c,S2C.STAGE);
+        assert.deepEqual(stage.crew,expected);
+        assert.deepEqual(stage.hires.map(h=>h.name),expected);
+        for(const hire of stage.hires){
+          assert.equal(hire.card.role,'hire');
+          assert(hire.card.gear.length);
+          assert(!hire.card.stats);
+        }
+        assert.equal(stage.team[stage.me].name,c.profile.name);
+        assert.deepEqual(stage.team.find(m=>m.name===b.profile.name).card,lobby);
+        assert(!JSON.stringify(stage).includes(b.profile.id));
+      }
       assert.equal(does(a,'planStart',{on:true,id:a.raid.id}),null);
       const raid=a.raid;
       clock+=10001;

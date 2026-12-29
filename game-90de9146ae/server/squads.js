@@ -1,3 +1,4 @@
+import { inspection } from './roster.js';
 import { clearTrade, tradeView, swap } from './swap.js';
 import { sharePlan } from '../shared/data/logistics.js';
 /**
@@ -50,7 +51,7 @@ function view(s, id, plans) {
     update:s.update ? {n:s.update.n,stage:s.update.stage} : null,
     refresh: s.refresh ? (s.refresh.size === s.members.length ? 'now' : 'vote') : null,
     t: S2C.SQUAD, code: s.code, map: s.map, role: s.role, most: SQUAD.MOST, more: SQUAD.MORE,
-    members: s.members.map((q, i) => { const p = load(q.id); return { n: i, plan:plans?.[i], agreed: !!s.refresh?.has(q.id), seat:q.seat, name: p?.name || '', level: p ? levelAs(p, scav ? 'scav' : 'contractor') : 0,
+    members: s.members.map((q, i) => { const p = load(q.id); return { n: i, plan:plans?.[i]?.plan, card:plans?.[i]?.card, agreed: !!s.refresh?.has(q.id), seat:q.seat, name: p?.name || '', level: p ? levelAs(p, scav ? 'scav' : 'contractor') : 0,
       coatAt: scav ? p?.scav.at || 0 : 0, gun: scav ? null : p?.inv.equip.primary?.id || p?.inv.equip.secondary?.id || p?.inv.equip.sidearm?.id || null, revive: !scav && !!p && !!reviverIn(p.inv), ready: q.ready, leader: i === 0, you: q.id === id, here: !!reach(q.id), raid: inRaid(q.id) }; }),
     going: s.going && (!s.raid || s.raid.assembly) && s.going.who.has(id) && Date.now() < s.going.until ? { n: s.going.n, map: s.going.map, role: s.going.role } : null, lateRole: s.going?.role, late: late(s, id) ? s.raid.mapId : null,
   };
@@ -58,7 +59,10 @@ function view(s, id, plans) {
 export function tell(s) {
   const plans=s.members.map(q=>{
     const p=reach(q.id)?.profile;
-    return p?.inv && p?.scav ? sharePlan(p,s.map,s.role==='scav') : null;
+    const scav=s.role==='scav';
+    return p?.inv && p?.scav ? {
+      plan:sharePlan(p,s.map,scav),card:inspection(p,scav,scav?null:p.inv)
+    } : null;
   });
   for(const q of s.members) reach(q.id)?.send(view(s,q.id,plans));
 }

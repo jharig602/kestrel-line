@@ -1,3 +1,4 @@
+import { rosterPanel } from './roster.js';
 import { h, mk } from './dom.js';
 import { itemDef, ITEMS } from '../../shared/items/registry.js';
 import { everyItem } from '../../shared/items/inventory.js';
@@ -23,6 +24,7 @@ const rank={wish:0,craft:1,job:2,build:3};
 const prioritized=list=>[...list].sort((a,b)=>rank[a.kind]-rank[b.kind]);
 
 export function dispatchDesk({profile,team,map,now,want,goal},tab,chosen){
+  const roster=rosterPanel();
   const body=h('div.dispatch-body'),tabs=h('div.dispatch-tabs'),balance=h('span'),status=h('div.dispatch-status',{'aria-live':'polite'});
   const root=h('div.dispatch',{},h('div.dispatch-header',{},'Supply desk',balance),tabs,status,body);
   let busy=false,query='',review=false;
@@ -61,6 +63,8 @@ export function dispatchDesk({profile,team,map,now,want,goal},tab,chosen){
       refresh();show(input,list);
     }
     if(tab==='Team'&&sq){
+      roster.update(sq.members);
+      show(heading('Squad roster · select a name'),roster);
       const offer=sq.trade?.until>time?sq.trade:null,others=sq.members.filter(m=>!m.you&&m.here&&!m.raid);
       const partner=others.find(m=>m.seat===offer?.seat);
       const trade=(seat,op,uid)=>act('squadTrade',{code:sq.code,seat,do:op,uid,revision:offer?.revision},op==='confirm'?'Confirmation sent · completed trades appear in Mail':'Trade updated');

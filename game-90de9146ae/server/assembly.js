@@ -1,3 +1,4 @@
+import { inspection } from './roster.js';
 // This raid has terrain and assigned exits, but no running clock or inputs.
 // The server releases the whole squad on the first tick at or after zero.
 import { S2C } from '../shared/net/protocol.js';
@@ -10,8 +11,12 @@ export function assemble(raid,total,onCancel,leaderId) {
   function announce() {
     const left=gate.start ? Math.max(0,gate.start-Date.now()) : null;
     const list=[...raid.players.values()];
-    const team=list.map(p=>({name:p.name,leader:p.profileId===leaderId,loaded:loaded.has(p),ready:ready.has(p)}));
-    list.forEach((p,me)=>send(p,{total,count:ready.size,left,team,me,crew:(raid.bots||[]).filter(b=>b.employer).map(b=>b.name),
+    const team=list.map(p=>({name:p.name,leader:p.profileId===leaderId,loaded:loaded.has(p),ready:ready.has(p),
+      card:p.conn.profile && inspection(p.conn.profile,p.role==='scav',p.inv)}));
+    const hires=(raid.bots||[]).filter(b=>b.employer).map(b=>({
+      name:b.name,card:inspection(null,false,b.inv,b.actor?.level)
+    }));
+    list.forEach((p,me)=>send(p,{total,count:ready.size,left,team,me,hires,crew:hires.map(b=>b.name),
       transit:Math.min(350,Math.max(0,(p.conn.rtt || 0)/2))}));
   }
   function stroke(p,m,initial=false) {

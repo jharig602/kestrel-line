@@ -73,6 +73,8 @@ assert(squad(b,'role',{role:'scav'}));
 assert(!squad(a,'role',{role:'scav'}));
 assert(!a.sq.members[1].ready);
 assert(!a.sq.members[1].gun);
+assert.equal(a.sq.members[1].card.role,'scav');
+assert(!a.sq.members[1].card.gear,'the lobby must not expose the contractor loadout in scav mode');
 assert(!JSON.stringify(a.sq).includes(b.profile.id));
 b.profile.inv.equip={};
 b.profile.scav.at=Date.now()+90000;
@@ -105,6 +107,7 @@ clock+=4000;
 tickRaid(b.raid);
 assert.equal(b.raid.world.tick,0);
 assert.equal(b.stage.left,null);
+
 assert.equal(b.stage.total,2);
 const sketch=(c,points,tool='draw')=>request(c,{op:'sketch',id:c.raid.id,z:0,points,tool,n:99});
 assert(!sketch(b,[1,1]));
@@ -128,6 +131,14 @@ assert.equal(b.lines.at(-1).n,1);
 assert.equal(c.lines,undefined);
 assert.equal(a.stage.team[a.stage.me].leader,true);
 assert.equal(b.stage.team[b.stage.me].leader,false);
+for(const who of [a,b]){
+  const card=a.stage.team.find(m=>m.name===who.profile.name).card;
+  assert.equal(card.role,'scav');
+  assert.equal(card.stats.kills,who.profile.sides.scav.kills);
+  assert.deepEqual(card.gear.map(g=>g.id).sort(),Object.values(raid.players.get(who.id).inv.equip).filter(Boolean).map(it=>it.id).sort());
+  assert(!JSON.stringify(a.stage).includes(who.profile.id));
+  assert(!JSON.stringify(card).includes('"uid"'));
+}
 assert.equal(b.stage.left,null);
 clock+=30000;
 tickRaid(raid);
