@@ -4,6 +4,7 @@ import {wearFinish,headwear} from './wearFinish.js';
 import { COATS, TROUSERS, baseCloth } from '../../shared/data/fabric.js';
 import { hasEquipment, wornEquipment } from './equipment.js';
 import { heldWeapon, meshFaces } from './weaponMesh.js';
+import { finishes } from '../ui/fieldModels.js';
 /**
  * Bodies.
  *
@@ -99,6 +100,41 @@ const lengths = {
   'carbine-marker':0.82, 'rifle-kestrel':1.0, 'rifle-drift':0.88,
   'rifle-registrar':1.06, 'shotgun-farm':0.86, 'shotgun-drover':0.92,
 };
+
+// Use the same bind targets for the worker-built sleeves and animated wrists.
+// These short fore-ends end well behind the usual long-gun support position.
+const foreEndCenters={'smg-cutter':223,'smg-rattle':221};
+export function fittedArmLayout(id,len=lengths[id]){
+  const layout=armLayout(id,len);
+  if(foreEndCenters[id]){
+    const hand=layout[1][2];
+    // Local fore-end centers in fieldArms.js. Match heldWeapon's compact
+    // grip reference and subtract the palm's 20 mm offset from the wrist.
+    const center=foreEndCenters[id];
+    hand[0]=.33+(center-98)*len/finishes[id][0]-.02;
+    hand[1]=1.137;
+  }
+  return layout;
+}
+
+// Curl the support fingers under the short handguard. Sculpt just this
+// patch at a finer spacing than the sleeve so the fingertips stay distinct.
+// All vertices stay on the support forearm during reloads and item use.
+function shortGrip(b,H,glove,held){
+  const palm=new Clay(.006);
+  const at=(x,y,z)=>[H[0]+x,H[1]+y,H[2]+z];
+  const seam={...held,k:.0025};
+  palm.slab(...at(.019,-.003,.001),.086,.049,.061,.021,glove,held);
+  palm.tube(at(-.009,0,-.012),at(.012,.038,-.025),.019,.014,glove,seam);
+  palm.tube(at(.012,.038,-.025),at(.048,.05,-.023),.014,.011,glove,seam);
+  for(let j=0;j<4;j++){
+    const x=-.008+j*.02,h=[.035,.044,.048,.043][j];
+    const root=at(x,-.009,.015),knuckle=at(x+.002,.012,.041),tip=at(x+.005,h,.041);
+    palm.tube(root,knuckle,.012,.0107,glove,seam);
+    palm.tube(knuckle,tip,.0107,.009,shade(glove,1.17),seam);
+  }
+  palm.into(b,()=>[13]);
+}
 
 const tone = new THREE.Color();
 const shade = (hex, k) => `#${tone.set(hex).multiplyScalar(k).getHexString()}`;
@@ -314,7 +350,7 @@ export function shape(look, me) {
   b.bone = GUNS;
   const tip = gun ? heldWeapon(b,gun,mods,look[11],y,gz,lengths[gun]) : 0;
   const sleeve = cut === 'overalls' ? trim : coat, bare = !wear && soldier && !me && r.chance(0.22), fat = cut === 'puffer' ? 0.02 : cut === 'parka' ? 0.01 : 0, glove = hand?.c || (me || soldier ? '#2a2d30' : r.chance(0.5) ? r.pick(HATS) : skin), held = glove === skin ? SKINNED : STUFF;
-  for (const [S,E,H,s] of armLayout(gun,lengths[gun])) {
+  for (const [S,E,H,s] of fittedArmLayout(gun)) {
     const a = new Clay();
     const mid = [E[0] + (H[0] - E[0]) * 0.72, E[1] + (H[1] - E[1]) * 0.72, E[2] + (H[2] - E[2]) * 0.72];
     const base=s===1 ? 10 : 12;
@@ -326,7 +362,12 @@ export function shape(look, me) {
     if (cut === 'puffer') for (const q of [0.25, 0.55, 0.85]) a.ball(S[0] + (E[0] - S[0]) * q, S[1] + (E[1] - S[1]) * q, S[2] + (E[2] - S[2]) * q, 0.092, 0.075, 0.092, sleeve, { k: 0.008 });
     a.ball(mid[0], mid[1], mid[2], 0.05 + fat, 0.05 + fat, 0.05 + fat, bare ? glove : shade(sleeve, 0.74), SEWN); a.tube(mid, H, 0.034, 0.036, glove, held);
     }
-    a.slab(H[0] + 0.02, H[1] + 0.005, H[2], 0.09, 0.068, 0.062, 0.028, glove, held); a.tube([H[0], H[1] + 0.01, H[2]], [H[0] + 0.05, H[1] + 0.045, H[2] - s * 0.03], 0.015, 0.013, glove, SEWN);
+    const cradled=s<0 && foreEndCenters[gun];
+    if(cradled)shortGrip(b,H,glove,held);
+    else {
+      a.slab(H[0] + 0.02, H[1] + 0.005, H[2], 0.09, 0.068, 0.062, 0.028, glove, held);
+      a.tube([H[0], H[1] + 0.01, H[2]], [H[0] + 0.05, H[1] + 0.045, H[2] - s * 0.03], 0.015, 0.013, glove, SEWN);
+    }
     // Reinforced gauntlets with a narrow cuff. The support wrist carries a
     // field watch, attached to the same bones that raise the gun.
     if (soldier && !bare) {
@@ -399,14 +440,14 @@ export function shape(look, me) {
       band(base+1,E,H,.62,.12,.112+fat*2,'#292e2d');
       if(me) {
         b.box(mid[0],mid[1]+.051+fat,mid[2],.033,.012,.061,'#867d61');
-        for(let k=0;k<3;k++)b.box(H[0]+.006+.019*k,H[1]+.036,H[2]+s*.012,.014,.011,.036,'#56554a');
+        if(!cradled)for(let k=0;k<3;k++)b.box(H[0]+.006+.019*k,H[1]+.036,H[2]+s*.012,.014,.011,.036,'#56554a');
       }
     }
     if(hand){
       b.bone=base+1;
       b.bar(mid,mid.map((v,j)=>v+(H[j]-v)*.3),.095,hand.c);
       b.box(mid[0],mid[1]+.045,mid[2],.045,.019,.072,hand.a);
-      for(let k=0;k<=hand.i;k++)b.box(H[0]+.016*k,H[1]+.034,H[2],.014,.014,.05,hand.a);
+      if(!cradled)for(let k=0;k<=hand.i;k++)b.box(H[0]+.016*k,H[1]+.034,H[2],.014,.014,.05,hand.a);
     }
     const line=new THREE.Vector3(...H).sub(new THREE.Vector3(...S)).normalize();
     a.into(b,(x,y,z)=>{
@@ -769,7 +810,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     if (p.mesh) root.remove(p.mesh);
     if (p.ghost) root.remove(p.ghost);
     const id=(p.waiting ? STAND_IN[shownKind(l || PLAIN)] || STAND_IN.guard : l)?.[2];
-    p.animate=makeHands(bones,armLayout(id,lengths[id]));
+    p.animate=makeHands(bones,fittedArmLayout(id));
     p.tip = g.tip;
     root.scale.set(SCALE * g.wide, SCALE * g.tall, SCALE * g.wide);
     const put = (mat, order) => { const m = new THREE.SkinnedMesh(g.body, mat); m.frustumCulled = false; m.renderOrder = order; m.bind(skeleton, new THREE.Matrix4()); root.add(m); return m; };

@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-a2efcfef8d. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-b63622b3a3. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `a2efcfef8d05da3eda079c831a20f9b70c35f0f1`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `b63622b3a35cf9af9d9f72c481d9f40be2bf73ce`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-a2efcfef8d. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-b63622b3a3. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1676,4 +1676,15 @@ From the current game folder run node tools/raidInventory.mjs --usage to export 
 The baseline sample had 2,048 server-generated opening raids across eight equally weighted maps, with 37,082 NPCs. Two runs agreed on all five counts for every one of 867 items. It counts stacks in the open, potential fully searched contents, and starting NPC kit including carried and installed items. No players, quest bias, reinforcement waves or later loot. Regenerate after spawn or loot changes. The first three worn items were Signals Helmet, Day Pack and Scout Carrier. The six leading guns were Marker, Cutter, Line, Vessel, Drover and Rattle.
 
 Terrain uses cells and props use placements. The tree and rock snapshot was measured by calling plantCounts() from tools/plantCounts.mjs in an isolated browser on dc2175d. Refresh the snapshot after map or scatter changes. These counts include distant scenery. Assembly sites are hand counted. Material counts cover tagged base materials only. Named textures with no tags still need review. No player telemetry or visibility data is assumed. Retain all 90 zero estimates and all one-offs.
+
+
+## Cutter and Rattle support grip correction
+
+Follow-up for #1473 `pickup/smg-cutter/weaponmesh` and #1477 `pickup/smg-rattle/weaponmesh`. No additional asset IDs. The reference matches the combined game at 4693b2c.
+
+Only `game/client/render/people.js` and `game/test/smgGrip.mjs` differ from that combined reference. Both worker and runtime animation use the new wrist targets. The support wrist moves rearward by 11.9 cm on the Cutter and 12.9 cm on the Rattle, and down by 1.3 cm. Four curved fingers and a thumb now follow the handguard. The existing left forearm bone drives the support hand, including when the reload animation takes it away from the gun. Right hand, gun anchor, muzzle, game rules, camera, ballistic data, and other weapons remain unchanged.
+
+`Kestrel-Line-SMG-Grip.jpg` compares both sides of both equipped weapons under the same studio lighting and default wardrobe. The two poses use the native kit viewer at yaw 0.12 and 3.025 radians, with camera zoom 2.74 and 2.87. Each source is 576 × 720, cropped to the same 576 × 400 window. Four reference and four revised captures returned WebGL error code 0. The preceding five-gun sheet shows the original hand pose.
+
+Passed `node test/smgGrip.mjs`, `node test/people.mjs`, `node test/operatorClothing.mjs`, `node test/fieldArms.mjs`, and `node test/operatorHead.mjs`. The targeted check verifies palm placement at rest, aim, inspection and after the magazine seats, plus finite reload animation transforms. Support skin stays at least 4 cm behind each muzzle in those tested poses. A separate comparison against the combined reference confirmed unchanged tip positions on all 60 weapons and byte-identical operator skin buffers on the other 58 for the same look. The refined left hand adds about 1,025 vertices per equipped operator using these two SMGs. The fingers remain fixed relative to the forearm during actions.
 
