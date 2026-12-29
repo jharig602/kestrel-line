@@ -2155,3 +2155,15 @@ Claude, from main at `8943097`. Integration of two interface drafts by the Inter
 ### Still open
 
 - Neither has been tried on a physical phone, Steam Deck or controller, or by a real squad sharing one body.
+
+## v2.25 • The long climb • game-1a3f2b430c
+
+Claude, from main at `c062003`. Asked for by the owner after the v2.21 quests added about 66,500 XP.
+
+### Changed
+
+- `levelXp` in shared/data/traders.js: 150 × (level - 5)² more past level 5. Nothing about XP earned changed.
+- Saves: `xpCurve` goes from 3 to 4. The owner chose a squish: XP stays as it was and levels past 5 come down, on both sides. `profiles.js` puts one message in the mail when that happens. Read levels with `levelOf` and XP with `levelXp`, never from a copied table.
+- Enemy Vipers are matched to the player's level, so they come down with it.
+- Somebody who had only just reached level 6, 7 or 9 may find Quarry, Relay or Tunnels shut until they earn up to about 2,400 XP.
+- Interface draft #134 at `c52d18b`: its eight file differences and its ASSETS.md note. Made by GPT's interface chat, integrated by Claude.
