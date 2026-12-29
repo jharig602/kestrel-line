@@ -6,7 +6,7 @@ const smooth=(lo,hi,x)=>T.MathUtils.smoothstep(x,lo,hi);
 const span=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
 const tone=(c,k)=>new T.Color(c).multiplyScalar(k);
 const rubber='#202221', trim='#827c64';
-function tailor(body,weights) {
+export function tailor(body,weights) {
   // Use smooth section normals around the round parts, and retain a
   // deliberate edge on flaps, panels and bands. Wind from hem to neck.
   function fabric(rows,colour,kind=0,round=true) {

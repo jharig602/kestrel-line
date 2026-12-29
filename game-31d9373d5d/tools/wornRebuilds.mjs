@@ -225,3 +225,21 @@ wornRebuilds.set('equipped/mag-rifle-cirque', {
   "comparison": "Kestrel-Line-Farm-Double.jpg",
   "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
 });
+
+// Regular NPC packets use their real inventory. The separate boss
+// silhouettes and player wardrobes have their own review records.
+for(const [id,sheet,note] of [
+  ['contractor','Uniforms','Articulated khaki field jacket, elbow and kneepad panels, duty belt and hiking boots. Fitted radio headset and amber goggles under the Signals helmet or a curved cap over a sculpted face.'],
+  ['guard','Uniforms','Red patrol jacket, charcoal shoulders, reinforced elbows, leather duty boots and ribbed knee pads. Cool helmet optics or a peaked cap and a high neck tube.'],
+  ['scav','Coats','Seeded jaw and cheek profiles, ears, lids, brows and stubble, layered cuffs, work trousers and shaped boots. Individual coats and head coverings reviewed separately.'],
+  ['scav/cut/parka','Coats','Long insulated shell, lined hood, lower face wrap, deep pockets, sleeve cuffs and offset storm flap.'],
+  ['scav/cut/puffer','Coats','Six quilted baffles, padded elbow channels, raised collar, dark centre zip and folded knit cap.'],
+  ['scav/cut/anorak','Coats','Half zip pullover with a contrasting chest yoke, pleated pouch, cuff stripes and ribbed wool hat.'],
+  ['scav/cut/jumper','Workwear','Ribbed hem, twin arm bands, knit chest stripe, tall folded collar and swept hair.'],
+  ['scav/cut/overalls','Workwear','Denim bib, through straps with metal adjusters, front pocket, reinforced knees and work cap.'],
+  ['scav/cut/long','Workwear','Split hem, crossing front panel, shaped lapels, twin rows of buttons and wool ear flaps.']
+])wornRebuilds.set('actor/'+id,{
+  note,reference:'d8f06ff',file:id==='scav'?'fieldFaces.js':'fieldClothing.js',
+  comparison:'Kestrel-Line-Field-Cast-'+sheet+'.jpg',
+  camera:'Resort 89.38 124.72 at 1x, clear day 201 at 13:00. Detail at 89.38 124.13, distance '+(sheet==='Uniforms'?'0.229':'0.209')+'. NPC studio yaw -1.14 or -1.03, zoom 0.999, target height 1.009.'
+});
