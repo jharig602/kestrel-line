@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-0d1e151932. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-e098c1bf85. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `0d1e1519322ef92641e0629ba61cde297d7f996a`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `e098c1bf855d58ad1604ee325ee70c09ae88cf7c`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-0d1e151932. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-e098c1bf85. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1613,4 +1613,32 @@ After the calendar release, the pending graphics change relative to v2.05 is the
 ## Spare magazine scale check after dc2175d
 
 Loose magazines now use their host weapon's world scale, with a 16–32 cm readability range. The Line Carbine's 20, 30 and 40 round pickups previously spanned 59 cm each. They now span 16, 23 and 27 cm. All three are visible at 1× with the existing pickup glow. Lighting, loot and interaction rules remain in place. Kestrel-Line-Magazine-Scale.jpg compares Resort at (88.5,125.7) on day 201 at 13:00 in clear weather, aim 0.18, with detail centered on (90.5,125.22) at 19% camera distance. WebGL reported zero errors. The looseMagazines test checks 135 entries. Also checked equipmentArt, raidRendering and lineCarbine. This scale correction earns no new art reviews or batch credit. Still 37 of 1,660, with the Blackpine bunk as the first set since v2.05.
+
+
+## Starting uniform • second set since v2.05
+
+37 original IDs reviewed. Three extra equipped pieces recorded independently in tools/wornRebuilds.mjs. The pickup entries still need their own review. See Kestrel-Line-Operator-Clothing.jpg.
+| Equipment | Geometry and finish | Checks |
+| --- | --- | --- |
+| `coat-issue` · Issue Jacket | Fitted chest, waist, seat, shoulder yoke, folded collar, seam binding, zipper and pull, chest pockets, fabric belt and buckle. Sleeves follow the actual shoulder, elbow and wrist targets of the held item. Reinforced shoulder caps, sleeve markings and elbow folds replace the bulbous shoulder pieces. | Full, chest, rear and Scout rig inspection. Front pockets and zipper are omitted beneath a rig. |
+| `legs-issue` · Issue Trousers | Shaped thighs and calves, gathered ankle folds, side seams, cargo pockets with overlapping flaps, pull tabs, three raised ribs per padded knee and gaiter bands. Pelvis, knee and shin weights keep the fabric attached in motion. | Full, legs and rear inspection. Checked standing, moving, crouched and prone vertex transforms. |
+| `feet-issue` · Issue Boots | Asymmetric toe, heel counter, tongue, ankle collar, front scuff panel, lace hooks, five crossed pairs of laces, welt and nine sole lugs per boot. Nominal outsole length 270 mm in bind space. The sole follows the foot and the uppers blend into the shin. | Shoe inspection. An equipped substitute such as Canvas Walkers retains its own shape and colors. |
+
+The render changes are in `client/render/operatorClothing.js` and `client/render/people.js`. Each garment is selected independently. The default jacket and trousers use Issue green dyes #4a665d and #3a4d46. The boot upper starts at #36302c. The existing lighting and fabric shaders supply the print, weave, dirt and cast shadows. The inspection body remains one skinned mesh, with no new passes or texture files. The operator head, hand targets, firearm, hit detection, walking cycle and joint layout are unchanged.
+
+## Bind-pose mesh counts
+
+| Loadout | Vertices before | Vertices after | Triangles before | Triangles after |
+| --- | ---: | ---: | ---: | ---: |
+| Empty equipment | 18,064 | 18,628 | 30,468 | 27,464 |
+| Line Carbine | 23,558 | 23,962 | 33,704 | 30,380 |
+| Line Carbine and Scout rig | 25,091 | 26,914 | 35,288 | 35,212 |
+
+The Line Carbine model has 1.7% more vertices and 9.9% fewer triangles. Its muzzle offset remained 0.8498156682. Counts are from `shape(kitLook(profile),true)` with `newWardrobe()`. These are mesh measurements. Phone frame rate was not measured.
+
+## Tests
+
+All eight targeted tests passed via Node in `operatorWear/game`. The new `test/operatorClothing.mjs` checks dye and geometry independence, individual replacements, mixed outfits, empty equipment, sidearm, rifle and rig loadouts, finite data, joint weights, normals, index bounds, expected bones, shadow flags and deformed vertex positions in four poses. Existing `operatorHead`, `people`, `equipmentArt`, `supplyArt`, `tailor`, `outfit` and `names` also passed. Separately, `operatorCompare.mjs` compared the two builds. Contractor, scav, guard, remote player, a full alternative outfit and the fallback with no wardrobe were identical in deep comparisons.
+
+Each matched pair rendered with zero WebGL errors. The collar remains bright under studio lighting. The change is subtle at normal zoom. The shirt, trousers and boots are most visible in close inspection.
 

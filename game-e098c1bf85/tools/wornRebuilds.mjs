@@ -20,3 +20,12 @@ for(const part of ['','mag-','long-','reserve-']){
     comparison:'Kestrel-Line-Line-Carbine.jpg'
   });
 }
+
+for(const [id,note,focus] of [
+  ['coat-issue','Fitted jacket, shoulder yoke, raised elbow folds and sewn cargo pockets that clear the rig','-0.75, 2.12, 1.23'],
+  ['legs-issue','Contoured trouser panels, gathered ankles, flapped thigh pockets, padded ribs and gaiters','-1.21, 2.08, 0.56'],
+  ['feet-issue','Contoured pairs with toe scuffs, collars, tongues, crossed laces, welts and tread lugs','-1.07, 3.36, 0.211']
+])wornRebuilds.set('player/default/'+id,{
+  note,file:'operatorClothing.js',reference:'dc2175d',comparison:'Kestrel-Line-Operator-Clothing.jpg',
+  camera:'Resort 90.5 125.7, aim 1.07, clear day 201 at 13:00, 1x and 0.25. Kit yaw, zoom, height '+focus
+});

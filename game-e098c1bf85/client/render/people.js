@@ -1,3 +1,4 @@
+import {issueJacket, issueSleeve, issueTrousers, issueBoot} from './operatorClothing.js';
 import {operatorHead} from './operatorHead.js';
 import {wearFinish,headwear} from './wearFinish.js';
 import { COATS, TROUSERS, baseCloth } from '../../shared/data/fabric.js';
@@ -132,8 +133,15 @@ export function shape(look, me) {
   const tall = me || boss ? 1 : r.range(0.94, 1.06), wide = me || boss ? 1.02 : r.range(0.95, 1.1) + (cut === 'puffer' ? 0.03 : 0);
   const b = new Body(), t = new Clay();
 
+  const fittedCoat = me && coatId === 'coat-issue';
+  const fittedLegs = me && legId === 'legs-issue';
+  const fittedBoots = me && !foot && bootId === 'feet-issue';
+
   // --- the trunk, and what is worn on it ---
   const deep = shade(coat, 0.72);
+  if (fittedCoat) {
+    issueJacket(b, coat, shell, legs, !!rig);
+  } else {
   t.ball(0, 0.9, 0, 0.13, 0.14, 0.172, legs, SOFT); t.ball(0, 1.04, 0, 0.122, 0.17, 0.158, coat, SOFT);
   t.ball(0.005, 1.2, 0, 0.138, 0.19, 0.192, coat, SOFT); t.tube([-0.01, 1.335, -0.135], [-0.01, 1.335, 0.135], 0.076, 0.076, coat, { k: 0.09 });
   if (cut === 'parka') { t.slab(0, 0.86, 0, 0.3, 0.34, 0.41, 0.11, coat, { k: 0.05 }); t.ring(-0.03, 1.41, 0, 0.095, 0.105, 0.045, trim, STUFF); t.ring(0, 0.71, 0, 0.115, 0.17, 0.028, deep, SEWN); }
@@ -162,6 +170,8 @@ export function shape(look, me) {
   }
   if (jacket === 'coat-rigger') { t.slab(0, 1.31, 0, 0.25, 0.09, 0.4, 0.04, deep, SEWN); for (const z of [-0.15, 0.15]) t.slab(0.05, 0.9, z, 0.13, 0.11, 0.06, 0.018, '#6b5a3c', SEWN); }
   if (cut !== 'parka' && cut !== 'long' && cut !== 'puffer') { t.ring(0, 0.945, 0, 0.124, 0.165, 0.02, '#2a2521', SEWN); t.slab(0.143, 0.945, 0, 0.02, 0.04, 0.05, 0.006, '#8d8a7c', HARD); }
+
+  }
 
   const customRig=hasEquipment(rig);
   if(customRig)fitEquipment(b,rig,CHEST);
@@ -296,8 +306,8 @@ export function shape(look, me) {
     if (local && r.chance(0.4)) b.bar([x - d / 2 - 0.05, 1.06 - h / 4, 0.05], [x - d / 2 - 0.05, 1.17 - h / 4, 0.05], 0.09, '#c4bfae');
   }
 
-  headInto(t, b, { ear,mask,eye,r, me, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: !wear && cut === 'parka' && !helm && r.chance(0.5) });
-  t.into(b, (x, y) => (y > 1.43 ? [CHEST, HEAD, ease(1.43, 1.49, y)] : [HIPS, CHEST, ease(0.9, 1.1, y)]));
+  headInto(t, b, { ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: !wear && cut === 'parka' && !helm && r.chance(0.5) });
+  if (t.lumps.length) t.into(b, (x, y) => (y > 1.43 ? [CHEST, HEAD, ease(1.43, 1.49, y)] : [HIPS, CHEST, ease(0.9, 1.1, y)]));
 
   // --- arms, holding whatever they hold ---
   const y = 1.2, gz = 0.05;
@@ -307,9 +317,15 @@ export function shape(look, me) {
   for (const [S,E,H,s] of armLayout(gun,lengths[gun])) {
     const a = new Clay();
     const mid = [E[0] + (H[0] - E[0]) * 0.72, E[1] + (H[1] - E[1]) * 0.72, E[2] + (H[2] - E[2]) * 0.72];
+    const base=s===1 ? 10 : 12;
+    if (fittedCoat) {
+      issueSleeve(b, base, S, E, H, s, coat, shell);
+      a.tube(mid, H, .04, .036, glove, SEWN);
+    } else {
     a.tube(S, E, 0.071 + fat, 0.054 + fat, sleeve, SOFT); a.tube(E, mid, 0.053 + fat, 0.041 + fat, bare ? skin : sleeve, bare ? SKINNED : { k: 0.03 });
     if (cut === 'puffer') for (const q of [0.25, 0.55, 0.85]) a.ball(S[0] + (E[0] - S[0]) * q, S[1] + (E[1] - S[1]) * q, S[2] + (E[2] - S[2]) * q, 0.092, 0.075, 0.092, sleeve, { k: 0.008 });
     a.ball(mid[0], mid[1], mid[2], 0.05 + fat, 0.05 + fat, 0.05 + fat, bare ? glove : shade(sleeve, 0.74), SEWN); a.tube(mid, H, 0.034, 0.036, glove, held);
+    }
     a.slab(H[0] + 0.02, H[1] + 0.005, H[2], 0.09, 0.068, 0.062, 0.028, glove, held); a.tube([H[0], H[1] + 0.01, H[2]], [H[0] + 0.05, H[1] + 0.045, H[2] - s * 0.03], 0.015, 0.013, glove, SEWN);
     // Reinforced gauntlets with a narrow cuff. The support wrist carries a
     // field watch, attached to the same bones that raise the gun.
@@ -321,7 +337,7 @@ export function shape(look, me) {
       }
     }
     // Shoulder signals are on the arms, outside even a heavy plate carrier.
-    if (wear) {
+    if (wear && !fittedCoat) {
       const z = S[2] + s*.044, x = S[0];
       a.ball(x,1.338,z,.093,.079,.076,shell.panel,SEWN);
       if (coatId==='coat-nine') {
@@ -362,9 +378,8 @@ export function shape(look, me) {
         a.ball(x,1.347,z,.11,.091,.098,coat,STUFF);
         a.ball(...mid,.068,.061,.061,shell.tab,SEWN);
       }
-    } else if (soldier) { a.ball(S[0], S[1] + 0.012, S[2] + s * 0.018, 0.088, 0.075, 0.072, uniform[2], { k: 0.008 }); if (!bare) a.ball(E[0] - 0.01, E[1] - 0.01, E[2] + s * 0.012, 0.062, 0.062, 0.05, shade(uniform[2], 0.75), SEWN); }
+    } else if (soldier && !fittedCoat) { a.ball(S[0], S[1] + 0.012, S[2] + s * 0.018, 0.088, 0.075, 0.072, uniform[2], { k: 0.008 }); if (!bare) a.ball(E[0] - 0.01, E[1] - 0.01, E[2] + s * 0.012, 0.062, 0.062, 0.05, shade(uniform[2], 0.75), SEWN); }
     // Blend only around the shoulder seam and elbow, keeping hard cuffs rigid.
-    const base=s===1 ? 10 : 12;
     if(rig==='rig-bulwark'){
       b.bone=base;
       const cuff=q=>S.map((v,i)=>v+(E[i]-v)*q);
@@ -377,8 +392,10 @@ export function shape(look, me) {
         b.bone=bone;
         b.bar(at(q),at(q+width),diameter,col);
       };
+      if (!fittedCoat) {
       band(base,S,E,.47,.105,.146+fat*2,shade(sleeve,.54));
       band(base,S,E,.49,.042,.15+fat*2,me?'#af9663':shade(sleeve,1.45));
+      }
       band(base+1,E,H,.62,.12,.112+fat*2,'#292e2d');
       if(me) {
         b.box(mid[0],mid[1]+.051+fat,mid[2],.033,.012,.061,'#867d61');
@@ -405,13 +422,20 @@ export function shape(look, me) {
   const boot = foot?.c || (wear ? sole.panel : me ? '#2a2522' : r.pick(['#26221f', '#4a3526', '#34373b', local ? '#94602f' : '#302c25'])), high = foot?foot.i>0:local ? r.chance(0.4) : boots === 'feet-mountain' || boots === 'feet-felt', baggy = local ? r.range(0, 0.012) : 0.008 + roomy * 0.004, pads = soldier, patch = uniform[2];
   for (const [side, z0] of [[0, HIP_Z], [1, -HIP_Z]]) {
     const l = new Clay(), s = side ? -1 : 1, kn = HIP_Y - THIGH;
+    const B = LEG[side];
+    if (fittedLegs) issueTrousers(b, B, z0, s, legs, pockets);
+    else {
     l.tube([0, HIP_Y - 0.01, z0], [0.012, kn, z0], 0.09 + baggy, 0.064 + baggy, legs, SOFT); l.ball(-0.02, HIP_Y - 0.03, z0, 0.105, 0.1, 0.09, legs, SOFT); l.tube([0.012, kn, z0], [-0.008, 0.16, z0], 0.063 + baggy, 0.05 + baggy, legs, { k: 0.04 }); l.ball(-0.022, kn - 0.13, z0, 0.058, 0.11, 0.055, legs, SOFT);
     l.ball(0, 0.2, z0, 0.066 + baggy, 0.04, 0.064 + baggy, legs, STUFF);                                                                               // cloth bunched over the boot
+    }
+    if (fittedBoots) issueBoot(b, B, z0, s, sole);
+    else {
     l.tube([-0.008, high ? 0.3 : 0.17, z0], [0, 0.07, z0], high ? 0.066 : 0.053, 0.05, boot, SEWN); l.slab(0.045, 0.06, z0 + s * 0.006, 0.25, 0.1, 0.092, 0.04, boot, STUFF); l.slab(0.045, 0.015, z0 + s * 0.006, 0.262, 0.034, 0.1, 0.014, '#15130f', { k: 0.004 });
+    }
     // Fit each detail to the same limb as the underlying cloth. No extra meshes or draw calls.
     if (wear) {
       const outer = z0 + s*.103;
-      if (trousers==='legs-issue') {
+      if (!fittedLegs && trousers==='legs-issue') {
         // Quilted knee, side pocket with taped flap, and gaiter.
         l.slab(.075,kn,z0,.06,.155,.124,.027,pockets.panel,SEWN);
         l.slab(.101,kn+.022,z0,.018,.028,.091,.007,shade(legs,1.4),SEWN);
@@ -467,7 +491,7 @@ export function shape(look, me) {
         l.slab(.143,.081,z0,.09,.088,.139,.027,sole.tab,HARD);
         l.ring(0,.18,z0,.078,.071,.028,boot,SEWN);
       }
-      if(boots==='feet-issue') {
+      if(!fittedBoots && boots==='feet-issue') {
         l.slab(.035,.036,z0,.269,.049,.128,.015,'#201e1c',HARD);
         l.slab(.054,.115,z0,.06,.03,.086,.014,sole.tab,SEWN);
       }
@@ -486,18 +510,19 @@ export function shape(look, me) {
       }
     } else if (pads) { l.slab(0.066, kn + 0.0, z0, 0.045, 0.13, 0.1, 0.02, '#2b2f28', HARD); l.slab(0, HIP_Y - 0.21, z0 + s * 0.078, 0.13, 0.15, 0.04, 0.014, patch, SEWN); if (!side && (me || r.chance(0.5))) { l.slab(0.0, HIP_Y - 0.14, z0 + s * 0.1, 0.09, 0.17, 0.045, 0.014, '#23262a', HARD); } if (!me) for (let k = 0; k < 4; k++) l.ball(r.range(-0.05, 0.07), r.range(0.3, 0.8), z0 + r.range(-0.06, 0.06), 0.045, 0.05, 0.045, uniform[2 + (k & 1)], { k: 0.004 }); }
     else if (local && r.chance(0.3)) l.slab(0.06, kn + 0.02, z0, 0.03, 0.11, 0.09, 0.012, shade(legs, 1.5), { k: 0.004 });                                // a patched knee
-    const B = LEG[side];
     if(rig==='rig-bulwark'){
       b.bone=B;
       b.box(.094,.555,z0,.069,.224,.159,'#343d44');
       b.box(.129,.651,z0,.018,.041,.161,'#626c50');
       b.box(.139,.658,z0,.011,.02,.082,'#bc9e60');
     }
-    if (me || pads) {
+    if ((me || pads) && !fittedLegs) {
       b.bone=B+1;
       b.bar([.008,.335,z0],[.009,.364,z0],.156+baggy*2,shade(legs,.5));
       b.box(.078,.397,z0,.041,.117,.097,shade(legs,.57));
       for(const dy of [.424,.461])b.box(.101,dy,z0,.008,.012,.075,shade(legs,1.26));
+    }
+    if ((me || pads) && !fittedBoots) {
       b.bone=B+2;
       b.box(.048,.014,z0,.251,.026,.119,'#222424');
       for (const dx of [.029,.055,.081])b.box(dx,.111,z0,.012,.013,.065,shade(boot,1.75));
@@ -510,7 +535,7 @@ export function shape(look, me) {
       b.bone=B+1;
       b.box(0,.127+.035*foot.i,z0,.135,.018,.132,shade(foot.a,.6));
     }
-    l.into(b, (x, Y) => (Y > 0.3 ? [B, B + 1, 1 - ease(kn - 0.06, kn + 0.06, Y)] : [B + 1, B + 2, 1 - ease(0.07, 0.14, Y)]));
+    if (l.lumps.length) l.into(b, (x, Y) => (Y > 0.3 ? [B, B + 1, 1 - ease(kn - 0.06, kn + 0.06, Y)] : [B + 1, B + 2, 1 - ease(0.07, 0.14, Y)]));
   }
   return { arrays: b.arrays(), tip, tall, wide };
 }
@@ -520,7 +545,7 @@ function fitEquipment(body,id,bone,armoured=false){
 }
 
 /** What is on somebody's neck, and what is on that. */
-function headInto(t, b, { ear,mask,eye,r, me, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded }) {
+function headInto(t, b, { ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded }) {
   const masked = me || (soldier && r.chance(0.45)), cloth = me ? '#2c3a36' : '#33372f', Y = 1.56, SKN = { k: 0.03, kind: 2 };
   const dome = (c, o = {}, g = 0.012) => t.ball(0.006, Y + 0.012, 0, 0.102 + g, 0.115 + g, 0.09 + g, c, { k: 0.006, over: Y + 0.012, ...o });
   if(me){
@@ -573,7 +598,7 @@ function headInto(t, b, { ear,mask,eye,r, me, local, soldier, boss, helm, hat, s
       for(const side of [-1,1]) t.ball(-.005,Y-.005,.094*side,.045,.056,.026,'#30383a',HARD);
     }
   }
-  if(me) {
+  if(me && !fittedCoat) {
     t.ring(.008,1.417,0,.092,.094,.023,shade(coat,.66),SEWN);
     t.ring(.023,1.435,0,.088,.087,.018,trim,SEWN);
   }
