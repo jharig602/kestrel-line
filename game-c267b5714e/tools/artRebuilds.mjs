@@ -33,3 +33,19 @@ for(const [i,[name,map,x,y,scale,note]] of district.entries()){
     comparison:'Kestrel-Line-District-'+(i<3?'Cars':'Utility')+'.jpg'
   });
 }
+
+const longBay=[
+  ['estate',134.5,65,'Long crowned load roof, twin glass panes with recessed cant rails, slim liftgate spoiler, curved rear lamps and split-spoke wheels'],
+  ['fastback',101.5,52,'Two-door glassback with flowing buttresses, wide shoulders, paired hood vents, integrated lip, continuous tail strip and quad outlets'],
+  ['hatchback',54.5,109,'Shorter overhangs, steep liftgate, contrasting cap, framed sunroof, aft aerial and upright combination lamps'],
+  ['minivan',118.5,106,'Three-row cab, sliding door tracks, high ribbed roof with front glass, rounded nose and tall tail lights'],
+  ['open-bed',61.5,104,'Full-size cab, lowered bed with wheel tubs, ribbed liner, stack of timber with two tie-downs, stepped tailgate and fitted corner lamps'],
+  ['suv',203.5,73,'High-clearance chassis, roof runners and crossbars, rear spare with separate hub, driving lamps, wide arches and running boards']
+];
+for(const [i,[name,x,y,note]] of longBay.entries()){
+  rebuilds.set('fixture/pickup/coachwork/'+name,{
+    note,reference:'588a335',file:'longBodies.js',
+    camera:'Blackpine '+x+' '+y+' at 1x. Day 201, 13:00 clear. Detail 0.414 view scale',
+    comparison:'Kestrel-Line-Blackpine-'+(i<3?'Cars':'Utility')+'.jpg'
+  });
+}

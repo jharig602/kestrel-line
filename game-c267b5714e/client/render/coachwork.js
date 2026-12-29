@@ -1,3 +1,4 @@
+import {longBodies} from './longBodies.js';
 import {districtCars} from './districtCars.js';
 import {compactBodies} from './compactBodies.js';
 // Longitudinal stations in metres. The local +X axis runs toward the grille.
@@ -46,6 +47,11 @@ export function coachwork(b,f){
       b.c.push(rgb.r*s,rgb.g*s,rgb.b*s);b.uv.push(k*4+i/(m-1),j/(n-1));
       if(i&&j){const a=start+i*n+j;b.i.push(a-n-1,a-n,a,a,a-1,a-n-1)}
     }
+  }
+  if(f.kind==='pickup'){
+    // Long-bay vehicles are built in full-size metres, including wheels.
+    longBodies(style,{col,box,line,part,sheet,tyre,round});
+    return park(b,f,begin,truck,true);
   }
   if(f.kind==='sedan'||f.kind==='saloon'){
     const build=f.kind==='sedan'?compactBodies:districtCars;
@@ -219,10 +225,10 @@ export function coachwork(b,f){
   }
   park(b,f,begin,truck);
 }
-function park(b,f,begin,truck){
+function park(b,f,begin,truck,nativeSize=false){
   const angle=(f.h>f.w?Math.PI/2:0)+(f.rev?Math.PI:0),c=Math.cos(angle),s=Math.sin(angle);
   const length=Math.max(f.w,f.h);
-  const sx=truck&&length===4?.805:!truck&&length===5?1.19:1;
+  const sx=nativeSize?1:truck&&length===4?.805:!truck&&length===5?1.19:1;
   const sy=sx<1?.92:sx>1?1.052:1;
   for(let i=begin;i<b.p.length;i+=3){
     if(sx!==1){

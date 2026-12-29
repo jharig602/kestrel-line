@@ -11,7 +11,7 @@ import {rebuilds} from '../tools/artRebuilds.mjs';
 const fixtures=new Map(),profiles=new Map();
 for(const id of mapIds()){
   for(const f of trafficPlan(loadMap(id)).values()){
-    if(!['sedan','saloon'].includes(f.kind))continue;
+    if(!['sedan','saloon','pickup'].includes(f.kind))continue;
     const key='fixture/'+f.kind+'/coachwork/'+bodyStyle(f).name.toLowerCase().replaceAll(' ','-');
     if(!fixtures.has(key))fixtures.set(key,f);
   }
@@ -19,7 +19,8 @@ for(const id of mapIds()){
 for(const [key,f] of fixtures){
   assert.ok(rebuilds.has(key),'Missing inspection record for '+key);
   let reference;
-  for(const [w,h] of [[4,2],[2,4]])for(const rev of [false,true]){
+  const length=Math.max(f.w,f.h);
+  for(const [w,h] of [[length,2],[2,length]])for(const rev of [false,true]){
     const b=new Builder();b.profile=furniture[f.kind];
     coachwork(b,{...f,w,h,rev});refit(b,0,b.profile);
     const pts=[],finishes=new Set();
@@ -46,5 +47,5 @@ for(const [key,f] of fixtures){
     }
   }
 }
-for(const key of rebuilds.keys())if(/^fixture\/(sedan|saloon)\/coachwork\//.test(key))assert.ok(fixtures.has(key),key);
+for(const key of rebuilds.keys())if(/^fixture\/(sedan|saloon|pickup)\/coachwork\//.test(key))assert.ok(fixtures.has(key),key);
 console.log('Checked',fixtures.size,'distinct bodies in all four parking orientations.');
