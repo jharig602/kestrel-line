@@ -661,7 +661,7 @@ export const RAID = {
   GUARDS: { checkpoint: 4, freight: 5, mill: 5, blackpine: 5, resort: 5, quarry: 5, relay: 6, tunnels: 6 },
   /** Whoever is paid to hold a place makes less of the map's allowance for you: this power of it. Their guns and hands are everybody's. */
   UNFORGIVING: { boss: 0.5, guard: 0.75 },
-  THREAT: { checkpoint: [[6, 8], 0.45, 3.4], freight: [[8, 11], .46, 3.2], mill: [[8, 12], .46, 4.2], blackpine: [[9, 13], .5, 3.1], resort: [[9, 12], 0.55, 2], quarry: [[8, 10], .75, 2.5], relay: [[10, 12], 0.9, 1.7], tunnels: [[7, 12], 0.9, 1.35], else: [[4, 4], 0.5, 1] },
+  THREAT: { checkpoint: [[6, 8], 0.45, 3.4], freight: [[8, 11], .46, 3.2], mill: [[8, 12], .46, 3.5], blackpine: [[9, 13], .5, 3.1], resort: [[9, 12], 0.55, 2.3], quarry: [[8, 10], .75, 2.35], relay: [[10, 12], 0.9, 1.35], tunnels: [[7, 12], 0.9, 1.35], else: [[4, 4], 0.5, 1] },
   /** Seconds that a scavenger's first stray burst into another one counts as one accident. */
   STRAY: 1.2,
   /** Contractors come in teams this size, as far as the head count goes round. The same people as ever: just not one at a time. */
