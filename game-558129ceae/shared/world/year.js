@@ -39,7 +39,26 @@ export function solar(day,minute){
 export function daylightHours(sun){
   return timeText(Math.round(sun.sunrise))+' – '+timeText(Math.round(sun.sunset));
 }
-// A repeating hourly snow and meltwater budget. Build once per region.
+// Both the sky and ground use this four-hour front. Its arrival may
+// trail the cloud by 44 real seconds. Never deposit a future hour of snow.
+export const PERIOD=240*60/DAY_RATE;
+export const YEAR_S=DAYS*DAY_MS/1000;
+export const skies={
+  Clear:[.08,.04,0,1.5],Cloudy:[.76,.18,0,3.6],Fog:[.7,.96,0,1.2],
+  Rain:[.91,.32,.68,4.8],Thunderstorm:[1,.42,1,8.2],
+  Snow:[.84,.28,.49,3.6],Blizzard:[.98,.79,1,12.4]
+};
+const interval=60*60/DAY_RATE;
+const steps=12,stepSeconds=interval/steps;
+export const fallBlend=(age,building)=>ease((age-(building?44:0))/68);
+// Choose integer cycles per year so the gusts cross New Year smoothly.
+const harmonic=f=>Math.round(f*YEAR_S/TAU)*TAU/YEAR_S;
+const wave1=harmonic(.064),wave2=harmonic(.19),wind1=harmonic(.33),wind2=harmonic(.87);
+export const gustAt=t=>.84+.13*Math.sin(wind1*t)+.08*Math.sin(wind2*t);
+export const precipitation=(a,b,age,t)=>clamp(mix(a,b,fallBlend(age,b>a))*
+   (.94+.09*Math.sin(wave1*t)+.055*Math.sin(wave2*t)));
+
+// A repeating five-minute snow and meltwater budget. Build once per region.
 // Starting from the previous summer gives January its actual snowpack.
 // The table is independent of client frame rate, player count and join time.
 const profiles={checkpoint:[8,0],blackpine:[5.5,1],mill:[8.5,2],freight:[9,3],quarry:[6,4],resort:[2,5],relay:[-1.6,6]};
@@ -50,7 +69,7 @@ function random(x){
 }
 function build(id){
  const [mean,key]=profiles[id]||profiles.checkpoint;
- const temp=new Float32Array(hours),cover=new Float32Array(hours),wet=new Float32Array(hours);
+ const temp=new Float32Array(hours),cover=new Float32Array(hours*steps),wet=new Float32Array(hours*steps);
  const sky=[];
  for(let i=0;i<hours;i++){
    const t=i/24,year=TAU*(t-199)/DAYS;
@@ -64,14 +83,22 @@ function build(id){
      cold?(r>.945?'Blizzard':'Snow'):r>.945&&temp[4*slot+2]>14?'Thunderstorm':'Rain');
  }
  let depth=0,water=0;
- for(let j=-hours;j<hours;j++){
-   const i=wrap(j,hours),type=sky[Math.floor(i/4)],t=temp[i];
-   const fall=({Snow:.43,Blizzard:1.04,Rain:.42,Thunderstorm:1.01})[type]||0;
-   const snow=fall*clamp((1.4-t)*.5);
-   const melt=Math.min(depth,Math.max(0,t)*.046+.009+(fall-snow)*.23);
-   depth=Math.min(64,depth+snow-melt);
-   water=clamp(water*.79+melt*.44+(fall-snow)*.55);
+ const n=hours*steps;
+ const drying=Math.pow(.79,1/steps);
+ for(let j=-n;j<n;j++){
+   const i=wrap(j,n),sec=(i+.5)*stepSeconds;
+   const slot=Math.floor(sec/PERIOD),a=sky[wrap(slot-1,sky.length)],b=sky[slot];
+   const hour=Math.floor(i/steps);
+   const t=mix(temp[hour],temp[(hour+1)%hours],(i%steps+.5)/steps);
+   // Store the state at the START of the interval. Clients interpolate
+   // toward its result as the precipitation actually falls.
    if(j>=0){cover[i]=depth;wet[i]=water;}
+   const amount=precipitation(skies[a][2],skies[b][2],sec%PERIOD,sec);
+   const snow=t<=.8?amount*(.89+.18*amount)/steps:0;
+   const rain=t>.8?amount*(.57+.41*amount)/steps:0;
+   const melt=Math.min(depth,(Math.max(0,t)*.046+.009)/steps+rain*.23);
+   depth=Math.min(64,depth+snow-melt);
+   water=clamp(water*drying+melt*.44+rain*.55);
  }
  const table={sky,cover,temp,wet};cache.set(id,table);return table;
 }
@@ -83,7 +110,25 @@ export function climate(id,day,minute){
  const {temp,cover,wet}=history(id);
  const h=wrap(day*24+minute/60,hours),i=Math.floor(h),j=(i+1)%hours;
  const read=a=>mix(a[i],a[j],h-i);
- const t=day+minute/1440,pack=read(cover);
+ const portion=h*steps,k=Math.floor(portion);
+ // Within a five-minute step, restrict gains to the part of the
+ // step that actually has flakes. A front can start or end mid-step,
+ // and a crossing of the rain/snow boundary can shorten that window.
+ const next=(k+1)%cover.length;
+ let fraction=portion-k;
+ if(cover[next]>cover[k]){
+   const age=(k*stepSeconds)%PERIOD;
+   const slot=Math.floor(k*stepSeconds/PERIOD);
+   let start=0,end=1;
+   if(age<44&&!skies[skyAt(id,slot-1)][2])start=(44-age)/stepSeconds;
+   if(age<68&&!skies[skyAt(id,slot)][2])end=Math.min(1,(68-age)/stepSeconds);
+   const t0=mix(temp[i],temp[j],(k%steps)/steps),dt=(temp[j]-temp[i])/steps;
+   if(t0>.8)start=Math.max(start,(.8-t0)/dt);
+   if(t0+dt>.8)end=Math.min(end,(.8-t0)/dt);
+   fraction=clamp((fraction-start)/(end-start));
+ }
+ const budget=a=>mix(a[k],a[next],a===cover?fraction:portion-k);
+ const t=h/24,pack=budget(cover);
  const lag=({relay:14,resort:10,blackpine:4,quarry:2})[id]||0;
  const green=ease((t-70-lag)/56)*(1-ease((t-232+lag)/59));
  const leaf=ease((t-239+lag)/36)*(1-ease((t-294+lag)/33));
@@ -91,7 +136,7 @@ export function climate(id,day,minute){
  const snow=ease(pack/18);
  const degrees=read(temp);
  return {...dateAt(day),minute,sun:solar(day,minute),degrees,pack,snow,green,leaf,bloom,
-   moisture:read(wet),temperature:Math.round(degrees)+'°C'};
+   moisture:budget(wet),temperature:Math.round(degrees)+'°C'};
 }
 export function climateAfter(id,startDay,startMinute,elapsed){
  return climate(id,raidDay(startDay,startMinute,elapsed),raidMinute(startMinute,elapsed));
