@@ -298,6 +298,10 @@ Role names, rank panel scrolling (client/winter.css), map initials, tag descript
 
 Claude supplied four measured map settings in GitHub issue #129. OpenAI ChatGPT (Codex) applied them to shared/tuning.js. No new media or dependencies. License and commercial permission unknown. HOLD for review.
 
+## Stash finder (interface draft)
+
+OpenAI ChatGPT (Codex) edited client/ui/locker.js and client/quartermaster.css, using existing Kestrel Line controls, glyphs and fonts. No new media, dependencies or model bindings. License and commercial permission unknown. HOLD for review.
+
 ## File register
 
 Each code wildcard covers one directory only. The fingerprint covers relative names and Git blob IDs. For mixed rows, unknown refers to the unverified portions. See the additions table for known contributions.
@@ -411,9 +415,9 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/resort.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `43e6d317b9621a33` |
 | `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
 | `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `505b2d7715cc353b` |
-| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `6a1d716ad5322fc3` |
+| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `09873007fdac169c` |
 | `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `fb506e18ff55d66c` |
-| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `c1786ddd9b4dc974` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d5613f76b0f46afc` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
 | `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `4d23bfa7218225bf` |
 | `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `06ec244d42a2d7c5` |
@@ -429,7 +433,7 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `shared/world/maps/art/*.js` | Floor plans for the crossing, hotel and tunnels. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `03499fbb1184cf1e` |
 | `test/*.mjs` | Tests, fixture data and test utilities. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `292c0edb92b6eb2f` |
 | `tools/*.js` | Scene capture tool for recon imagery. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `ecf0ef566e52373f` |
-| `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `75f890875b7da9cc` |
+| `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `366680df4b4fce40` |
 | `root/*.mjs` | New inventory checker | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `5baeafdd091812a5` |
 | `tools/*.mjs` | Quest audits, offline loot and weapon tests | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `5ddcfa47b472a663` |
 | `root/QUESTS.md` | Route audit and endgame writing | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `fecc169c7826aa7e` |
