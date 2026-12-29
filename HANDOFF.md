@@ -1362,3 +1362,27 @@ Fights with contractors: 56 seconds on average from 47, over two minutes 12% fro
 ### Tools and tests
 
 tools/duels.mjs (one shooter under a stopwatch, or two sides), tools/watch.mjs (what everybody does all raid), tools/playtest.mjs (body parts, first-hit deaths, `--hour`, `--heads`). Since the calendar, a raid without `startMinute` and `startDay` depends on the real clock: pin both in anything that measures. Tests: anatomy, marks, halts, pursuit, teamwork, tending.
+
+## v2.12 • Squad readiness and scav companions • game-ce1602e5aa
+
+Gameplay release prepared from v2.11 main 1d76bfd with the squad changes from #113 at 7e30a94. The owner approved publication after v2.11. That version was deployed and verified on Pages before release. Preserve the aiming and teamwork already on main. Do not apply the separate #112 aim draft again. The six overlapping files were merged into the current source. The previous four published game folders are retained and v2.07 is retired from the active site. Git history is unchanged.
+
+### Player experience
+
+- Select someone in the lineup to inspect the issued kit and condition. Contractor owners can use their own supplies and funds before the countdown. Quotes are private. The host sends the resulting condition to every client. Borrowed kits and crew are read-only.
+- Team → Preflight → Trade raid finds preserves the raid stamp for eligible unlocked, uninsured stacks. Each side may offer one stack. Offers require both confirmations and reset on changes. The host revalidates before transfer. Cancellation, timeout, departure or disconnection release the offers. Mail and market rules are unchanged.
+- The supply desk includes stash locks, consolidation, reserved quantities, tracked needs, surplus review, requests, shipments and records. New stations are water, intel and recycler. Keep the existing pantry and armory levels. Work orders and weekly goals use the same career.
+
+- In raids, quick pickups prioritize rig → pockets → backpack for ammunition, grenades and magazines. Medicine and provisions use pockets → backpack. General supplies use the backpack first. Existing wallet, key ring, auto-equip and secure fallback behavior remains. A coordinate-free move to a body targets its searched backpack. Explicit drag destinations remain available. Keep generated kits and stash transfers independent of the raid pickup order.
+
+### Save and multiplayer compatibility
+
+Keep optional profile.logistics for locks, wishes, pins, queue, readyAt, history, delivery, intel, kills, seen, maps, weekly and records. Active trade offers stay in memory. Leave p.crew for contractors. Scav companions use p.scav.crew with name, face, out and optional stay, initialized on load or when upgrading the Bunk Room. crewStay and crewCare take role scav for that roster and default to contractor. Companion cards use role hire with scav true for scav appearance.
+
+At negative scav reputation nobody comes. Rep 0 enables one, +1 enables a second if built, and +5 improves equipment and medicine. Solo players can take two, duos one with the leader first and guest fallback, larger parties none. Recovery uses qualifying raids on the matching side and the existing Sick Bay and Ridgeway rules. Issued equipment carries no raid stamp. Preserve the distinction between companions and ordinary local scavengers for population and revives.
+
+### Verification
+
+The integrated squad release passed the 198 Node 24 checks across the verification runs, including pages with 4,028 menu actions. The compact score test used verified Git sizes for the 20 unchanged music files. Empty slots in rosterLook were aligned with operatorLook and a shadowed import in raid.js was renamed. Both checks passed on rerun. After the loot priority addition 33 targeted scripts passed including the new raidStorage test, taking the suite to 199 scripts. Sixteen v2.11 profile upgrades preserved kits, stash, quest data and contractor recovery, with a stable new scav roster. All 762 asset entries checked against the packed Git files.
+
+Chromium desktop and phone emulation passed Bunk Room controls and persistence plus full-body inspection. A separate Chromium desktop check passed Shift-click into a backpack opened inside other loot. Early software-rendered screenshots timed out. The full menu retry succeeded with software 2D canvas. Local multiplayer tests covered both load orders. Physical phones and remote multiplayer were not exercised.

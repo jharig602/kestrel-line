@@ -6,6 +6,15 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v2.12 • Squad readiness and scav companions
+
+- **Check the lineup before you leave.** Select a teammate to see their equipment, injuries, food, water, armor condition and weapon fouling. Turn the model to see what they carry. Everyone sees the same issued gear during planning.
+- **Get ready together.** On your own contractor, treat wounds, eat, drink, repair armor and clean weapons before the countdown. Only you can spend your supplies. Services take effect immediately, even if the group cancels.
+- **Trade raid finds.** Open Team → Preflight → Trade raid finds. Offer one eligible stash stack each, or give a teammate something for free. Both players must confirm. Editing an offer resets confirmation. Traded items keep their raid stamps.
+- **Bring a scav companion.** The Bunk Room now has separate crews for each side. Scav reputation 0 allows one companion, +1 allows a second if you have two bunks, and +5 improves gear and medicine. Negative reputation means you go without scav companions. Up to two join a solo player, one joins a duo and larger groups go without hires. Recovery counts qualifying raids on the same side.
+- **Pack as you loot.** Ammo, magazines and grenades try your rig, then pockets, then backpack. Healing supplies, food and drinks try pockets before the backpack. General loot goes into the backpack first. Shift-click your gear while searching a body to put it in their backpack. If their backpack is unavailable or full, the item stays with you. Drag to a specific slot for manual placement.
+- **Use the supply desk.** Reserve items, search bags, consolidate stacks, review surplus, coordinate requests and compare squad objectives. In the Bivouac, build the Water Filter, Intelligence Office and Recycling Bay. Check the weekly assignment, workshop queue and collection records.
+
 ## v2.11 • Aim and teamwork
 
 - **A round hits what it flies into.** Every part of the body is its own shape, for you and for everybody else. With a mouse, point at the head and you hit the head. Crouching, lying down and leaning count.
