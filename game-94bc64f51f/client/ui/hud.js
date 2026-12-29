@@ -1,3 +1,4 @@
+import { conditions, injuryRows, updateWarnings } from './injuryStatus.js';
 import {drawSupply} from './deployed.js';
 import { insuranceMark } from './insurance.js';
 import { containerStyles } from '../render/containerStyles.js';
@@ -89,7 +90,10 @@ export function figure() {
       if (!health) return;
       for (const p of PARTS) {
         const q = health[p], f = q.hp / q.max, [e, t] = parts[p];
-        e.style.fill = q.blacked ? '#211d23' : f >= .95 ? '#75c9ac' : f >= .7 ? '#a9c77b' : f >= .4 ? '#f5b656' : '#ef644a';
+        const normal=q.blacked?'#211d23':f>=.95?'#75c9ac':f>=.7?'#a9c77b':f>=.4?'#f5b656':'#ef644a';
+        const kind=conditions(q)[0]||'';
+        if(e.dataset.wound!==kind)e.dataset.wound=kind;
+        e.style.fill='var(--injury-fill,'+normal+')';
         e.setAttribute('class', `${p === treating ? 'treating' : ''} ${q.bleed === 2 ? 'heavy' : q.bleed === 1 ? 'light' : ''} ${q.fractured ? 'broken' : ''} ${q.blacked ? 'gone' : ''}`);
         t.textContent = `${partName(p)} ${Math.ceil(q.hp)}/${q.max}` +
           (q.blacked ? ' · Lost' : '') + (q.fractured ? ' · Fracture' : '') +
@@ -115,6 +119,7 @@ export function makeHud(root, fieldKit) {
   const body = figure();
   const stamina = h('b');
   const el = {
+    wounds:h('div.wound-strip',{'aria-label':'Active injuries',role:'status'}),
     waybill: h('div.line-slip', {hidden:true}, h('b',{},'KL 217'), h('span')),
     local: h('time.local-time'), clock: h('b'), zone: h('span'), exits: h('div.exits'), mates: h('div.mates'), fallen: h('div.fallen', {}, h('b'), h('strong'), h('span')), stam: h('u'), status: h('div.status'), gun: h('div.gunname'), gaugeMag: h('div.mag-strip',{'aria-hidden':'true'},h('i')), mag: h('b.mag'), capacity:h('span.loaded-max'), res: h('span.res'), mode: h('span.mode'), pic: h('div.gunpic'),
     prompt: h('div.prompt'), act: h('div.act', {}, h('span'), h('i', {}, h('u'))), out: h('div.extract', {}, h('span'), h('b')), feed: h('div.feed'), net: h('pre.netdbg'), quick: h('div.quick'), kg: h('span'),
@@ -124,7 +129,7 @@ export function makeHud(root, fieldKit) {
   el.needs = h('div.needs', {}, needs.heart, needs.food, needs.water);
   const dom = h('div.hud', {}, canvas,
     h('div.top', {}, el.local, el.clock, el.zone), el.exits, el.mates, el.fallen,
-    h('div.bl', {}, body.el, h('div.raid-vitals', {}, el.status, h('div.stam-label', {}, 'Stamina', stamina, el.kg), h('div.stam', {}, el.stam), el.needs)),
+    h('div.bl', {}, body.el, h('div.raid-vitals', {}, el.wounds, el.status, h('div.stam-label', {}, 'Stamina', stamina, el.kg), h('div.stam', {}, el.stam), el.needs)),
     h('div.br', {}, el.pic, h('div.ammo-info', {}, el.gun, h('div.rounds', {}, el.mag, el.capacity, el.res), el.gaugeMag, el.mode)),
     el.prompt, el.act, el.out, el.feed, el.quick, el.net, el.waybill);
   root.append(dom);
@@ -207,11 +212,9 @@ export function makeHud(root, fieldKit) {
         if(rush)tags.push(['Adrenaline '+rush+'s','good']);
         if(towing)tags.push([(towing===2?'Carrying':'Dragging')+' · Use to release','key']);
       }
+      const wounds=injuryRows(hl);
+      updateWarnings(el.wounds,wounds);
       if (hl) {
-        const all = Object.values(hl);
-        if (all.some((p) => p.bleed === 2)) tags.push(['Heavy bleed', 'bad']); else if (all.some((p) => p.bleed === 1)) tags.push(['Bleeding', 'warn']);
-        const broken = PARTS.filter((p) => hl[p].fractured || hl[p].blacked);
-        if (broken.length) tags.push([broken.length > 2 ? `${broken.length} parts broken` : broken.map((p) => `${partName(p)} ${hl[p].blacked ? 'destroyed' : 'broken'}`).join(', '), broken.some((p) => hl[p].blacked) ? 'bad' : 'warn']);
         if (!(me.pain > 0)) for (const t of troubles({ parts: hl }).slice(0, 4)) tags.push([t, 'warn']);
       }
       if (me.winded) tags.push(['Winded', 'warn']);
@@ -225,11 +228,11 @@ export function makeHud(root, fieldKit) {
       for (const [k, value] of [['food', fed], ['water', wet]]) { value.textContent = Math.ceil(me[k] ?? 100) + '%'; needs[k].className = `${k}${me[k] <= 0 ? ' bad' : me[k] < NEEDS.LOW ? ' warn' : ''}`; }
       if (me.pain > 0) tags.push([`Painkillers ${Math.ceil(me.pain)}s`, 'good']);
       if (me.stim > 0) tags.push([`Cold Start ${Math.ceil(me.stim)}s`, 'good']);
-      const hurt = hl && Object.values(hl).some((p) => p.bleed || p.fractured || p.blacked || p.hp < p.max);
+      const hurt = wounds.length>0;
       const heal = s.key?.('heal') || (touchLayout ? 'Heal' : 'H');
       if (hurt) tags.push([heal+' to treat', 'key']);
       else if (Math.min(me.food, me.water) < NEEDS.LOW) tags.push([heal+(me.water <= me.food ? ' to drink' : ' to eat'), 'key']);
-      // The small HUD cuts off overflow. Keep wounds ahead of event notices.
+      // Injury badges have a separate row so activity notices cannot hide them.
       const priority={bad:0,key:1,warn:2,good:3};
       tags.sort((a,b)=>(priority[a[1]]??4)-(priority[b[1]]??4));
       const message = tags.join('|');

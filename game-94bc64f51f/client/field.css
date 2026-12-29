@@ -395,3 +395,41 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .work-parts .missing {color:#f3bba2}
 .crew-calls .work-row button {font-size:13px;padding:6px 9px;min-height:40px;white-space:nowrap}
 .crew-calls .work-row button:disabled {opacity:.68;color:var(--cold)}
+
+/* Field injuries. The same signal appears on the figure, HUD and kit. */
+:is(.hud,.bagscreen) [data-wound=heavy] {--signal-ink:#ff9293;--signal-bg:#471822;--injury-fill:#ff4056}
+:is(.hud,.bagscreen) [data-wound=light] {--signal-ink:#ffd28a;--signal-bg:#432b13;--injury-fill:#ffab39}
+:is(.hud,.bagscreen) [data-wound=fracture] {--signal-ink:#dec0ff;--signal-bg:#362354;--injury-fill:#b786ff}
+:is(.hud,.bagscreen) [data-wound=lost] {--signal-ink:#e2e7ec;--signal-bg:#080c13;--injury-fill:#070a10}
+:is(.hud,.bagscreen) [data-wound=hurt] {--signal-ink:#93dcff;--signal-bg:#103652;--injury-fill:#56baff}
+:is(.hud,.bagscreen) .figure path[data-wound]:not([data-wound=""]):not(.treating) {
+  stroke:var(--signal-ink);stroke-width:1.5;animation:none
+}
+:is(.hud,.bagscreen) .figure path[data-wound].gone {--injury-fill:#070a10}
+:is(.hud,.bagscreen) .figure path[data-wound].broken:not(.treating) {stroke:#ebcdff;stroke-width:3;stroke-dasharray:5 3}
+:is(.hud,.bagscreen) .figure path.gone:is(.heavy,.light):not(.treating) {stroke:var(--signal-ink);stroke-width:4}
+:is(.hud,.bagscreen) .figure path.treating {stroke:#fff;stroke-width:3;animation:wrap-wound 1s linear infinite}
+@media(prefers-reduced-motion:reduce){:is(.hud,.bagscreen) .figure path.treating {animation:none}}
+.hud .wound-strip,.wound-list {display:flex;flex-wrap:wrap;gap:3px}
+.hud .wound-strip {margin-bottom:5px}
+.hud .wound-strip:empty {display:none}
+.wound-tag {
+  display:inline-flex;align-items:center;gap:4px;min-width:0;padding:3px 5px;
+  font:600 13px/1.1 var(--title);letter-spacing:.025em;color:var(--signal-ink);
+  background:var(--signal-bg);border-radius:2px;white-space:nowrap
+}
+.wound-tag svg {width:14px;height:14px;fill:currentColor;flex:none;pointer-events:none}
+.wound-tag b {font:700 11px var(--mono)}
+.hud .wound-strip:not(.compact) .wound-tag {width:100%}
+.hud .wound-tag small {margin-left:auto;color:var(--paper);font:600 12px/1.1 var(--title)}
+.hud .wound-strip.compact .wound-tag {padding:2px 3px;gap:2px;font-size:12px}
+.hud .bl:has(.wound-strip [data-wound=heavy]) {border-left-color:#ff4056}
+.bagscreen .injuries .wound-row {border-color:var(--signal-ink);color:var(--paper)}
+.wound-list {clear:both;margin-top:4px}
+.bagscreen .med-jump[data-wound]:not([data-wound=""]) {color:var(--signal-ink);background:var(--signal-bg);border-color:currentColor}
+.touch .hud .wound-strip {gap:2px;margin-bottom:3px}
+.touch .hud .wound-strip .wound-tag {font-size:11px;gap:2px;padding:2px 3px}
+.touch .hud .wound-tag svg {width:11px;height:11px}
+.touch .hud .wound-tag small {font-size:10px}
+.touch .hud .wound-tag b {font-size:10px}
+@media(max-width:780px){.touch .hud .wound-tag small {display:none}}

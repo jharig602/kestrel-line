@@ -1401,7 +1401,7 @@ Review evidence in the owner's Library includes Kestrel-Line-Night-Lighting.pdf 
 
 All 204 Node 24 tests passed, including 4,028 menu actions across ten saves. Reviewed 772 manifest entries. The score check used metadata for the unchanged audio tree. Local lobby requests returned 404 in the silent preview without music files. The release retains the existing audio tree. Desktop 1440×900 and emulated touch 844×390 passed the loader and equipped portrait checks. The squad inspection preview was also rendered from the right with all 16 sidearms individually. The Stub Twelve and Fjord 10 comparisons include lineup and four inspection views. Field renders at 1× and two detail distances returned zero GL errors. Physical phone performance remains unmeasured.
 
-## v2.14 • Looting under pressure • game-8f0ee3d0ef
+## v2.14 • Looting under pressure • game-94bc64f51f
 
 Gameplay branch based on v2.13 at 8f734aac. Preserves all 23 Graphics changes from #122, apart from the version bump. No changes to save fields, AI tuning, damage, accuracy, armor, health or loot tables.
 
@@ -1420,3 +1420,9 @@ Private prepareKit replies cover compatible unlocked stash stacks, equipped weap
 All 200 non-audio scripts on the gameplay base and the five additional v2.13 scripts passed under Node 24 across the integration runs. Pages exercised 4,028 menu presses on ten saves. The compact audio check used GitHub file names and sizes for the 20 unchanged recordings. Checked 775 asset entries against repository blob hashes. Includes 225 pack pairs, full and fragmented inventories, retained raid-find status, stale transfers, competing clients, interruptions, ammo, builds and countdown locking.
 
 Chromium checked queue order and a fixed cancel control at 1366×768, 844×390 and 640×360. The first phone inspection timed out with software rendering and passed with a longer wait. A first loading-screen harness supplied null for its floor array and was corrected. Desktop and phone emulation then passed Ammo, Gunsmith, scroll input, fitting, model refresh and countdown closure. No physical phones or remote human squad were used.
+
+### In-raid injury display
+
+The HUD and the Condition panel now distinguish heavy bleeding (red double drop), light bleeding (amber open drop), fractures (purple broken bone), blacked-out parts (black with a pale X) and ordinary damage (blue cross). Separate markers let a bleed and fracture appear together. A dark limb with a colored edge can still be bleeding. The HUD groups the same injuries and shows counts when multiple parts are affected. Check the inventory for the full list of parts, HP and concurrent conditions. This is a display change only. Treatment priorities, damage, status durations and squad synchronization are unchanged.
+
+The injury follow-up passed 15 focused Node checks including 36 combinations of severity and overlapping conditions. Chromium checked the warning strip, figure and kit at 1366×768, 844×390 and 640×360 with synthetic injuries and recovery. All 777 file entries were verified against the candidate Git tree.

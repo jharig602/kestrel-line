@@ -3,7 +3,8 @@ import { h, mk } from './dom.js';
 import { kitEl, gridEl, bodyEl } from './inv.js';
 import { itemDef } from '../../shared/items/registry.js';
 import { sizeOf, unpacked } from '../../shared/items/inventory.js';
-import { PARTS, partName } from '../../shared/items/body.js';
+import { injuryRows, injuryBadge } from './injuryStatus.js';
+import { partName } from '../../shared/items/body.js';
 import { RAID } from '../../shared/tuning.js';
 
 export function spaceIn(grid) {
@@ -83,22 +84,20 @@ export function makeFieldKit(figure, close, touch) {
       if (time.textContent!==clock) time.textContent=clock;
       time.classList.toggle('late',late);
       if (!health) return;
-      const hurt = PARTS.filter(p=>{
-        const q=health[p];
-        return q.hp<q.max || q.bleed || q.fractured || q.blacked;
-      });
-      const key = treating+'|'+hurt.map(p=>{
-        const q=health[p];
-        return [p,Math.ceil(q.hp),q.bleed,q.fractured,q.blacked].join('/');
-      }).join('|');
+      const hurt=injuryRows(health);
+      const key=treating+'|'+hurt.map(({part,kinds})=>
+        [part,Math.ceil(health[part].hp),health[part].max,...kinds].join('/')).join('|');
       if (lastHealth===key) return;
       lastHealth=key;
       figure.update(health,treating);
       jump.textContent=hurt.length ? 'Injuries · '+hurt.length : 'Condition';
-      jump.classList.toggle('urgent',hurt.some(p=>health[p].bleed));
-      injuries.replaceChildren(...(hurt.length ? hurt.sort((a,b)=>health[b].bleed-health[a].bleed).map(p=>{
-        const q=health[p], label=[q.bleed===2?'Heavy bleed':q.bleed?'Bleeding':'',q.blacked?'Lost':q.fractured?'Fracture':''].filter(Boolean);
-        return h('div'+(q.bleed?'.urgent':''),{},partName(p), h('b',{},Math.ceil(q.hp)+'/'+q.max),label.length ? h('small',{},label.join(' · ')):null);
+      jump.dataset.wound=hurt[0]?.kinds[0]||'';
+      injuries.replaceChildren(...(hurt.length ? hurt.map(({part,kinds})=>{
+        const q=health[part];
+        const row=h('div.wound-row',{},h('b',{},Math.ceil(q.hp)+'/'+q.max),partName(part),
+          h('div.wound-list',{},kinds.map(kind=>injuryBadge(kind))));
+        row.dataset.wound=kinds[0];
+        return row;
       }) : [h('span.stable',{},'No injuries')]));
     },
     render({inv,kg,hand,box,action}, money, cancel, take,calls=[]) {
