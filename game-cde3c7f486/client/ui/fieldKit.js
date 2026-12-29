@@ -1,3 +1,4 @@
+import { healthBars } from './healthBars.js';
 /** Raid panels. Only the server-supplied, already searched part of a body is visible. */
 import { h, mk } from './dom.js';
 import { kitEl, gridEl, bodyEl } from './inv.js';
@@ -62,8 +63,8 @@ function source(box, take, touch) {
 
 export function makeFieldKit(figure, close, touch) {
   const time = h('time.kit-clock',{title:'Time remaining'});
-  const injuries = h('div.injuries');
-  const med = h('div.medhint',{},h('div.field-label',{},'Condition'),h('div.scanner',{},figure.el),
+  const injuries = h('div.injuries'), meters=healthBars();
+  const med = h('div.medhint',{},h('div.field-label',{},'Condition'),meters.el,h('div.scanner',{},figure.el),
     injuries,h('p.hint',{},'Drag medicine onto a wound.'));
   const gear = h('div.worn');
   const left = h('div.left', {},med,gear);
@@ -80,9 +81,11 @@ export function makeFieldKit(figure, close, touch) {
   let lastBox, lastHealth;
   return {
     el,
-    update(health,treating,clock,late) {
+    update(health,treating,clock,late,blood) {
       if (time.textContent!==clock) time.textContent=clock;
       time.classList.toggle('late',late);
+      // Blood can recover without any change to the injury list.
+      meters.update(health,blood);
       if (!health) return;
       const hurt=injuryRows(health);
       const key=treating+'|'+hurt.map(({part,kinds})=>

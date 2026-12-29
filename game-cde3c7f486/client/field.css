@@ -249,7 +249,7 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
   .bagscreen .left {flex-direction:column;align-items:stretch}
   .bagscreen .left>.worn {order:-1;flex:none}
   .bagscreen .left .medhint {display:grid;grid-template-columns:auto 1fr;align-items:start;gap:7px 12px;width:100%}
-  .medhint .scanner {grid-row:1/4}
+  .medhint .scanner {grid-row:1/5}
   .medhint .scanner .figure {height:143px;width:78px}
   .kit-head .med-jump {display:block}
 }
@@ -265,7 +265,7 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .touch .bagscreen .left {flex-direction:column;justify-content:start;align-items:stretch}
 .touch .bagscreen .left>.worn {order:-1}
 .touch .bagscreen .medhint {display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:start;width:100%}
-.touch .medhint .scanner {grid-row:1/4}
+.touch .medhint .scanner {grid-row:1/5}
 .touch .bagscreen .slots {width:clamp(144px,22vw,210px)}
 .touch .bagscreen .field-label,.touch .bagscreen .find-head b {font-size:16px}
 .touch .bagscreen .field-label span {font-size:11px;margin-left:7px}
@@ -433,3 +433,24 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .touch .hud .wound-tag small {font-size:10px}
 .touch .hud .wound-tag b {font-size:10px}
 @media(max-width:780px){.touch .hud .wound-tag small {display:none}}
+
+/* The readouts share a scale within each panel and leave the heart for BPM. */
+.med-bars {display:grid;gap:4px;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.med-bars[hidden],.med-meter[hidden] {display:none}
+.med-meter {display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;gap:7px;color:var(--bar-ink);font:600 12px/1.15 var(--title);letter-spacing:.055em;text-transform:uppercase}
+.med-meter.hp {--bar-ink:#a0e8c2;--bar-fill:#69dba2}
+.med-meter.hp[data-level=low] {--bar-ink:#ffd38a;--bar-fill:#f5b656}
+.med-meter.blood {--bar-ink:#ffadb1;--bar-fill:#e86373}
+.med-meter.blood[data-level=low] {--bar-ink:#ffca94;--bar-fill:#ff8660}
+.med-meter[data-level=critical] {--bar-ink:#ff9c9f;--bar-fill:#ff4158}
+.med-meter b {color:var(--paper);font:700 12px/1.1 var(--mono);text-align:right;letter-spacing:0}
+.med-meter[data-level=critical] b {background:#802037;color:#fff;box-shadow:0 0 0 2px #802037;border-radius:1px}
+.med-track {height:7px;background:#30424e;box-shadow:inset 0 0 0 1px #93afbe25;border-radius:1px;overflow:hidden}
+.med-track i {display:block;height:100%;background:var(--bar-fill)}
+.hud .med-bars {margin-bottom:5px}
+.hud .bl:has(.med-meter[data-level=critical]:not([hidden])) {border-left-color:#ff4056}
+.touch .hud .med-bars {margin-bottom:3px;gap:3px}
+.touch .hud .med-meter {font-size:10px;gap:4px;letter-spacing:0}
+.touch .hud .med-meter b {font-size:10px}
+.touch .hud .med-track {height:5px}
+@media(prefers-reduced-motion:no-preference){.med-track i {transition:width .13s linear}}

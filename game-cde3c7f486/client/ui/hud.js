@@ -1,3 +1,4 @@
+import { healthBars } from './healthBars.js';
 import { conditions, injuryRows, updateWarnings } from './injuryStatus.js';
 import {drawSupply} from './deployed.js';
 import { insuranceMark } from './insurance.js';
@@ -116,7 +117,7 @@ function gauge(kind, title, ...beside) {
 
 export function makeHud(root, fieldKit) {
   const canvas = h('canvas.overlay'), g = canvas.getContext('2d');
-  const body = figure();
+  const body = figure(), meters=healthBars();
   const stamina = h('b');
   const el = {
     wounds:h('div.wound-strip',{'aria-label':'Active injuries',role:'status'}),
@@ -129,7 +130,7 @@ export function makeHud(root, fieldKit) {
   el.needs = h('div.needs', {}, needs.heart, needs.food, needs.water);
   const dom = h('div.hud', {}, canvas,
     h('div.top', {}, el.local, el.clock, el.zone), el.exits, el.mates, el.fallen,
-    h('div.bl', {}, body.el, h('div.raid-vitals', {}, el.wounds, el.status, h('div.stam-label', {}, 'Stamina', stamina, el.kg), h('div.stam', {}, el.stam), el.needs)),
+    h('div.bl', {}, body.el, h('div.raid-vitals', {}, el.wounds, el.status, meters.el, h('div.stam-label', {}, 'Stamina', stamina, el.kg), h('div.stam', {}, el.stam), el.needs)),
     h('div.br', {}, el.pic, h('div.ammo-info', {}, el.gun, h('div.rounds', {}, el.mag, el.capacity, el.res), el.gaugeMag, el.mode)),
     el.prompt, el.act, el.out, el.feed, el.quick, el.net, el.waybill);
   root.append(dom);
@@ -191,12 +192,14 @@ export function makeHud(root, fieldKit) {
         } else el.zone.textContent=s.practice.mode+(s.practice.score.plates?' · Frag hits '+s.practice.score.plates:'')+(metres?' · Last hit '+metres+' m':'')+' · '+(s.key?.('pause') || (touchLayout?'Menu':'Esc'))+' for range';
       }
       const treating = s.action?.other ? null : s.action?.part;
+      const blood=s.practice?null:s.vitals?.[1];
+      meters.update(pred.health,blood);
       if (fieldKit && fieldKit.el.style.display !== 'none') {
-        fieldKit.update(pred.health, treating, el.clock.textContent, left < 180);
+        fieldKit.update(pred.health, treating, el.clock.textContent, left < 180, blood);
       } else body.update(pred.health, treating);
       const hl = pred.health, tags = [];
       if(!s.practice&&s.vitals){
-        const [warm,blood,rush,towing]=s.vitals;
+        const [warm,,rush,towing]=s.vitals;
         const hazard=me.z===0&&bandAt(s.map.grid,me.x,me.y);
         if(me.sector){
           const left=me.sector.edge-me[me.sector.axis];
@@ -208,7 +211,6 @@ export function makeHud(root, fieldKit) {
         if(s.courier?.until!=null)tags.push(['Activity · Dead drop · '+clock((s.courier.until-s.total+pred.ticksLeft)*SIM.DT),'warn']);
         if(s.incident)tags.push(['Event · '+(s.incident.status||s.incident.name)+' · '+clock(Math.max(0,s.incident.until-(s.total-pred.ticksLeft)*SIM.DT))+' · Map','warn']);
         if(warm<60)tags.push(['Warmth '+warm+'% · Seek shelter',warm<40?'bad':'warn']);
-        if(blood<90)tags.push(['Blood '+blood+'%',blood<65?'bad':'warn']);
         if(rush)tags.push(['Adrenaline '+rush+'s','good']);
         if(towing)tags.push([(towing===2?'Carrying':'Dragging')+' · Use to release','key']);
       }
