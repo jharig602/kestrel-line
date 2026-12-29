@@ -938,9 +938,11 @@ const LIGHT = /* glsl */`
   // Daylight overwhelms exterior work lamps. Keep lamps visible under
   // roofs and at night, and keep the bus fire bright in direct sun.
   float emberBay=float(uRegionID==1.)*(1.-smoothstep(.82,2.08,distance(vW.xz,vec2(39.96,79.))));
-  lamp.rgb*=1.-.73*open*(1.-uNight)*(1.-emberBay);
-  // Flames, not bulbs. Each few metres of light breathes on its own.
-  vec3 fire = lamp.rgb * max(lamp.r, max(lamp.g, lamp.b)) * (6.8 + .5 * sin(uTime * 7.3 + floor(vW.x * .14) * 2.1) * sin(uTime * 4.1 + floor(vW.z * .14) * 1.7)) + lamp.rgb * .55, extra = fire * face;
+  // The street photocells follow this region's current solar altitude.
+  // Interiors, tunnels, stairs and the burning bus keep their own light.
+  lamp.rgb*=mix(1.,uStorm.w,open*(1.-emberBay));
+  // Only the burning vehicle has an irregular flame.
+  vec3 fire = lamp.rgb * max(lamp.r, max(lamp.g, lamp.b)) * (6.8 + .5 * emberBay * sin(uTime * 7.3 + floor(vW.x * .14) * 2.1) * sin(uTime * 4.1 + floor(vW.z * .14) * 1.7)) + lamp.rgb * .55, extra = fire * face;
   float shiny = 1. - kRough, tight = mix(6., 130., shiny * shiny);
   vec3 gleam = fire * pow(max(dot(kN, normalize(toLamp + eye)), 0.), tight) * shiny * shiny * 1.9;
   float mine = seen.r;
@@ -964,6 +966,14 @@ const LIGHT = /* glsl */`
     vec3 fd = vec3(uFlash[i].x, vW.y + .8, uFlash[i].y) - vW;
     extra += vec3(1.0, .70, .36) * uFlash[i].z * 2.6 * exp(-dot(fd.xz, fd.xz) / 14.0) * (.3 + max(dot(kN, normalize(fd)), 0.));
   }
+  #ifdef WINDOW_GLASS
+    // Sample the occupied side of a pane. The existing visibility and
+    // transparency passes remain in force, even during a power outage.
+    vec2 inward=abs(kFace.xz)*.88/uSize;
+    vec4 aRoom=texture2D(uLamp,muv-inward),bRoom=texture2D(uLamp,muv+inward);
+    vec3 roomLight=max(aRoom.rgb*aRoom.a,bRoom.rgb*bRoom.a)*seen.g;
+    outgoingLight+=roomLight*(.38+1.96*uNight);
+  #endif
   // Let unlit distance fall away before adding fire, lamps and muzzle flashes.
   float darkReach = smoothstep(3.3,16.,length(md.xz))*uNight;
   outgoingLight *= 1.-mix(.58,.28,open)*darkReach;
@@ -975,10 +985,18 @@ const LIGHT = /* glsl */`
   #endif
   #ifdef ROOF
   #if ROOF == 5
-    float on=step(1.5,vColor.r);
+    // Roof glazing only reflects the room's static light field, never
+    // actors or loot. Sample past the reveal, even on a two-sided face.
+    vec2 side=abs(kFace.xz)*1.04/uSize;
+    vec4 frontPane=texture2D(uLamp,vW.xz/uSize+side);
+    vec4 backPane=texture2D(uLamp,vW.xz/uSize-side);
+    vec3 room=max(frontPane.rgb*frontPane.a,backPane.rgb*backPane.a);
     float drape=texture2D(uDetail,vec2((vW.x+vW.z)*.56,vW.y*.024)).r;
-    outgoingLight=mix(vec3(.065,.123,.16)*(.45+.73*drape)*(1.-.69*uNight),
-      vec3(1.,.313,.053)*(.55+1.54*uStorm.w)*(.42+.96*drape),on);
+    float cut=step(1.5,vColor.r);
+    vec3 reflection=vec3(.065,.123,.16)*(.45+.73*drape)*(1.-.69*uNight);
+    float power=smoothstep(.032,.37,max(room.r,room.b));
+    vec3 tint=mix(room,vec3(1.,.41,.11)*power,cut);
+    outgoingLight=reflection+tint*(.16+1.52*uStorm.w)*(.36+.97*drape)*smoothstep(.7,.95,length(kFace.xz));
   #endif
   #endif
   #ifdef ROOF
@@ -1037,12 +1055,19 @@ const LIGHT = /* glsl */`
   }
   #endif
   #if defined(GROUND) || COUNTRY == 2
+  // Low, broken highlights on wet ground, following the actual lamp gradient.
+  float streakGlint=pow(max(0.,dot(kN,normalize(toLamp+eye))),11.);
+  outgoingLight+=fire*(filmWet*filmWet*shiny)*(.14+.88*streakGlint)*smoothstep(.25,.91,kN.y);
   // Reflected skylight breaks into ripples at the shallow edges.
   float reflectedSky=texture2D(uCloud,vW.xz*.09+kSlope*.5).r;
   vec3 skyColour=mix(vec3(.008,.022,.034),vec3(.092,.141,.185),smoothstep(.33,.7,reflectedSky));
   outgoingLight+=kPool*((1.-.71*uNight)*open*skyColour*(.45+.66*max(0.,dot(eye,kN)))+fire*.21);
   // Worn floor patches pick up the warm colour of nearby lamps.
   outgoingLight += fire * shiny*shiny * (.065 + .23*max(0.,kN.y)) * (.48 + .52*lean);
+  #endif
+  #ifdef FIXTURE_GLASS
+    float supply=vFaceUV.y*mix(1.,uStorm.w,vFaceUV.x);
+    outgoingLight=.24*outgoingLight+vColor.rgb*(supply*3.4*seen.g);
   #endif
   #ifdef GRIME
   // Grazing light follows worn corners instead of washing out the whole panel.
@@ -1103,6 +1128,7 @@ const FOG = /* glsl */`
   // Behind you is dim. Behind a WALL is not there: a room you cannot see into is a dark shape,
   // and so is the street from inside it. Only a trace is left, enough to walk by.
   vec4 lamp = texture2D(uLamp, vW.xz / uSize)*lampReach(vW.xz);
+  lamp.rgb*=mix(1.,uStorm.w,(1.-lamp.a)*step(.501,uHaze.w));
   float in_ = lamp.a;
   #ifdef ROOF
   in_ = 0.;

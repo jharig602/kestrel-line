@@ -219,7 +219,11 @@ export function makeView(canvas) {
       hemi.intensity=.78;fill.intensity=.51;
       return;
     }
-    if(!c)return;
+    if(!c){
+      // The range has a fixed dusk sky with no solar clock.
+      if(area.id==="practice")U.uStorm.value.w=1;
+      return;
+    }
     const {cloud,fog,rain,snow,wet,wind,flash}=weather;
     U.uSky.value.set(cloud,fog,rain,snow);
     U.uStorm.value.set(wet,wind,gentle?0:flash,lightsAt(c.sun.daylight));

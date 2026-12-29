@@ -59,7 +59,7 @@ export function precipitation(scene,mobile){
         float intensity=ice?uSky.w:uSky.z;
         float alpha=(ice?.28+.46*s:.085+.18*s)*edge*fade*(1.-.76*uIn);
         vec3 colour=mix(vec3(.58,.69,.78),vec3(.16,.26,.39),uNight);
-        vTint=vec4(colour*(1.+uStorm.z)+min(light.rgb,vec3(.55)),alpha*min(1.,intensity*4.));
+        vTint=vec4(colour*(1.+uStorm.z)+min(light.rgb,vec3(.55))*uStorm.w,alpha*min(1.,intensity*4.));
         vLocal=position.xy;
       }`,
     fragmentShader:`

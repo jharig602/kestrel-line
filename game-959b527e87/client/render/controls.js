@@ -97,6 +97,10 @@ export function updateControls(level,dt,bakeLight) {
         l.off=cut;
         l.tint ??= tint.getW(i);
         tint.setXYZW(i,...(cut?[0,0,0]:l.colour),cut?0:l.tint);
+        if(l.fixture && f.lampGlass){
+          for(let k=l.lensStart;k<l.lensEnd;k++)f.lampGlass.setY(k,cut?0:1);
+          f.lampGlass.needsUpdate=true;
+        }
         if(l.spot)spotsChanged=true;
         else dirty.push(l);
       }

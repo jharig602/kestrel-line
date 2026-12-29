@@ -52,7 +52,7 @@ import { MAT, isSolid, isOpaque } from '../../shared/sim/materials.js';
 import { DECK } from '../../shared/sim/deck.js';
 import { lineOfSight } from '../../shared/sim/grid.js';
 import { surfaceAt, SURFACES, zoneAt } from '../../shared/world/floors.js';
-import { makeRng } from '../../shared/core/rng.js';
+import { mapFixtures, buildFixture } from './mapFixtures.js';
 
 const WALLS = [MAT.CONCRETE, MAT.BRICK, MAT.ROCK, MAT.SHEET, MAT.PLYWOOD];
 const LAMP_PX = 5;
@@ -91,6 +91,7 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
     const lanterns = placeLanterns(map, z, exits);
     const spots=z?[]:spotlights(map);
     lanterns.push(...spots);
+    lanterns.push(...mapFixtures(map,z,lanterns));
     wireLights(map,z,lanterns);
     const lamp = { value: bakeLight(map, z, lanterns, level.mood) };
     const dim = { value: 1 };
@@ -218,15 +219,42 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
     wild.build(group, opts, disposables);
     const moving=hardware(map,z,props,group,skin,disposables);
     for(const m of moving)m.mesh.position.y+=heightAt(map,m.mesh.position.x,m.mesh.position.z);
-    for (const l of lanterns) lantern(props, l);
+    // Separate powered glass from opaque housings. One shared draw per
+    // floor. UV.x is the photocell flag, UV.y is the per-circuit supply.
+    const lenses = new Builder();
+    for (const l of lanterns) {
+      if (!l.fixture) { lantern(props, l); continue; }
+      const start=lenses.uv.length/2;
+      buildFixture(props,l,lenses);
+      l.lensStart=start;
+      l.lensEnd=lenses.uv.length/2;
+      for(let i=start;i<l.lensEnd;i++){
+        lenses.uv[2*i]=Number(!!l.exterior);
+        lenses.uv[2*i+1]=1;
+      }
+    }
+    let lampGlass;
+    if (!lenses.empty) {
+      const geo=lift(map,lenses).build(), mat=skin();
+      mat.defines.FIXTURE_GLASS=1;
+      const part=new THREE.Mesh(geo,mat);
+      part.matrixAutoUpdate=false;
+      group.add(part);
+      disposables.push(geo,mat);
+      lampGlass=geo.attributes.uv;
+    }
     if(!props.empty) sectors(props,skin({}, {grime:true}));
     if (outdoors) { const roof = new THREE.Mesh(roofGeometry(map, z), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); roof.castShadow = true; group.add(roof); disposables.push(roof.geometry, roof.material); }
-    mesh(glass, skin({ transparent: true, opacity: 0.3, depthWrite: false }), { cast: false });
+    if (!glass.empty) {
+      const glazing=skin({ transparent: true, opacity: 0.3, depthWrite: false });
+      glazing.defines.WINDOW_GLASS=1;
+      mesh(glass, glazing, { cast: false });
+    }
     mesh(fence, skin({ map: shared.fence, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide }));
     const glowing = halos(lanterns.map(l=>({...l,up:(l.up||0)+heightAt(map,l.x,l.y)}))); group.add(glowing); disposables.push(glowing.geometry);
     if (z > 0 && !f.basement) { railings(map, z, rails); mesh(rails, skin({}, { grime: true }), { into: edge }); }
 
-    level.floors.push({ hardware:moving, animating:new Set(), mood:level.mood, glowing, chartPaint:tex.image, group, edge, dim, lamp, lanterns });
+    level.floors.push({ hardware:moving, animating:new Set(), mood:level.mood, glowing, lampGlass, chartPaint:tex.image, group, edge, dim, lamp, lanterns });
     level.lanterns.push(...lanterns);
   });
 
@@ -250,7 +278,9 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
     for (const [b, o] of [[skin, { roof: steel ? 2 : 1 }], [bits, { grime: true, roof: 3 }], [facade,{grime:true,roof:4}], [panes,{grime:true,roof:5}]]) { if(!b||b.empty)continue;
       const dry=b.i.length;
       if(b.frozen)for(const index of b.frozen)b.i.push(index);
-      const m = new THREE.Mesh(lift(map,b).build(), surface(matte(), { lamp, lid, ...o }));
+      // Roof facades use the light of the occupied storey behind the pane.
+      const storey=o.roof===5 ? q.count-1 : 0;
+      const m = new THREE.Mesh(lift(map,b).build(), surface(matte(), { lamp:level.floors[storey]?.lamp||lamp, lid, ...o }));
       if(b.frozen)(level.frozenRoofs??=[]).push({geo:m.geometry,dry,ranges:b.iceRanges});
       m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); disposables.push(m.geometry, m.material); }
     if(deposit){
@@ -318,9 +348,9 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
 // Light
 // ---------------------------------------------------------------------------
 
-/** Lanterns stand on the floor against walls, one per few metres of room. Some are dead. */
+/** Authored signals, desk lamps, vehicle lights and emergency markers. */
 function placeLanterns(map, z, exits) {
-  const f = map.floors[z], rng = makeRng(map.w * 31 + map.h * 7 + z), out = [];
+  const f = map.floors[z], out = [];
   const open = (x, y) => x > 0 && y > 0 && x < f.w && y < f.h && !isSolid(f.walls.cells[y * f.w + x]);
   const add = (x, y, colour, r, power, mount) => out.push({ x, y, z, colour, r, power, ...mount });
 
@@ -330,12 +360,6 @@ function placeLanterns(map, z, exits) {
     const a=i*Math.PI/8;
     add(158.5+18*Math.cos(a),42.5+18*Math.sin(a),i%2?[.12,.79,.92]:[1,.56,.18],8,1.16,{mark:true,up:2.7});
   }
-  const bulbs = {
-    checkpoint:[[1,.57,.24],[.43,.86,1]], freight:[[1,.45,.15],[.69,.86,1]],
-    mill:[[1,.67,.32],[.37,1,.84]], blackpine:[[1,.64,.32],[.8,1,.78]],
-    resort:[[1,.64,.36],[1,.81,.57]], relay:[[.48,.78,1],[1,.36,.16]],
-    quarry:[[1,.52,.18],[.48,.91,.94]], tunnels:[[.4,.81,1],[1,.37,.14]]
-  }[map.id];
   if (!z && map.id==='checkpoint') for(const [x,y] of [[141,67],[169,67],[197,67]])
     out.push({x,y,z,colour:[1,.84,.57],r:6,power:.94,up:2.9,mark:true});
   for (const m of map.marks) {
@@ -344,44 +368,11 @@ function placeLanterns(map, z, exits) {
     // The glow comes from the side you can see, in front of the thing and not inside it.
     out.push({ x: m.x + m.w / 2, y: m.y + m.h + 0.3, z, colour, r, power, up, vehicleLight:['lorry','coach','ambulance'].includes(m.kind), mark: true });
   }
-  for (const q of map.zones) {
-    if ((q.z || 0) !== z || !q.surface || !q.name) continue;
-    const outdoors = q.surface === 'road' && map.light !== 'dark';
-    const step = outdoors ? 13 : 7;
-    for (let y = q.y0 + 1; y <= q.y1; y += step) for (let x = q.x0 + 1; x <= q.x1; x += step) {
-      if (rng.chance(0.16)) continue;
-      let best = null, score = -1;
-      for (let k = 0; k < 26; k++) {
-        const tx = rng.int(x, Math.min(q.x1, x + step - 1)), ty = rng.int(y, Math.min(q.y1, y + step - 1));
-        if (!open(tx, ty) || f.deck[ty * f.w + tx] !== DECK.SOLID) continue;
-        const walls = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !open(tx + a, ty + b));
-        const s = (walls.length === 1 || walls.length === 2 ? 2 : 0) + rng.next();
-        if (s > score && !out.some((o) => Math.hypot(o.x - tx, o.y - ty) < 4)) { score = s; best = [tx, ty, walls[0]]; }
-      }
-      if (!best) continue;
-      const [ox, oy] = best[2] || [0, 0];
-      // Alternate warm work lights with colder fluorescent pools without adding lights.
-      const industrialLamp = q.surface === 'metal' || f.basement || map.light === 'dark';
-      const accent = hash(best[0],best[1]) < .27;
-      const colour = (!accent && venue(map,q)?.lamp) || (bulbs && (outdoors || industrialLamp || q.openAir) ? bulbs[Number(accent)]
-        : industrialLamp ? (accent ? [1,.46,.19] : [.49,.79,1])
-        : q.surface==='tile' && !accent ? [.72,.94,1] : [1,.61,.29]);
-      const wall = WALLS.includes(f.walls.cells[(best[1]+oy)*f.w+best[0]+ox]);
-      const mount = wall && (ox || oy) ? { bracket:[ox,oy], up:1.66 } : null;
-      add(best[0] + 0.5 + ox * 0.32, best[1] + 0.5 + oy * 0.32, colour, outdoors ? 9.5 : 8, rng.range(0.7, 1), mount);
-    }
-  }
   if(!z&&map.id==='checkpoint'){
     for(const x of [45.4,60.6])for(const y of [16,23,25])add(x,y,[1,.27,.13],4.6,.75,{mark:true,up:1.56});
     add(53,14.8,[.5,.69,1],7.6,1.17,{mark:true,up:1.76});
   }
   if(!z&&map.id==='resort')for(const x of [47,74])for(const y of [91,106])add(x,y,[.72,.86,1],14,1.7,{mark:true,up:5.6});
-  if(!z&&map.land){
-    for(const {x,y,ry,wall} of map.land.blocks){
-      // Pools of warm light at actual entrance fixtures, cool at the workshops.
-      if(open(x-2,y+ry+1))add(x-1.6,y+ry+1.3,wall==='s'?[.52,.81,1]:[1,.61,.26],6,.85,{mark:true,up:1.61});
-    }
-  }
   // Only desks with a working lamp contribute a small baked pool.
   // Keep them out of the halo pass and out of game sight calculations.
   if(map.id==='resort'&&z<=1){
@@ -468,7 +459,18 @@ export function bakeLight(map, z, lanterns, mood, texture=null, dirty=null) {
       if (!lineOfSight(g, l.x, l.y, wx, wy)) continue;
       const front = l.bracket ? ((l.x-wx)*l.bracket[0]+(l.y-wy)*l.bracket[1])/Math.max(.12,d) : 0;
       const fan = l.bracket ? .66+.61*Math.max(0,front) : 1;
-      const k = fan * (1 - d / l.r) ** 2 * l.power * mood.lamp / (0.55 + d * 0.16), i = (y * W + x) * 3;
+      // A high street head throws a wide asymmetric oval down the lane.
+      // Lower wall packs have a shorter forward lobe and a dim return.
+      let flux=fan*(1-d/l.r)**2/(.55+d*.16);
+      if(l.fixture) {
+        const street=l.kind==='street', h=Math.max(1,l.up);
+        const along=(wx-l.x)*(l.dx||0)+(wy-l.y)*(l.dy||0);
+        const drop=Math.max(0,1-(d/l.r)**4);
+        const cone=street ? 1+.56*along/(h+d) : l.bracket ? .52+.74*Math.max(0,front) : 1;
+        const distance2=street ? d*d-.54*along*along : d*d;
+        flux=cone*drop*drop / (1+distance2/(h*h*1.45))**1.5;
+      }
+      const k=flux*l.power*mood.lamp, i = (y * W + x) * 3;
       acc[i] += l.colour[0] * k; acc[i + 1] += l.colour[1] * k; acc[i + 2] += l.colour[2] * k;
     }
   }
@@ -504,14 +506,14 @@ export function bakeLight(map, z, lanterns, mood, texture=null, dirty=null) {
 /** The air around a flame. One draw per floor, however many there are. One material for ever: a new one is a new program, built in the first moments of a raid. */
 let haloMat = null;
 function halos(lanterns) {
-  lanterns=lanterns.filter(l=>!l.shaded);
+  // Preserve one slot per record so shaded desks cannot displace circuit indices.
   const at = [], tint = [], g = new THREE.BufferGeometry();
-  for (const l of lanterns) { const exit = l.exit; at.push(exit ? l.x + exit.radius*.68 : l.x, exit ? .76 : l.up || .24, exit ? l.y - exit.radius*.61 : l.y); tint.push(l.colour[0], l.colour[1], l.colour[2], exit ? 1.1 : (l.mark ? 2.6 : 1.9) * l.power); }
-  g.setAttribute('timed',new THREE.Float32BufferAttribute(lanterns.map(l=>l.spot?1:l.vehicleLight?.97:0),1));
+  for (const l of lanterns) { const exit = l.exit; at.push(exit ? l.x + exit.radius*.68 : l.x, exit ? .76 : l.up || .24, exit ? l.y - exit.radius*.61 : l.y); tint.push(l.colour[0], l.colour[1], l.colour[2], l.shaded ? 0 : exit ? 1.1 : l.fixture ? (l.kind==='street'?2.85:1.68)*Math.sqrt(l.power) : (l.mark ? 2.6 : 1.9) * l.power); }
+  g.setAttribute('timed',new THREE.Float32BufferAttribute(lanterns.map(l=>l.spot||l.exterior?1:l.vehicleLight?.97:0),1));
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 4));
   const m = new THREE.Points(g, haloMat ||= new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uStorm:U.uStorm,uTime: U.uTime, uScale: U.uScale, uVis: U.uVis, uWindow: U.uWindow },
-    vertexShader: 'attribute float timed; uniform vec4 uStorm; attribute vec4 tint; uniform float uTime,uScale; uniform vec4 uWindow; uniform sampler2D uVis; varying vec3 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 v=texture2D(uVis,(w.xz-uWindow.xy)/uWindow.zw).rg; vC=mix(1.,uStorm.w,timed)*tint.rgb*v.g*(.10+.34*v.r)*(.9+.1*sin(uTime*9.+w.x*3.)*sin(uTime*5.3+w.z)); vec4 p=viewMatrix*w; p.z+=.6; gl_Position=projectionMatrix*p; gl_PointSize=tint.a*uScale/-p.z; }',
+    vertexShader: 'attribute float timed; uniform vec4 uStorm; attribute vec4 tint; uniform float uTime,uScale; uniform vec4 uWindow; uniform sampler2D uVis; varying vec3 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 v=texture2D(uVis,(w.xz-uWindow.xy)/uWindow.zw).rg; vC=step(.001,tint.a)*mix(1.,uStorm.w,timed)*tint.rgb*v.g*(.10+.34*v.r)*(1.-.035*(1.-timed)*(1.-sin(uTime*9.+w.x*3.)*sin(uTime*5.3+w.z))); vec4 p=viewMatrix*w; p.z+=.6; gl_Position=projectionMatrix*p; gl_PointSize=tint.a*uScale/-p.z; }',
     fragmentShader: 'varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=max(0.,1.-d); gl_FragColor=vec4(vC*(a*a*.86+pow(a,7.)*1.6+.32*a*max(0.,1.-abs(gl_PointCoord.y-.5)*36.)),1.); }',
   }));
   m.renderOrder = 3; m.frustumCulled = false;

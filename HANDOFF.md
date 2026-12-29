@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-7837b80f33. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-959b527e87. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `7837b80f3364c5d4f301ede7fbfd6daee1901e8c`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `959b527e8716fdf9318e79c6afde8a1ee07b51ad`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-7837b80f33. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-959b527e87. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -2083,4 +2083,15 @@ See Kestrel-Line-Blackpine-Ranger.jpg and Kestrel-Line-Blackpine-Rescue.jpg. Bot
 
 
 Checked all 646 roof cells, 16 door cells and 22 ground glazing faces, plus 12 upper-floor windows. An 854-point ray sweep found protruding cladding beneath the curved roof. The ends now follow the arc and the repeat sweep is clear. All ten regional and roof suites passed. At Helitack, the steel replaces the original slate while preserving the inventory ID and count. The windsock uses a fixed fabric pose. The lookout adds no walkable floor. Existing trees obscure part of the Helitack sign in the street close-up, and the normal interior visibility mask can clip some roof surfaces while playing. No physical mobile frame-rate benchmark was run.
+
+
+## v2.13 lighting preview • Ranger House, roads, galleries and rooms
+
+The owner assigned v2.13 to the next graphics release. Retain v2.11 Aim and teamwork including armBind and integrate any further gameplay work through v2.12 before release. This draft still uses the review baseline. The last graphics release was #120, v2.10 at 0ff33fc. Do not publish this draft as a replacement for main.
+
+The new placement pass locates street poles, entrance lamps, indoor work lights and ambient fixtures throughout the eight raid districts. Some positions reuse existing fixtures. The unlit countryside and tunnels have no street poles. The Bivouac range uses fixed dusk. New models keep their normal shadow passes and shared lens geometry. No new collision or navigation objects. Materials, rain sparkle and visibility use the existing local light field. Bulbs share the seasonal switch outside and physical circuits indoors. Grid failures affect fixtures connected to those circuits. Emergency lights and lamps outside circuit range can remain on. Opaque walls limit the projected pools. Individual local lights do not each have a dynamic shadow map.
+
+Kestrel-Line-Ranger-After-Dark.jpg shows a matched Blackpine cutaway at 1× and porch detail, clear at 22:00 on day 257, with the same shot during a power failure. The before frames use v2.10. Also checked 13:00 and dusk. The first prototype left the entrance dark. The revised jamb, warm window lights and occupied upper floor carry into this preview.
+
+Check test/mapFixtures.mjs and test/fixturePower.mjs for placement, model integrity, wall blocking, throw, fades, shaded light indexing and breaker restoration. This is an additional environment pass. It takes no credit against the 1,660 original IDs or 428 additional appearance records. Keep individual fixture reviews open until verified at both scales. Other districts are undergoing visual review. Performance on physical phones remains unmeasured.
 
