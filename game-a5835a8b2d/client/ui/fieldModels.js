@@ -1,5 +1,6 @@
 import { issueFittings, reflexSight } from '../render/issueFittings.js';
-import { fieldArms, issueMagazine } from '../render/fieldArms.js';
+import { surveyFittings } from '../render/surveyFittings.js';
+import { fieldArms } from '../render/fieldArms.js';
 import { lineCarbine, lineMagazine } from '../render/lineCarbine.js';
 import {supplyModel,supplyPaint} from '../render/supplyModels.js';
 import {fittingModel} from '../render/fittingModels.js';
@@ -185,9 +186,8 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   // Extended and reserve magazines retain their current independent meshes.
   const body=fieldArms[id];
   if(body&&!partOnly&&!(loose&&xl)){
-    if(!standard&&ITEMS[id].magId&&item.magazine!==null){
-      if(xl)faces.push(...fieldModel({...item,looseMagazine:true,mods:{}},false,floor,studio));
-      else issueMagazine(id,{...tools,studio});
+    if(xl&&ITEMS[id].magId){
+      faces.push(...fieldModel({...item,looseMagazine:true,mods:{}},false,floor,studio));
       markMag(0);
     }
     if(loose)return faces;
@@ -371,7 +371,9 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
     const first=faces.length;
     const spec=ITEMS[part];
     if(spec.lineSupply)faces.push(...fittingModel(spec,...supplyPaint(part)));
-    const id=spec.lineSupply||fittingArt(part,{box,tube,stud,panel,lens}) ? null : part;
+    const survey=surveyFittings[part];
+    if(survey)survey({faces,...tools,studio,floor});
+    const id=spec.lineSupply||survey||fittingArt(part,{box,tube,stud,panel,lens}) ? null : part;
     function lens(x,y,r,c){
       tube(x,y,2,r,black);tube(x+1,y,1.6,r*.81,c,0,'glass');
       tube(x+2.25,y,.48,r*.67,c,0,'glass');
@@ -486,9 +488,8 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
         for(let j=0;j<3;j++) box(31,-7+j*6,l-44,2,r*2+1,black);
         tube(l-9,0,8,r+1,blue);tube(l,0,1,r*.67,black);break;
       }
-      case 'mod-scope':
       case 'mod-prism': {
-        const prism=id==='mod-prism', l=prism?76:144, r=prism?15:10;
+        const l=76, r=15;
         box(-31,0,62,7,23,dark);
         for(const s of [-1,1]){
           box(s*19-5,5,10,17,19,blue);
@@ -496,8 +497,8 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
           tube(s*19-4,24,8,r+2,dark);
           tube(s*19-4,24,2,r+2.5,metal);
         }
-        tube(-l/2,24,l,r,prism?0x455665:0x303c46);
-        tube(-l/2,24,prism?9:23,r+3,dark);
+        tube(-l/2,24,l,r,0x455665);
+        tube(-l/2,24,9,r+3,dark);
         if(studio) {
           tube(-l/2-1,24,1.2,r+2.6,black);
           tube(-l/2-1.25,24,.4,r-1,0x194356);
@@ -505,8 +506,8 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
           tube(-l/2-1.74,24+r*.49,.35,r*.15,0xabefeb,r*.28);
         }
         for(let i=0;i<3;i++) tube(-l/2+2+i*3,24,1.5,r+3.5,blue);
-        tube(l/2-21,24,22,prism?17:16,dark);tube(l/2-17,24,3,17,prism?0x68adb9:brass);
-        tube(l/2-5,24,5,17,blue);lens(l/2,24,16,prism?0x237db3:0x36a5a2);
+        tube(l/2-21,24,22,17,dark);tube(l/2-17,24,3,17,0x68adb9);
+        tube(l/2-5,24,5,17,blue);lens(l/2,24,16,0x237db3);
         box(-8,31,16,10,15,blue);box(-9,39,18,4,17,dark);
         stud(0,24,r+3,8,metal);stud(0,24,r+4,5,dark);
         box(-3,23,6,2,r*2+9,edge);
@@ -530,23 +531,18 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
         panel([[6,-8],[27,-8],[24,-56],[4,-56]],20,0x394444);
         for(let i=0;i<6;i++) box(5-i*.4,-16-i*6,21,3,22,black);
         box(1,-57,25,7,24,dark);stud(15,-4,12);break;
-      case 'mod-can':
-      case 'mod-hush':
-      case 'mod-brake': {
-        const brake=id==='mod-brake', hush=id==='mod-hush', l=brake?34:hush?55:88, r=brake?10:hush?11:14;
-        tube(0,0,l,r,brake?metal:hush?0x64747b:0x3f4a55);
-        tube(0,0,6,r+1,dark);tube(6,0,2,r+1,brake?blue:brass);
-        if(brake) for(let i=0;i<3;i++) box(10+i*7,-6,4,12,21,black);
-        else {
-          for(let i=0;i<4;i++) tube(11+4*i,0,2,r+.6,dark);
-          tube(l-11,0,6,r+.5,dark);box(31,-2,10,3,r*2+1,edge);
-        }
+      case 'mod-hush': {
+        const l=55,r=11;
+        tube(0,0,l,r,0x64747b);
+        tube(0,0,6,r+1,dark);tube(6,0,2,r+1,brass);
+        for(let i=0;i<4;i++)tube(11+4*i,0,2,r+.6,dark);
+        tube(l-11,0,6,r+.5,dark);box(31,-2,10,3,r*2+1,edge);
         tube(l-3,0,3,r+1,metal);tube(l,0,1,r*.63,black);
         break;
       }
     }
     const slot=ITEMS[part].slot;
-    if(!spec.lineSupply)fixture(part,slot,tools,faces,first);
+    if(!spec.lineSupply&&!survey)fixture(part,slot,tools,faces,first);
     // The sidearm catalogue uses compact mounts, even for a full-length
     // optic. Keep lens centres and smooth normals in the same transform.
     const scale=pistol?(slot==='optic' ? .68 : slot==='muzzle' ? .83 : .77):1;

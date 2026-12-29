@@ -2,7 +2,8 @@
 // complete part on the reload bone. No geometry indicates the live round count.
 export const issueFittings={
   'carbine-marker':marker, 'smg-cutter':cutter,
-  'rifle-drift':drift, 'rifle-kestrel':kestrel
+  'rifle-drift':drift, 'rifle-kestrel':kestrel,
+  'pistol-mk3':vessel, 'smg-rattle':rattle
 };
 
 const ink=0x15191c, blue=0x37434b, oxide=0x252b2c;
@@ -208,4 +209,47 @@ export function reflexSight({faces,box,panel,stud,tube,studio}){
     stud(7.6,11,13.4,2.7,blue);
     stud(7.6,11,13.6,1.4,ink);
   }
+}
+
+// Vessel. Bright nickel shell under the checkered grip, with a raked back
+// edge and a shallow stepped polymer shoe that clears both walnut scales.
+function vessel(t){
+  const point=(a,u)=>[21+u-15*a,-22-73*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  lips(21,-22,26,8.6,blue);
+  shell(.054,.934,.9,25.8,8.6,0x788388,2.45);
+  shell(.081,.111,.22,26,9.05,steel,.8);
+  rib(.139,.895,3.8,6.7,8.57,.6,bright);
+  rib(.18,.916,20.8,23.4,8.57,.52,steel);
+  if(t.studio){
+    rib(.117,.17,8.7,17.5,8.53,.54,ink);
+    for(let i=0;i<7;i++)witness(.258+.092*i,14.6,8.68,1.14,alloy);
+    witness(.81,10.1,8.68,.97,alloy);
+  }
+  shell(.913,.946,-.95,27.7,10.35,blackSteel,1.36);
+  shell(.937,1,-2,29.5,12.5,oxide,2.42,1,'rubber');
+  rib(.954,.974,2,26,12.42,.08,0x494c48);
+}
+
+// Rattle. A seam-welded dark box with a reinforcing sleeve and a much
+// narrower, pressed-steel shoe. The upper band lines up with the catch.
+function rattle(t){
+  const point=(a,u)=>[154+u+5*a,-16-87*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const patina=0x56554c;
+  lips(154,-16,21,7.83,steel);
+  shell(.057,.96,0,21,8.05,0x434640,1.4);
+  shell(.058,.145,-1.29,22,8.81,blackSteel,.91);
+  shell(.134,.172,-.28,21.7,8.61,patina,.6);
+  rib(.192,.936,2,4.2,8.03,.63,patina);
+  rib(.2,.926,14.9,18.2,8,.72,0x626155);
+  rib(.229,.269,6,12.6,8,.62,ink);
+  if(t.studio){
+    for(const a of [.426,.606,.787,.88])witness(a,9.6,8.1,1.02,0x86816c);
+    rib(.315,.815,11.85,12.8,8,.23,blackSteel);
+    for(let j=0;j<6;j++)witness(.33+j*.095,16.5,8.78,.51,0x837968);
+  }
+  shell(.935,.971,-.56,21.55,8.91,blue,.92);
+  shell(.965,1,-1.9,23,9.6,0x333633,1.62);
+  rib(.968,.982,.2,22,9.55,.05,steel);
 }

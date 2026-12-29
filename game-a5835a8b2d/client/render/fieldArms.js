@@ -62,28 +62,6 @@ function workshop({faces,box,panel,stud,tube,studio,attach}){
   return {loft,pin,stamp,trigger,crown};
 }
 
-// Feed lips and heel follow the moving magazine. These same surfaces are
-// used when an issue magazine lies on the floor or is out during a reload.
-export function issueMagazine(id,{box,panel,stud,studio}){
-  if(id==='pistol-mk3'){
-    panel([[7,-91],[33,-91],[46,-23],[22,-23]],18,gunmetal);
-    box(20,-26,27,4,19,black);
-    for(let j=0;j<6;j++)stud(36-j*1.6,-34-j*9,9.4,1.2,ink);
-    panel([[4,-94],[35,-94],[37,-89],[5,-89]],24,black,0,false,'polymer');
-    box(4,-95,32,2.5,25,ink);
-    return;
-  }
-  if(id==='smg-rattle'){
-    panel([[154,-16],[175,-16],[180,-101],[159,-101]],16,0x494944);
-    panel([[156,-20],[158,-20],[163,-99],[161,-99]],17,0x68665f);
-    panel([[171,-20],[173,-20],[178,-99],[176,-99]],17,0x353633);
-    box(157,-103,25,4,19,black);box(158,-102,23,.9,19.2,gunmetal);
-    if(studio)for(let i=0;i<4;i++)stud(165+i*.7,-49-i*12,8.25,1.08,ink);
-    box(153,-22,23,4,17,black);
-    return;
-  }
-}
-
 // Marker. Olive adjustable butt with a cutout and a ventilated two-piece
 // handguard. The detachable bridge leaves a clear sight line under optics.
 function marker(t){

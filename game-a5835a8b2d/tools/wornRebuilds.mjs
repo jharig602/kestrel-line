@@ -68,3 +68,16 @@ for(const [id,note,x,detail] of [
   comparison:'Kestrel-Line-Service-Kit.jpg',
   camera:'Resort 87.66 125.52, day 201 at 13:00 clear, 1x, 0.16 and 0.21. Drop '+x+' 124.5. Studio yaw, zoom, height '+detail
 });
+
+for(const [id,note] of [
+  ["mod-can", "Ribbed coupling, muted warm metal and dark matte body with a recessed end cap"],
+  ["mag-pistol-mk3", "Sloping nickel sides, folded lips, follower, witness holes and stepped rubber base"],
+  ["mag-smg-rattle", "Seam-welded box, worn reinforcement, raised catch, spine and folded heel"],
+  ["mod-scope", "Flared objective bell, eyepiece, paired saddles, adjustment drums, tick marks and coated lenses"],
+  ["mod-brake", "Open side windows, split collars, curved webs and a recessed face"]
+])wornRebuilds.set('equipped/'+id,{
+  pickup:'pickup/'+id+'/weaponmesh',
+  note,reference:'8438e3d',file:id.startsWith('mag-')?'issueFittings.js':'surveyFittings.js',
+  comparison:'Kestrel-Line-Survey-Fittings.jpg',
+  camera:'Resort 87.66 125.52, day 201 at 13:00 clear, 1x and 0.19. Armory loose and mounted yaw 0.38 pitch 0.32'
+});
