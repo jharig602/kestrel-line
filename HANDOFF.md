@@ -2223,3 +2223,14 @@ Claude, from main at `741620b`.
 - `tools/playtest.mjs --set` takes nested names, such as `BOT.STAND.LOOKS=1`.
 - No quest IDs, saves, items, slots or renderer interfaces changed.
 
+## v2.30 • With you • game-cef4804b12
+
+Claude, from main at `55516c9`.
+
+### Changed
+
+- `calledAway` and `legs` in server/ai/hires.js, with `HIRE.GONE`, `DROPPED`, `UPON`, `CATCH` and `QUICKER`: a hired teammate breaks off a fight once you have run for 0.7 s and they are over 6 m behind, or at any time beyond about 16 m, unless somebody is within 5 m of them. They run at your trained speed, 18% faster while over 4 m behind. In live raids on six maps they were over 10 m behind 18 to 58% of the time and are now 11 to 22%. `HIRE.TETHER` went from 15 to 13. Hold and hold fire work as before. Other bots are unchanged.
+- `client/ui/padGlyph.js` is new: `cap(name)` and `capOf(gamepad, button)` draw a controller button from plain shapes, with no maker's logo. `styleOf` in client/padmap.js decides whose. Use these instead of a text `kbd` for any new controller prompt. Drawn in hud.js, padPage.js and the Controls page in menu.js.
+- `shelfView` and `setShelfView` in client/ui/stock.js: grid or list with handlers is kept on the device (`kestrel.shelf`), and grid is the default. `state.grid` is gone.
+- Interface draft #140 at `7518a95`: its 18 file differences and its asset note. Made by GPT's interface chat, integrated by Claude.
+- No quest IDs, saves, items, slots or renderer interfaces changed.
