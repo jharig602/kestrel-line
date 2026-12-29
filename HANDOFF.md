@@ -1253,3 +1253,13 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 - test/masher.mjs presses everything at random, at home and in raids, and counts every item, round and coin after each press. New items are covered as soon as they are in the registry. `node test/masher.mjs 60 250` looks harder. 111,000 presses found nothing made or lost.
 - test/moneyLoops.mjs fails when something can be bought, crafted or traded in and sold for more. It found the Cinder recipe: parts 4,400, sold for 6,930. The parts are now two batteries and three wires.
 - Nobody has listened to this on real speakers yet. It was only measured.
+
+## v2.04 • Vehicles and field equipment • game-5b135c1f58
+
+Graphics release based on main 4e00ad9. The owner requested incremental publication every few sets. This first group combines the completed field transport set, local operator head and stock fittings, and Line Carbine with its three magazines. It also carries forward the environment art, material sheets, lighting and model work staged since v2.03. The Checkpoint semi uses the revised footprint. Host and clients must use the same maps. No profile migration, clock, weather, server logic or audio change. Keep the five most recent builds including this one.
+
+The reviewed game tree is 5b135c1f58a52881b40babfb1d2440054cb2815d. Source checkpoints on draft #111 are d18c131, 9c3487f and 301554d. The release excludes annual weather and the pending Blackpine bunkhouse. Keep #111 separate and reapply future art deltas to the current release. The calendar may ship after its own validation.
+
+Run node tools/raidInventory.mjs --queue for all 1,660 fixed Work IDs, of which 35 have an individual matched review and 1,625 remain. The previous 52 environment samples do not count as full review. Supplemental wearable records are in tools/wornRebuilds.mjs. The 31 vehicle records cover 225 placements. Operator changes apply to the local player. Loose magazines retain the normal enlargement for pickup visibility. Comparison sheets include both field and close views. Additional detail is clearest in inspection. Continue with people, weapons and buildings and then remaining IDs by measured usage, including one-offs.
+
+Verification for this build is recorded on its release PR. The asset checker uses the actual Git blob IDs for all 680 entries. For the 20 unchanged recordings verify filenames, sizes and the shared Git tree against main. No physical phone performance measurement. Existing asset holds still apply before any commercial sale.
