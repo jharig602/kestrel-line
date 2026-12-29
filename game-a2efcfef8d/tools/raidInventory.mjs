@@ -111,5 +111,5 @@ const headers=['Category','Asset key','Label','Map','X','Y','Floor','Venue or it
 const csv=v=>'"'+String(v??'').replaceAll('"','""')+'"';
 const {queue,ids}=workOrder(records,variants);
 const trafficHeader=['Map','X','Y','Original slot','Role','Vehicle type','Body shape','Color','Body or cab paint','Width','Depth'];
-const table=process.argv.includes('--terrain')?terrainInventory():process.argv.includes('--traffic')?[trafficHeader,...trafficRows]:process.argv.includes('--queue')?queue:[[...headers,'Work ID'],...records.map((r,i)=>[...r,ids[i]])];
+const table=process.argv.includes('--usage')?(await import('./usageOrder.mjs')).usageOrder(queue,records):process.argv.includes('--terrain')?terrainInventory():process.argv.includes('--traffic')?[trafficHeader,...trafficRows]:process.argv.includes('--queue')?queue:[[...headers,'Work ID'],...records.map((r,i)=>[...r,ids[i]])];
 console.log(table.map(row=>row.map(csv).join(',')).join('\r\n'));
