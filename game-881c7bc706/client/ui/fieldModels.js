@@ -1,3 +1,4 @@
+import { fieldArms, issueMagazine } from '../render/fieldArms.js';
 import { lineCarbine, lineMagazine } from '../render/lineCarbine.js';
 import {supplyModel,supplyPaint} from '../render/supplyModels.js';
 import {fittingModel} from '../render/fittingModels.js';
@@ -171,6 +172,21 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   const heavy=['anvil','sleet','hail'].includes(key);
   if(partOnly&&!attach('stock')){
     mount(Object.values(mods)[0].id,0,0);
+    return faces;
+  }
+  // Dedicated bodies share mounts, stock swaps and the existing reload rig.
+  // Extended and reserve magazines retain their current independent meshes.
+  const body=fieldArms[id];
+  if(body&&!partOnly&&!(loose&&xl)){
+    if(ITEMS[id].magId&&item.magazine!==null){
+      if(xl)faces.push(...fieldModel({...item,looseMagazine:true,mods:{}},false,floor,studio));
+      else issueMagazine(id,{...tools,studio});
+      markMag(0);
+    }
+    if(loose)return faces;
+    if(attach('stock'))faces.push(...fieldModel({id,mods:{stock:mods.stock}},true,floor,studio));
+    body({faces,...tools,studio,attach});
+    mountParts();
     return faces;
   }
   if(!pistol){

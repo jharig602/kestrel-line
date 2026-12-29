@@ -29,3 +29,12 @@ for(const [id,note,focus] of [
   note,file:'operatorClothing.js',reference:'dc2175d',comparison:'Kestrel-Line-Operator-Clothing.jpg',
   camera:'Resort 90.5 125.7, aim 1.07, clear day 201 at 13:00, 1x and 0.25. Kit yaw, zoom, height '+focus
 });
+
+for(const id of ['carbine-marker','smg-cutter','shotgun-drover','pistol-mk3','smg-rattle']){
+  wornRebuilds.set('equipped/'+id,{
+    pickup:'pickup/'+id+'/weaponmesh',file:'fieldArms.js',reference:'dc2175d',
+    note:'Dedicated held model on the weapon and reload joints. See matching pickup record for individual changes.',
+    camera:'Kit inspection and armory turntable at yaw 0.38 pitch 0.32. Resort at 1x and 0.19, day 201 at 13:00 clear',
+    comparison:'Kestrel-Line-Field-Weapons.jpg'
+  });
+}

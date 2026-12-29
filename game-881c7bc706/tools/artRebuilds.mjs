@@ -99,3 +99,14 @@ for(const [id,note,camera] of [
  note,reference:'5a69047',file:'blackpineBunk.js',comparison:'Kestrel-Line-Blackpine-Bunk.jpg',
  camera:'Blackpine 205.5 105.45 at 1x, north. Interior 202.5 101.5. '+camera
 });
+
+for(const [id,note,position] of [
+  ['carbine-marker','Adjustable olive stock, cutaway brace, arched carry handle, ventilated handguard and formed magazine','89.263 124.15'],
+  ['smg-cutter','Sliding twin rails, turned receiver, charging lever, hooded sight and ribbed foregrip','90.713 124.15'],
+  ['shotgun-drover','Walnut comb, sculpted wrist, barrel, tubular magazine, ribbed fore-end and raised sight rib','89.2886 125'],
+  ['pistol-mk3','Rounded stainless slide with rear serrations, open guard, checkered walnut grip and brass medallion','90.7386 125'],
+  ['smg-rattle','Open wire stock with wood pad, aged stamped body, contoured hardwood grip and ventilated barrel cage','89.3142 125.85']
+])rebuilds.set('pickup/'+id+'/weaponmesh',{
+  note,reference:'dc2175d',file:'fieldArms.js',comparison:'Kestrel-Line-Field-Weapons.jpg',
+  camera:'Resort day 201 at 13:00 clear, 1x and 0.19. Operator at 87.66 125.52, pickup at '+position+'. Armory yaw 0.38 pitch 0.32 and equipped kit'
+});
