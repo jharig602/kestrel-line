@@ -6,6 +6,30 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v2.04 draft • A year on the Line
+
+A day takes three real hours. A 365-day year takes 45 days and 15 hours. The calendar advances between sessions. The outdoor briefing shows the local date, season and air temperature. In the field, look beside the raid timer for the date and temperature.
+
+Summer brings longer days, a higher sun and rain. Short winter days bring longer shadows and a chance of snow even at Checkpoint. A warm spell can melt the snow before spring. Relay and Resort generally stay cold longer than the foothills. The weather is simulated. A snowbank that provides cover becomes an exposed mound as it thaws, preserving the same movement boundaries. Tunnels retain their underground lighting.
+
+## v2.04 • Raid environments
+
+Look for split granite and snapped timber in Blackpine, connected backup batteries at Relay, and wind-shaped snowbanks around the Resort. Seven separate models cover plunge pools, thermal springs, wash troughs, washers and industrial water equipment. The sun and moon move shadows across snow ridges. Check the same spot by the Resort road in the morning and afternoon.
+
+Blackpine has a rebuilt dock and canoe fittings. At Checkpoint, look for curved car bodies, patrol wagons, recovery booms, sloped truck windscreens and raised lane barriers. Downtown, the bakery, bank, police station and other street fronts have new architecture. Their signs and roofs lift away together on entry. At Relay, look for the tower anchors and cable runs. The eight maps share new surface detail, from wind-packed snow to wet stone and worn tread plate.
+
+At normal zoom, compare the Checkpoint lorry approach, the Resort hotel and the overturned coach by the ice rink. The new patina sheet supplies 16 synthetic materials. Missing sheets fall back to the existing renderer. The visual targets are separate concept images.
+
+The Checkpoint lorry now covers 11 × 3 metres. Use the same map revision for every player and the server. Check the approach trees and worn lane markings, the illuminated hotel shelves and windows, and ploughed roads at the Resort rink.
+
+The Checkpoint lorry, bus and ambulance and the Resort coach have new geometry. Desks, machines, screens, racks and bunks use a shared builder for each family with finishes and equipment by venue.
+
+Run `node tools/raidInventory.mjs --terrain` to see the surface code, material underneath, cover mask and deck count on each floor. A raw snow cell can represent grass and litter, scree or snow. The cover byte controls a continuous local blend. Deck cells include areas under props and walls and can have dedicated bridge or gallery geometry. Counts describe map inputs and do not measure visible area. The interactive terrain study uses fixed lighting and representative masks. Check transitions in the game separately.
+
+From the active game directory, run `node tools/raidInventory.mjs > raid-assets.csv` for a list of map placements, material samples, tile counts and pickup IDs. Use the same command with `--queue` or `--traffic` before the output redirect for the art review order and vehicle assignments. The Work ID joins each placement to its review row. The queue has 1,660 entries. Different functions have separate art IDs. Related models share components. The 175 named fixture roles have distinct geometry in the reference test. The visual review column records which views still need inspection. Keep tile counts, map placements and model reviews separate.
+
+For ordinary vehicles the fictional districts use the [2022 National Household Travel Survey, Table 6-4](https://nhts.ornl.gov/media/2022/pub/2022_NHTS_Summary_Travel_Trends.pdf#page=52) as a US proxy. Normalize the four supported categories and allocate whole vehicles within each map. [iSeeCars 2025 color shares](https://www.iseecars.com/most-popular-car-colors-study) supply passenger, pickup and SUV paint weights. The minivan uses overall color shares. Finish shades are art choices. Police, recovery, commercial traffic and wrecks keep separate roles.
+
 ## v2.03 • Clean gunfire
 
 - **Emptying a magazine no longer breaks the sound.** Echoes piled up on top of each other until everything crackled, worst indoors and at full volume. One shot sounds the way it did.

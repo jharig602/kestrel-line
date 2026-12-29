@@ -1253,3 +1253,289 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 - test/masher.mjs presses everything at random, at home and in raids, and counts every item, round and coin after each press. New items are covered as soon as they are in the registry. `node test/masher.mjs 60 250` looks harder. 111,000 presses found nothing made or lost.
 - test/moneyLoops.mjs fails when something can be bought, crafted or traded in and sold for more. It found the Cinder recipe: parts 4,400, sold for 6,930. The parts are now two batteries and three wires.
 - Nobody has listened to this on real speakers yet. It was only measured.
+
+## v2.04 raid environments • graphics review
+
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-6abfebfee2. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+
+- Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
+- Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
+- The crossing, dock and transmitter include bespoke additional geometry. Most other objects use their existing silhouettes with procedural model-specific bevels, material assignments and shading. The 587 hardware pickups and 280 relief pickups use their individual source geometry or cutouts. These are shared construction methods. Manual replacement and visual review of every subcomponent are still open.
+- Asset rights stay on HOLD. The checker reviewed the active tree manifest with the recorded Git IDs for unchanged score files. The compactAudio check used the recorded file sizes. Run the unmodified asset checker and audio test on a full checkout before release.
+- Node 24 completed 159 test scripts directly. The score size test passed using metadata for 20 unchanged tracks. The menu test exercised 3,918 presses. Chromium checked 867 distinct pickup outputs, 20 deployed tools and eight fixed views with no reported WebGL errors. This covers construction and selected views. Check the full raid, accessibility and mobile session before publishing.
+
+
+### Checkpoint and vehicle review • draft #111
+
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `6abfebfee2ea6aca5e3854f89db1cb93ebe48c0e`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+
+- Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
+- Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
+- Use `node tools/raidInventory.mjs --traffic` to inspect the vehicle class and paint for each road placement. The fictional districts use US data as a proxy. See README for sources. The renderer assigns 149 household vehicles by district and 61 special or commercial road vehicles separately. Checkpoint has 64 civilian and 50 other road vehicles. Permuting the fittings must not change the assignments. Vehicle construction and the audit use the same data.
+- Checkpoint has 43 street elevations and 20 new signs. Street details stay up to wall height during a roof cutaway. The building lid lifts the signs on entry. Verify sightlines from doors, windows and upper floors during multiplayer tests. Checkpoint views in Chromium include the lanes in rain, car park, bakery street, freight queue, interior, depot and exterior map viewer. The mobile draw-call budget, collision feel and performance on devices are still unverified.
+- Render changes are in coachwork, motorPool, crossingKit, trafficPlan, surface, cordonArt, frontage, quayside and level. Inventory and tests are in tools/artQueue.mjs, tools/raidInventory.mjs and test/raidAssets.mjs. The checker covered 662 entries using the active manifest, including unchanged audio IDs. The existing rights holds remain.
+
+## v2.04 graphics draft • Terrain, road landmarks and furnishings
+
+- Based on the prior art preview at 1973ec7. The four location-specific vehicles at entries 32–35 use roadLandmarks.js. Compare the same Checkpoint and Resort cameras. The burned bus keeps its fire anchor. Entries 36–40 use workshopProps.js for 269 desks, 206 machines, 201 screens, 119 racks and 110 bunks. The studio pairs show two venues per family. Individual placement checks and physical phone performance are open.
+- Keep the first 35 IDs in sequence. The remaining placement rows are sorted by count, including 167 one-off entries. Use Work ID to track the new order. Counts for roof units, grid cells and other measures remain separate.
+- Use `node tools/raidInventory.mjs --terrain` in the preview game folder. The terrain report calls the renderer’s groundCells function. It separates 1,031,084 raw grid cells from 262,600 cells with deck data across eight maps. The ground shaders in surfaceTerrain.js and surfaceDetail.js cover six raw codes and 12 primary finishes. The cover field blends locally, so an inventory row cannot predict the exact final colour. Review the gallery of 12 controlled samples and eight district views. Keep per-location review open.
+- Checked all 905 fitting footprints, inventory joins and terrain sums per floor. Node 24 ran 159 test scripts directly. The remaining compactAudio size check used recorded metadata for the 20 unchanged tracks. Recheck with original audio files before release. No merge or deployment.
+
+## v2.04 graphics draft • Playing distance review
+
+This revision starts from 7c88884. Stay on the graphics draft. The owner's visual references are the AI concept images for the Checkpoint approach, Resort records room and overturned coach by the rink. The mockups are separate from the playable scenes. Do not mark the meshes as visually approved on the basis of the mockups.
+
+- Review the three scenes at normal gameplay framing. For Checkpoint use player position (125.5,57). For Resort use (73,24) at 0.79 zoom and (82,103) at 1.0 zoom. Keep time at 13:20 with clear weather. The Checkpoint lorry uses a larger footprint. The Resort coach retains its original footprint.
+- patina.webp contains 16 generated material samples mapped to existing geometry or world coordinates. See ASSETS for their order. The active cover texture stores snow coverage only. Look for the aged vehicles, varied workspaces, worn approaches and the carpet under the hotel desks. The material array now uses 27 layers and the cover texture has two channels. Validate device memory, frame times and detail at mobile resolution before integration.
+- Use the purpose-specific queue below. Finish the close inspection of characters and weapons separately. No server code, save or recording edits. The previous asset holds remain.
+
+## v2.04 draft • Checkpoint and Resort follow-up
+
+The Checkpoint lorry now occupies 11 × 3 metres starting at (120, 53). The client and server must both load the new district. Apply the new footprint after seeded vegetation placement to avoid moving unrelated trees. The original 5 × 2 area remains inside the new truck. The only changed wall cells are the 23 added tiles. The four-metre lane between the covered truck and the blue vehicle stays open. Test movement and fire around the front corners in multiplayer before release.
+
+Compare the orange tractor, container roof, trees and lane wear at the crossing. At the hotel, inspect the north wall across the first desk row. The three lamps and walnut shelves are visual only. The divided panes still use transparent glass. Check the snow and tyre paths along the rink loop, particularly at the junction. Keep the same camera positions listed above. Review phone frame times before integration.
+
+## v2.04 draft • Assets 41–45
+
+This batch keeps the shared map, collision geometry and cover grid from c0147df. It replaces 76 rock ledges, 47 fallen trees, 41 pool fixtures, 40 battery banks and 40 drifts. Of the pool fixtures, 17 are spa or bath basins, 12 are washing stations and 12 are industrial tanks. These previously shared one inventory ID. See the split below. Check all three settings before visual approval.
+
+Use normal zoom at Blackpine (132.5, 72.75) and (90.5, 70.8), Resort (76, 119.83), Relay (127.5, 64.8) and Resort (83, 51.8), in that order. Check the snow edge in shadow and inspect the animated water and battery cables at close range. On mobile, measure the cost of the static mesh additions at Relay and Blackpine. Review remains open for each sample.
+
+## v2.04 • Light, snow and fixture identities
+
+The active build supersedes the old family counts and order above. Run `node tools/raidInventory.mjs --queue` in the current game folder. The order can change when an entry splits. Use Work ID for individual review. There are 1,660 entries for 4,521 rows. The 1,051 placements in 175 newly named roles still use shared builders and need individual review. The first two are guest writing desks (62) and hotel reception desks (57). Do not transfer approval from the former family ID. Give new names and purposes explicit entries in client/render/fixtureRoles.js.
+
+The old pool slot has seven independently rendered active uses, 41 placements total. Inspect seven plunge pools and five thermal springs at Resort, five miner wash troughs at Quarry, twelve washer pairs across Mill and Resort, five runoff cisterns at Checkpoint, five sand filter pairs at Mill and two pressure filters in Tunnels. The classic tunnel sump has its own pump model and no current placement.
+
+Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the 40 rebuilt drifts, continuous snowbanks, wall skirts and the edges of grass shadows. Fixed under-object silhouettes, actor and drop blobs, shelter stamps and the second cover channel are gone. The directional light casts mesh shadows. Depth-based ambient occlusion shades contacts. Transparent glass, water surfaces, projected effects and sensed silhouettes must not cast opaque rectangles. Baked room illumination, accent lights and scuffs remain. Test grass and fence cost on physical phones before release. The next pass below adds the calendar.
+
+## v2.04 draft • Annual cycle and model coverage
+
+Keep #111 in draft. The new preview is game-6abfebfee2. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+
+- The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
+- Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
+- At Checkpoint (125.5, 57) and Resort (83, 51.8), set the same clear sky and camera at 13:00 on days 123, 201, 283 and 14. These are controlled renderer comparisons. Ordinary raids use the shared forecast. Check transitions around sunrise, sunset and midnight with multiple clients before deployment.
+- The 1,660 entries cover all 4,521 inventory rows. Model work is tracked separately from visual approval. Named roles use shared builders with different installed parts. The reference test compares 175 shapes from 1,051 placements without position or paint. The remaining pass includes roof edges, industrial equipment, route markers, hardware, container details and all 867 pickup meshes. Visually inspect individual variants and close-ups before final sign-off.
+- Node 24 ran 160 scripts directly, including the new calendar test. The 20 unchanged recordings were checked by recorded size only. Rerun the original compactAudio script and asset checker on a full checkout. The menu simulation exercised 3,918 presses. The pickup audit covered all 867 renders. Physical device performance, individual visual approval and asset rights review remain open.
+
+## v2.04 draft • Seasonal foliage review
+
+The ordered inventory has 1,660 entries. The renderer treatment is inferred from the rendering path. The current evidence list records 52 sample views by work ID and leaves 1,608 entries pending. It records no final visual approvals. Automated placement, geometry and pickup tests do not establish that each model has been individually remade.
+
+At Relay (127.5, 64.8) on October 11, inspect rooted dogwood stems, muted leaves and the exposed rock face under the fir. Thickets and birches shed indexed leaves for both the main and shadow passes. At Freight Yard (235.5, 136.5) on May 4, verify green crowns with only small clusters of blossoms. Recheck in low graphics mode and on mobile hardware.
+
+The seasonal snow budget is unchanged. At 13:00 in Relay on May 9–12, the regional pack decreases from about 19.7 to 11.7 to 5.1 to zero. Visible coverage saturates at 18 units. Drifts that provide cover retain their collision shape.
+
+## Ordered rebuild starting from bf3729b
+
+Read the Ordered rebuild column in the --queue export. Renderer treatment and the older Visual review / Sample view fields are historical coverage only. Count a Work ID after inspecting its changed shape and materials in matched play and detail renders. A rebuild can still need refinement. No release approval is implied.
+
+Entries 1 through 7 cover 51 placements in Checkpoint's four-by-two sedan slots. Each has an authored body section set, cabin, roof, lighting assemblies, wheels and trim in compactBodies.js. The patrol, utility and short-bed models retain the same collision dimensions and assignments. The compact pickup now has an empty liner with wheel tubs and tie-downs. The first liner rendered nearly black. The revised liner uses a weathered graphite finish and lighter raised ribs. Recheck the ribs and small trim on a phone. Body and glass receive the existing light and reflection passes. No ground shadow decals.
+
+Reproduce the comparison at the recorded queue positions using a 1152 by 648 viewport, a clear sky, day 201 and minute 780. Face north. Detail views 1–3 offset the player by (+1.65, -0.14), then centre the camera at the listed point minus 0.91 along Y. For 4–7 use (-2, -0.55) and centre 1.13 above the listed point. Compare positions and livery against bf3729b. Inspect both quarter views of each mesh under neutral lighting as well.
+
+The inventory preserves all 1,660 Work IDs and their order. 1,653 remain, starting at 8, fixture/saloon/coachwork/estate. Rebuild the saloon slot models separately. Continue to the rarest entries. Keep the existing year prototype intact until all entries and splits have been integrated and inspected. Then validate the 365-day cycle, three-hour days, seasonal light and weather on all maps.
+
+## District cars, entries 8–14
+
+The active --queue tracks 14 individually rebuilt and inspected Work IDs with 1,646 pending. Entries 8–14 cover 40 saloon placements in Checkpoint, Freight Yard and Resort. The underlying maps, distributions, paint and calendar are unchanged. The whole group uses four-metre bays, including the 25 longitudinal placements. The old slot names stay intact for collision. District cars share panel and wheel-well tools with compact cars. Each has a separate body table, roof, lighting assemblies and hardware. Check the new three-quarter views, cargo box, ladder, patrol bar, actual cargo bed, hatch roof, canopy and rack at phone size before release.
+
+Reproduce the in-game pairs against 8f1b876 on day 201, clear at 13:00. Use the --queue coordinates and 1152 by 648 camera from the previous pass. Detail pairs offset the player by (+1.65,-0.14) then offset the camera from the player by (-1.65,-0.77). For 8 and 11 use (-1.65,-1.34) instead. For 11 the player is at (166.65,141.78) in the detail view to stay on the walkable margin. The comparison sheets are named in tools/artRebuilds.mjs.
+
+Run node test/coachwork.mjs for rotation, wheel contact, finishes and duplicate shapes. Reran raidAssets, raidInteriors and names. The traffic export is byte-identical and all 1,660 IDs remain in order. Next is entry 15, fixture/pickup/coachwork/estate in five-metre parking bays. Continue in order. Defer further calendar integration until all asset work has been visually checked.
+
+## Long parking bays, entries 15–20
+
+Use the Ordered rebuild field in the current queue. Entries 1–20 cover 151 vehicle placements. 1,640 original Work IDs are still pending. The six new profiles in longBodies.js are assigned to 60 five-metre slots, which retain the pickup key even for passenger vehicles. They now use native lengths, axle spacing and round tyre shoulders instead of lengthening four-metre geometry. The work pickup carries restrained timber and the trail SUV has a rear spare. Vehicle and paint distributions, footprints and calendar are unchanged.
+
+Compare against 588a335. For each Blackpine location listed by --queue, face north on day 201 at 13:00 with clear skies and a 1152 by 648 viewport. Use standard 1x framing. For the detail shot place the player at (+2.25,-0.14) relative to the listed point, use scale 0.414 and offset the camera by (-2.25,-0.77) from the player. Check rear and front quarter angles under neutral light for gaps and wheel shape. See the Kestrel-Line-Blackpine-Cars.jpg and Kestrel-Line-Blackpine-Utility.jpg sheets in the project conversation.
+
+The coachwork test now rotates all 20 through all four orientations. Rechecked raidAssets, raidInteriors and names. Check performance on a physical phone before release. Continue with 21, fixture/tow/coachwork/recovery, then three separate wrecks, the van and the semi. Hold calendar integration until the remaining work and visual inspections are complete.
+
+## Recovery and freight, entries 21–26
+
+The Ordered rebuild field now covers 26 of 1,660 original IDs, or 210 road vehicle placements. Of these, 59 are in this pass. The wrecker has a working-end boom assembly and wheel lift. The three salvage shells model overhead impact, fire damage and rear impact separately. The van has two wheelbases. The semi has a separate tractor and refrigerated trailer. Removed an extra cosmetic rotation in the southern bays that sent the trailer beyond its obstacle. Map obstacles, vehicle assignments and colours are preserved.
+
+Compare against 4abae1a using the map and player locations in --queue. Use clear day 201 at 13:00, north facing, 1152 by 648, with the standard gameplay camera at 1x. For detail, move the player (+dx,-0.14) from that location and aim the camera (-dx,-dy) from the player. Use (dx,dy,scale) of (2.15,0.77,0.424) for 21, (1.65,1.34,0.493) for 22 and 24, (1.65,0.77,0.38) for 23, (1.15,2.25,0.656) for 25 and (4.65,1.11,0.733) for 26. See Kestrel-Line-Recovery-Wrecks.jpg and Kestrel-Line-Freight-Vehicles.jpg in the conversation.
+
+The coachwork regression covers 27 bodies across four orientations, including both van lengths. Rechecked raidAssets, raidInteriors, names, queue order and the traffic export. All twelve recorded player positions passed collision and floor checks. Entry 26 shows the tan trailer with a dark cab above the player at Checkpoint. Keep physical phone testing open. Continue with entry 27, landscape/car/motorpool. There are 1,634 original IDs pending. Leave the draft annual cycle intact through the remaining rebuild and visual review.
+
+## First release group • set 1 of 3 • Field vehicles
+
+31 of 1,660 original Work IDs have individually inspected rebuilds, 1,629 pending. This batch covers 15 field placements. The combined total is 225 vehicle placements. The secured touring load, laced canvas carrier, folding-door shuttle, covered mine hopper and tracked groomer have unique geometry in motorPool.js. Each preserves its map livery and five-by-three-metre footprint. test/motorPool.mjs checks both axes at all 15 sites and the recorded player positions. The road vehicle, raid asset, interior and names checks passed. The traffic export and 1,660-ID sequence match the prior checkpoint. The older parked patch at 879b0f4 is superseded.
+
+Compare against 5a69047. Kestrel-Line-Field-Transport.jpg and Kestrel-Line-Rail-and-Snow.jpg contain matched in-game views and a separate neutral inspection of the actual models. Normal camera at the points in --queue on day 201, 13:00 clear, 1152 by 648. For outdoor detail, offset player (+2.6,-0.14) and camera (-2.6,-1.32) from the shifted player. The tunnel operator aims north with Platform Flood from (108.5,42.66) at both scales. For the close-up centre the camera on (108.5,40.42). The sight mask limits the roof view in the tunnel. Inspection views show the full shape using the first placement's paint.
+
+## Graphics work in progress and release order
+
+The owner requested parallel work, a save after every batch and incremental game releases every few sets. The original --queue remains a stable ledger. The sequence below replaces the earlier vehicle-first plan. Pending work is not release evidence.
+
+| Track | Current assignment | Files and boundaries |
+| --- | --- | --- |
+| People | Local operator's masked head, goggles and headset, then clothing, equipment, other people and bosses | people.js, dedicated character modules, studio material and tests |
+| Weapons | Line carbine, including held, inspection and dropped views, then remaining weapons | weapon-specific modules and routing, without editing actor rigging or gameplay |
+| Buildings | Blackpine bunk street elevation and corresponding roof, then other buildings | dedicated architecture, roof and district modules |
+| Calendar | In parallel, verify three-hour days across a 365-day year and test gradual weather and raid synchronization | Keep the prototype separate from graphics releases |
+| Integration | Serial review, queue and evidence, asset register, regression tests and publication | save each accepted set here, integrate with current main on a release PR after three accepted sets, verify Pages |
+
+Next is the operator set. Keep separate records for human assets missing from the original inventory. Review people first, weapons second and buildings third. Stage independent changes in parallel. Then rank remaining assets by measured usage and identify proxies for items whose definitions are counted only once. Include all rare entries. Check for conflicts before combining and validate the combined camera views. Do not merge the entire prototype branch for an interim release. Preserve newer gameplay work, save compatibility and current release checks. The owner authorized a separate calendar release after validation. Keep it independent of the remaining art backlog.
+
+## First release group • set 2 of 3 • Local operator
+
+31 of 1,660 original IDs reviewed plus four worn components in tools/wornRebuilds.mjs. Actual baseline for these comparisons is the recovery build at 5a69047. No change to player assets in the intervening vehicle set. Next for integration is the Line Carbine set.
+
+### Operator head and standard fittings
+
+This set updates the local player in the raid and kit inspection. The three fittings and head are components of one skinned mesh. Ground pickups, inventory thumbnails, remote players, NPC heads and individual helmet models are separate work. No rows from the pickup inventory should be credited for this set.
+
+#### Models and finish
+
+| Component | Implementation in `client/render/operatorHead.js` | Visual check |
+| --- | --- | --- |
+| Operator head and neck | Twenty elliptical sections shape the skull, cheekbones, nose, jaw and throat. The neck blends between chest and head joints. | Front, side, reverse and upper silhouette. Check the jaw against the collar and the crown under the band. |
+| Balaclava | Fitted knit with raised panel seams, reinforced mouth and nose panel, three rows of vents and a curved chin seam. An equipped mask suppresses the mouth reinforcement. | Front and side against the original face, then with a Sluice Mask. |
+| Default goggles | Double-curved amber lens in a rubber frame, nose bridge, forehead and cheek seals, wraparound strap, temple hinges and pins. The studio removes textile speckle on glass and uses a smoother specular response under its lights. | Front and three-quarter view, then replacement glasses, night optics and full visor. |
+| Default communications headset | Padded band with piping and keepers, two cushioned ear cups with domed shells, pivoting yokes, vent slots, curved microphone boom and foam tip. The boom moves outboard around a face filter. | Side and rear, then alternate ear gear, helmet mounts and masks. |
+
+`client/render/people.js` routes the local character through this mesh, removes duplicate raised goggles and uses a small aerial mount instead of a second Signals ear cup. `client/render/studio.js` adjusts the glass material in kit inspection. The live shader, lighting, body shadow flags, skeleton, movement and hit detection stay unchanged. There are no baked cast shadows or extra character draw calls.
+
+The stock wardrobe with Line carbine went from 16,409 vertices and 23,956 triangles to 22,352 vertices and 33,076 triangles. Empty equipment went from 12,121 vertices and 21,348 triangles to 18,064 vertices and 30,468 triangles. Counts use `kitLook` and `newWardrobe`. Frame rate on mobile hardware was not measured.
+
+#### Evidence
+
+`Kestrel-Line-Operator-Head.jpg` pairs the recovery build on the left with the new local operator on the right. Both use the same default wardrobe and Line carbine. The upper pairs are crops of kit inspection with the same lights and a neutral gray background. The lower pairs are native-resolution crops of the live game renderer. At regular playing distance the change is subtle because the head occupies only a few pixels. The close inspection shows the largest difference.
+
+- Studio renders use 576 × 720 with camera zoom 4.1, position (0, 1.823, 6) looking at (0, 1.737, 0). The first pair uses yaw −0.87 and the second −1.55 radians. Other checks include rear, opposite side, full figure and Signals helmet.
+- Resort renders use 1152 × 648 at (90.5, 125.7), aim 1.07, clear weather, day 201, 13:00. The first view uses normal camera distance. The second uses 0.25 distance and moves the focus 0.98 m along negative Y to keep the head in frame. This is an inspection setting.
+- Raw capture pairs use `kitOld` and `kitFinal` with suffixes `side.webp`, `face.webp`, `operator-201.webp` and `operatorD-201.webp`. `personCheck.py`, `peopleCam.py` and `kitSheet.cjs` are the working capture and layout scripts. The comparison uses matching crops without retouching.
+
+#### Checks
+
+Nine suites passed from the game directory with `node test/<name>.mjs`.
+
+- `operatorHead` covers 12 loadouts, geometry and index bounds, finite data, unit normals, normalized weights, a blended neck and correct substitution of stock gear. It passed again after moving the microphone away from equipped filters.
+- `people`, `equipmentArt`, `supplyArt`, `outfit`, `tailor`, `armoryArt`, `weaponFinish` and `names` passed, including character cache behavior, 20 equipment loadouts, 45 garments, 60 weapons and equipment combinations.
+- `peopleBaseline.mjs` compared 25 remote and NPC outputs against the vehicle build with deep equality. Scav, contractor, guard, boss and remote player were identical across five helmet states.
+- All four new Resort views returned WebGL error 0 with finite geometry. `kitBareoperator-201.webp` and `kitBareoperatorD-201.webp` show empty equipment. The six armed inspection views and eleven additional empty-hand and substitution checks also returned WebGL error 0. Checked Breaker, Signals, Cotton Liner, Switchyard, Yard Monitor, Sluice Mask, Fitter Goggles, Snowblind Twin and a combined loadout.
+- The first Sluice Mask check showed the microphone disappearing into the filter. Rechecked the revised boom in `kitFixmask.webp` and `kitFixfilter.webp` with the Sluice Mask and Ash Filter, both WebGL error 0. Replacement wearables and existing helmet shells still show their original angular geometry.
+
+
+## First release group • set 3 of 3 • Line Carbine
+
+35 of 1,660 original IDs reviewed, 1,625 still pending. Supplemental equipment records live in tools/wornRebuilds.mjs. Reference 5a69047 uses the same weapon models as 9c3487f. The comparison excludes the concurrent head change. Prepare a graphics-only release from main. The Blackpine bunkhouse will begin the next group.
+
+### Line Carbine and three magazines
+
+Four work IDs have individual geometry in `game/client/render/lineCarbine.js`. The common router is `game/client/ui/fieldModels.js`. No items, rarity tables, simulation, people, network or material shaders changed.
+
+| Order | Work ID | Visible changes |
+|---|---|---|
+| 882 | pickup/carbine-line/weaponmesh | Rounded walnut stock with cheek swell and narrow wrist, checkered grip, open guard, blued receiver with asymmetric hardware, split handguard, stepped muzzle and sights |
+| 1193 | pickup/mag-carbine-line/weaponmesh | Short formed steel body with restrained bend, pressed ribs, witness holes and angled heel |
+| 1148 | pickup/long-carbine-line/weaponmesh | Longer brown polymer shell with curved spine, molded horizontal ribs and contrasting heel line |
+| 1383 | pickup/reserve-carbine-line/weaponmesh | Round olive drum, distinct feed tower, concentric lips, radial stiffening ribs and slotted hub |
+
+The standard, extended and drum magazines each use the same geometry as loose loot and when installed. All travel with reload bone 14. Stock changes remove the original walnut butt. The barrel tip and hand anchor remain at 434 and 152 illustration units. Illumination and shadows come from existing renderers. No new shadow textures. Static inventory atlas artwork remains separate.
+
+#### Review
+
+The comparison file is `Kestrel-Line-Line-Carbine.jpg`. Native armory inspection uses 1660 × 730 at yaw 0.38, pitch 0.32. Loose profiles use the native rasterizer with identical angles. The kit viewer uses two close angles and the same outfit in each pair. Direct WebGL captures use Resort, clear skies, day 201 at 13:00, 1152 × 648. The operator stands at (88.5, 125.7), with the rifle at (90.5, 125) and three spare magazines in a line. Matched crops use 1× and 0.19 camera distance. The game scales up dropped magazines for visibility. At normal zoom, the weapon occupies a few dozen pixels. The new shapes read most clearly in inspection. Standard held face count increased from 943 to 1232, and the inspected model from 2441 to 2816. No frame-rate claim.
+
+#### Tests
+
+All commands were run from the game directory.
+
+- `node test/lineCarbine.mjs` passed. Reload bone assignment, muzzle alignment, stock and suppressor swaps, all three magazine forms, empty state, held and floor meshes.
+- `node test/benchArt.mjs` passed. 96 part models and 4874 gun and part combinations.
+- `node test/armoryArt.mjs` passed. 10 variants, five specialist parts and 60 equipped models.
+- `node test/weaponFinish.mjs` passed. 60 guns, 96 attachments, 135 magazines, 4874 fits and the drop message.
+
+#### Selection evidence
+
+`server/profiles.js` gives every new profile this primary and two 20-round spare magazines. It also places a Mk3 pistol and Rattle SMG in the stash. `server/incidents.js` chooses the Line as one of three possible shipment guns. `server/loot.js` makes it the second most heavily weighted scavenger primary at grade zero. The asset inventory counts each of these as one item ID, which measures catalog size only.
+
+The recommended next five are #883 carbine-marker, #1473 smg-cutter, #1466 shotgun-drover, #1346 pistol-mk3 and #1477 smg-rattle. The first three appear in all three random primary pools. The last two have guaranteed stash placement in addition to scavenger use. #1467 shotgun-farm leads scavenger draws alone. This is a prioritization estimate without live player telemetry.
+
+#### Weapon registry
+
+All 60 weapon IDs in `shared/items/registry.js` are shown below. Each percentage is the listed weapon weight divided by the sum of its column in `server/loot.js` for grade-zero random primary draws. Column headings include total weight. A dash means no entry in that pool. Bosses, special assignments, higher grades, caches and player choices are excluded.
+
+| Weapon ID | scav 124.5 | contractor 141 | guard 126 |
+|---|---:|---:|---:|
+| carbine-basin | – | – | 3.97% |
+| carbine-larch | – | – | – |
+| carbine-line | 16.06% | 7.09% | – |
+| carbine-marker | 2.01% | 14.89% | 26.98% |
+| carbine-rime | 3.21% | – | – |
+| carbine-rook | – | 3.55% | – |
+| carbine-slate | – | – | – |
+| carbine-spruce | – | – | – |
+| carbine-summit | – | 3.55% | – |
+| carbine-switch | – | 5.67% | – |
+| carbine-talus | 0.80% | – | 3.97% |
+| pistol-adler | – | – | – |
+| pistol-brno | – | – | – |
+| pistol-crane | – | – | – |
+| pistol-fjord | – | – | – |
+| pistol-gilt | – | – | – |
+| pistol-jade | – | – | – |
+| pistol-mk3 | 14.46% | – | – |
+| pistol-union | – | – | – |
+| pistol-volna | – | – | – |
+| pistol-zarya | – | – | – |
+| revolver-bison | – | – | – |
+| revolver-marshal | – | – | – |
+| revolver-torch | – | – | – |
+| revolver-wren | – | – | – |
+| rifle-anvil | – | – | 2.38% |
+| rifle-ash | – | – | 1.59% |
+| rifle-breakwater | – | – | – |
+| rifle-cirque | – | 1.42% | – |
+| rifle-drift | – | 9.93% | 12.70% |
+| rifle-hail | – | – | 2.38% |
+| rifle-heron | – | – | – |
+| rifle-kestrel | 1.61% | 10.64% | 6.35% |
+| rifle-pike | – | – | – |
+| rifle-rampart | – | 2.13% | – |
+| rifle-registrar | – | – | – |
+| rifle-signal | – | 3.55% | – |
+| rifle-sleet | – | 1.42% | – |
+| rifle-spire | – | – | 1.59% |
+| shotgun-alder | 5.62% | – | – |
+| shotgun-bell | – | 4.26% | – |
+| shotgun-boar | 2.41% | – | – |
+| shotgun-cairn | – | – | – |
+| shotgun-drover | 7.23% | 9.22% | 15.87% |
+| shotgun-farm | 17.67% | – | – |
+| shotgun-heath | – | – | – |
+| shotgun-patrol | – | – | – |
+| shotgun-stub | – | – | – |
+| shotgun-twin | – | – | – |
+| shotgun-weir | – | 2.13% | – |
+| smg-cutter | 3.21% | 14.18% | 22.22% |
+| smg-dart | – | – | – |
+| smg-kite | – | 2.84% | – |
+| smg-pipit | 5.62% | – | – |
+| smg-rattle | 14.46% | – | – |
+| smg-shrew | 2.41% | – | – |
+| smg-spur | 3.21% | – | – |
+| smg-swift | – | 3.55% | – |
+| smg-tug | – | – | – |
+| smg-wasp | – | – | – |
+
+
+## Calendar coordination • Independent validation
+
+The owner authorized a separate calendar upload after validation, independent of the 1,625 unreviewed original assets. This preview retains 35 original IDs and the extra operator and equipped components. The calendar is outside the three-set graphics count.
+
+The annual climate history uses five simulated minutes per step. The sky and ground sample the same front and precipitation curve. History stores the initial snowpack and meltwater of each interval. Pack growth is restricted to its snowy portion. Annual harmonics and a per-region storm key prevent a fresh raid from resetting wind, rainfall or lightning. Snow exposure incidents remain local raid events. Field temperature, dawn and dusk respond to the same shared clock. Seven outdoor profiles use a fictional northern climate. Dark maps and practice keep their own lighting.
+
+Passed day, weather, year and regionalYear in isolation. The regional test checks 735,840 intervals and 61,320 fresh and ongoing raid comparisons over the year, including New Year late arrivals and reconnects. The Relay reference view at 127.5,64.8 on days 14,117,201 and 269 at 13:00 retained spring snow and showed bare ground by July. Full integrated release checks are pending. Keep this out of the v2.04 release and stage separately after that build.
+
+
+## Snowpack on roofs • Calendar preview
+
+Roof caps and icicles at Relay and Resort now recede separately. A deterministic rank for each intact mesh controls its draw range, with the same geometry in the camera and shadow passes. Rooftop caps generally form before long icicles. The former single 39% threshold no longer toggles every icicle on the map. The roofSnow test verifies 87 distinct combined index counts at Resort and 88 at Relay over 101 snow-cover samples. The calendar stays separate from v2.04. Test the full combined build against current main before the independent release.
+
