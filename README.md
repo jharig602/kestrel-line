@@ -1,10 +1,22 @@
 # KESTREL LINE
 
-A top-down extraction shooter that runs in the browser. Take gear you own over the Line, look for better gear, and try to leave with it. If you die, your kit drops. Contractors keep the contents of their secure case, which lose their raid-find stamp.
+A top-down extraction shooter that runs in the browser. Take gear you own over the Line, look for better gear, and try to leave with it. If you die, your kit drops. Vipers keep the contents of their secure case, which lose their raid-find stamp.
 
 Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
+
+## v2.19 • Vipers, Roughnecks, medical supplies and quest navigation
+
+Play as a **Viper** with your own equipment or a **Roughneck** with a borrowed kit. Both roles keep their existing levels, jobs and equipment.
+
+Match medicine to the injury symbols. Red double drops stop heavy bleeding, an orange drop stops light bleeding, a purple bone marks a fracture treatment, a blue cross restores HP and a white X on black marks surgery. Green arrows revive teammates. Yellow pills mask pain, and teal bolts boost stamina and gradually heal. Search by color or injury in the stash, at handlers and on the Line Exchange.
+
+On Locations, V counts Viper jobs and R counts Roughneck jobs. A gold star marks an active story chapter within those counts. A hollow star means a chapter is available. Open Any map to see jobs you can complete on any route.
+
+On the raid map, select a marked quest step to focus its location. Tap the marker or place name to open the matching step. Tap again to cycle quests at the same spot. Locate returns to your own floor.
+
+Expect tougher fights at Millrace, Quarry and Relay and a little more breathing room at Hotel. The number of Vipers, the chance of a boss appearing and the size of the guard detail stay the same.
 
 ## v2.18 • Reasons to be there
 
@@ -541,7 +553,7 @@ The v1.68 release includes the new raid graphics and preserves the v1.67 enemy A
 - The slightly lower camera gives vehicles and cover more depth. Sun and moon shadows travel diagonally across the map. Look for puddles at Kestrel Crossing, overgrown banks in Blackpine and overlapping roof tiles at the hotel.
 - Searchable containers have new hardware. Look for the blue and brass seal on supply boxes, tool cabinets and safes. Loose items have larger silhouettes. Magazine markings give total capacity. The ammo count on the HUD still tells you how many rounds are loaded.
 - Type and caliber appear on ammunition cartons. The pack and raid share the same supply artwork. Existing saves, controls, item stats, multiplayer rules and compressed soundtrack are unchanged.
-- Run `node game-3bb3f4a041/test/raidRendering.mjs` to verify the new geometry bounds and supply artwork alongside the rest of the test suite.
+- Run `node game-244a2863e8/test/raidRendering.mjs` to verify the new geometry bounds and supply artwork alongside the rest of the test suite.
 
 ## v1.67 • Enemies that fight back
 
@@ -586,7 +598,7 @@ When you stop moving at a corner or release aim, you stay leaned on the same sid
 
 Look beyond the fence at Kestrel Crossing to see the highway, follow the tracks past Freight or watch for gondolas above the resort. All eight districts now have scenery and warnings at their boundaries. The mine and sniper signs refer to areas beyond the barriers. They deal no damage. Routes and extraction points stay where they were.
 
-Run `node game-3bb3f4a041/test/horizon.mjs` to check sign placement and clearance around exits.
+Run `node game-244a2863e8/test/horizon.mjs` to check sign placement and clearance around exits.
 
 ## v1.61 • Field use and manual raid starts
 
@@ -610,7 +622,7 @@ The task journal marks new jobs in amber, active work in blue, hand-ins in viole
 
 Find the red seats and lit aisles of Aurora Cinema in Kestrel Crossing. Look for the glazed arcade between the print works and the telegraph office, the passage between the sawmill and payroll, and the cut through the rock by the filter vault. Each district has a new connection. Several loading courts now have side alleys, and there is more room to cross the market.
 
-Run `node game-3bb3f4a041/test/fieldDistricts.mjs` to check floor connectivity, passages, alleys, cinema seating and interior fixtures.
+Run `node game-244a2863e8/test/fieldDistricts.mjs` to check floor connectivity, passages, alleys, cinema seating and interior fixtures.
 
 ## v1.59 • Shockwave
 
@@ -633,11 +645,11 @@ Vessel stocks all ten. Fit the Mantle .300 to either new .300 rifle or the Finch
 
 ## v1.58 • Raid audio, persistent insurance and primary weapons
 
-Listen for a grunt when someone takes damage and strained breaths when a wound is bleeding. Heavier bleeding means quicker breaths. Walls and distance soften nearby voices. A metallic double tap marks a completed objective, including hand-ins and visits credited on extraction. Run `node game-3bb3f4a041/test/woundAudio.mjs` to check the cues.
+Listen for a grunt when someone takes damage and strained breaths when a wound is bleeding. Heavier bleeding means quicker breaths. Walls and distance soften nearby voices. A metallic double tap marks a completed objective, including hand-ins and visits credited on extraction. Run `node game-244a2863e8/test/woundAudio.mjs` to check the cues.
 
 Once you meet Marchetti, choose **Insure gear** on the deploy screen. You pay once per item. Gear you extract with or leave in your stash stays insured. If you lose an item, its coverage ends. If it comes back, equip it and choose **Insure gear** again. The price covers only uninsured gear in your kit.
 
-If you extract while reloading, the magazine stays in place until a swap actually completes. You can unload, refill or eject it immediately in Gunsmith. The same protection applies to guns recovered from bodies. Run `node game-3bb3f4a041/test/reloadRecovery.mjs` to check the guest and loot cases.
+If you extract while reloading, the magazine stays in place until a swap actually completes. You can unload, refill or eject it immediately in Gunsmith. The same protection applies to guns recovered from bodies. Run `node game-244a2863e8/test/reloadRecovery.mjs` to check the guest and loot cases.
 
 Ready up once in the lobby. Once everyone loads, the leader can start the countdown from the planning map. Any routes drawn in the lobby come along. A teammate who chooses **Cancel ready** during loading can finish drawing and press **Ready** without resetting anyone else.
 
@@ -655,19 +667,19 @@ Walk past a corner or aim down sights near its edge to lean toward the opening. 
 
 Bots react to visible muzzle flashes and nearby rounds, change direction when hit and stop tracking when you break sight. A patrol may still suppress a last known position.
 
-Run `node game-3bb3f4a041/test/insurance.mjs`, `node game-3bb3f4a041/test/squads.mjs`, `node game-3bb3f4a041/test/primaries.mjs`, `node game-3bb3f4a041/test/firefight.mjs` and `node game-3bb3f4a041/test/corners.mjs` for the new gameplay checks.
+Run `node game-244a2863e8/test/insurance.mjs`, `node game-244a2863e8/test/squads.mjs`, `node game-244a2863e8/test/primaries.mjs`, `node game-244a2863e8/test/firefight.mjs` and `node game-244a2863e8/test/corners.mjs` for the new gameplay checks.
 
 ## v1.57 • Outpost
 
 Stash, Handlers, Line Exchange, Tasks, Bivouac, Stats and Settings share the Deploy screen's alpine artwork and typography. Inspect your kit or open Gunsmith from Stash. The locked market offers a shortcut to Handlers.
 
-The armory adds details to equipped weapons, dropped gear, inventory icons and rotating previews. Additional models for ten planned guns and five parts are ready for the corresponding gameplay update. Run `node game-3bb3f4a041/test/armoryArt.mjs` to check the models.
+The armory adds details to equipped weapons, dropped gear, inventory icons and rotating previews. Additional models for ten planned guns and five parts are ready for the corresponding gameplay update. Run `node game-244a2863e8/test/armoryArt.mjs` to check the models.
 
 ## v1.56 • Timberline
 
 Look for the red cross on the ambulance roof and the torn-open bus at Kestrel Crossing. Storehouses have glazed skylights, zinc and slate roofs, intake grilles and weathered trim. The forest changes with the district, from golden birch sprays on thawed ground to snow-laden firs above the resort. Contractors wear reflective goggles, stitched gear and a headset that moves with the head.
 
-Run `node game-3bb3f4a041/test/timberline.mjs` to check vehicle footprints, roof meshes, seasonal trees, operator rigs and the terrain fallback.
+Run `node game-244a2863e8/test/timberline.mjs` to check vehicle footprints, roof meshes, seasonal trees, operator rigs and the terrain fallback.
 
 ## v1.55 • Alpine Signal
 
@@ -675,7 +687,7 @@ Deploy shows the selected district, an available or active task, the weapon in h
 
 **Loadout** shows equipped slots, including the holster. **Inspect** shows your saved outfit and gear from four angles. Select a weapon and drag it or use the arrow keys to rotate it. Select **Gunsmith** to work on the weapon. The large mountain illustration stays the same when you change gear.
 
-Run `node game-3bb3f4a041/test/alpineSignal.mjs` for the kit viewer, animation poses and district paint. The illustration and icons ship with the game.
+Run `node game-244a2863e8/test/alpineSignal.mjs` for the kit viewer, animation poses and district paint. The illustration and icons ship with the game.
 
 ## v1.54 • Sidearms and weapon switching
 
@@ -748,11 +760,11 @@ Buy grenades from Vessel at level one or look for them in crates. Bring them int
 - Banknotes turn up in lockers, cabinets and safes, on the ground and on people. They become your money when you get home. If you die, only what is in the secure container does.
 - A Hide Wallet holds up to 50,000 and a Key Ring up to 8 keys. What you pick up goes into them by itself, and keys open doors from the ring. Right-click to take things out.
 - A few things are very rare and worth a great deal: Ethereum, Bearer Bonds, the Seal of the Old Border, the Glass Winter Egg, the Bronze Kestrel and the Halloran Violin. Safes and bosses are the best places to look.
-- Eighteen keepsakes from streamers and friends of the game sell for a high price. The last scavenger job, **The Guest Shelf**, wants one of each, found in a raid. A box you open gives you one you still lack. Items are a tribute; nobody named has endorsed the game.
+- Eighteen keepsakes from streamers and friends of the game sell for a high price. The last Roughneck job, **The Guest Shelf**, wants one of each, found in a raid. A box you open gives you one you still lack. Items are a tribute; nobody named has endorsed the game.
 
 ## Wounds and medicine
 
-- A contractor's wounds, hunger and thirst come home with them and mend with time, also while the game is closed. Sick Bay speeds wounds. The Stove speeds food and water. A scavenger always starts fresh.
+- A Viper's wounds, hunger and thirst come home with them and mend with time, also while the game is closed. Sick Bay speeds wounds. The Stove speeds food and water. A Roughneck always starts fresh.
 - You start the next raid as you left the last one, also after dying. Anything that was at 0 starts at 1.
 - On Deploy, select the health bar to see your body and use medicine or food you own. Treating yourself trains First Aid. Ridgeway will fix everything for less money, but it trains nothing.
 - Health kits have five levels. Better ones heal more, faster, and last longer.
@@ -771,20 +783,20 @@ All three are beside the body figure.
 
 At the eight fixed evidence sites, search the container to see your personal copy if the objective is active on your current side. Each eligible squadmate can take one per raid, even after others have searched. Make room and search again if you are full. Extract with the item and hand it in. Other loot, random documents and boss drops remain shared.
 
-## Contractor and Scavenger
+## Viper and Roughneck
 
 You play one person with two lives. They share the stash, money, Bivouac and overall totals. Everything else is separate.
 
-- **Contractor**: level, skills, handlers and their jobs. Your save from before this update keeps all of it.
-- **Scavenger**: level, reputation and jobs of their own, from Maren. Switch sides at the top of Tasks and in the Bivouac under You.
-- A better scavenger level finds you better borrowed kit. Getting out alive after two minutes or more earns reputation, and reputation cuts the wait between runs from 8 minutes to as little as 3. Killing other scavengers loses it.
-- Scavengers do not pay to use an exit. A scavenger can open routes independently or use routes the contractor has already opened.
+- **Viper Division** sends you on covert assignments with your own gear. You keep your level, skills and progress with each handler.
+- **The Roughnecks** are locals who work with Maren. They have their own level, reputation and jobs. Switch sides at the top of Tasks and in the Bivouac under You.
+- A better Roughneck level finds you better borrowed kit. Getting out alive after two minutes or more earns reputation, and reputation cuts the wait between runs from 8 minutes to as little as 3. Killing other Roughnecks loses it.
+- Roughnecks do not pay to use an exit. A Roughneck can open routes independently or use routes the Viper has already opened.
 
 ## Bivouac and shooting range
 
-Select a station in the cabin or use the buttons below it. The cabin reflects 34 upgrades across the Field Gym, Recovery Tub, Coaching Station, Field Pantry, Ammo Press, Sewing Station, Gun Workshop, Shelving, Sick Bay, Stove, Workbench, Listening Post, Coat Rack, Ethereum Miner and Shooting Range. The Coat Rack gives your scavenger better kit, finds already in the pockets and a shorter wait. The Ethereum Miner makes coins while you are away, until it is full; collect them to the stash and sell them. The panel lists the required money and supplies. Builds and upgrades only use items marked ✓ Raid find in your stash, including items inside cases. Ordinary crafting still accepts purchased materials. **You** contains skills and profile settings.
+Select a station in the cabin or use the buttons below it. The cabin reflects 34 upgrades across the Field Gym, Recovery Tub, Coaching Station, Field Pantry, Ammo Press, Sewing Station, Gun Workshop, Shelving, Sick Bay, Stove, Workbench, Listening Post, Coat Rack, Ethereum Miner and Shooting Range. The Coat Rack gives your Roughneck better kit, finds already in the pockets and a shorter wait. The Ethereum Miner makes coins while you are away, until it is full; collect them to the stash and sell them. The panel lists the required money and supplies. Builds and upgrades only use items marked ✓ Raid find in your stash, including items inside cases. Ordinary crafting still accepts purchased materials. **You** contains skills and profile settings.
 
-### Training your contractor
+### Training your Viper
 
 Each skill has ten levels. **Deadlifts** raise the weight you can carry before stamina drain increases. **Rowing** improves sprint endurance. **Shuttle runs** improve sprint speed. Each set grants 900, 1,200 or 1,500 XP depending on gym level. Each exercise has its own 20-minute recovery time, reduced to 12 or 6 minutes with the tub. You also train by moving with a heavy load, spending time in raids and sprinting. Sneak in a crouch or crawl to train **Stealth**.
 
@@ -819,9 +831,9 @@ A white X confirms a regular hit. An amber shield means armor caught or deflecte
 
 Select a map on Deploy to see unfinished objectives for each side, including their current progress. Tap a job to open it in Tasks. New jobs still need to be accepted. Visits count on extraction.
 
-Each side starts at Kestrel Crossing. To open a new location, reach its level and report back on that side's required job and earlier route jobs. An unlocked contractor route is also open to the scavenger. Existing XP, gear and job progress are retained. Previously accessible areas can be locked again until you meet these requirements.
+Each side starts at Kestrel Crossing. To open a new location, reach its level and report back on that side's required job and earlier route jobs. An unlocked Viper route is also open to the Roughneck. Existing XP, gear and job progress are retained. Previously accessible areas can be locked again until you meet these requirements.
 
-| Location | Level | Minutes | Contractor job | Scavenger job |
+| Location | Level | Minutes | Viper job | Roughneck job |
 | --- | ---: | ---: | --- | --- |
 | Kestrel Crossing | 1 | 20 | Open | Open |
 | Freight Yard | 3 | 26 | Return to Sender | Bring the Coat Back |
@@ -839,13 +851,13 @@ Vessel stocks the Pipit Compact, Rime Scout, Bell Twelve, Signal Seven and Switc
 
 ### Raid population
 
-In v1.4, Kestrel Crossing starts with 6 AI contractors, Freight with 8, Hotel with 10, Summit with 12 and Tunnels with 14. A squad still adds one contractor for each member after the first. All arrive at the start. Nobody replaces a contractor who dies or extracts.
+In v1.4, Kestrel Crossing starts with 6 AI Vipers, Freight with 8, Hotel with 10, Summit with 12 and Tunnels with 14. A squad still adds one Viper for each member after the first. All arrive at the start. Nobody replaces a Viper who dies or extracts.
 
-Six AI scavengers start on each map. Up to two can arrive per wave. The target rises to 12 at 40% of raid time and 18 at 80%. Killing scavengers reduces later reinforcements. Boss and guard chances stay the same.
+Six AI Roughnecks start on each map. Up to two can arrive per wave. The target rises to 12 at 40% of raid time and 18 at 80%. Killing Roughnecks reduces later reinforcements. Boss and guard chances stay the same.
 
 Three of five supply routes draw patrols each raid. These link areas such as the ship’s bridge, open hold and engine room on Freight Yard. Two player entry areas stay clear at the start. Late reinforcements must be at least 34 meters from living players.
 
-Run `node game-3bb3f4a041/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
+Run `node game-244a2863e8/test/population.mjs` to check solo and squad counts, protected spawns, patrol paths, departures and waves.
 
 ### Finding your way
 
@@ -865,15 +877,15 @@ On smaller screens, match the numbered exits on the map to the list. Choose **Zo
 
 Serve the repository root over HTTP, for example with `py -m http.server 7787 --bind 127.0.0.1` on Windows. Open http://127.0.0.1:7787/ in a WebGL 2 browser. A local copy has its own save, separate from the published site.
 
-Run `node game-3bb3f4a041/test/sidearms.mjs` for holster and swap timing checks. Run `node game-3bb3f4a041/test/touch.mjs` and `node game-3bb3f4a041/test/assist.mjs` for input and aim assist checks. Run `node game-3bb3f4a041/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-3bb3f4a041/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-3bb3f4a041/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-3bb3f4a041/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-3bb3f4a041/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-3bb3f4a041/test/art.mjs` to check the 40 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
+Run `node game-244a2863e8/test/sidearms.mjs` for holster and swap timing checks. Run `node game-244a2863e8/test/touch.mjs` and `node game-244a2863e8/test/assist.mjs` for input and aim assist checks. Run `node game-244a2863e8/test/expansion.mjs` with Node 24 to check routes, simulation, equipment, tasks, loot and solo insurance. Run `node game-244a2863e8/test/feedback.mjs` to check combat feedback, audio renders and saved control layouts. Run `node game-244a2863e8/test/magazines.mjs` for magazine swaps, safe unloading, older saves, attachments and raid reloads. Run `node game-244a2863e8/test/landmarks.mjs` to build all landmarks and check lighting and spawn references. Run `node game-244a2863e8/test/bivouac.mjs` for station upgrades, range simulation, XL magazines and saved builds. Run `node game-244a2863e8/test/art.mjs` to check the 40 weapon models, attachments and magazine variants. The artwork and Oswald font are served locally. The font license is in the client art folder.
 
 The versioned game directory contains the published browser build. Carry these edits back to the source project before replacing that directory with a fresh export.
 
-Run `node game-3bb3f4a041/test/grenades.mjs` for throws in raids and practice. Run `node game-3bb3f4a041/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
+Run `node game-244a2863e8/test/grenades.mjs` for throws in raids and practice. Run `node game-244a2863e8/test/tones.mjs` for octave separation, attack timing and browser import boundaries. Give each release a fresh game folder and update the paths here and in the entry page.
 
-Run `node game-3bb3f4a041/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
+Run `node game-244a2863e8/test/routes.mjs` to verify both routes, deployment restrictions and retained progress.
 
-Run `node game-3bb3f4a041/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-3bb3f4a041/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
+Run `node game-244a2863e8/test/districts.mjs` for walkable area, spawn routes to free exits, stairs, sight and loot access. Run `node game-244a2863e8/test/tailor.mjs` for the wardrobe artwork and outfit combinations.
 
 ## Playing with friends
 
@@ -889,12 +901,12 @@ In the Bivouac, under **You**, press **Send it to another device** to get a numb
 
 ## Clothes and secure containers
 
-Contractors start with a 2×2 secure container. Under **Handlers → Odile → Secure**, the Courier Case adds two slots at level 4 for 120,000 mk. The Vault Case expands it to 3×3 at level 10 for another 420,000 mk. Both apply immediately and permanently. Items in the case survive a failed extraction but lose raid-find status. Scavengers have no secure container.
+Vipers start with a 2×2 secure container. Under **Handlers → Odile → Secure**, the Courier Case adds two slots at level 4 for 120,000 mk. The Vault Case expands it to 3×3 at level 10 for another 420,000 mk. Both apply immediately and permanently. Items in the case survive a failed extraction but lose raid-find status. Roughnecks have no secure container.
 
 
 Odile, a tailor, turns up under Handlers once you have finished a job. Trousers with more pockets, jackets, boots and colours are paid for once and cannot be lost.
 
-Pick a garment or dye to see it on your contractor before buying. Choose Wear or Apply dye to equip an owned item. The fitting room leaves your current outfit in place until you confirm the change.
+Pick a garment or dye to see it on your Viper before buying. Choose Wear or Apply dye to equip an owned item. The fitting room leaves your current outfit in place until you confirm the change.
 
 ## Train 217 reward
 
@@ -906,6 +918,6 @@ Open Achievements in Deploy or Tasks. Both roles earn pins for the same career. 
 
 Odile’s Pins filter has six new garments and six dyes. Rewards lists six achievement pieces and six quest exclusives, such as Surveyor Cargos for Condition Report. Select a piece to see its perk and unlock requirements. Buying and wearing are separate actions. Pins are independent of marks.
 
-New lighting and surface detail cover inventory icons, dropped gear, searchable containers, outfits, floors and walls. Contractor and scavenger tags now have distinct finishes and stamps.
+New lighting and surface detail cover inventory icons, dropped gear, searchable containers, outfits, floors and walls. Viper and Roughneck tags now have distinct finishes and stamps.
 
 For parallel development see [HANDOFF.md](HANDOFF.md).
