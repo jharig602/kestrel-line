@@ -1,0 +1,28 @@
+/* Requirement links use the same stock and raid marks as the workbench. */
+.menuscreen .modal .card:has(.item-uses) {width:min(490px,94vw);max-height:92dvh;overflow:auto;background:linear-gradient(145deg,#182e3d,#08141f);border-top:3px solid #8ddfc8;padding:18px}
+.item-uses>small,.item-uses .use-link small {display:block;color:#afcbd7;font:12px/1.35 var(--mono);text-transform:none;letter-spacing:0}
+.item-uses>small {text-transform:uppercase;letter-spacing:.14em;color:#98e1cf}
+.item-uses h3 {margin:3px 0 12px}
+.item-uses .use-link {width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;text-align:left;gap:12px;margin:5px 0;padding:10px 12px;color:#fff5e8;background:#0b1926;border:1px solid #3a5465;white-space:normal;text-transform:none;letter-spacing:0}
+.item-uses .use-link strong {display:block;font:600 19px/1.3 var(--title);margin:2px 0}
+.item-uses .use-link b {text-align:right;white-space:nowrap;font:15px var(--mono)}
+.item-uses .use-link .stock-ok {color:#8ee9bc}
+.item-uses .use-link .stock-short {color:#ffb673}
+.item-uses .use-link b small {color:inherit}
+.menuscreen .camp button.stock-link {width:100%;text-align:left;white-space:normal;padding:6px;border:1px solid #55718063;margin:3px 0;text-transform:none;font:14px/1.3 system-ui;letter-spacing:0;color:#e3ecf3;cursor:pointer}
+.camp .stock-link>span:after {content:' ›';color:#a7e9df}
+.menuscreen button.link-back,.menuscreen .letter button.find-stock {color:#aeebde;background:#102937;border:1px solid #518b91;text-transform:none;font:600 14px/1.25 var(--title);padding:6px 10px;white-space:normal;letter-spacing:.01em}
+.menuscreen .letter button.find-stock {white-space:nowrap}
+.menuscreen .letter .goal:has(.find-stock) {flex-wrap:wrap;gap:7px}
+.menuscreen .letter .goal:has(.find-stock)>span {flex:1 1 185px}
+.menuscreen .link-frame {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0}
+.menuscreen button.link-back {display:block;margin:0;max-width:100%;text-align:left}
+.menuscreen .locker-tools button.link-back {position:static;margin:0;text-align:left;padding:4px 8px}
+.menuscreen .page button.stock-target,.menuscreen .page :is(.stock-link,.find-stock,.link-back):is(:hover,:focus-visible),.item-uses button:is(:hover,:focus-visible) {border-color:#ffc572;box-shadow:inset 3px 0 #ffc572;background-color:#263e49}
+.packwin .grid .item.stock-hit {outline:2px solid #ffd287;outline-offset:-2px;background-color:#3a4034}
+@media(max-height:520px){
+ .menuscreen .modal .card:has(.item-uses) {padding:10px 14px}
+ .item-uses .use-link {padding:6px 9px}
+ .item-uses .use-link strong {font-size:16px}
+ .menuscreen .camp button.stock-link {font-size:12px}
+}

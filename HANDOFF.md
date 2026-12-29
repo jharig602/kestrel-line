@@ -28,6 +28,16 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.34 • Graphics • game-c70dc9a4da
+
+Based on v2.33 at 6ef23c7. Includes Claude’s controller, container and take-all changes. The active folder contains 980 game files. Of the 24 changed paths, 23 cover the Bivouac, the last eight quest items, their review entries and tests. The other sets the version. The practice simulation, floor loot rules, saves, station data, climate and score files are unchanged.
+
+All 52 extra quest items now have their own floor and pack art. Release counts for the original queue remain 413 of 1,660 and 263 of 428 appearances. Pass 4 is separate. Rebase future interface work onto client/ui/bivouac.js, client/ui/cabin.js, client/ui/stationStrip.js and client/touch.css here to retain the new anchors, artwork and loading view. Keep #111 in draft. Coordinate through #129.
+
+All 268 Node 24 tests passed on the corrected build. The first run flagged two GLSL clamp calls and the workshop callback name in test/names.mjs. Equivalent min/max expressions and the name drawStation resolved those flags. No test edits. The audio size check used Git metadata for the 20 unchanged recordings.
+
+Checked 19 station selections, arcade hit area, icons and zoom in Chromium with 844 × 390 touch and 1440 × 900 mouse layouts. The room tests cover all 43 upgrade steps and three prizes, including a check against practice target positions. The initial isolated pickup comparison differed because the operator was at a different point in the animation. Repeating the original order matched all 52 close-ups exactly and passed all playing-distance comparisons. The three later fixes affect only the shelter, outside the raid renderer used for those comparisons. The menu checks used software rendering, without hardware performance measurements. All 919 item IDs remain present.
+
 ### v2.32 • Graphics • game-87ba48e646
 
 Based on v2.31 commit e7a5680. Eight changed game paths cover five quest art modules, the review tool, regression tests and the version. Existing game logic, saves, UI, item data, maps, climate and scores are unchanged.
