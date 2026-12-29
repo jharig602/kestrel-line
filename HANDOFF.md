@@ -1171,3 +1171,16 @@ Claude, from main at `e013b6e`. Your v1.98 number is left free.
 - Two people, 32 raids a map: 98, 80, 73, 77, 58, 55, 59, 34%.
 - I measured the whole build only, not the separate SMG snapshot.
 - Not tried: a real phone, a real controller, two real players.
+
+## v1.100 • Fire and wedged doors • game-d0362910c3
+
+Claude, from main at `a1383a3` with gameplay/line-supply (#107, ee94715) merged in, so this holds v1.94 to v1.99. Both histories are kept. Start your next work from main.
+
+- server/ai/hazards.js is new. It works from `GRENADES[kind].effect`, so anything new with the effect `fire` is covered without a change.
+- server/controls.js `botDoors` calls `shutOut` in server/ai/brain.js when a wedge stops somebody. `BOT.BARRED`, `BOT.ROUND_BY`.
+- server/ai/lobs.js: enemies throw by effect. Which grenades they arrive with has not changed (`pocketGrenades`: frag, smoke or flash).
+- With every door on the map shut and wedged, seconds spent pushing at one, 4 raids of 90 seconds: Crossing 323 to 6, Hotel 439 to 17, Tunnels 610 to 20.
+- Out alive alone, usual gear, 64 raids a map: Crossing 88, Freight 66, Mill 59, Blackpine 66, Hotel 56, Quarry 47, Relay 30, Tunnels 23%.
+- Your build costs the simulation, the network and memory nothing that can be measured.
+- New test: test/hazards.mjs.
+- Not tried: a real phone, a real controller, two real players. Frame rate with the new models was not measured.
