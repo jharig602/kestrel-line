@@ -1263,3 +1263,11 @@ The reviewed game tree is 5b135c1f58a52881b40babfb1d2440054cb2815d. Source check
 Run node tools/raidInventory.mjs --queue for all 1,660 fixed Work IDs, of which 35 have an individual matched review and 1,625 remain. The previous 52 environment samples do not count as full review. Supplemental wearable records are in tools/wornRebuilds.mjs. The 31 vehicle records cover 225 placements. Operator changes apply to the local player. Loose magazines retain the normal enlargement for pickup visibility. Comparison sheets include both field and close views. Additional detail is clearest in inspection. Continue with people, weapons and buildings and then remaining IDs by measured usage, including one-offs.
 
 Verification for this build is recorded on its release PR. The asset checker uses the actual Git blob IDs for all 680 entries. For the 20 unchanged recordings verify filenames, sizes and the shared Git tree against main. No physical phone performance measurement. Existing asset holds still apply before any commercial sale.
+
+## v2.05 • A year on the Line • game-2de49dff77
+
+Separate calendar release authorized by the owner. Integrate only after the v2.04 game-5b135c1f58 release. All v2.04 graphics retained. No extra art review credit for the calendar. The next graphics set is the Planting Crew bunkhouse on #111. Compare against 4e2e360 for that delta. Keep any later gameplay work from main.
+
+The shared clock uses 8× UTC time since midnight on January 1, 2026 and wraps after 365 three-hour days. The fictional 49° N solar cycle drives light and shadows. Raid packets carry the starting date and minute. Both new and returning players use the simulation tick to advance. Ordinary fronts are regional, with separate short scripted exposure events inside a raid. Ground snow history uses the repeating regional forecast and five-minute integration with continuous interpolation. Plants and roof cover respond to the local conditions. Tunnels keep indoor lighting. No save migration. Update clients and hosts together.
+
+Run all game tests including day, year, regionalYear, roofSnow and weather. The regional test covers 735,840 five-minute samples and 61,320 cross-raid comparisons. The roof test checks full geometry groups through thaw and snowfall. See the release PR for final results. Check commercial holds before any sale.
