@@ -1303,3 +1303,7 @@ The Team desk and the planning roster show the same contractor tabs to each squa
 The host issues single-use choices bound to the requesting profile and deployment. Treatment, food, water, repairs and cleaning update the save and waiting raid copy before entry. No additional permanent fields. No in-raid access to home services. The squad retains its existing readiness.
 
 After workspace recovery the preparation, duoCrew and squads tests passed along with a local two-view interface check for all five tabs and an asset check against 655 Git entries. The full suite had been interrupted and was not verified end to end on this revision. Real remote play remains untested. Keep draft until owner approval.
+
+### Bunk Room scavenger roster · gameplay branch contract
+
+The Bunk Room uses the existing station and Infirmary. Preserve p.crew exactly for contractors. Store scav companions in optional p.scav.crew, using the existing entry shape {name, face, out, stay?}. Only runs on the matching side count toward recovery. Older profiles without this array get stable scav names when their bunks are built or the profile is loaded. crewStay and crewCare accept role 'scav' for that roster and default to contractors. The assembly keeps card.role 'hire' for ordering and uses card.scav for scav appearance. No changes to bot aim, threat or squad tuning. Keep both rosters when merging or importing saves.
