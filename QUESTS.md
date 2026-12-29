@@ -4,7 +4,7 @@
 
 The Night Line follows thirty missing passengers through eight districts. A broken ticket punch connects the border registry to a freight manifest. At Blackpine, The Long Line now sends you to the Ranger Map Room and then Canoe Hire. The two stops used to occupy the same room. Floor labels and bearings distinguish upper floors, basements and the three Motor Pools.
 
-The existing 95 contractor and 28 scav jobs keep their IDs, prerequisite chains, rewards and progress positions. A completed step stays completed. Unfinished steps use the current room.
+The existing 95 Viper and 28 Roughneck jobs keep their IDs, prerequisite chains, rewards and progress positions. A completed step stays completed. Unfinished steps use the current room.
 
 | Map | Earlier direct stops | Current direct stops | Current upper or basement stops | Rooms with ordinary loot covered only by the circuit |
 | --- | ---: | ---: | ---: | ---: |
