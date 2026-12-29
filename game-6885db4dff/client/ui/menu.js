@@ -86,7 +86,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     const tasks=sq ? objectives(map,p,sq.role==='scav'?'scav':'contractor',goalLine)
       : ['contractor','scav'].flatMap(side=>objectives(map,p,side,goalLine).map(t=>({...t,name:(side==='scav'?'Scavenger':'Contractor')+' · '+t.name})));
     if(route?.map!==map.id) route={map:map.id,lines:[]};
-    preview=planner(map,tasks,{studio:shelter?.inspect,close:closePreview,lines:route.lines,scav:sq?.role==='scav',shared:!!sq});
+    preview=planner(map,tasks,{studio:shelter?.inspect,prepare:ask,close:closePreview,lines:route.lines,scav:sq?.role==='scav',shared:!!sq});
     if(sq)preview.showRoster(sq.members);
     dom.append(preview);
   }

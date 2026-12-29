@@ -1,3 +1,4 @@
+import { preparation } from './preparation.js';
 import { partName } from '../../shared/items/body.js';
 import { h } from './dom.js';
 import { colourOf } from './squad.js';
@@ -96,8 +97,8 @@ function portrait(card,openStudio){
   return stage;
 }
 
-function inspectionPanel(member,openStudio,move,close,canMove){
-  const {card,name}=member,{stats:s,gear,kg,revive}=card;
+function inspectionPanel(member,openStudio,move,close,canMove,ask){
+  const {card,name}=member,{stats:s}=card;
   const ended=s&&(s.out+s.died+s.missing);
   const model=portrait(card,openStudio);
   const controls=h('div.crew-switch',{},
@@ -109,13 +110,22 @@ function inspectionPanel(member,openStudio,move,close,canMove){
   const record=s&&h('div.crew-stats',{},
       stat(s.raids,'Raids'),stat(s.kills,'Kills'),stat(s.died,'Deaths'),
       stat(s.out,'Extracts'),stat(ended?Math.round(100*s.out/ended)+'%':'—','Survival'),stat(s.streak,'Streak'));
-  const info=h('div.crew-inspect',{},
-    gauges(card.vitals),injuries(card.vitals),
-    gear&&h('div.crew-kind',{},'Loadout',h('span',{},kg.toFixed(1)+' kg · '+(revive?'Can revive':'No revive kit'))),
-    gear?.length?gear.map(equipment):h('div.crew-kind',{},gear?'No equipped items':'Waiting for kit'));
+  const health=h('div'),kit=h('div.crew-loadout');
+  const prep=card.role==='contractor'?preparation(member.you?ask:null,kit):null;
+  const info=h('div.crew-inspect',{},health,prep,kit);
+  function update({gear,kg,revive,vitals}){
+    health.replaceChildren(...[gauges(vitals),injuries(vitals)].filter(Boolean));
+    prep?.update(gear,vitals);
+    const label=gear&&h('div.crew-kind',{},'Loadout',h('span',{},kg.toFixed(1)+' kg · '+(revive?'Can revive':'No revive kit')));
+    const pieces=gear?.length?gear.map(equipment):[h('div.crew-kind',{},gear?'No equipped items':'Waiting for kit')];
+    kit.replaceChildren(...(label?[label]:[]),...pieces);
+  }
+  update(card);
   const panel=h('section.crew-inspector',{role:'dialog','aria-label':'Inspect '+name,
     onkeydown:e=>{if(e.key==='Escape'){e.stopPropagation();close();}}},title,h('div.crew-profile',{},model,record),info);
-  panel.dispose=model.dispose;
+  panel.lock=on=>prep?.lock(on);
+  panel.update=update;
+  panel.dispose=()=>{model.dispose();prep?.dispose();};
   return panel;
 }
 
@@ -189,9 +199,9 @@ function lineup(openStudio,select){
 
 // The model sits over the map so every squadmate stays selectable. Live
 // status changes must not reset the view angle or rebuild the WebGL scene.
-export function rosterPanel(openStudio){
+export function rosterPanel(openStudio,ask){
   const el=h('section.crew-roster'),entries=new Map();
-  let selected,panel;
+  let selected,panel,locked=false;
   const band=el.band=lineup(openStudio,row=>show(row));
   el.dispose=()=>{dismiss();band.clear();};
   function dismiss(){
@@ -222,11 +232,14 @@ export function rosterPanel(openStudio){
     row.box.setAttribute('aria-expanded','true');
     row.figure.button.setAttribute('aria-expanded','true');
     if(host.classList.contains('in-lineup'))band.parentNode.inert=true;
-    panel=inspectionPanel(row.member,openStudio,move,close,[...entries.values()].filter(r=>r.member.card).length>1);
+    panel=inspectionPanel(row.member,openStudio,move,close,[...entries.values()].filter(r=>r.member.card).length>1,ask);
+    panel.lock(locked);
     host.append(panel);
     panel.querySelector('.crew-close').focus({preventScroll:true});
   }
-  el.update=(team,hires=[])=>{
+  el.update=(team,hires=[],deploying=false)=>{
+    locked=deploying;
+    panel?.lock(locked);
     const active=new Set();
     const cards=[...team,...hires];
     let refresh=false;
@@ -252,12 +265,15 @@ export function rosterPanel(openStudio){
       const protection=body&&ARMOUR_ITEMS[body.id]?.class;
       row.line.textContent=card?['Lv '+card.level,weapon?name(weapon.id):card.gear?'Unarmed':'Borrowed kit',
         protection?'Class '+protection:'',card.revive?'Revive':''].filter(Boolean).join(' · '):'';
-      if(row===selected){
-        if(!card)dismiss();
-        else if(row.member.name!==member.name||JSON.stringify(row.member.card)!==JSON.stringify(card))refresh=true;
-      }
+      const previous=row.member,keyBefore=row.figure?.key;
       row.member=member;
       band.update(row,i,cards.length);
+      if(row===selected){
+        if(!card)dismiss();
+        else if(previous.name!==member.name||previous.you!==you||keyBefore!==row.figure.key||
+          previous.card.level!==card.level||JSON.stringify(previous.card.stats)!==JSON.stringify(card.stats))refresh=true;
+        else if(JSON.stringify(previous.card)!==JSON.stringify(card))panel.update(card);
+      }
     }
     for(const [key,row] of entries)if(!active.has(key)){
       if(row===selected)dismiss();

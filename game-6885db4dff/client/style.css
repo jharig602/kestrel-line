@@ -477,3 +477,30 @@ button.garment { display:grid; justify-items:center; align-items:center; gap:4px
 .crew-gun-state span {color:#aec4cf}
 .crew-gun-state b {color:#9de0cf;font:600 14px var(--mono)}
 .crew-gun-state .dirty {color:#ffc579}
+
+/* The private preparation list stays in the inspector's scroll pane. */
+.prep-tabs {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:12px 0 6px}
+.crew-inspector .prep-tabs button {min-width:0;padding:6px 2px;font:600 16px var(--title)}
+.prep-tabs button[aria-pressed=true] {background:#8ee5c6;color:#0b2229;border-color:#b8f2df}
+.prep-status:not(:empty) {color:#ffd399;font:14px/1.4 system-ui;padding:5px 0}
+.prep-balance {display:flex;justify-content:space-between;align-items:center;padding-top:9px;color:#d5e7eb}
+.prep-balance b {font:600 16px var(--mono);color:#ffcf8c}
+.crew-inspector .prep-list p,.crew-inspector small.prep-note {font:13px/1.45 system-ui;color:#c1d1da;margin:8px 0 14px}
+.crew-inspector small.prep-note {color:#cab999;margin:-8px 0 12px}
+.prep-option {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 0;border-block-start:1px solid #37515d}
+.prep-option strong,.prep-gear strong {font:600 18px/1.3 var(--title)}
+.prep-option small {margin-top:4px;font-size:13px}
+.prep-gear {border-top:1px solid #37515d;padding:8px 0}
+.prep-gear .prep-option {padding:3px 0;border:none}
+.prep-gear .prep-option small {font:13px var(--mono);color:#c1d1da;margin:0}
+.prep-gear .prep-option button {min-width:min(185px,100%)}
+.crew-inspect:has(.prep) .crew-piece {padding:5px 0}
+.crew-inspect:has(.prep) .crew-kind {padding:9px 0 5px}
+.crew-inspector .prep-option button {color:#99e9d4;white-space:normal}
+@media(max-width:900px){
+ .crew-inspector .prep-tabs button {font-size:14px;padding-inline:1px}
+ .prep-tabs {gap:2px}
+}
+@media(max-width:350px),(min-width:621px) and (max-width:740px) {
+ .prep-tabs {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

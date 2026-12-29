@@ -412,7 +412,8 @@ async function prepareRaid(m) {
     job.prepared=map;
     job.page.step(.9,'Waiting for the squad');
     job.page.connect(view.level.floors,(op,args)=>net.ask(op,{...args,id:m.id}).then(r=>{
-      if(r.err) toast(r.err,'bad');
+      if(r.err&&op!=='prepareKit') toast(r.err,'bad');
+      return r;
     }));
     const reply=await net.ask('loaded',{id:m.id,sketch:job.page.sketch});
     if (reply.err) job.finish(reply.err);

@@ -108,6 +108,7 @@ clock+=4000;
 tickRaid(b.raid);
 assert.equal(b.raid.world.tick,0);
 assert.equal(b.stage.left,null);
+assert.match(request(b,{op:'prepareKit',tab:'Drink',id:b.raid.id}),/Borrowed kits/);
 
 assert.equal(b.stage.total,2);
 const sketch=(c,points,tool='draw')=>request(c,{op:'sketch',id:c.raid.id,z:0,points,tool,n:99});

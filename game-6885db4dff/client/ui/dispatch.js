@@ -24,7 +24,7 @@ const rank={wish:0,craft:1,job:2,build:3};
 const prioritized=list=>[...list].sort((a,b)=>rank[a.kind]-rank[b.kind]);
 
 export function dispatchDesk({studio,profile,team,map,now,want,goal},tab,chosen){
-  const roster=rosterPanel(studio);
+  const roster=rosterPanel(studio,(op,args)=>want(op,args,null));
   const body=h('div.dispatch-body'),tabs=h('div.dispatch-tabs'),balance=h('span'),status=h('div.dispatch-status',{'aria-live':'polite'});
   const root=h('div.dispatch',{},h('div.dispatch-header',{},'Supply desk',balance),tabs,status,body);
   let busy=false,query='',review=false;

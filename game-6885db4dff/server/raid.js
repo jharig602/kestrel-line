@@ -560,6 +560,17 @@ function tally(p) {
   f.at = { x: a.x, y: a.y, z: a.z, hp };
 }
 
+// Replace only the uncommitted contractor kit before the assembly clock
+// starts. Keep raid ownership, spawn, exits and the selected hand intact.
+export function syncPreparation(raid,p,profile,perks){
+  const a=p.actor,body=profile.body;
+  p.perks=perks;
+  p.inv=a.inv=structuredClone(profile.inv);
+  p.own=broughtIn(p.inv);
+  Object.assign(a,{health:healthOf(body),food:body.food,water:body.water,training:perks.training,weapon:null});
+  refresh(raid,p);
+}
+
 function refresh(raid, p) {
   const a = p.actor;
   const before = a.weapon;

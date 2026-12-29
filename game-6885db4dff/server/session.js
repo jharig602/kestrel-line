@@ -1,3 +1,4 @@
+import { prepare } from './preparation.js';
 import { actions, protect, recordRun, rememberItems } from './logistics.js';
 import { fixed, consolidate } from '../shared/data/logistics.js';
 import { postRun } from '../shared/data/postmaster.js';
@@ -39,7 +40,7 @@ import { openRaid, raidWith } from './matchmaker.js';
 import * as squads from './squads.js';
 import { buyClothes, wearClothes } from './tailor.js';
 import { fitPockets, wornLook } from '../shared/data/clothing.js';
-import { joinRaid, rejoin, leaveRaid, raidAsk } from './raid.js';
+import { joinRaid, rejoin, leaveRaid, raidAsk, syncPreparation } from './raid.js';
 import { bring, comeBack, hurry, stay } from './crew.js';
 import { mendCrew } from './crewList.js';
 
@@ -235,6 +236,28 @@ export function ask(conn, m) {
   }
   // How smoothly the raid that just ended ran on their machine. Allowed until they are back at the menu, and after.
   if (m.op === 'ran') { record.ran(p, m.ran); return answer(null); }
+  if(m.op==='prepareKit'){
+    const raid=conn.raid,gate=raid?.assembly;
+    if(raid&&!gate||!raid&&m.id!=null)return answer('Planning has ended');
+    if(squads.updating(p.id))return answer('Squad update in progress');
+    const blocked=gate?.canPrepare(conn,m.id);
+    if(blocked)return answer(blocked);
+    const {err,data,applied}=prepare(conn,m,OPS);
+    if(applied){
+      if(gate){
+        const player=raid.players.get(conn.id);
+        care.settle(p);
+        syncPreparation(raid,player,p,perksOf(p));
+        player.lacks=quests.lacking(p);
+      }
+      saveProfile(p);
+      conn.flushSave?.();
+      push(conn);
+      squads.changed(p.id);
+      gate?.announce();
+    }
+    return answer(err,data);
+  }
   if (conn.raid?.assembly) {
     if (['loaded','planReady','planStart','sketch'].includes(m.op)) return answer(conn.raid.assembly.request(conn,m));
     if (m.op==='cancelLoad' || m.op==='leave') {

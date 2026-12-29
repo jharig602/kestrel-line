@@ -1257,7 +1257,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## Gameplay draft · squad logistics · 2026-12-28
 
-Owner is gameplay. Branch `gameplay/squad-logistics` starts from main `4e00ad9` and v2.03 `game-15ecd037b9`. Its preview is `game-97dbe3bb5b`. The release number stays unchanged. Leave this as a draft pending approval of a combined release. Apply the source changes to the latest active game, regenerate stamps and build a new folder before release. Only prune to five at release time.
+Owner is gameplay. Branch `gameplay/squad-logistics` starts from main `4e00ad9` and v2.03 `game-15ecd037b9`. Its preview is `game-6885db4dff`. The release number stays unchanged. Leave this as a draft pending approval of a combined release. Apply the source changes to the latest active game, regenerate stamps and build a new folder before release. Only prune to five at release time.
 
 - Stash → Supply desk includes team readiness, common objectives, requests, recipe pins, reviewable surplus, shipments, personal exchange receipts, work orders, district forecasts, weekly assignments, records and collectibles. Target a teammate from the context menu of searched raid loot. The results screen compares the squad at departure.
 - Team → Preflight → Trade raid finds. Each player may offer a single unlocked, uninsured stash stack with a genuine raid stamp. One side can give for free. Both confirm the same offer in two minutes. An edit invalidates both confirmations. Cancelling, leaving, disconnecting or launching releases offers without moving anything. Server-owned snapshots are validated again at confirmation. New item IDs are allocated on transfer and individual raid flags are preserved. Squad mail and market purchases retain the old rules and clear stamps. Keep this distinction in future mail changes.
@@ -1295,3 +1295,11 @@ Each model uses a single cached canvas per appearance. Temporary studio scenes a
 Local Chromium checks used six test profiles. Covered selecting and rotating characters, changing kits, roster departures, solo planning, switching to the tactical map, guest ready and cancel, leader start and pause, and desktop, portrait and landscape views. Remote peer play remains untested.
 
 All 160 regression scripts passed. The audio size check used Git metadata for the 20 unchanged recordings. The asset check verified 652 entries. Rechecked the shared studio.js edits with Graphics at ee0b194 in a clean local three-way merge. Keep this branch in draft.
+
+### Shared pre-raid readiness and personal services
+
+The Team desk and the planning roster show the same contractor tabs to each squad member. Gear, injuries, vitals, durability and fouling use the host's public card. Players can inspect independently. An open report updates when its card changes. Only the owner fetches service quotes, funds and available items. Selecting an action spends resources immediately, even on cancellation. Starting the countdown locks services. Pausing restores them. Scavenger and hire kits remain read-only.
+
+The host issues single-use choices bound to the requesting profile and deployment. Treatment, food, water, repairs and cleaning update the save and waiting raid copy before entry. No additional permanent fields. No in-raid access to home services. The squad retains its existing readiness.
+
+After workspace recovery the preparation, duoCrew and squads tests passed along with a local two-view interface check for all five tabs and an asset check against 655 Git entries. The full suite had been interrupted and was not verified end to end on this revision. Real remote play remains untested. Keep draft until owner approval.

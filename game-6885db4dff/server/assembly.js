@@ -44,6 +44,14 @@ export function assemble(raid,total,onCancel,leaderId) {
   }
   const gate=raid.assembly={
     start:0,
+    announce,
+    canPrepare(conn,id){
+      const p=raid.players.get(conn.id);
+      if(id!==raid.id||!p||!loaded.has(p)||p.profileId!==conn.profile.id)return 'Planning is not available';
+      if(gate.start)return 'Deployment countdown in progress';
+      if(p.role==='scav')return 'Borrowed kits cannot be serviced';
+      return null;
+    },
     request(conn,m) {
       const p=raid.players.get(conn.id);
       if (m.id!==raid.id || !p) return 'That deployment has ended';
