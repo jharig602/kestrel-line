@@ -108,3 +108,48 @@ wornRebuilds.set('equipped/helm-liner', {
   "comparison": "Kestrel-Line-Line-Pack.jpg",
   "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x and 0.21. Drop 91.8 124.33 at 0.16. Kit yaw -0.865 zoom 3.6 height 1.665."
 });
+
+wornRebuilds.set('equipped/mag-carbine-talus', {
+  "pickup": "pickup/mag-carbine-talus/weaponmesh",
+  "note": "Tapered earth polymer shell with stepped grips, witness strip, narrow neck and reinforced base",
+  "reference": "262f7c6",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-carbine-switch', {
+  "pickup": "pickup/mag-carbine-switch/weaponmesh",
+  "note": "Curved steel wall with worn ochre rack stripe, bent stamped ribs and witness holes",
+  "reference": "262f7c6",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/rifle-drift', {
+  "pickup": "pickup/rifle-drift/weaponmesh",
+  "note": "Shaped timber stock, offset controls, pressed cover, ventilated upper shield, wood handguard and protected front sight",
+  "reference": "262f7c6",
+  "file": "fieldArms.js",
+  "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12."
+});
+
+wornRebuilds.set('equipped/rifle-kestrel', {
+  "pickup": "pickup/rifle-kestrel/weaponmesh",
+  "note": "Walnut wrist, raised cheekpiece, tapered fore-end, sight wheel, swept lever and milled action",
+  "reference": "262f7c6",
+  "file": "fieldArms.js",
+  "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12."
+});
+
+wornRebuilds.set('equipped/mag-rifle-signal', {
+  "pickup": "pickup/mag-rifle-signal/weaponmesh",
+  "note": "Blue steel box with recessed stamping, two witness holes and a ribbed floor plate",
+  "reference": "262f7c6",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12. Loose at 0.48 pitch 0.21."
+});

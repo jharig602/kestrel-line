@@ -1,10 +1,11 @@
 import { legend } from './metalwork.js';
 
-// The five issued designs have different silhouettes. Only workshop operations
+// The issued designs have different silhouettes. Only workshop operations
 // are shared. All surfaces use local space for the existing lighting and rig.
 export const fieldArms={
   'carbine-marker':marker, 'smg-cutter':cutter, 'shotgun-drover':drover,
-  'pistol-mk3':vessel, 'smg-rattle':rattle
+  'pistol-mk3':vessel, 'smg-rattle':rattle,
+  'rifle-drift':drift, 'rifle-kestrel':kestrel
 };
 const ink=0x151a1d, black=0x25282a, blue=0x39444d, gunmetal=0x535d62;
 const nickel=0x8a9190, alloy=0xa9afab, oil=0x78422b, amber=0xbb8b56;
@@ -367,5 +368,205 @@ function rattle(t){
   if(studio){
     for(const x of [84,190,198,233,293])tube(x,0,.8,x<200?12:10,patina);
     for(let i=0;i<5;i++)box(206+5.6*i,-14,2.4,1,25.5,oil,0,true);
+  }
+}
+
+// Drift Automatic. A heavy blued receiver, laminated reddish stock and
+// a short oil-darkened grip. Keep the 152-unit rear hand and 208-unit well.
+function drift(t){
+  const {box,panel,stud,tube,attach,studio,floor}=t;
+  const {loft,pin,stamp,trigger}=workshop(t);
+  const birch=0x984b2c, red=0x78422d, dark=0x2c3339, slate=0x41494f;
+  if(!attach('stock')){
+    loft([[0,-2,-52,8],[2,.5,-55,10],[7,1,-55,11]],black,'rubber');
+    loft([[7,1,-55,11],[9,1,-54.5,11.5]],gunmetal);
+    loft([[9,1,-54.5,11.5],[17,2.2,-52,12],[56,2.5,-37.3,12.5],
+      [82,1,-28,12.5],[90,-3,-25,11.3],[102,-5,-24,10.6],
+      [118,-4,-25,10],[129,-2.6,-23,10.9],[134,-3,-22,10.7]],birch,'wood',.68);
+    // Routing on both cheeks tapers out before the wrist.
+    for(const s of [-1,1]){
+      panel([[18,-11],[22,-8],[71,-8],[85,-11],[68,-15],[22,-16]],
+        1.56,red,12.14*s,true);
+      panel([[23,-10],[75,-10],[65,-12.8],[23,-13.6]],1.05,birch,s*12.92,true);
+    }
+    pin(22,-31,12.5,3.7,0x99805c);
+    box(34,-45,11,3,8,black);
+    for(const x of [36,43])box(x,-48,1.6,4.5,3,gunmetal);
+    box(36,-49.3,8.6,1.6,3,gunmetal);
+    if(studio)for(let i=0;i<8;i++)box(0,-46+i*6,1.7,1.1,17,ink);
+  }
+
+  loft([[125,-1,-24,11],[130,1,-24.5,11.9],[137,1,-21,12]],blue);
+  panel([[130,0],[140,7],[249,6],[256,1],[255,-20],[249,-24],[138,-24],[130,-15]],24.5,slate);
+  loft([[133,5,-2,9],[143,10.7,-3,11.4],[158,12,-3,12],
+    [218,12,-3,12],[233,9.7,-2,11.6],[240,5,-1,10]],blue,'satin',.74);
+  box(133,-4,119,2.2,25.5,dark);box(141,-2.6,91,.73,25.74,gunmetal);
+  box(129,1,10,3.8,7,gunmetal);
+  for(const x of [153,177,201]){
+    loft([[x,11.8,.3,11.45],[x+1.8,12.8,.3,12.25],[x+4,11.8,.3,11.45]],slate,'satin',.77);
+  }
+
+  // Charging lever, folded selector and catch on the right. Separate
+  // dovetail and stop plate on the left leave the dust cover uninterrupted.
+  panel([[180,-6],[187,1],[211,5],[229,4],[235,-1],[231,-6]],2.6,ink,11.86);
+  panel([[199,-5],[202,3],[227,3],[231,-1],[229,-5]],2.8,gunmetal,12.46);
+  box(211,1,16,1.1,2.9,nickel,12.7);
+  box(195,-3,10,3,3.2,blue,13);
+  panel([[157,-17],[164,-12],[213,-7],[219,-8],[206,-12],[165,-18]],2.8,dark,12.98);
+  box(204,-11.2,13,2.6,4,gunmetal,13.4);
+  panel([[143,-7],[204,-7],[195,-15],[146,-15]],3.5,black,-13.02);
+  box(145,-11,51,2.6,3.4,gunmetal,-13.7);
+  const reach=studio?17:floor?16:16.55;
+  box(192,-3.7,8.7,5,reach-12,slate,(reach+12)/2);
+  box(139,-12,9,4,reach-12,dark,-(reach+12)/2);
+  for(const [x,y,r] of [[139,-7,2],[144,-17,1.8],[159,-15,3.4],[183,-17,2],[240,-9,2],[249,-15,2.3]])pin(x,y,14.1,r);
+  stamp('drift',211,-19,12.8,4.2);
+  panel([[139,-22],[167,-22],[162,-31],[140,-30]],21,black);
+  panel([[143,-27],[165,-27],[150,-72],[126,-70],[127,-58]],20,0x513027,0,false,'check');
+  panel([[143,-32],[160,-32],[148,-66],[130,-64]],21.2,0x66382a,0,false,'check');
+  panel([[125,-69],[151,-71],[150,-75],[125,-73]],22,dark);
+  pin(146,-47,11.1,2.4);
+  box(155,-42,36,2.6,9.4,black);
+  panel([[188,-42],[193,-41],[199,-23],[195,-23]],9.4,black);
+  panel([[197,-23],[206,-23],[202,-34],[197,-35]],10,blue);
+  trigger(174,-22.7);
+  panel([[204,-22],[248,-22],[246,-27],[208,-28]],24.8,dark);
+
+  // A pressed heat shield above the wood has real gaps at the barrel.
+  tube(245,0,191,5,blue);tube(258,8.2,106,5.1,dark);
+  panel([[234,3],[239,13],[254,13],[261,6],[261,-3],[239,-3]],21,slate);
+  box(227,12,28,3.5,10,black);box(238,12.6,5,5.5,17,gunmetal);
+  for(const side of [-1,1])box(226,14,6,5.4,4.2,dark,side*4.4);
+  loft([[255,1,-15,10.4],[262,1,-20,12],[278,1,-22,13.6],[325,-.5,-20,13.8],
+    [343,-1,-18,12.9],[358,1,-15,11.4]],birch,'wood',.74);
+  loft([[259,12,5,9.1],[266,15.7,5,10.6],[337,15.7,5,10.6],[350,12,4,9.2]],dark,'satin',.89);
+  for(let i=0;i<8;i++)box(260+i*12,0,5.4,7,20,blue);
+  for(const side of [-1,1]){
+    panel([[269,-9],[276,-6],[337,-6],[344,-8.8],[334,-12],[279,-12]],
+      1.65,red,13.05*side,true);
+  }
+  loft([[353,5,-16,11.8],[358,5,-16,11.7],[361,4,-11,9]],slate);
+  tube(350,8.2,9,6.4,gunmetal);
+  panel([[360,13],[368,13],[383,1],[382,-4],[362,-4]],12,blue);
+  tube(363,0,21,6.9,blue);tube(355,-9,69,1.4,gunmetal);
+  tube(411,0,14,6.6,dark);
+  panel([[410,4],[415,15],[423,15],[425,3]],9,slate);
+  for(const side of [-1,1])box(415,14,7,6,2.3,dark,side*4.6);
+  box(417,13,3,6,2.2,gunmetal);
+  box(415,-11.2,6,7.4,6,blue);
+  tube(430,0,7,6.1,gunmetal);tube(436,0,15,7,dark);
+  if(!attach('muzzle')){
+    tube(450,0,studio?2:.7,6.85,gunmetal);
+    tube(studio?452:450.7,0,studio?1.27:1.3,4.2,ink);
+  }
+  if(studio){
+    for(const x of [438,442,446])tube(x,0,1,7.2,slate);
+    for(let i=0;i<5;i++)box(243+i*2,15.5,.86,.5,6,nickel);
+    pin(245,8,11.4,1.85);pin(367,8,6.28,1.96);
+  }
+}
+
+// Kestrel Pattern Rifle. Sporting stock, long tapered fore-end, milled
+// receiver and low tangent sight. The original rear hand rests at 181.
+function kestrel(t){
+  const {box,panel,tube,stud,studio,attach}=t;
+  const {loft,pin,stamp,trigger}=workshop(t);
+  const walnut=0x885031, varnish=0x704529, cut=0x543821;
+  const charcoal=0x2c3439, steel=0x566166, blued=0x38444b;
+  if(!attach('stock')){
+    loft([[0,-2,-43,8.6],[2,.4,-46,11],[8,1,-46,11.3]],0x2b2321,'rubber');
+    loft([[8,1,-46,11.35],[10,1.2,-45.8,11.45]],0xa28b68);
+    loft([[10,1.2,-45.8,11.45],[18,2.1,-44.7,12.3],[56,4,-36,13.1],
+      [97,5,-28.2,13.25],[108,3.4,-27,12.2],[119,-2,-26,10.8],
+      [129,-6.7,-28,9.7],[141,-8,-33.8,10],[152,-5,-41,11.6],
+      [162,-2,-39,11.4],[171,0,-25,11.7]],walnut,'wood',.75);
+    loft([[20,-3,-21,10.3],[32,5.4,-23.6,13.5],[45,7.1,-22.7,14.5],
+      [85,7.5,-17,14.4],[100,5.7,-12.6,13.7],[111,1,-9,11.7]],
+      walnut,'wood',.7);
+    panel([[134,-13],[149,-9],[160,-12],[157,-32],[148,-32],[136,-25]],
+      23.2,varnish,0,false,'check');
+    panel([[147,-37],[162,-36],[160,-42],[152,-43]],21.8,black);
+    if(studio){
+      pin(28,-30,12.4,2.65,amber);
+      for(let i=0;i<7;i++)box(0,-40+i*5.6,1.4,1.62,16.8,ink);
+    }
+    box(49,-39,12,3.5,8,black);
+    for(const x of [51,58])box(x,-42,1.68,4.6,3,gunmetal);
+    box(51,-43,8.68,1.67,3,gunmetal);
+  }
+  // A separate wrist block remains with the action when stocks are swapped.
+  loft([[159,-3,-36,11.8],[164,0,-41,12.5],[173,-2,-44,12],
+    [182,-4,-34,11.85],[189,-6,-24,12.2],[199,-7,-22,12.6]],
+    walnut,'wood',.55);
+  panel([[162,-11],[183,-12],[187,-21],[174,-37],[165,-35]],25.3,cut,0,false,'check');
+  panel([[166,-41],[176,-42],[173,-46],[165,-45]],20.4,black);
+  loft([[160,2,-18,10.7],[168,9,-20,12],[184,11,-21,12],[266,11,-20,12.8],
+    [277,8,-18,12.7],[287,6,-16,11]],charcoal,'satin',.59);
+  panel([[182,-9],[282,-8],[286,-15],[278,-21],[186,-22]],26.2,walnut,0,true);
+  panel([[185,-16],[239,-17],[236,-25],[189,-25]],21,blue);
+  box(180,-26,55,4.2,16,black);
+  box(183,-43,35,2.6,8,blued);
+  panel([[181,-43],[186,-43],[190,-24],[186,-24]],8,blued);
+  panel([[215,-43],[221,-42],[229,-25],[224,-25]],8,blued);
+  trigger(204,-25);
+  panel([[234,-18],[276,-17],[274,-26],[236,-26]],24.4,gunmetal);
+  box(234,-27,41,2,25,black);pin(229,-21,13.4,2.3);
+  // Full-width breech recess and one-sided swept charging lever.
+  panel([[210,-6],[215,6],[259,6],[264,2],[260,-7]],2.5,ink,12.21);
+  panel([[222,-5],[226,5],[256,5],[259,2],[255,-5]],2.65,steel,12.66);
+  box(224,2.4,28,1.34,2.72,nickel,12.88);
+  box(227,-3.4,27,1.47,2.66,blue,12.86);
+  box(233,-1.3,4,6.7,3.05,black,12.76);
+  panel([[214,3],[220,3],[204,-15],[200,-14]],7,gunmetal,15.4);
+  panel([[197,-17],[201,-21],[206,-20],[208,-14],[203,-11],[199,-12]],9.4,blue,19.3);
+  panel([[199,-16],[201,-18],[205,-17],[204,-14],[201,-13]],.85,gunmetal,23.45);
+  // A slotted aperture adjustment wheel on the opposite flank.
+  box(170,1,12,9,9,blue,-14);
+  for(const [z,r,c] of [[-19,5.9,steel],[-21.5,5.3,black],[-23.3,4.45,gunmetal]]){
+    panel(Array.from({length:12},(_,i)=>[176+r*Math.cos(i*Math.PI/6),6+r*Math.sin(i*Math.PI/6)]),
+      z<-22?1.4:3.4,c,z);
+  }
+  box(173.7,5.52,4.6,.96,.6,ink,-23.7);
+  stamp('kestrel',176,-6.7,12.5,4.08);
+  pin(170,-11,13.5,1.8);pin(249,-14,13.7,2.1);pin(279,-12,13.6,2);
+  if(!attach('optic')){
+    for(const x of [179,244]){
+      box(x,8,17,5,17,blued);box(x-1,12,19,2.63,20,steel);
+      if(studio)box(x+1,14.3,7,.6,17,nickel);
+    }
+    box(168,10,9,6,8,blue);
+    for(const side of [-1,1])box(169,15,7,6,3.4,black,side*4.3);
+  }
+  tube(276,0,246,5.61,blued);
+  // Oil-finished tapered stock with inset checkering and a horn nose.
+  loft([[273,-1,-19,12.3],[284,1,-23,13.4],[311,1.4,-22,13.85],
+    [370,1,-20.6,13.28],[411,.8,-17.5,12],[421,-1,-16,11.42],
+    [426,-2,-13.7,10.8]],walnut,'wood',.72);
+  for(const s of [-1,1]){
+    panel([[294,-10],[311,-5],[379,-5],[397,-10],[378,-15],[313,-16]],
+      1.44,varnish,s*13.12,true);
+    panel([[301,-10],[314,-6.7],[376,-6.4],[389,-9.9],[375,-13.4],[315,-14.6]],
+      1.21,cut,s*13.41,false,'check');
+  }
+  loft([[422,-.4,-16,11.6],[426,-1,-15,11.35],[430,-3,-12,10.1]],0x312825,'polymer');
+  tube(285,0,118,6.65,blue);
+  tube(286,0,8,7.6,steel);
+  panel([[276,6],[313,6],[306,11],[280,14]],10,gunmetal);
+  box(278,13,12,3.2,13,black);
+  for(const s of [-1,1])box(278,15,5,4.8,4,steel,s*4);
+  pin(290,-12,13.84,1.83);pin(408,-9,12.85,2.2);
+  box(397,-23,12,5,8,black);
+  tube(485,0,8,6.3,gunmetal);tube(498,0,13,7,blue);
+  panel([[494,5],[502,16],[510,16],[510,5]],6.2,gunmetal);
+  for(const s of [-1,1])box(501,15,8,7,2.5,black,s*4.6);
+  box(504,15,2.8,5.6,2.8,steel);box(504,19.8,2.8,1.3,2.9,amber);
+  tube(518,0,8,6.35,blued);
+  if(!attach('muzzle')){
+    tube(525,0,studio?2:.7,6.5,steel);
+    tube(studio?527:525.7,0,studio?1.27:1.3,4.12,ink);
+  }
+  if(studio){
+    for(let j=0;j<5;j++)box(290+3*j,11.9-j*.23,1.06,.6,9,nickel);
+    for(const x of [496,514])tube(x,0,1,5.96,steel);
   }
 }

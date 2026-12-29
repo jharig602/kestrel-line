@@ -3,7 +3,8 @@
 export const issueFittings={
   'carbine-marker':marker, 'smg-cutter':cutter,
   'rifle-drift':drift, 'rifle-kestrel':kestrel,
-  'pistol-mk3':vessel, 'smg-rattle':rattle
+  'pistol-mk3':vessel, 'smg-rattle':rattle,
+  'carbine-talus':talus, 'carbine-switch':switchback, 'rifle-signal':signal
 };
 
 const ink=0x15191c, blue=0x37434b, oxide=0x252b2c;
@@ -252,4 +253,72 @@ function rattle(t){
   shell(.935,.971,-.56,21.55,8.91,blue,.92);
   shell(.965,1,-1.9,23,9.6,0x333633,1.62);
   rib(.968,.982,.2,22,9.55,.05,steel);
+}
+
+// Talus. Sand-coloured moulding with a flared shoe. The narrow smoke-grey
+// insert is separate from the ribbed front so the rim catches light on a turn.
+function talus(t){
+  const clay=0x867053, tan=0x9f8561, earth=0x604e39;
+  const bend=a=>8*a+8*a*a;
+  const point=(a,u)=>[208+u+bend(a),-14-69.66*a+.17*u*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const n=t.studio?6:3;
+  lips(208,-14,32,8.58,blue);
+  shell(.065,.952,0,32,8.94,clay,1.9,n,'polymer');
+  shell(.087,.145,-1-bend(.087),32.5,9.5,blackSteel,.8);
+  shell(.247,.298,-.26,32.2,9.55,earth,1.35,1,'polymer');
+  for(const u of [2.7,26])rib(.303,.908,u,u+3.3,8.89,.86,tan,n,'polymer');
+  rib(.356,.83,16.9,24.5,8.88,.66,earth,n,'rubber');
+  rib(.39,.798,17.94,23.46,9.47,.22,blue,n);
+  for(const a of [.351,.493,.635,.777])rib(a,a+.071,5.9,14.25,8.86,.95,tan,1,'polymer');
+  if(t.studio){
+    for(const a of [.46,.565,.67,.762])witness(a,20.6,9.74,.86,steel);
+    rib(.412,.78,18.52,19.26,9.54,.22,0x809896,5);
+    rib(.864,.909,7.3,24,8.9,.71,earth);
+  }
+  shell(.914,.954,-.53,32.5,9.6,earth,1.12);
+  shell(.946,1,-2,34,11,oxide,1.72,1,'rubber');
+  rib(.96,.981,1.25,30.84,10.88,.12,clay);
+}
+
+// Forty-round Switchback. The pressed box curves farther forward at the
+// heel. Each bead follows the bend and stops short of the crimped seam.
+function switchback(t){
+  const point=(a,u)=>[208+u+40*a*a,-14-93.5*a+.25*u*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const worn=0x515b5b, blued=0x353e40;
+  const n=t.studio?9:5;
+  lips(208,-14,32,8.7,steel);
+  shell(.052,.972,0,32,9.15,blued,1.85,n);
+  shell(.068,.111,-1-40*.068**2,32.45,9.8,blackSteel,.95);
+  shell(.145,.193,-.62,32.7,9.5,worn,.9);
+  for(const u of [3.1,10.7,18.3,25.9])rib(.235,.916,u,u+3.1,9.04,.95,worn,n);
+  if(t.studio){
+    for(const a of [.52,.68,.813,.894])witness(a,15.86,9.29,1.16,0x7e8582);
+    rib(.197,.217,2.8,29,9.07,.48,steel);
+  }
+  // Painted rack stripe between the last raised rib and the floorplate.
+  shell(.909,.945,-.26,32.3,10.03,0x897039,.8,2,'polymer');
+  shell(.94,.975,-.67,32.8,10.43,blue,.75);
+  shell(.971,1,-2,34,11.25,blackSteel,.8);
+}
+
+// Ten-round Signal. A compact blued box with a wide pressed pocket,
+// a pair of narrow shoulders and a low-profile stippled finger rest.
+function signal(t){
+  const point=(a,u)=>[237+u+4*a,-14-36*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  lips(237,-14,32,8.3,blue);
+  shell(.118,.896,0,32,8.81,0x333c45,1.87);
+  shell(.17,.233,-1.68,32.5,9.24,steel,.89);
+  shell(.278,.345,-.52,32.47,9.54,oxide,.9);
+  rib(.355,.824,3,5.7,8.78,.83,steel);
+  rib(.355,.824,26.3,29,8.78,.83,steel);
+  rib(.393,.767,7.72,24.28,8.73,.77,0x495561);
+  rib(.444,.705,9.17,22.83,9.5,.23,blue);
+  for(const u of [12,20])witness(.566,u,9.75,1.34,bright);
+  shell(.812,.917,-.55,32.61,9.61,blackSteel,.8);
+  shell(.903,1,-.95,34,10.8,oxide,1.41,1,'rubber');
+  if(t.studio)for(let i=0;i<9;i++)
+    rib(.926,.978,3+i*3,4.23+i*3,10.6,.2,steel);
 }

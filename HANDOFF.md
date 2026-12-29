@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-b444d7d51f. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-c7e197d46d. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `b444d7d51f1a7f8a822fbe32e739438860dd28b5`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `c7e197d46d322659a12db10ebb1d7f554697ab8f`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-b444d7d51f. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-c7e197d46d. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1981,4 +1981,29 @@ The matched Resort cameras show day 201 at 13:00 clear from 87.66, 125.52. The p
 Passed lineEquipment, serviceEquipment, people, operatorLook, operatorHead, operatorClothing, patrolKit, smgGrip, outfit, names and appearanceOrder. The isolated kit tests also compared all eight muzzle anchors and unaffected kit geometry. The combined tests retain contractor and scavenger harness checks.
 
 Run node tools/raidInventory.mjs --appearances for 428 separately tracked records. These include 361 equipped items linked to original pickups, 45 wardrobe pieces, four player head components, 12 NPC roles including all nine named bosses, and six scavenger coat cuts. This inventory can expand with new splits. Only records with independent review details receive credit. The default usage sample estimates from 2,048 simulated starts, equally distributed across maps. Blank frequencies mean no estimate. Zero means the sample contained none. Recheck the usage order when gameplay changes.
+
+
+## Drift and Kestrel • v2.09 set 2 of 3
+
+74 of 1,660 original entries reviewed, including 66 already live. Separate equipped reviews total 40. See Kestrel-Line-Drift-and-Kestrel.jpg against 262f7c6. All five have loose and fitted views with the same light and equipment on both sides. The three magazine bodies occupy just a few pixels in the normal aerial view. All five pickup IDs, locations and model notes are in the queue.
+
+| Order | Work ID | Total | Per raid | Held triangles | Loose triangles |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1201 | pickup/mag-carbine-talus/weaponmesh | 3,559 | 1.738 | 2,420 → 2,672 | 3,100 → 4,512 |
+| 1200 | pickup/mag-carbine-switch/weaponmesh | 3,533 | 1.725 | 2,432 → 2,620 | 2,360 → 4,836 |
+| 1434 | pickup/rifle-drift/weaponmesh | 2,707 | 1.322 | 2,268 → 2,784 | 23,148 → 27,096 |
+| 1437 | pickup/rifle-kestrel/weaponmesh | 2,614 | 1.276 | 1,872 → 2,544 | 18,924 → 23,640 |
+| 1223 | pickup/mag-rifle-signal/weaponmesh | 2,597 | 1.268 | 1,720 → 1,868 | 1,824 → 2,648 |
+
+- Talus AR 24 rd has a tapered earth-colored polymer case, a stepped grip pattern, dark window strip and reinforced base. The custom neck replaces the generic collar for both loose and installed views.
+- Switchback 40 rd has a sweeping steel shell, bent stamped ribs, witness holes and a worn ochre rack stripe.
+- Drift Automatic has a shaped timber butt, separate grip, pressed cover, offset controls, ventilated upper shield, lower wood guard and protective sight ears.
+- Kestrel Pattern Rifle has a raised cheekpiece and walnut wrist, tapered fore-end, milled action, swept lever, sight wheel and contrasting horn nose.
+- Signal Seven 10 rd has a compact blue steel case with a broad recessed stamping, paired witness holes and a ribbed base.
+
+Rendering changes are limited to client/render/fieldArms.js, client/render/issueFittings.js and client/ui/fieldModels.js. Added test/driftRifles.mjs. The rifles share the existing standard Drift and Kestrel magazines. Extended and reserve meshes use the prior loose models when seated in the new bodies, which includes their concealed upper lips. The three host gun bodies and the five weapons' gameplay data remain unchanged. No changes to people.js, pickup scales, lights, hit geometry or shadows. The game lights shade the surfaces.
+
+## Verification
+
+The driftRifles test covers 20 reload states. Nine weapon suites passed including 4,874 fits. A comparison with the starting geometry checked 446 mounts, the other 55 held weapons and 228 unrelated loose magazines and fittings. The 1× Resort view uses day 201 at 13:00 with clear weather and a player at 87.66, 125.52. Pickup positions are staged, with the detail camera at 89.82, 125.10 at 0.19 distance. No invalid GPU attributes or WebGL errors. Check the side inspection frame for the entire Signal Seven profile.
 

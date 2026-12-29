@@ -192,7 +192,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
     }
     if(loose)return faces;
     if(attach('stock'))faces.push(...fieldModel({id,mods:{stock:mods.stock}},true,floor,studio));
-    body({faces,...tools,studio,attach});
+    body({faces,...tools,studio,floor,attach});
     mountParts();
     return faces;
   }
@@ -655,7 +655,8 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
       markMag(m);
     }
   }
-  detailing(item,tools,{x,front,end,kind,metal,wood,depth,magX,wire,synthetic,faces,markMag},floor);
+  // The issue magazine already includes its own collar and finish.
+  detailing(standard?{...item,magazine:null}:item,tools,{x,front,end,kind,metal,wood,depth,magX,wire,synthetic,faces,markMag},floor);
   if(pistol)upper(key,kind,end,tools);
   else foreEnd(key,{front,end,kind,x,mods,timber,heavy,compact,shotgun,floor},tools);
   signature(key,{x,front,end,kind,metal,wood,shotgun,sawed,wheel,compact,long,heavy},tools,faces);
