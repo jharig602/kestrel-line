@@ -1,3 +1,4 @@
+import { serviceBuilders, serviceItem } from './serviceEquipment.js';
 // Signals and patrol equipment. Model in bind-pose millimetres, with
 // positive X toward the chest and +Y up. All pieces share a single mesh
 // per pickup, or join the existing skinned body when equipped.
@@ -261,10 +262,12 @@ function scout({loft,box,oval,cord,clip,stud},armoured,floor) {
 const kitBuilders={'helm-signals':signals,'bag-day':dayPack,'rig-scout':scout};
 const wornCache=new Map();
 export const patrolItem=id=>Object.hasOwn(kitBuilders,id);
+export const fieldEquipment=id=>patrolItem(id)||serviceItem(id);
 
 function build(id,armoured,floor) {
   const model=bench();
-  kitBuilders[id](model,armoured,floor);
+  const assemble=serviceItem(id)?serviceBuilders[id]:kitBuilders[id];
+  assemble(model,armoured,floor);
   const b=model.b;
   // Move the pack back to clear the plate. The front harness remains
   // on the shoulders. A dropped carrier collapses at the open sides.
@@ -296,7 +299,7 @@ export function wearPatrol(body,id,bone,armoured=false) {
   }
   for(let j=0;j<src.uv.length;j+=2) {
     const r=src.uv[j];
-    body.uv.push(r===fabric ? 0 : r===rubber ? .58 : r===composite ? .82 : 1,0);
+    body.uv.push(r===fabric ? 0 : r===rubber ? .58 : r===composite ? .82 : r===.11 ? 3 : 1,0);
     body.hang([bone]);
   }
   for(const k of src.i)body.i.push(base+k);
@@ -306,20 +309,27 @@ export function patrolDrop(id) {
   const geo=build(id,false,true).build();
   // Preserve the front of the vest and the outside of the pack. The
   // helmet rests on its rim with its radio aerial turned toward the rear.
-  if(id==='helm-signals'){
+  if(id==='helm-breaker'){
+    // The neck guard supports the helmet at a slight rearward tilt.
+    geo.translate(0,-1.56,0);
+    geo.rotateZ(.41);
+    geo.rotateY(-.92);
+  }
+  else if(id==='helm-signals'){
     geo.translate(0,-1.576,0);
     geo.rotateZ(-.23);
     geo.rotateY(-.87);
   }
   else {
-    const angle=id==='bag-day'?-Math.PI/2:Math.PI/2;
+    const angle=id.startsWith('bag-')?-Math.PI/2:Math.PI/2;
     geo.rotateZ(angle);geo.rotateY(-angle);
   }
   geo.center();geo.computeBoundingBox();
   const size=geo.boundingBox.getSize(new V());
   // Keep the native equipment silhouette legible within its loot cells.
-  const scale=id==='helm-signals'?2.12:1.78;
-  const up=Math.min(scale,.36/size.y);
+  const span={'rig-linesman':.77,'bag-sling':.673,'helm-breaker':.57}[id];
+  const scale=span ? span/Math.max(size.x,size.z) : id==='helm-signals' ? 2.12 : 1.78;
+  const up=Math.min(scale,(id==='bag-sling' ? .26 : .36)/size.y);
   geo.scale(scale,up,scale);geo.translate(0,.015+up*size.y/2,0);
   return geo;
 }

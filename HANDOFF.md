@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-fbaee90f52. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-2ea42a97f5. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `fbaee90f5282cca66ad511e38cdf48537d567ea0`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `2ea42a97f571af5cfc92e89bf15c090c05a50286`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-fbaee90f52. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-2ea42a97f5. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1851,4 +1851,69 @@ As elsewhere on Blackpine, the gameplay visibility mask may lift the eaves and l
 - All eight suites passed, including blackpineMillNursery, roofSnow, architecture, blackpineCabins, blackpineBunk, raidAssets, raidInteriors and names.
 - Kestrel-Line-Blackpine-Saw-Hall.jpg and Kestrel-Line-Blackpine-Tree-Nursery.jpg compare the 1× gameplay view, entrance details, roof details and cutaway interiors. All 16 selected frames returned zero WebGL errors. The nursery interior matched exactly. Saw Hall's interior retained its layout with a normalized pixel RMSE of 0.000374.
 - Kestrel-Line-Blackpine-Seasonal-Roofs.jpg compares both rebuilt roofs on July 21 and January 19. Two extra January 13:00 captures used day 18, 63.8125 model snowpack and −7 °C. The mill's vertical glazing remained clear while the skylights took snow. Both January frames returned zero WebGL errors.
+
+
+## Service equipment • second set for v2.08
+
+61 of 1,660 original Work IDs reviewed. 1,599 remaining. Worn and dropped models recorded separately. Paired against 8438e3d.
+
+Baseline is fittingSet/game at 8438e3d. The serviceKit/game tree changes only client/render/drops.js, patrolKit.js, people.js, surfacePatrol.js, the new client/render/serviceEquipment.js and test/serviceEquipment.mjs. No item statistics, slots, inventory art, drop rates, movement, weapon meshes, hand placement or year simulation changed.
+
+### Individual models
+
+These three items follow the earlier Signals, Day Pack and Scout batch. The counts come from fieldStudy/usage.csv over 2,048 simulated raids and include loose items, containers and NPC kits. They measure spawned instances, not screen time.
+
+| List number | Item and pickup key | Slot and bone | Instances per raid | Loose / container / NPC |
+| --- | --- | --- | ---: | ---: |
+| 1449 | Linesman Vest · pickup/rig-linesman/drops | body, chest | 3.786621 | 99 / 107 / 7,549 |
+| 864 | Post Sling · pickup/bag-sling/drops | backpack, chest | 3.356445 | 285 / 512 / 6,077 |
+| 975 | Breaker Helmet · pickup/helm-breaker/drops | helmet, head | 3.349121 | 104 / 142 / 6,613 |
+
+- **Linesman Vest.** A blue-grey wrapped carrier has an extended waist, three overlapping abdominal pads, fitted shoulder belts, rear yoke, four separate flapped pouches, metal snaps, amber markers and a push-to-talk radio with its shoulder lead. The loose form lies face-up, with the empty sidewalls compressed independently of the pockets.
+- **Post Sling.** A low horizontal postal satchel has a rolled envelope flap with piping, leather corner guards, two brass roller buckles, a handle and a stitched postal chevron. The strap follows one shoulder, crosses the chest and returns under the opposite arm. The armoured version moves the bag back 49 mm and routes the strap over the equipment. The unarmoured version suppresses a redundant generic harness only when the sling is fitted. A corresponding test guards the original harness on the bare operator. The pickup folds the belt behind the satchel.
+- **Breaker Helmet.** A full-cut shell slopes toward the nape. It has crown ribs and markers, two hinge discs, a curved smoked face shield, brow seal, rubber lower rim, cheek braces and vented chin guard. The old generic headset bars and rectangular mounted visor are bypassed for this helmet. The pickup tilts on its lower edge, exposing the shield and crown.
+
+The three builders feed the existing cached patrol mesh path. Worn surfaces use the character shader, including optical kind 3 on the shield. Pickups use the shared object-local cloth, grime, dust, edge wear and paint abrasion shader. The shield receives a lower roughness response and excludes fabric relief. Wear changes pigment and surface response. The engine supplies direct light and shadow. Each pickup casts and receives shadows, with one mesh per item. Worn parts join the skinned character mesh.
+
+### Measured geometry
+
+| Item | Pickup vertices / triangles | Worn part vertices / triangles | Pickup X × Y × Z in world units |
+| --- | ---: | ---: | --- |
+| Linesman | 3,667 / 5,694 | 3,667 / 5,694 | 0.5311 × 0.2428 × 0.7700 |
+| Post Sling | 2,028 / 2,976 | 2,238 / 3,352 | 0.6730 × 0.2600 × 0.5542 |
+| Breaker | 3,372 / 5,160 | 3,372 / 5,160 | 0.5189 × 0.3600 × 0.5700 |
+
+All three pickups start 0.015 units above ground. The fully equipped local character with the Line Carbine changed from 24,721 vertices and 31,332 triangles to 27,521 and 36,498. Default geometry remains 23,962 vertices and 30,380 triangles. Separate snapshots compare the default, previous patrol kit and an alternative loadout to the original geometry and verify unchanged muzzle placement across seven loadouts.
+
+### Verification and captures
+
+Run from serviceKit/game.
+
+```bash
+for test in serviceEquipment patrolKit operatorHead operatorClothing people smgGrip issueFittings fieldArms equipmentArt supplyArt outfit names
+do
+  node "test/$test.mjs" || exit 1
+done
+```
+
+All twelve passed. Following the single-sling harness correction, serviceEquipment, people, patrolKit, smgGrip, operatorClothing and names passed again. The new suite checks IDs, pickup bounds, normals, finite attributes, indices, geometry reuse, shadows, worn bone assignment, visor tag, back clearance, low waist coverage, harness replacement, and arm and weapon placement with a Line Carbine, Cutter and Rattle. It includes a guard loadout. The workspace logs are serviceFinalTests.log, serviceFitTests.log and serviceNumbers.log.
+
+The checked comparison is /mnt/data/Kestrel-Line-Service-Kit.jpg, 1466 × 3363. SHA-256 is 11a7375215c467a1177177215b3b895335f73777cfc417e94b334df1eb351ac5. All subjects are game meshes rendered before and after. The board pairs matched crops. Ground, 1× and equipped field crops retain the original pixel scale. Inspection images use the game studio with a neutral backing, enlarged from 576 to 700 pixels wide.
+
+Resort renders use a 1152 × 648 viewport on day 201, Jul 21 at 13:00, clear, 22 °C and zero snow. The operator stands at (87.66, 125.52), aim 0.18, in the issue outfit with the Line Carbine and all three items. The vest, sling and helmet lie at X 89.27, 90.52 and 91.80 on Y 124.5. A standard 1× view centers the operator. Pickup detail uses camera distance 0.16 centered at (90.52, 124.54) and operator detail uses 0.21 at (87.66, 124.83). Both builds returned WebGL error 0 for all three views. Each traversed 999 meshes and checked 120 distinct position buffers with finite geometry attributes.
+
+The studio uses a 576 × 720 target and a camera at (0, h + 0.77, 6) aimed at (0, h, 0). Yaw, zoom and h are respectively (−1.17, 2.13, 1.211) for the vest, (1.224, 2.37, 1.235) for the sling and (−0.94, 3.53, 1.684) for the helmet. Extra combined views use (−1.04, 1.14, 0.98) and (1.2, 1.44, 1.163). All returned WebGL error 0. The revised sling-only inspection was captured again after removing the extra harness. Combined shots retain the vest, which already suppresses that harness.
+
+To reproduce in this workspace, run sequentially from its root with renderField.py and the two source trees available. The capture helpers and logs stay outside the game.
+
+```bash
+node serviceNumbers.mjs
+python serviceStudio.py fittingSet 9391 serviceOld
+python serviceMap.py serviceOld 9392 resort operator,fall,grip fittingSet
+python serviceStudio.py serviceKit 9394 serviceNew
+python serviceMap.py serviceNew 9395 resort operator,fall,grip serviceKit
+node serviceBoard.cjs
+```
+
+The outfit straps follow the existing bone poses with authored clearances. Cloth deformation, physics-based strap motion and a frame-rate benchmark are outside this set. The 1× camera resolves broad silhouette and colour differences most clearly. Fine stitching, buckles and shield details are best judged in the closer views. Other combinations of bulky clothing and gear may still intersect during motion.
 

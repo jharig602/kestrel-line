@@ -57,3 +57,14 @@ for(const id of ['mag-carbine-marker','mag-smg-cutter','mod-reflex','mag-rifle-d
     comparison:'Kestrel-Line-Weapon-Fittings.jpg'
   });
 }
+
+for(const [id,note,x,detail] of [
+  ["rig-linesman", "Heavy layered vest with extended abdominal plate, four utility pouches, buckles and a fitted shoulder harness", 89.27, "-1.17, 2.13, 1.211"],
+  ["bag-sling", "Cross-body postal satchel with folded flap, piped seams, closure straps and a distinct shoulder sling", 90.52, "1.224, 2.37, 1.235"],
+  ["helm-breaker", "Heavy domed helmet with curved visor, pivot details, fitted cheek pieces and vented chin guard", 91.8, "-0.94, 3.53, 1.684"]
+])wornRebuilds.set('equipped/'+id,{
+  pickup:'pickup/'+id+'/drops',
+  note,reference:'8438e3d',file:'serviceEquipment.js',
+  comparison:'Kestrel-Line-Service-Kit.jpg',
+  camera:'Resort 87.66 125.52, day 201 at 13:00 clear, 1x, 0.16 and 0.21. Drop '+x+' 124.5. Studio yaw, zoom, height '+detail
+});

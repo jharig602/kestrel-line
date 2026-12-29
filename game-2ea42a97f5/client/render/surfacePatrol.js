@@ -7,6 +7,8 @@ if(uField>.5){
   vec2 p=q.xz+vec2(.57,-.73)*q.y;
   float fibre=smoothstep(.89,.91,vFaceUV.x);
   float shell=1.-smoothstep(.025,.07,abs(vFaceUV.x-.73));
+  float glass=1.-smoothstep(.12,.18,vFaceUV.x);
+  vec3 tint=diffuseColor.rgb;
   float steel=1.-smoothstep(.36,.46,vFaceUV.x);
   float edge=clamp(vFaceUV.y,0.,1.);
   float close=1.-smoothstep(.012,.047,max(fwidth(p.x),fwidth(p.y)));
@@ -38,12 +40,15 @@ if(uField>.5){
   vec3 along=cross(dy,kN),across=cross(kN,dx);
   float area=dot(dx,along);
   vec3 slope=sign(area)*(along*dFdx(height)+across*dFdy(height))/max(1.e-7,abs(area));
-  kN=normalize(kN-close*clamp(slope,vec3(-.49),vec3(.49)));
+  // The recessed face shield has a sealed, polished finish.
+  diffuseColor.rgb=mix(diffuseColor.rgb,tint*(1.+.33*speck),glass);
+  kRough=mix(kRough,.135+.06*grit,glass);
+  kN=normalize(kN-close*(1.-glass)*clamp(slope,vec3(-.49),vec3(.49)));
 }
 `;
 
-// Preserve the normal floor material pipeline. Only the three patrol
-// objects opt in and share a single additional program variant.
+// Preserve the normal floor material pipeline. Only the fitted equipment
+// pickups opt in and share a single additional program variant.
 export function patrolFinish(material) {
   const prepare=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>key+'-patrol';

@@ -210,8 +210,9 @@ export function shape(look, me) {
 
   }
 
-  const customRig=hasEquipment(rig) || rig==='rig-scout';
-  if(rig==='rig-scout')wearPatrol(b,rig,CHEST);
+  const fieldVest=rig==='rig-scout'||rig==='rig-linesman';
+  const customRig=hasEquipment(rig)||fieldVest;
+  if(fieldVest)wearPatrol(b,rig,CHEST);
   else if(customRig)fitEquipment(b,rig,CHEST);
   else if (rig) {
     const c = me ? RIG[rig] : mix(shade(RIG[rig], r.range(0.85, 1.25)), r.pick(WEBBING), soldier ? 0.6 : 0.35), pouch = shade(c, 1.18), heavy = rig !== 'rig-canvas', thick = rig === 'rig-revetment' ? 0.085 : heavy ? 0.065 : 0.045;
@@ -262,14 +263,15 @@ export function shape(look, me) {
     b.box(chest+.014,1.28,-.085,.056,.099,.059,'#1c2329');
     b.bar([chest+.018,1.32,-.096],[.126,1.49,-.129],.012,'#303536');
     b.box(chest+.045,1.292,-.085,.008,.026,.04,'#95a88e');
-  } else if (!rig && local) {
+  } else if (!rig && local && bag!=='bag-sling') {
+    // The Post Sling already includes a continuous cross-body strap.
     b.bar([-.028,1.421,-.142],[.153,1.278,-.081],.04,'#72563c');
     b.bar([.153,1.278,-.081],[.132,.944,.148],.04,'#72563c');
   }
   if (local && r.chance(0.55)) { const s = r.pick(HATS); t.ring(0.005, 1.405, 0, 0.075, 0.082, 0.036, s, { k: 0.01 }); if (r.chance(0.6)) { const z = r.range(-0.06, 0.06); t.tube([0.12, 1.37, z], [0.17, 1.12, z + 0.03], 0.03, 0.026, s, SEWN); } }
   if (soldier && !me && r.chance(0.35)) t.ring(0.005, 1.4, 0, 0.078, 0.085, 0.034, r.pick(['#8c8160', '#4a4f3c', '#77705a']), { k: 0.012 });
 
-  if(bag==='bag-day')wearPatrol(b,bag,CHEST,!!rig);
+  if(bag==='bag-day'||bag==='bag-sling')wearPatrol(b,bag,CHEST,!!rig);
   else if(hasEquipment(bag)){
     fitEquipment(b,bag,CHEST,!!rig);
     if(!rig)for(const s of [-1,1]){
@@ -627,7 +629,7 @@ function headInto(t, b, { ear,mask,eye,r, me, fittedCoat, local, soldier, boss, 
       }
       b.box(.134,Y+.009,0,.012,.035,.012,'#151c20');
     }
-    if(!ear && helm && helm!=='helm-liner') {
+    if(!ear && helm && helm!=='helm-liner' && helm!=='helm-breaker') {
       for(const side of [-1,1]){
         b.bar([-.014,Y+.058,side*.103],[-.028,Y+.005,side*.119],.015,'#212a2e');
         b.bar([-.019,Y-.004,side*.088],[-.019,Y-.004,side*.13],.087,'#212629');
@@ -646,7 +648,7 @@ function headInto(t, b, { ear,mask,eye,r, me, fittedCoat, local, soldier, boss, 
     t.ring(.008,1.417,0,.092,.094,.023,shade(coat,.66),SEWN);
     t.ring(.023,1.435,0,.088,.087,.018,trim,SEWN);
   }
-  if (helm==='helm-signals') {
+  if (helm==='helm-signals'||helm==='helm-breaker') {
     wearPatrol(b,helm,HEAD);
     return;
   }
@@ -682,12 +684,6 @@ function headInto(t, b, { ear,mask,eye,r, me, fittedCoat, local, soldier, boss, 
           b.bar([.024,Y+.152,side*.021],[.085,Y+.119,side*.021],.013,'#e3ab50');
         }
       }
-      if (helm==='helm-breaker') {
-        b.box(.133,Y+.022,0,.032,.105,.218,'#252e38');
-        b.kind=3; b.box(.15,Y+.024,0,.014,.064,.203,'#445b6c'); b.kind=1;
-        b.box(.159,Y+.046,0,.006,.013,.175,'#92b4c8');
-        b.box(.132,Y+.079,0,.052,.022,.223,'#565f60');
-      }
       const stripe=me?'#e4923d':shade(c,1.42);
       for(const sign of [-1,1]){
         b.box(.011,Y+.131,sign*.057,.095,.011,.023,stripe);
@@ -696,7 +692,6 @@ function headInto(t, b, { ear,mask,eye,r, me, fittedCoat, local, soldier, boss, 
     }
     if (helm === 'helm-liner') { dome(c, {}, 0.02); t.ring(0.006, Y + 0.02, 0, 0.108, 0.097, 0.018, shade(c, 0.8), SEWN); for (const z of [-0.096, 0.096]) t.slab(-0.005, Y - 0.05, z, 0.09, 0.13, 0.026, 0.012, c, SEWN); return; }
     t.ball(0, Y + 0.02, 0, 0.136, 0.13, 0.118, c, { k: 0.004, over: Y + 0.018, kind: 1 }); t.ball(-0.02, Y + 0.01, 0, 0.122, 0.12, 0.122, c, { k: 0.01, over: Y - 0.045, under: Y + 0.05, kind: 1 }); t.ring(0, Y + 0.02, 0, 0.133, 0.116, 0.008, shade(c, 0.7), { k: 0.004, kind: 1 });
-    if (helm === 'helm-breaker') { t.slab(0.1, Y - 0.045, 0, 0.07, 0.1, 0.17, 0.03, '#181b1f', HARD); for (const z of [-0.12, 0.12]) t.slab(0, Y + 0.03, z, 0.15, 0.03, 0.016, 0.006, '#15171a', HARD); }
     for (const z of [-0.082, 0.082]) t.tube([0.02, Y, z], [0.05, 1.465, z * 0.5], 0.009, 0.009, '#22241f', { k: 0.004 });
     const extra = me ? 0 : r.int(0, 4);
     if (!me && !eye && extra === 0) { t.ring(0, Y + 0.055, 0, 0.133, 0.118, 0.012, '#17191c', { k: 0.004 }); t.slab(0.128, Y + 0.06, 0, 0.045, 0.058, 0.155, 0.02, '#17191c', { k: 0.004, kind: 1 }); t.slab(0.143, Y + 0.06, 0, 0.03, 0.04, 0.135, 0.014, me ? '#c2702a' : r.pick(['#c2702a', '#5a8fb0', '#4a5056']), { k: 0.002, kind: 3 }); }   // goggles, pushed up
