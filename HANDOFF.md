@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-be85fea62e. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-fbaee90f52. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `be85fea62e114c498165645b48960ba4c172c903`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `fbaee90f5282cca66ad511e38cdf48537d567ea0`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-be85fea62e. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-fbaee90f52. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1811,4 +1811,44 @@ Both matched WebGL pairs returned error code 0 and finite attributes, with 1,005
 ### Loose attachments
 
 Kestrel-Line-Attachment-Scale.jpg shows the additional change after those five rebuilds. The previous pickup path scaled a sight to 59 cm and compressed the height. The median installed span on 60 dropped guns was 13 cm. All 96 attachments now use the drawing scale of the reference Line Carbine with a 14 cm visibility floor. The three examples measure 14, 26 and 43 cm on the floor. Tested all three axes against the original dimensions, including material, shadow and cache checks. The raidRendering regression requires the new range for attachments and retains the old gun and drone checks. Resort at (88.5,125.7), aim 0.18, day 201 at 13:00, clear. Three items along y 125.55 at x 89.94, 90.49, 91.04. Existing camera and 19% detail focused on (90.5,125.22). This adjustment earns no additional review credit.
+
+
+## Saw Hall and Tree Nursery • first set for v2.08
+
+58 original entries reviewed. 1,602 remaining. These four follow the v2.07 candidate at 8438e3d. Preserve the v2.07 changes when applying this set.
+
+The rebuild starts from the verified cabinsSet draft 9d3a295. The two footprints match the original inventory locations and four work IDs.
+
+| Order | Original work ID | Building and changes |
+| --- | --- | --- |
+| 432 | `street-elevation/blackpine/mill/architecture` | Saw Hall, shelter 1, origin (161, 22). Oxide-red timber ribs, concrete base, industrial transoms, service portals with painted safety strips, steel hoods and raised brackets around the existing Saw Hall sign. |
+| 573 | `roof/blackpine-1/roofs` | Three sawtooth bays with north-facing clerestory glass and physical slate courses on the south pitches. A galvanized dust collector has a conical hopper, support braces, trunk ducts, return elbows, collars and flashed penetrations. |
+| 433 | `street-elevation/blackpine/nursery/architecture` | Tree Nursery, shelter 8, origin (144, 93). Green timber siding, cream sash frames, copper trim, continuous high glass, gable vents, entry hoods, downpipes and a separate nursery plaque. |
+| 583 | `roof/blackpine-8/roofs` | Six raised glazing banks above a pitched slate substrate, with zinc and enamel frames, a vented ridge, retaining rails and local snow bands. Snow on the glass and eave ice share the existing seasonal renderer. |
+
+The specialized models are `game/client/render/blackpineSawHall.js` and `game/client/render/blackpineNursery.js`. Only their Blackpine zone IDs route to the new models in `game/client/render/architecture.js`. They use the existing lighting, shadow maps, cutaway, ground-level windows and moving doors. No indoor furnishing, gameplay, inventory, shader or calendar files were edited.
+
+### Checks
+
+- `game/test/blackpineMillNursery.mjs` casts through all 837 roof cells, 16 door cells and 26 window cells. Both footprints retain the original shelter table and wall grids. Across 101 snow cover values, the mill had 45 visible ice stages and the nursery had 73. Both began with zero seasonal geometry and ended with all seasonal indices enabled.
+- A separate winding check across both dry meshes found no inverted or zero-area faces. Dry geometry rose from 9,452 to 18,064 triangles on Saw Hall and from 5,020 to 13,600 on the nursery, excluding the nursery plaque. No device performance benchmark was run.
+
+### Matched views
+
+Both columns use the same game, location, light, field of view and crop. The left column is the unmodified cabinsSet baseline. The right is the isolated millWork build. The 960 × 540 WebGL captures use clear weather on day 201 at 13:00. The standard 1× camera follows a north-facing player. Close-ups use the in-game map inspector with a 48 m far plane on both builds. No foreground geometry was removed. A foreground pine at the west entrance prompted use of the unobstructed east view of the nursery.
+
+| View | Saw Hall | Tree Nursery |
+| --- | --- | --- |
+| Player during gameplay | (181.5, 39.49) | (151.8, 104.4) |
+| Entrance target x/y, height, distance, tilt and azimuth in radians | 178.2, 22.25, 3.05, 14.5, 0.306, 2.99 | 165.58, 98.61, 2.728, 12.68, 0.358, 1.63 |
+| Roof target x/y, height, distance, tilt and azimuth in radians | 181.65, 32.05, 4.95, 18.9, 0.754, 2.67 | 154.1, 99.9, 3.39, 16.9, 0.915, 0.273 |
+| Player inside | (178.5, 35.5) | (155.5, 100.5) |
+
+As elsewhere on Blackpine, the gameplay visibility mask may lift the eaves and lower cladding near the player. Both entrance inspections show the full exterior independent of the player aperture.
+
+### Evidence
+
+- All eight suites passed, including blackpineMillNursery, roofSnow, architecture, blackpineCabins, blackpineBunk, raidAssets, raidInteriors and names.
+- Kestrel-Line-Blackpine-Saw-Hall.jpg and Kestrel-Line-Blackpine-Tree-Nursery.jpg compare the 1× gameplay view, entrance details, roof details and cutaway interiors. All 16 selected frames returned zero WebGL errors. The nursery interior matched exactly. Saw Hall's interior retained its layout with a normalized pixel RMSE of 0.000374.
+- Kestrel-Line-Blackpine-Seasonal-Roofs.jpg compares both rebuilt roofs on July 21 and January 19. Two extra January 13:00 captures used day 18, 63.8125 model snowpack and −7 °C. The mill's vertical glazing remained clear while the skylights took snow. Both January frames returned zero WebGL errors.
 

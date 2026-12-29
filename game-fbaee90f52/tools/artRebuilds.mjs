@@ -141,3 +141,14 @@ for(const [id,note] of [
   note,reference:'0c27ce3',file:'issueFittings.js',comparison:'Kestrel-Line-Weapon-Fittings.jpg',
   camera:'Resort 87.66 125.52, 1x and 0.19, day 201 at 13:00 clear. Loose parts along y 125.85. Armory yaw 0.38 pitch 0.32. See separate follow-up on loose attachment scale.'
 });
+
+for(const [id,note,detail,mill] of [
+  ['street-elevation/blackpine/mill/architecture','Red oxide timber ribs, concrete base, industrial transoms, steel hooded service portals, brackets clear original sign','North entrance 178.2 22.25 height 3.05, distance 14.5, tilt 0.306, azimuth 2.99',true],
+  ['roof/blackpine-1/roofs','Three sawtooth bays with vertical north windows and slate courses. Galvanized dust collector, duct elbows, hopper and flashed roof penetrations','Roof 181.65 32.05 height 4.95, distance 18.9, tilt 0.754, azimuth 2.67',true],
+  ['street-elevation/blackpine/nursery/architecture','Green wood siding, cream sashes, copper trim, clerestory, gable vents, entry hoods, downpipes and a separate nursery plaque','East entrance 165.58 98.61 height 2.728, distance 12.68, tilt 0.358, azimuth 1.63',false],
+  ['roof/blackpine-8/roofs','Six raised glazing banks on a pitched slate roof, zinc and enamel frames, vented ridge, rails and local snow bands','Roof 154.1 99.9 height 3.39, distance 16.9, tilt 0.915, azimuth 0.273',false]
+])rebuilds.set(id,{
+  note,reference:'9d3a295', file:mill?'blackpineSawHall.js':'blackpineNursery.js',
+  comparison:'Kestrel-Line-Blackpine-'+(mill?'Saw-Hall':'Tree-Nursery')+'.jpg',
+  camera:'Blackpine day 201 at 13:00 clear, 1x near '+(mill?'181.5 39.49 and inside at 178.5 35.5. ':'151.8 104.4 and inside at 155.5 100.5. ')+detail
+});
