@@ -1414,3 +1414,41 @@ Kestrel-Line-Field-Kit.pdf in the owner's Library contains matched inspection an
 Checked all 208 test scripts, including 4,028 menu actions across 10 saves, deployment cancellation and stowed bounds for 60 weapons. The compact audio check uses file sizes from GitHub. All 20 tracks retain the previous tree. Audio playback was omitted in the local runs. Confirmed inspection at 1440 × 900 and simulated touch at 844 × 390. Three additional field views passed the geometry and WebGL checks. A separate local merge with #123 at 99f6dd9 passed names, preparation, backpackSwap, lootQueue, lineupEntry and stowedGeometry.
 
 The PC fixture recreates a contractor with a Fjord 10, Hollow Silencer and Frost Prism and a hire named Imre with a Stub Twelve in the displayed roster. Both deployments reached planning, drew both portraits, opened the hire inspection and canceled. See Kestrel-Line-PC-Lineup.png in the owner's Library. On the shared software renderer the longest observed main-thread task between deployment and the first full lineup was about 10 seconds, down from 71 seconds in an earlier v2.13 run. Runs had different host loads and camera positions. These figures are diagnostic only. There is still a first-use delay, and heavily loaded machines can exceed the deployment deadline. Earlier stress runs during parallel rendering timed out. No profiling data from the reporting PC was available.
+
+## v2.14 • Looting under pressure • game-b18a88b532
+
+Gameplay #123 integrated on v2.13.1 at e5b7a032. Includes Graphics #122 and #124. The overlap in client/main.js, client/ui/loading.js and client/ui/roster.js retains staged terrain loading, deferred thumbnails and the portrait readiness guard. This release retires v2.10 and retains v2.11 through v2.13.1 alongside v2.14. No changes to save fields, AI tuning, damage, accuracy, armor, health or loot tables.
+
+### Claude • Survivability check
+
+Compare against v2.13.1 (game-83ced1bcef) with the same maps, seeds, party sizes and kits. Track time exposed while looting, injuries and deaths during transfers, time from cancelling to the first shot, and successful extractions. Include a single ground pickup, a six-item body search with an incomplete frisk, an almost full backpack, and two squadmates trying to take the same item. The server does not reserve anything. Confirm the loser keeps their gear. Check solo and duo contractors and a scav run. Compare pre-deploy ammunition and attachments separately so a better starting kit does not hide the cost of looting.
+
+The server times individual transfers at 0.25 seconds plus 0.05 seconds per additional external grid cell, capped at 0.75 seconds. Up to 12 outstanding transfers share a single queue. Shift-click and explicit moves involving shared loot, personal evidence, drops and loose pickups use the host clock. Movement, fire, reload, a hit or cancelling stops pending work. A stale source or a full destination stops the remaining queue. Manually combining rounds still has its own timer. Private grid rearrangement and home operations stay instant.
+
+The normal backpack swap checks both grids, preserves incoming contents and only moves the cargo at completion. The timer is 1.5 seconds plus 0.25 seconds per carried stack up to 7.5 seconds. A manual swap can leave contents behind. The fit search has a bounded fallback for fragmented grids. If no layout is found, the swap fails safely. Automatic consolidation preserves raid-find status.
+
+Private prepareKit replies cover compatible unlocked stash stacks, equipped weapons, matching spares, parts and saved builds. The public card contains fitted parts and counts of loaded and compatible loose rounds. Assembly rechecks the player and countdown, refreshes the waiting actor and saves successful actions. Keep purchases and range travel outside this bench.
+
+### Earlier draft verification
+
+All 200 non-audio scripts on the gameplay base and the five additional v2.13 scripts passed under Node 24 across the integration runs. Pages exercised 4,028 menu presses on ten saves. The compact audio check used GitHub file names and sizes for the 20 unchanged recordings. Checked 775 asset entries against repository blob hashes. Includes 225 pack pairs, full and fragmented inventories, retained raid-find status, stale transfers, competing clients, interruptions, ammo, builds and countdown locking.
+
+Chromium checked queue order and a fixed cancel control at 1366×768, 844×390 and 640×360. The first phone inspection timed out with software rendering and passed with a longer wait. A first loading-screen harness supplied null for its floor array and was corrected. Desktop and phone emulation then passed Ammo, Gunsmith, scroll input, fitting, model refresh and countdown closure. No physical phones or remote human squad were used.
+
+### In-raid injury display
+
+The HUD and the Condition panel now distinguish heavy bleeding (red double drop), light bleeding (amber open drop), fractures (purple broken bone), blacked-out parts (black with a pale X) and ordinary damage (blue cross). Separate markers let a bleed and fracture appear together. A dark limb with a colored edge can still be bleeding. The HUD groups the same injuries and shows counts when multiple parts are affected. Check the inventory for the full list of parts, HP and concurrent conditions. This is a display change only. Treatment priorities, damage, status durations and squad synchronization are unchanged.
+
+The injury follow-up passed 15 focused Node checks including 36 combinations of severity and overlapping conditions. Chromium checked the warning strip, figure and kit at 1366×768, 844×390 and 640×360 with synthetic injuries and recovery. All 777 file entries were verified against the candidate Git tree.
+
+### In-raid health bars
+
+The HUD and field kit show total HP across all 18 body parts and blood percentage. Surgery can lower the usual 730 HP maximum. Blacked-out parts contribute zero current HP. Blood reads the separate server value and stays hidden where no reading is available. The bars change color below 60% and 30% HP and below 90% and 65% blood. No damage or treatment changes.
+
+Run `node test/healthBars.mjs` inside the release folder. All 17 focused checks passed. Chromium verified the HUD and kit at 1366×768, 844×390 and 640×360 with simulated injuries, including blood recovery with unchanged HP. Verified all 779 manifest entries using Git blob hashes.
+
+### Combined release verification
+
+All 212 Node 24 checks passed on the combined release. Passed pages: 10 saves, 4028 presses on the real menu, 48 kinds of button. The compact audio check used names and sizes from the Git tree. Its initial local input included two effects outside client/score. Scoping the input to the score directory gave 20 unchanged recordings and 38,866,701 bytes. Verified all 790 asset entries against Git blobs. No audio playback test.
+
+Chromium verified the loot queue, Cancel all, injury combinations and blood recovery on desktop and two emulated phone sizes, plus Ammo, Gunsmith fitting, model refresh and countdown locking on desktop and emulated touch. No physical phones or remote squads were tested. Claude’s paired survivability comparison remains separate.
