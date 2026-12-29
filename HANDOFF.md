@@ -28,6 +28,14 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.32 • Graphics • game-87ba48e646
+
+Based on v2.31 commit e7a5680. Eight changed game paths cover five quest art modules, the review tool, regression tests and the version. Existing game logic, saves, UI, item data, maps, climate and scores are unchanged.
+
+Records, Objects and Prints bring the quest additions to 44 of 52. The original and appearance queues remain at 413 of 1,660 and 263 of 428. The last eight quest items and the larger Bivouac are staged separately. Coordinate releases through #129. Keep #111 unmerged.
+
+QA covered 263 checks, including the 20 existing score sizes verified by metadata. All 919 item IDs remain present. Tested 44 unique quest models in the Resort renderer at playing distance and close up. Confirmed mesh attributes, positions, shadow handling and projected bounds against the reviewed fixtures. Close views matched pixel for pixel. The wider shots showed minor rendering differences, most visibly in the first frame. Small lettering needs zoom. No physical phone or PC performance claim.
+
 ### v2.31 • Graphics • game-639c6cbb47
 
 Based on v2.30 commit 67d9db0. The 31 changed game paths cover Freight Yard, quest pickup models and pack art, inventory review tools, tests and the version. Preserves v2.30 hires, controller icons, stash links, Bivouac list, profiles, items, calendar, weather and score files.
