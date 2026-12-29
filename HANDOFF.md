@@ -1557,7 +1557,7 @@ Viper Division and The Roughnecks are the new public faction names. Use Viper (V
 
 31 focused Node tests passed, including roleNames, population, kinship, squads, mail and backup. A generated pre-rename save retained both roles’ XP and progress, inventory, tags and its original callsign. Chromium checked deployment, map counts and rank titles at 1366×768, 844×390 and 640×360. An initial click test found Close below the viewport on the rank card. The list now scrolls with Close outside the scrolling region. Verified 802 asset entries against Git blob hashes. Full release suite, physical phones and remote squad play remain untested on this revision.
 
-## v2.19 • Vipers and Roughnecks • game-244a2863e8 (draft)
+## v2.19 • Vipers and Roughnecks • game-244a2863e8
 
 Gameplay #126 incorporates main `378f84a` from the live v2.18 folder `game-3bb3f4a041`. The four overlaps were reconciled against Claude's code. server/raid.js retains contractor levels, guards and the trigger fix. server/session.js keeps its logic and uses Viper for the default name. shared/data/threat.js changes only the display label. test/population.mjs checks the Viper label alongside the original population ranges. Internal IDs remain `contractor`, `pmc` and `scav`. Preserved v2.16 and v2.17 graphics. No changes to item IDs, slots, appearance keys or renderer interfaces. Coordinate with Graphics in #129. Hold #111 as a historical draft.
 
@@ -1573,4 +1573,4 @@ All 230 Node 24 test scripts passed on both the initial merge and the tuned cand
 
 On headless Chromium with software WebGL and eight parallel test workers, the first browser run timed out waiting for Start raid. The retry spent over two minutes drawing terrain and returned to the menu. A separate run of the same candidate after the tests finished passed planning and manual start, entered Kestrel Crossing as a Viper and showed 730/730 HP and 100% blood. Cold loading on constrained devices still needs measurement. No timeout or rendering changes were made.
 
-This branch awaits approval for v2.19. Keep the five published builds in the draft. When approved, check main, remove only the oldest published folder game-b18a88b532 for this release, verify the deployed folder, post to #129 and then complete the ownership handoff. Preserve Graphics’ fieldModels.js bindings including mod-fold for v2.20.
+The owner approved release of the tested game tree `244a2863e8012daf35302c75bde076d9b60d5224`. Retire v2.14 (game-b18a88b532) and keep v2.15 through v2.19. Preserve Graphics’ fieldModels.js bindings including mod-fold for v2.20.
