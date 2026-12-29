@@ -1,18 +1,14 @@
-import {visibleWear} from '../../shared/items/lineSupply.js';
+import { operatorLook } from '../operatorLook.js';
 import { fieldCloth } from './fieldCloth.js';
 // A single posed contractor, separate from the raid's actor cache. Each
 // angle is a still. Never resize or draw into the live game's framebuffer.
 import { THREE as T } from './surface.js';
 import { makePerson } from './people.js';
-import { wornLook } from '../../shared/data/clothing.js';
-import { magShape } from '../../shared/items/registry.js';
-import { STANCE } from '../../shared/sim/actor.js';
+import { STANCE } from "../../shared/sim/actor.js";
 
 export function kitLook(p) {
-  const { primary, secondary, sidearm, helmet, body, backpack } = p.inv.equip;
-  const gun = primary || secondary || sidearm;
-  return [1, 'player', gun?.id, helmet?.id, body?.id, backpack?.id, null, 1,
-    Object.values(gun?.mods || {}).filter(Boolean).map(m => m.id), 0, wornLook(p), magShape(gun),visibleWear(p.inv.equip)];
+  const e = p.inv.equip;
+  return operatorLook(1, 'pmc', p, e, e.primary || e.secondary || e.sidearm);
 }
 
 export function studio(gl, profile) {

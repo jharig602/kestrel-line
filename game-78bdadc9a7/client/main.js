@@ -1,4 +1,4 @@
-import { visibleWear, reserveAt } from '../shared/items/lineSupply.js';
+import { reserveAt } from '../shared/items/lineSupply.js';
 import { forecast } from './weather.js';
 import { questOrders, activityOrders, continueOrder, progressNote } from './ui/raidOrders.js';
 import { postTasks } from './ui/planner.js';
@@ -38,7 +38,7 @@ import { canTouch } from '../shared/sim/vision.js';
 import { tension, bpmOf } from '../shared/sim/strain.js';
 import { BTN } from '../shared/sim/commands.js';
 import { playerWeapon, weapon, gunTag, modEffects } from '../shared/items/weapons.js';
-import { itemDef, magShape } from '../shared/items/registry.js';
+import { itemDef } from '../shared/items/registry.js';
 import { locate, everyItem, WEAPON_SLOTS } from '../shared/items/inventory.js';
 import { confirmations, reloadCues } from './combatCues.js';
 import { S2C, EVENT } from '../shared/net/protocol.js';
@@ -76,7 +76,7 @@ import { h, clock } from './ui/dom.js';
 import { makeFieldKit } from './ui/fieldKit.js';
 import { CELL, watchCell, icon } from './ui/icons.js';
 import * as sound from './audio.js';
-import { wornLook } from '../shared/data/clothing.js';
+import { operatorLook } from './operatorLook.js';
 import { watchBar } from './ui/squad.js';
 import { friendAhead } from './friends.js';
 import { keepAwake } from './awake.js';
@@ -301,7 +301,7 @@ const net = connect({
       if(game.mode==='raid' && (game.tracked?.kind==='quest'||paper.firstChild)) refreshOrders();
       holdWeapon(pred, m.inv.equip[m.hand] || null, m.inv.equip[m.hand]?.cooldown || 0);
       const e = m.inv.equip, w = e[m.hand];
-      if (!game.watching) view.setLook([pred.youId, 'player', w?.id || null, e.helmet?.id || null, e.body?.id || null, e.backpack?.id || null, null, 1, Object.values(w?.mods || {}).filter(Boolean).map((q) => q.id), 0, game.role === 'scav' ? null : wornLook(menu.p), magShape(w), visibleWear(e)]);
+      if (!game.watching) view.setLook(operatorLook(pred.youId, game.role, menu.p, e, w));
       if (game.bagOpen) drawBag();
     },
     [S2C.CONTROLS]: (m) => { if (game.mode==='raid' && game.map?.fixtures) syncControls(game.map,m.controls,m.outage); },
@@ -490,8 +490,7 @@ function enterRange(profile,chosen,mode='Paper') {
 function practiceLook() {
   const a=training.sim.actor, w=a.weapon, e=game.inv.equip;
   game.hand=a.hand;
-  view.setLook([a.id,'player',w.id,e.helmet?.id,e.body?.id,e.backpack?.id,null,1,
-    Object.values(w.mods || {}).filter(Boolean).map(m=>m.id),0,null,magShape(w)]);
+  view.setLook(operatorLook(a.id, 'practice', training.profile, e, w));
 }
 
 function startPractice(index,mode) {

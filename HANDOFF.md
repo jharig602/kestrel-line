@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-a5835a8b2d. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-78bdadc9a7. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `a5835a8b2daec1a4a1128fff1c8e9b7b3e15e10e`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `78bdadc9a7859fa64ef075888873a4558b70baa8`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-a5835a8b2d. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-78bdadc9a7. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1961,4 +1961,13 @@ Both actual Resort WebGL views use a 1152 × 648 frame at day 201, 13:00, clear 
 - `node test/weaponFinish.mjs` passed 60 guns, 96 attachments, 135 magazines and 4,874 fits including the drop message.
 - `node test/benchArt.mjs` passed 96 distinct parts and 4,874 combinations.
 - `node test/armoryArt.mjs` passed ten weapon variants, five specialist parts and 60 equipped models.
+
+
+## Contractor appearance correction after v2.08
+
+The inspection, local equipment-change and practice views used the scavenger team for contractors. The shared client appearance helper now picks the correct role, includes wear and the current wardrobe and preserves the actual scavenger scarf and harness. No change to simulation teams or the packet format. This is a correction only. The total stays at 66 original IDs and 32 additional worn or equipped records, with no new sets credited.
+
+Kestrel-Line-Contractor-Fit.jpg matches 262f7c6 against this correction. Line Carbine and issue uniform in kit inspection at yaw / zoom / elevation of -1.1 / 1.14 / 0.96, -0.75 / 2.12 / 1.23, 1.224 / 2.37 / 1.235 and with Scout Carrier at -0.65 / 2.2 / 1.235. Resort on day 201 at 13:00 at 90.5, 125.7 with 1× and quarter-distance cameras. The scarf and diagonal strap were most visible in inspection. All field captures rendered without WebGL errors.
+
+Passed operatorLook, serviceEquipment, operatorHead, operatorClothing, people, smgGrip, outfit, patrolKit and names. The new checks compare roles and gear metadata, verify identical practice and contractor meshes and check the unarmored scavenger harness and Post Sling separately. Preserve the v2.08 gameplay tree when publishing.
 

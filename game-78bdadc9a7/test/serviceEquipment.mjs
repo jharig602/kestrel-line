@@ -1,3 +1,4 @@
+import {operatorLook} from '../client/operatorLook.js';
 import assert from 'node:assert/strict';
 import {Builder} from '../client/render/surface.js';
 import {droppedItem,dropSpan,releaseDrops} from '../client/render/drops.js';
@@ -57,15 +58,16 @@ for(const [id,[slot,limit]] of Object.entries(service)){
 }
 releaseDrops();
 // The Post Sling replaces the generic chest strap on unarmoured locals.
-// The bare operator retains their original harness.
-const hasHarness=equip=>{
-  const look=kitLook({inv:{equip},wardrobe:newWardrobe()});
+// Unarmoured scavengers retain the harness. Contractors use their own clothing.
+const hasHarness=(equip,role='scav')=>{
+  const look=operatorLook(1,role,{wardrobe:newWardrobe()},equip,null);
   const p=shape(look,true).arrays.position;
   for(let i=0;i<p.length;i+=3)
     if(Math.hypot(p[i]+.028,p[i+1]-1.421,p[i+2]+.142)<.0001)return true;
   return false;
 };
 assert.equal(hasHarness({}),true);
+assert.equal(hasHarness({},'pmc'),false);
 assert.equal(hasHarness({backpack:equipped.backpack}),false);
 for(const [id,me] of [['carbine-line',true],['smg-cutter',true],['smg-rattle',true],['carbine-line',false]]){
   const primary={id},wardrobe=newWardrobe();
