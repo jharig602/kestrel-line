@@ -1279,3 +1279,9 @@ Three reviewed sets since v2.05. See tools/artRebuilds.mjs for 42 of 1,660 origi
 The --usage option for tools/raidInventory.mjs estimates opening quantities with 256 seeds per map. Contents count if searched, NPC gear includes attached parts, and material proxies cover tagged bases only. Retain every entry, including the zero estimates. The --queue option keeps the source order. Regenerate the plantSnapshot via plantCounts after map or procedural scatter changes.
 
 Matched views include Kestrel-Line-Blackpine-Bunk.jpg, Kestrel-Line-Operator-Clothing.jpg, Kestrel-Line-Field-Weapons.jpg, Kestrel-Line-Magazine-Scale.jpg and Kestrel-Line-SMG-Grip.jpg. The first weapon sheet predates the grip correction. No changes to the regional year, underlying gear stats or saves. Check the release PR for verification and limits.
+
+## v2.07 • Blackpine and patrol gear • game-9aaae5270d
+
+The three sets since #116 bring the reviewed total to 54 of 1,660. The latest 12 original entries are Blackpine #430, #431, #576 and #584, patrol kit #982, #856 and #1456 and weapon parts #1194, #1226, #1285, #1216 and #1219. Review tools/artRebuilds.mjs, tools/wornRebuilds.mjs and the --usage option. Keep the 1,606 remaining entries, including the rare and unsampled items. No extra review credit for resizing 96 loose fittings. Worn versions and loose models have separate entries. Start from the latest main and verify #111 before each integration. The next set covers Blackpine Saw Hall and Tree Nursery.
+
+See Kestrel-Line-Blackpine-Cabin.jpg, Kestrel-Line-Blackpine-Lodge.jpg, Kestrel-Line-Patrol-Kit.jpg, Kestrel-Line-Weapon-Fittings.jpg and Kestrel-Line-Attachment-Scale.jpg for the paired reviews. The last sheet records the later scale adjustment. Compare doors, glass, ice and cutaways as well as clothing, gear and weapon fits. See the release PR for test results. No changes to the calendar, combat or saved inventory.
