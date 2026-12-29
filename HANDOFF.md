@@ -28,6 +28,20 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.27 • Graphics • game-897587f8f1
+
+Based on v2.26 commit 742b196. The 20 changed game paths cover Checkpoint building art, fittings, magazines, tests, both art ledgers and the version. Gameplay, the interface, profiles, item definitions, calendar, weather, lighting and existing score files carry forward.
+
+Press, Canter and Carriage bring the release inventory to 353 of 1,660 original entries and 251 of 428 supplementary appearances. New quest objects and the Bivouac art review have separate inventories. Coordinate through #129. The tracking draft in #111 must remain unmerged.
+
+All 251 tests passed. Reviewed eleven matched Checkpoint renders, including all six exterior views at 1×, three street close-ups and two winter roofs. The Print Works sign clears the window piers and snow leaves the chimneys visible. The existing diagonal sight cutaways and the repeating pattern on some roofs remain visible.
+
+The two ordered traffic samples covered 256 raids on each of eight maps per sample. All five inventory tables matched the saved reviews. The local audio check used file sizes from Git metadata. The only missing requests during the browser checks were for omitted recordings. All 20 score blobs retain their original references.
+
+All 144 model checks matched the reviewed equipment, covering loose, installed, held, stowed and inspection models. The 48 field crops from Resort matched the reviewed images pixel for pixel at both zoom levels. Small pistol magazines are still hard to distinguish in grass at 1×.
+
+The desktop and touch inspection checks passed. Both simulated Squad Lineup launches with the Fjord 10 and Stub shotgun reached Imre’s portrait without visible spikes or a graphics context loss. Deploy to lineup took 77.9 and 51.7 seconds under SwiftShader. The PC first-open freeze still needs confirmation on physical hardware.
+
 ### v2.26 • Graphics • game-97d9e86091
 
 Based on v2.25 commit 3a27c6d. All thirteen incoming file changes are retained apart from the version number. The release changes 25 game paths, limited to graphics, the model binding, tests, the two art ledgers and the version. It preserves the calendar, light sources, weather, gameplay, profiles and UI.
