@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-dcbaae79a3. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-75a1b50308. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `dcbaae79a3d977051ea4021d92f2c04de4df6099`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `75a1b50308ad26fb3e76a1832b0a23e4a0ff2e98`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-dcbaae79a3. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-75a1b50308. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1725,4 +1725,41 @@ The left column uses roofFinish and the right uses cabinWork. Each build used on
 - Seven test suites passed, including blackpineCabins, roofSnow, architecture, blackpineBunk, raidAssets, raidInteriors and names. Separate checks found no inverted or zero-area dry faces, and both gameplay and interior player positions are walkable.
 - Both proof boards are 1,698 × 1,976 pixels. The files are Kestrel-Line-Blackpine-Cabin.jpg and Kestrel-Line-Blackpine-Lodge.jpg. All 16 source frames returned zero GL errors. The cabin interior matched pixel for pixel. The lodge interior retained its layout with a small pixel difference (normalized RMSE 0.00285).
 - The live sight mask continues to remove nearby sections of eave and low cladding during play. The map inspector shows the complete exterior with the natural foreground trees retained.
+
+
+## Patrol equipment • second set for v2.07
+
+49 of 1,660 original reviews, 1,611 remaining. The reference is 22292a6. Worn models recorded separately. Verified the merged pose retains the short SMG hand correction.
+
+| Work ID and equipment | Mean per raid | Model changes |
+| --- | ---: | --- |
+| 982 · `pickup/helm-signals/drops` · Signals Helmet | 4.868 | Olive composite shell with a variable skirt over the ears, turned rubber rim, cover straps, rail slots, studs, contoured front mount, crown ID strip and spring-foot radio aerial. The worn chin straps follow the jaw. On the floor the straps are tucked away and the rim tilts down to contact the ground. |
+| 856 · `pickup/bag-day/drops` · Day Pack | 4.864 | Tapered canvas main compartment, gusseted front pocket, sewn edge, bellows side pockets, compression belts, buckles, zipper pulls, twin amber chevrons and grab handle. The shoulder harness routes around the wearer and the back moves 47 mm outward to clear armor. The harness folds behind the dropped pack. |
+| 1456 · `pickup/rig-scout/drops` · Scout Carrier | 3.833 | Curved front and rear plates with angled upper corners, padded yoke, side closures, woven rows, three separate magazine pockets with elastic loops, radio, aerial and shoulder cable. The open sides compress for the dropped pose. |
+
+### Integration
+
+`client/render/patrolKit.js` builds one indexed mesh for each pickup and reuses its shapes in the head or chest region of the existing character mesh. `client/render/drops.js` routes the three ground items to physical meshes with per-surface roughness, lighting and the existing shadow pass. `client/render/surfacePatrol.js` adds one shader variant shared only by these three drops. It samples the pre-existing canvas, webbing and weathered-metal atlas in local coordinates. Wear along binding edges, soil on the lower panels, helmet abrasion and fibre relief vary the color, roughness and surface normal before lighting. The equipped models use lighter dye variation. No new image downloads are required. `client/render/people.js` attaches these exact IDs to the head and chest bones and bypasses the legacy shapes on affected players and NPCs. Hands and weapon placement are untouched. The inventory icons retain the original art.
+
+| ID | Floor vertices / triangles | Worn vertices / triangles | Floor footprint in map units |
+| --- | ---: | ---: | ---: |
+| `helm-signals` | 2,036 / 2,916 | 2,162 / 3,076 | 0.586 × 0.570 |
+| `bag-day` | 1,917 / 2,986 | 2,169 / 3,442 | 0.658 × 0.877 |
+| `rig-scout` | 3,518 / 5,500 | 3,518 / 5,500 | 0.694 × 0.842 |
+
+For the local operator with the three pieces and Line Carbine the complete mesh grew from 29,379 vertices and 38,192 triangles to 30,472 vertices and 40,610 triangles. The default outfit remained 23,962 vertices and 30,380 triangles. The wearable geometry is cached and copied into the body during dressing. No per-frame mesh generation or additional draws. Phone frame rate has not been measured.
+
+### Verification
+
+Eight suites passed from the game directory using Node. `test/patrolKit.mjs` checks exact ID routing, position and normal validity, indices, roughness variation, floor bounds, pickup reuse, dynamic shadow flags, head and chest binding, a complete player and guard loadout, and separation of the new material from the standard pickup shader. The existing operatorHead, operatorClothing, people, equipmentArt, supplyArt, outfit and names suites passed. An independent comparison in `patrolNumbers.mjs` found identical default and unrelated equipment arrays and no muzzle position change across six loadouts.
+
+### Matched captures
+
+`Kestrel-Line-Patrol-Kit.jpg` shows the prior build on the left and new build on the right. Scripts in the working directory ran against each isolated build.
+
+- `patrolStudio.py` uses the game kit renderer, default wardrobe and Line Carbine. The camera is at (0, h + 0.77, 6) looking at (0, h, 0), on a 576 × 720 target. Individual yaw, zoom and h are −0.89, 3.32, 1.717 for the helmet, 1.036, 2.13, 1.267 for the pack, and −1.037, 2.08, 1.235 for the vest. Two additional views show the three pieces together from the front and rear. Prefixes are `patrolOld` and `patrolUsed`.
+- `patrolMap.py` uses the Resort map, 1152 × 648, day 201 at 13:00, clear weather, standing player at (87.66, 125.52), aim 0.18, with all three pieces and the same carbine. Drops are at Y 124.5, from left to right X 89.27 for Signals, 90.52 for Day Pack, 91.8 for Scout. Captures use normal distance, 0.16 distance focused on (90.52, 124.54) for drops, and 0.21 distance focused on (87.66, 124.83) for worn kit. The two detail distances are inspection settings. Map prefixes are `patrolStart` and `patrolUsed`.
+- The board uses `patrolWeathered.cjs`. Inspection crops are uniformly scaled to match the 700 px wide map crops. The field views are at native capture resolution. WebGL returned zero errors for all five kit views and three field views in both builds. Both map checks returned 999 scene meshes and 120 distinct position arrays without invalid attributes.
+
+The first mesh pass looked too clean alongside the previous raised inventory pictures. After comparing both versions on the same grass, the final drop material adds rubbed paint, a mottled canvas surface and visible dirt along the lower seams. At the regular playing camera the outlines and color changes stand out more than the weave and clasp details. The helmet aerial, straps and pockets use simplified profiles and the cloth uses fixed geometry.
 

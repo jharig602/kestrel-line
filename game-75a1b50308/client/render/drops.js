@@ -1,3 +1,5 @@
+import { patrolFinish } from './surfacePatrol.js';
+import { patrolDrop, patrolItem } from './patrolKit.js';
 import {supplyModel} from './supplyModels.js';
 import { equipmentModel,hasEquipment } from './equipment.js';
 import { stockArt } from './stockArt.js';
@@ -13,6 +15,7 @@ export const dropSpan = cells => .37 + .218 * cells;
 
 // On the ground, turn local Z up and keep the original smooth normals.
 export function hardware(d,parts=[],shape){
+  if(patrolItem(d.id))return patrolDrop(d.id);
   const gear=equipmentModel(d.id);
   const faces=supplyModel(d.id) || gear || (d.type==='magazine'?magazineModel(d):d.type==='weapon'?fieldModel(appearance(d.id,parts,shape),false,true,true):partModel(d.id,true));
   if(!faces.length)return null;
@@ -141,7 +144,7 @@ export function droppedItem(d,lamp,angle,parts=[],shape) {
   const key=[d.id,shape||'',...parts.slice().sort()].join('/');
   let model=models.get(key);
   if(!model) {
-    if(d.lineSupply||hasEquipment(d.id)||['weapon','drone','mod','magazine'].includes(d.type)) {
+    if(d.lineSupply||hasEquipment(d.id)||patrolItem(d.id)||['weapon','drone','mod','magazine'].includes(d.type)) {
       const geo=hardware(d,parts,shape);
       if(!geo)return null;
       model={geo};
@@ -165,7 +168,9 @@ export function droppedItem(d,lamp,angle,parts=[],shape) {
   mat.emissive.setRGB(.021,.021,.019);
   if(map)mat.emissiveMap=map;
   mat.color.multiplyScalar(metal?1.28:1.16);
-  const mesh=new THREE.Mesh(geo,surface(mat,{lamp,fogged:false}));
+  surface(mat,{lamp,fogged:false});
+  if(patrolItem(d.id))patrolFinish(mat);
+  const mesh=new THREE.Mesh(geo,mat);
   mesh.rotation.y=angle;mesh.castShadow=mesh.receiveShadow=true;mesh.userData.sharedDrop=true;
   return mesh;
 }

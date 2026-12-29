@@ -1,3 +1,4 @@
+import { wearPatrol } from './patrolKit.js';
 import {issueJacket, issueSleeve, issueTrousers, issueBoot} from './operatorClothing.js';
 import {operatorHead} from './operatorHead.js';
 import {wearFinish,headwear} from './wearFinish.js';
@@ -209,8 +210,9 @@ export function shape(look, me) {
 
   }
 
-  const customRig=hasEquipment(rig);
-  if(customRig)fitEquipment(b,rig,CHEST);
+  const customRig=hasEquipment(rig) || rig==='rig-scout';
+  if(rig==='rig-scout')wearPatrol(b,rig,CHEST);
+  else if(customRig)fitEquipment(b,rig,CHEST);
   else if (rig) {
     const c = me ? RIG[rig] : mix(shade(RIG[rig], r.range(0.85, 1.25)), r.pick(WEBBING), soldier ? 0.6 : 0.35), pouch = shade(c, 1.18), heavy = rig !== 'rig-canvas', thick = rig === 'rig-revetment' ? 0.085 : heavy ? 0.065 : 0.045;
     for (const s of [1, -1]) { t.slab(s * 0.135, 1.2, 0, thick, 0.3, 0.27, 0.025, c, SEWN); for (const z of [-0.095, 0.095]) t.tube([s * 0.12, 1.33, z], [0, 1.42, z * 0.95], 0.024, 0.024, c, SEWN); }
@@ -267,7 +269,8 @@ export function shape(look, me) {
   if (local && r.chance(0.55)) { const s = r.pick(HATS); t.ring(0.005, 1.405, 0, 0.075, 0.082, 0.036, s, { k: 0.01 }); if (r.chance(0.6)) { const z = r.range(-0.06, 0.06); t.tube([0.12, 1.37, z], [0.17, 1.12, z + 0.03], 0.03, 0.026, s, SEWN); } }
   if (soldier && !me && r.chance(0.35)) t.ring(0.005, 1.4, 0, 0.078, 0.085, 0.034, r.pick(['#8c8160', '#4a4f3c', '#77705a']), { k: 0.012 });
 
-  if(hasEquipment(bag)){
+  if(bag==='bag-day')wearPatrol(b,bag,CHEST,!!rig);
+  else if(hasEquipment(bag)){
     fitEquipment(b,bag,CHEST,!!rig);
     if(!rig)for(const s of [-1,1]){
       t.tube([-.17,1.33,s*.11],[0,1.42,s*.105],.023,.022,'#363a35',SEWN);
@@ -643,6 +646,10 @@ function headInto(t, b, { ear,mask,eye,r, me, fittedCoat, local, soldier, boss, 
     t.ring(.008,1.417,0,.092,.094,.023,shade(coat,.66),SEWN);
     t.ring(.023,1.435,0,.088,.087,.018,trim,SEWN);
   }
+  if (helm==='helm-signals') {
+    wearPatrol(b,helm,HEAD);
+    return;
+  }
   if (me && helm==='helm-liner') {
     t.ring(.005,Y+.057,0,.109,.099,.015,'#b6956a',SEWN);
     for (const s of [-1,1]) {
@@ -685,12 +692,6 @@ function headInto(t, b, { ear,mask,eye,r, me, fittedCoat, local, soldier, boss, 
       for(const sign of [-1,1]){
         b.box(.011,Y+.131,sign*.057,.095,.011,.023,stripe);
         b.box(.021,Y+.143,sign*.057,.016,.009,.024,'#252b2d');
-      }
-      if(helm==='helm-signals') {
-        b.bar([-.061,Y+.025,.108],[-.102,Y+.205,.13],.011,'#343638');
-        // The operator already has ear cups. Keep only the aerial mount.
-        if(me)b.box(-.06,Y+.047,.105,.018,.052,.017,'#282f2c');
-        else b.box(-.01,Y+.004,.118,.087,.065,.044,'#282f2c');
       }
     }
     if (helm === 'helm-liner') { dome(c, {}, 0.02); t.ring(0.006, Y + 0.02, 0, 0.108, 0.097, 0.018, shade(c, 0.8), SEWN); for (const z of [-0.096, 0.096]) t.slab(-0.005, Y - 0.05, z, 0.09, 0.13, 0.026, 0.012, c, SEWN); return; }

@@ -121,3 +121,12 @@ for(const [id,note,camera,cabin] of [
   comparison:'Kestrel-Line-Blackpine-'+(cabin?'Cabin':'Lodge')+'.jpg',
   camera:'Blackpine day 201 at 13:00, 1x north, '+(cabin?'32.25 114.5, interior 30.5 110.5. ':'56.35 136.5, interior 54.5 132.5. ')+camera
 });
+
+for(const [id,note,x,detail] of [
+ ['helm-signals','Composite shell with ear cuts, rolled rim, cover straps, rail slots, crown strip and spring-foot radio aerial',89.27,'-0.89, 3.32, 1.717'],
+ ['bag-day','Tapered canvas bag, sewn gusset, bellows side pockets, compression belts, zipper pulls and grab loop',90.52,'1.036, 2.13, 1.267'],
+ ['rig-scout','Arched plates, padded harness, side closures, woven rows, three elasticated pouches, radio and shoulder cable',91.8,'-1.037, 2.08, 1.235']
+])rebuilds.set('pickup/'+id+'/drops',{
+  note,reference:'22292a6',file:'patrolKit.js',comparison:'Kestrel-Line-Patrol-Kit.jpg',
+  camera:'Resort clear day 201 at 13:00, 1x and 0.16. Operator at 87.66 125.52. Drop '+x+' 124.5. Kit yaw, zoom, height '+detail
+});

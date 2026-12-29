@@ -38,3 +38,13 @@ for(const id of ['carbine-marker','smg-cutter','shotgun-drover','pistol-mk3','sm
     comparison:'Kestrel-Line-Field-Weapons.jpg'
   });
 }
+
+for(const [id,note] of [
+ ['helm-signals','Fitted brow rail, aerial, ear clearances and chin straps bound to the head'],
+ ['bag-day','Worn shoulder harness and expanded canvas body mounted on the back'],
+ ['rig-scout','Harness around the torso, plate edges, magazine pockets and radio with cable']
+])wornRebuilds.set('equipped/'+id,{
+  pickup:'pickup/'+id+'/drops',note,file:'patrolKit.js',reference:'22292a6',
+  camera:'Kit viewer and Resort 87.66 125.52, aim 0.18, day 201 at 13:00 clear, 1x and 0.21',
+  comparison:'Kestrel-Line-Patrol-Kit.jpg'
+});
