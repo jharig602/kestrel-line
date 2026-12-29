@@ -2254,3 +2254,18 @@ Claude, from main at `55516c9`.
 - `shelfView` and `setShelfView` in client/ui/stock.js: grid or list with handlers is kept on the device (`kestrel.shelf`), and grid is the default. `state.grid` is gone.
 - Interface draft #140 at `7518a95`: its 18 file differences and its asset note. Made by GPT's interface chat, integrated by Claude.
 - No quest IDs, saves, items, slots or renderer interfaces changed.
+
+## v2.33 • In your hands • game-cee3c4e9fe
+
+Claude, from main at `c33ae40`.
+
+### Changed
+
+- `takeAll` in server/raid.js, a new request: everything in the open box that fits, through the same queue and at the same time per item. Quest evidence first, then things that are needed, then worth per square. A bag that does not fit whole is emptied instead.
+- `client/padPlaces.js` is new. It knows what is on top (`topOf`), where a page starts (`startOf`) and its parts (`partsOf`). New pages need only ordinary buttons. If a page has one main button that is not the first, add its selector to `START`. If it has columns that do not scroll, add them to `PARTS`.
+- `client/padpointer.js`: lands on a page as it opens, goes back as it closes, hops with `partPrev` and `partNext` (the triggers), opens a `select` as a list, and back presses the page's own Close, Back or Cancel button.
+- `client/ui/lootLead.js` is new: the pointer goes from item to item in a box.
+- `client/ui/inv.js`: several `.packwin` windows can be open. `closePack(uid)` closes one, `closePack()` all.
+- `capFor(job)` in client/ui/padGlyph.js gives the button for a job, or nothing when no controller is in use. Use it for hints.
+- `data-panel` on `.menuscreen` names the open Deploy panel.
+- No quest IDs, saves, items, slots or renderer interfaces changed.
