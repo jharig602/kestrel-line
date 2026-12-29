@@ -151,7 +151,7 @@ function spawnBot(raid, kind, at, squad, { home = null, leader = null, bossId = 
   // A level is worth what yours is, in skills, whoever they are. Only a contractor's also buys better gear:
   // that, and not their hands, is what makes a local the easier fight.
   level ||= mapDef(raid.mapId).level + face % 10;
-  const inv = makeKit(kind, raid.rng, bossId, scav ? 0 : Math.min(BOT.GEAR_MOST, level * BOT.GEAR) + grade + SQUAD.GEAR * (raid.crew - 1),0,issue);
+  const inv = makeKit(kind, raid.rng, bossId, scav ? grade : Math.min(BOT.GEAR_MOST, level * BOT.GEAR) + grade + SQUAD.GEAR * (raid.crew - 1),0,issue);
   const actor = addActor(raid.world, makeActor({
     id: nextActorId++, kind, team: scav ? TEAM.SCAVENGER : TEAM.CONTRACTOR,
     name: name || bossId && NAMES.boss[bossId] || nameFor(raid, scav ? 'scav' : 'contractor'),
@@ -176,16 +176,29 @@ function spawnBot(raid, kind, at, squad, { home = null, leader = null, bossId = 
 
 const HAULED = new Set(['loot', 'money', 'cash', 'doc', 'case', 'key', 'mod', 'wallet']);
 /** Somebody who works for this player, beside them. Returns them, or null if there is nowhere to stand. See ai/hires.js. */
-export function hire(raid, p, { level = p.actor.level || 1, name, face, grade } = {}) {
-  const nav = navFor(raid.map), l = p.actor; let at = null;
+export function hire(raid, p, { level = p.actor.level || 1, name, face, grade, medic=false } = {}) {
+  const scav=p.role==='scav';
+  const nav = scav?sectorNav(raid.map,sectorFor(raid.map,'scav')):navFor(raid.map), l = p.actor; let at = null;
   for (let k = 0; k < 40 && !at; k++) { const q = randomPoint(nav, raid.rng, { near: l, range: 1.5 + k * 0.06 }); if (q && q.z === l.z && clearWalk(nav, l, q) && ![...raid.world.actors.values()].some((o) => o.z === q.z && Math.hypot(o.x - q.x, o.y - q.y) < 0.8)) at = q; }
   if (!at) return null;
-  const bot = spawnBot(raid, 'contractor', at, p.side, { level, name, face, grade }), taken = [p, ...partyOf(raid, p)].map((q) => q.place);
+  const bot = spawnBot(raid, scav?'scav':'contractor', at, p.side, { level, name, face, grade }), taken = [p, ...partyOf(raid, p)].map((q) => q.place);
   Object.assign(bot, { hiredBy:p, employer: p, name: bot.actor.name, inv: bot.actor.inv, order: { hold: null, quiet: false }, place: Math.max(0, SQUAD.COLOURS.findLastIndex((_, n) => !taken.includes(n))) });
   // What gets people up is what they are there for. And nothing they brought was found out here.
   if (!bot.reviver) { const kit = makeItem('med-kick'); if (!stow({ inv: bot.inv }, kit, ['pockets', 'bag'])) { bot.inv.pockets.items.pop(); stow({ inv: bot.inv }, kit, ['pockets', 'bag']); } }
   // They come to work, not with a bag full of somebody's teaspoons.
   for (const grid of carriedGrids(bot.inv)) for (const it of grid.items.map((q) => q.item || q)) if (HAULED.has(itemDef(it.id).type) && !itemDef(it.id).eat) takeItem({ inv: bot.inv }, it.uid);
+  if(scav){
+    bot.role='scav';
+    bot.actor.level=level;
+    bot.actor.sector=l.sector;
+    // The revive item takes priority. Never replace ammunition to fit a bonus.
+    if(medic && !stow({inv:bot.inv},makeItem('med-tin'),['pockets','bag'])){
+      // A small coat can have only single cells left. Upgrade the issued dressing.
+      const dressing=[...everyItem({inv:bot.inv})].find(it=>it.id==='med-bandage');
+      if(dressing)takeItem({inv:bot.inv},dressing.uid);
+      stow({inv:bot.inv},makeItem('med-dressings'),['pockets','bag']);
+    }
+  }
   for (const it of everyItem({ inv: bot.inv })) it.fir = false;
   takeStock(bot);
   bot.actor.hired = true; bot.actor.aim = l.aim;
@@ -1489,7 +1502,7 @@ function finish(raid, p, how, detail = {}, corpseId = null) {
 /** It is over for the last of them. Whoever works for them and is on their feet gets home. Down when you go is left behind. */
 function payOff(raid, p) {
   // Follow orders may pass to a survivor. Recovery belongs only to the bunk
-  // that supplied this contractor, even if two saves rolled the same name.
+  // that supplied this companion, even if two saves rolled the same name.
   const last=![...raid.players.values()].some(q=>q!==p && q.side===p.side && !q.over);
   const assigned=[...(raid.lostHires||[]),...hiresOf(raid,p)].filter(b=>b.hiredBy===p);
   p.hires=assigned.filter(b=>last || !b.actor.alive).map(b=>({name:b.name,home:b.actor.alive && !b.actor.health.down}));
@@ -1980,7 +1993,7 @@ export function tickRaid(raid) {
   // Locals keep drifting in, more of them as it gets later. Contractors only ever get fewer.
   if (raid.nextWave && world.tick >= raid.nextWave && world.phase === 'running') {
     raid.nextWave = world.tick + SIM.HZ * raid.rng.int(25, 45);
-    const vacancies = localsDue(raid) - raid.bots.filter((b) => b.kind === 'scav').length;
+    const vacancies = localsDue(raid) - raid.bots.filter((b) => b.kind === 'scav' && !b.employer).length;
     let last = null;
     for (let i = Math.min(RAID.LOCALS_WAVE, vacancies); i > 0; i--) {
       if (last && raid.rng.chance(RAID.LOCALS_TOGETHER) && joinLocal(raid, last, RAID.WAVE_CLEAR)) continue;

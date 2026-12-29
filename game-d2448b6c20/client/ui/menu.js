@@ -64,7 +64,7 @@ import { SQUAD } from '../../shared/tuning.js';
 import { QUESTS, STORY, NIGHT_LINE, MAREN, questsFor, goalText } from '../../shared/data/quests.js';
 import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
 import { ui, audio, setVolume, inShelter } from '../audio.js';
-import { going, seats } from '../../shared/data/crew.js';
+import { going, seats, crewFor } from '../../shared/data/crew.js';
 import { KIND_NAME } from '../kinds.js';
 import { statsPage } from './stats.js';
 import { makeCare } from './care.js';
@@ -142,7 +142,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   const minutes = (n) => `${Number.isInteger(n) ? n : n.toFixed(1)} min`;
   /** What the scavenger button says: when the next coat is ready, or what is on the rack. */
   const coatWait = () => Math.ceil((p.scav.at - Date.now() - clockSkew) / 1000);
-  const coatLine = () => { const l = levelAs(p, 'scav'), w = coatWait(); const line=rankOf(l)+' · Lv '+l+' · Rep '+p.scav.rep+(p.scav.rep<0?' · HOSTILE':''); return !routeAccess(p,mapDef(st.map)).scav.open ? line+' · Locked' : w>0 ? line+' · ready in '+clock(w) : line+' · Free kit: '+coatOf(p).name; };
+  const coatLine = () => { const l = levelAs(p, 'scav'), w = coatWait(); const line=rankOf(l)+' · Lv '+l+' · Rep '+p.scav.rep+(p.scav.rep<0?' · HOSTILE':''); return !routeAccess(p,mapDef(st.map)).scav.open ? line+' · Locked' : w>0 ? line+' · ready in '+clock(w) : line+' · Free kit: '+coatOf(p).name+(!sq && going(p,1,true).length?' · With '+going(p,1,true).map(q=>q.name).join(' & '):''); };
   const levelBar = (side) => { const x = whose(p, side).xp, l = levelAs(p, side), a = levelXp(l), b = levelXp(l + 1); return h('div.xp', { title: `${Math.round(x - a)} / ${b - a} xp` }, h('u', { style: `width:${(x - a) / (b - a) * 100}%` })); };
 
   let wants = () => [], supplyNeeds=[];
@@ -547,8 +547,11 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const crewLine=()=>{
         const names=sq ? sq.crew || [] : going(p).map(q=>q.name);
         if(!seats(p.stations) && !names.length) return null;
-        return h('button.crew-line',{onclick:()=>{ui('click');st.station='crew';go('bivouac');}},
-          names.length?'With you · '+names.join(' and '):sq?.members.length>2?'Your crew stays home with three or more of you':p.crew.some(q=>q.out)?'Your crew is recovering':'Your crew stays home');
+        const status=names.length?(scavSquad?'Scav crew · ':'Contractors · ')+names.join(' and ')
+          :sq?.members.length>2?'Crew stays home with three or more players'
+          :scavSquad&&p.scav.rep<0?'Scav crew needs rep 0'
+          :crewFor(p,scavSquad).some(q=>q.out)?'Your crew is recovering':'Your crew stays home';
+        return h('button.crew-line',{onclick:()=>{ui('click');st.station='crew';go('bivouac');}},status);
       };
       const inspect=()=>shelter?.inspect && h('button.inspect-kit',{onclick:()=>modal(inspectKit(p,shelter.inspect,closeModal))},'Inspect');
       const work=()=>mapTasks(p,selected,q=>{
@@ -582,7 +585,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             h('div',{},h('strong',{},p.name),h('small',{},'Contractor · '+rankOf(lvl)+' / '+lvl)),
             h('div',{},h('small',{},(levelXp(lvl+1)-p.xp).toLocaleString('en-US')+' XP to level '+(lvl+1)),levelBar('contractor'))),
           h('div.lab', {}, 'Loadout', kits(), inspect(), gun && h('button.gs-open', { onclick: () => openBench(base, gun.uid) }, 'Gunsmith'), h('span', {}, carriedWeight(p.inv).toFixed(1) + ' kg')), kitEl(p.inv)));
-      if (st.panel==='crew') return stationPage('Team',back,deskButton('Team',sq?.trade?'Review trade · Supply desk':'Roster · preflight & trades'),squadPanel,!scavSquad && crewLine(),contractButton(),
+      if (st.panel==='crew') return stationPage('Team',back,deskButton('Team',sq?.trade?'Review trade · Supply desk':'Roster · preflight & trades'),squadPanel,crewLine(),contractButton(),
         sq && h('button.small',{onclick:playCabinet},'Arcade'));
       if (st.panel==='keys') return stationPage('Controls',back,
         h('div.keys', {}, (keyOf('use') ? [['Left stick', 'move, including on stairs'], ['Light tilt', 'move quietly'], ['Right stick', 'aim'], ...JOBS.map((j) => [keyOf(j.id), j.label.toLowerCase()])] : [['WASD', 'move, including on stairs'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, interact'], ['Tab', 'your bag'], ['H', 'treat wounds, eat, drink'], ['R', 'reload'], ['M', 'map'], ['P', 'full screen'], ...(seats(p.stations) ? [['T', 'your crew: stay here or follow'], ['Y', 'your crew: hold fire']] : [])]).map(([k, t]) => h('div', {}, h('kbd', {}, k), t))));
@@ -596,7 +599,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             h('span',{},scavSquad?'Scavenger · Leave alive to keep your haul.':'Death drops your kit. Your stash and secure case stay safe.')),
           !scavSquad && warn.length > 0 && h('div.warns', {}, warn.map((w) => h('div', {}, w))),
           !scavSquad && care.strip(tend),
-          !scavSquad && crewLine(),
+          crewLine(),
           !scavSquad && !gun && h('button.ins', { onclick: kitUp }, 'Kit up from the stash'),
           !scavSquad && (p.insureCost || hasCoverage) && knows(p, 'marchetti') && h('button.ins', { title:'Pay once per item. Coverage lasts until loss. Insure returned gear again.', disabled: !p.insureCost, onclick: () => want('insure', {}, 'cash') }, !p.insureCost && insuranceMark(), p.insureCost ? `Insure gear · ${mk(p.insureCost)}` : 'Insured until lost'),
           sq ? squadGo(sq, { act: squadDo, shut: scavSquad ? !access.scav.open : !access.contractor.open, now: mailNow }) : h('button.start', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Cross the Line'), h('span', {}, 'Contractor · '+rankOf(lvl)+' · Lv '+lvl+(!access.contractor.open?' · Locked':''))),

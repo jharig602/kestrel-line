@@ -32,11 +32,11 @@ const late = (s, id) => !!s.raid && !s.raid.assembly && !s.raid.been.has(id) && 
 
 // Use roster order, never browser load order. Only names go on the wire.
 function crewPlan(s) {
-  if(s.role==='scav'||s.members.length>2) return null;
+  if(s.members.length>2) return null;
   for(const member of s.members){
     const p=reach(member.id)?.profile || load(member.id);
-    if(!p?.crew) continue;
-    const names=going(p,s.members.length).map(q=>q.name);
+    if(!p) continue;
+    const names=going(p,s.members.length,s.role==='scav').map(q=>q.name);
     if(names.length) return {owner:member.id,names};
   }
   return null;

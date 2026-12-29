@@ -44,6 +44,10 @@ for(const kit of [{},{sidearm:equip.sidearm},{secondary:equip.secondary},{primar
   const scav=rosterLook(inspection(p,true,p.inv));
   assert.equal(scav[1],'scav');
   assert.equal(scav[10],null);
+  const hired=inspection(null,true,p.inv,3,{face:57});
+  assert.equal(hired.role,'hire');
+  assert.equal(rosterLook(hired)[1],'scav');
+  assert.equal(rosterLook(hired)[9],57);
   assert.deepEqual(p,old);
 }
 const before=structuredClone(profile);

@@ -24,7 +24,7 @@ export const isDown = (b) => b.actor.alive && !!b.actor.health?.down;
 const sideOf = (b) => (b.conn ? b.side : b.squad), ours = (raid, b) => [...raid.bots, ...raid.players.values()].filter((q) => q !== b && !q.over && sideOf(q) === sideOf(b));
 const able = (b) => b.actor.alive && !b.actor.health?.down && !b.gone;
 /** Somebody who would come. Contractors and guards have their own people. Locals have whoever is about. */
-const kin = (raid, a, b) => a !== b && (a.squad && a.squad === b.squad || a.kind === 'scav' && b.kind === 'scav' && !raid.outlaws.has(a.actor.id) && !raid.outlaws.has(b.actor.id));
+const kin = (raid, a, b) => a !== b && (a.squad && a.squad === b.squad || !a.employer && !b.employer && a.kind === 'scav' && b.kind === 'scav' && !raid.outlaws.has(a.actor.id) && !raid.outlaws.has(b.actor.id));
 const near = (raid, a, b, far) => gap(a.actor, b.actor) < far && floorsApart(raid.map, a.actor.z, b.actor.z) < 2;
 const clock = (b) => (b.employer ? SQUAD : AID).DOWN;
 const crewOf = (raid, bot, far = AID.NEAR) => bot.employer ? ours(raid, bot).filter(able) : raid.bots.filter((b) => kin(raid, bot, b) && able(b) && near(raid, bot, b, far));

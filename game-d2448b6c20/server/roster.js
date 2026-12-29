@@ -26,6 +26,7 @@ export function inspection(profile,scav,inv,hireLevel,actor) {
   const role=profile ? (scav?'scav':'contractor') : 'hire';
   const record=profile?.sides?.[role];
   const card={role,level:profile?levelAs(profile,role):hireLevel||1};
+  if(!profile&&scav)card.scav=true;
   if(record){
     const {raids,out,died,missing,kills,streak}=record;
     card.stats={raids,out,died,missing,kills,streak};

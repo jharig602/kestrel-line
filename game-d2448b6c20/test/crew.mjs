@@ -43,8 +43,8 @@ const out = (c) => c.raid.players.get(c.id), hired = (c) => c.raid.bots.filter((
   // The Sick Bay, and Ridgeway.
   p.stations.infirmary = 2; comeBack(p, { hires: [{ name: lost.name, home: false }] }, { seconds: 10 }); assert.equal(p.crew[0].out, 1); c.raid = null; p.money = 0; assert(does(c, 'crewCare', { n: 0 })); p.money = hurryCost(p.crew[0]); assert.equal(does(c, 'crewCare', { n: 0 }), null); assert.equal(p.money, 0); assert.equal(p.crew[0].out, 0); assert(does(c, 'crewCare', { n: 0 }) && does(c, 'crewCare', { n: 7 }) && does(c, 'crewStay', {}));
   assert.equal(does(c, 'crewStay', { n: 0, on: true }), null); assert.deepEqual(going(p).map((q) => q.name), [kept.name]); }
-{ // As a scavenger nobody comes. With a friend, one of the leader's. With two friends, nobody.
-  const { c } = sign('Coat', 2); assert.equal(does(c, 'deploy', { map: 'checkpoint', role: 'scav' }), null); assert.equal(hired(c).length, 0);
+{ // At neutral reputation one scavenger comes. With a friend, one of the leader's. With two friends, nobody.
+  const { c } = sign('Coat', 2); assert.equal(does(c, 'deploy', { map: 'checkpoint', role: 'scav' }), null); assert.equal(hired(c).length, 1); assert.equal(hired(c)[0].kind,'scav');
   for (const [n, come] of [[2, 1], [3, 0]]) for (const order of [0, 1]) { forgetSquads(); const all = Array.from({ length: n }, (_, k) => sign(`F${k}`, 2)); does(all[0].c, 'squad', { do: 'make' }); const code = last(all[0].c, S2C.SQUAD).code; for (const { c: f } of all.slice(1)) { does(f, 'squad', { do: 'join', code }); does(f, 'squad', { do: 'ready', on: true }); }
     assert.equal(does(all[0].c, 'squad', { do: 'go' }), null); for (const { c: f } of order ? [...all].reverse() : all) assert.equal(does(f, 'deploy', { map: 'checkpoint', role: 'pmc', squad: true }), null);
     const team = all[0].c.raid.bots.filter((b) => b.employer); assert.equal(team.length, come, `${n} players`); if (come) assert.equal(team[0].name, all[0].p.crew[0].name, 'the leader’s'); } }

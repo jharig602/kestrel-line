@@ -106,7 +106,7 @@ function inspectionPanel(member,openStudio,move,close,canMove,ask){
     canMove&&h('button',{'aria-label':'Next teammate',onclick:()=>move(1)},'›'),
     h('button.crew-close',{onclick:close},'Close'));
   const title=h('div.crew-title',{},
-    h('div',{},h('small',{},roles[card.role]+'  /  Level '+card.level),h('strong',{},name)),controls);
+    h('div',{},h('small',{},(card.scav?'Scav companion':roles[card.role])+'  /  Level '+card.level),h('strong',{},name)),controls);
   const record=s&&h('div.crew-stats',{},
       stat(s.raids,'Raids'),stat(s.kills,'Kills'),stat(s.died,'Deaths'),
       stat(s.out,'Extracts'),stat(ended?Math.round(100*s.out/ended)+'%':'—','Survival'),stat(s.streak,'Streak'));
@@ -178,7 +178,7 @@ function lineup(openStudio,select){
     f.button.style.setProperty('--member',card?.role==='hire'?'#edc581':colourOf(index));
     f.button.style.order=index;
     const angle=-Math.PI/2+(total===1 ? .27 : .37*(1-2*index/(total-1)));
-    const key=JSON.stringify([card?.role,card?.face,card?.wear,angle,
+    const key=JSON.stringify([card?.role,card?.scav,card?.face,card?.wear,angle,
       card?.gear?.map(g=>[g.slot,g.id,g.mods,g.magazine])]);
     if(f.key!==key){
       waiting.delete(row);
@@ -259,7 +259,7 @@ export function rosterPanel(openStudio,ask){
       row.box.disabled=!card;
       row.box.style.setProperty('--member',hired?'#edc581':colourOf(i));
       row.title.textContent=member.name+(you?' · You':'')+(leader?' · Leader':'');
-      row.status.textContent=hired?'Hire':here===false?'Offline':raid?'In raid':ready?'Ready':loaded===false?'Loading':loaded?'Planning':leader?'Planning':'Lobby';
+      row.status.textContent=hired?(card.scav?'Scav companion':'Hire'):here===false?'Offline':raid?'In raid':ready?'Ready':loaded===false?'Loading':loaded?'Planning':leader?'Planning':'Lobby';
       const weapon=card?.gear?.find(g=>g.mods);
       const body=card?.gear?.find(g=>g.slot==='body');
       const protection=body&&ARMOUR_ITEMS[body.id]?.class;

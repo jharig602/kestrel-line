@@ -10,7 +10,7 @@ import { foundInStash } from '../../shared/items/inventory.js';
 import { cabin } from './cabin.js';
 import { icon } from './icons.js';
 import { mined } from '../../shared/data/miner.js';
-import { seats, hurryCost } from '../../shared/data/crew.js';
+import { seats, hurryCost, crewFor, going, SCAV_VETERAN } from '../../shared/data/crew.js';
 
 const anchors = { water:[448,191],intel:[872,329],recycler:[767,550], gym:[351,645], tub:[183,558], coach:[623,670], pantry:[352,269], press:[737,268], sewing:[458,534], armory:[838,407], shelves:[221,478], infirmary:[406,359], bench:[873,479], radio:[698,359], range:[782,662], stove:[552,205], rack:[300,562], miner:[648,581], crew:[560,420] };
 // Each cell is a 3:2 illustration. Construction and crafting reuse the
@@ -63,12 +63,23 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
   }
   /** Who sleeps here, how they are, and whether they come along. */
   function crew() {
-    const list=(p.crew||[]).slice(0,seats(levels));
-    return list.length>0 && h('div.camp-crew',{},list.map((q,n)=>h('div.camp-need',{},
-      h('span',{},h('strong',{},q.name),h('small',{},' '+(q.out?'Recovering · Misses '+q.out+(q.out>1?' raids':' raid'):q.stay?'Stays home':'Comes with you'))),
-      h('b.enough',{},q.out ? h('button.small',{disabled:p.money<hurryCost(q),onclick:()=>want('crewCare',{n},'good')},'Ridgeway · '+mk(hurryCost(q)))
-        : h('button.small',{'aria-pressed':String(!q.stay),onclick:()=>want('crewStay',{n,on:!q.stay})},q.stay?'Bring along':'Leave home')))),
-      h('p.hint',{},'Two can come if you go alone, one if there are two of you, none with three or more. They keep their own guns and armor. A better Sick Bay gets them back sooner'));
+    if(!seats(levels))return null;
+    function roster(scav){
+      const role=scav?'scav':'pmc', chosen=going(p,1,scav);
+      return h('div.camp-crew',{},
+        h('strong',{},scav?'Scav companions · Rep '+p.scav.rep:'Contractors'),
+        crewFor(p,scav).slice(0,seats(levels)).map((q,n)=>{
+          const status=q.out?'Recovering · Misses '+q.out+(q.out>1?' raids':' raid')
+            :q.stay?'Stays home':chosen.includes(q)?'Available':p.scav.rep<0?'Needs rep 0':'Reserve · Rep +1 for two';
+          return h('div.camp-need',{},
+            h('span',{},h('strong',{},q.name),h('small',{},' '+status)),
+            h('b.enough',{},q.out ? h('button.small',{disabled:p.money<hurryCost(q),onclick:()=>want('crewCare',{n,role},'good')},'Ridgeway · '+mk(hurryCost(q)))
+              : h('button.small',{'aria-pressed':String(!q.stay),onclick:()=>want('crewStay',{n,role,on:!q.stay})},q.stay?'Bring along':'Leave home')));
+        }));
+    }
+    return h('div.camp-crew',{},roster(false),roster(true),
+      h('p.hint',{},'Scav rep 0 unlocks one companion, +1 unlocks a second bunk if built, and +'+SCAV_VETERAN+' improves gear and medicine.'),
+      h('p.hint',{},'Up to two solo, one in a duo, none with three or more players. Crew keep their kits. Only raids on their own side count toward recovery. Sick Bay speeds it up.'));
   }
   function prize(game) {
     const {id,name,rule,goal}=game, best=p.pastimes?.[id]?.best || 0;

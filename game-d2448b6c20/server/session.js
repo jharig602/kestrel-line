@@ -152,7 +152,7 @@ const OPS = {
   // Up to now it mended at the old speed.
   craft: (p,m) => eco.craft(p,m.id),
   reclaim: (p,m) => eco.reclaim(p,m.uid),
-  upgrade: (p, m) => { care.settle(p); const err = eco.upgrade(p, m.id); if (!err && m.id === 'crew') p.crew = mendCrew(p); return err; },
+  upgrade: (p, m) => { care.settle(p); const err = eco.upgrade(p, m.id); if (!err && m.id === 'crew') { p.crew = mendCrew(p); p.scav.crew = mendCrew(p,true); } return err; },
   coins: (p) => eco.takeCoins(p),
   crewCare: hurry, crewStay: stay,
   heal: (p, m) => care.treat(p, m.uid),
@@ -337,8 +337,8 @@ function deploy(conn, m) {
   player.raidRef = raid;
   // Wait for both human spawns before placing the one reserved hire. If a
   // promised seat cannot be filled, cancel before anyone commits their kit.
-  if (!scav && !raid.world.tick && !squad && !m.shared) bring(raid,player,p,1);
-  if (squad && !scav && crew && raid.assembly && raid.players.size===party) {
+  if (!raid.world.tick && !squad && !m.shared) bring(raid,player,p,1);
+  if (squad && crew && raid.assembly && raid.players.size===party) {
     const owner=[...raid.players.values()].find(q=>q.profileId===crew.owner);
     const team=owner && bring(raid,owner,owner.conn.profile,party);
     if(!team || team.length!==crew.names.length || team.some((b,i)=>b.name!==crew.names[i])){
@@ -470,7 +470,8 @@ function ended(player, r) {
     r.training=gains;
   }
 
-  if (!scav) { const went = comeBack(p, player, r); if (went.length) r.detail.crew = went.map((q) => ({ ...q, ...(q.home ? {} : { out: p.crew.find((w) => w.name === q.name)?.out || 0 }) })); }
+  const went=comeBack(p,player,r);
+  if(went.length)r.detail.crew=went.map(q=>({...q,...(q.home?{}:{out:who.crew.find(w=>w.name===q.name)?.out||0})}));
   p.last = { ...r, role: player.role, at: Date.now(), levelUp: levelOf(who.xp) > before ? levelOf(who.xp) : 0, rep: p.scav.rep - rep };
   saveProfile(p);
   try { record.ended(p, player, r); } catch (e) { console.error('[record]', e); }

@@ -182,7 +182,12 @@ export function mend(p) {
   const ids=Array.isArray(p.bosses)?p.bosses:
     list(p.last?.stats?.kills).filter(k=>k?.kind==='boss').map(k=>k.boss);
   p.bosses=Object.keys(BOSSES).filter(id=>ids.includes(id));
-  p.crew = mendCrew(p); p.body = mendBody(p.body); p.wardrobe = mendWardrobe(p.wardrobe);
+  p.crew = mendCrew(p);
+  if(p.crew.length||Array.isArray(c.crew)){
+    p.scav.crew=c.crew;
+    p.scav.crew=mendCrew(p,true);
+  }
+  p.body = mendBody(p.body); p.wardrobe = mendWardrobe(p.wardrobe);
   p.miner = { at: Math.max(0, count(p.miner?.at, 0)), done: Math.max(0, count(p.miner?.done, 0)) };
   p.sides = Object.fromEntries(Object.entries(fresh.sides).map(([k, none]) => [k, Object.fromEntries(Object.entries(none).map(([n, v]) => [n, count(sides[k]?.[n], v)]))]));
 

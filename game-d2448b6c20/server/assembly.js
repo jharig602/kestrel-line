@@ -14,7 +14,7 @@ export function assemble(raid,total,onCancel,leaderId) {
     const team=list.map(p=>({name:p.name,leader:p.profileId===leaderId,loaded:loaded.has(p),ready:ready.has(p),
       card:p.conn.profile && inspection(p.conn.profile,p.role==='scav',p.inv,undefined,p.actor)}));
     const hires=(raid.bots||[]).filter(b=>b.employer).map(b=>({
-      name:b.name,card:inspection(null,false,b.inv,b.actor?.level,b.actor)
+      name:b.name,card:inspection(null,b.role==='scav',b.inv,b.actor?.level,b.actor)
     }));
     list.forEach((p,me)=>send(p,{total,count:ready.size,left,team,me,hires,crew:hires.map(b=>b.name),
       transit:Math.min(350,Math.max(0,(p.conn.rtt || 0)/2))}));
