@@ -1,3 +1,5 @@
+import { partMax } from '../shared/sim/health.js';
+import { conditionOf } from '../shared/data/recovery.js';
 // Exercise duo hiring through the lobby, planning countdown and both clients.
 import assert from 'node:assert/strict';
 import { S2C, readSnapshot } from '../shared/net/protocol.js';
@@ -25,10 +27,16 @@ try {
       const code=last(a,S2C.SQUAD).code;
       assert.equal(does(b,'squad',{do:'join',code}),null);
       if (leader && source===1) assert.equal(does(a,'crewStay',{n:0,on:true}),null);
+      b.profile.body={at:clock,food:57.7,water:26.3,parts:{leftFoot:{hp:8,knit:1}}};
+      b.profile.inv.equip.primary.fouling=62.7;
       Object.assign(b.profile.sides.contractor,{raids:15,out:9,kills:20,died:5,missing:1,streak:3});
       assert.equal(does(b,'squad',{do:'ready',on:true}),null);
       const lobby=last(a,S2C.SQUAD).members[1].card;
       assert.equal(lobby.role,'contractor');
+      assert.deepEqual(lobby.vitals,{health:Math.floor(100*conditionOf(b.profile.body)),food:57,water:26,
+        injuries:[['leftFoot',8,partMax('leftFoot'),true]]});
+      assert.equal(lobby.gear.find(g=>g.slot==='primary').fouling,62);
+      assert.equal(b.profile.inv.equip.primary.fouling,62.7);
       assert.deepEqual(lobby.stats,{raids:15,out:9,kills:20,died:5,missing:1,streak:3});
       assert.equal(lobby.gear.find(row=>row.slot==='primary').id,b.profile.inv.equip.primary.id);
       assert(!JSON.stringify(lobby).includes(b.profile.id));
@@ -50,6 +58,8 @@ try {
         for(const hire of stage.hires){
           assert.equal(hire.card.role,'hire');
           assert(hire.card.gear.length);
+          const actor=a.raid.bots.find(q=>q.employer&&q.name===hire.name).actor;
+          assert.deepEqual(hire.card.vitals,{health:100,food:Math.floor(actor.food),water:Math.floor(actor.water),injuries:[]});
           assert(!hire.card.stats);
         }
         assert.equal(stage.team[stage.me].name,c.profile.name);

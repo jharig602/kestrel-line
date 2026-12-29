@@ -1,9 +1,26 @@
+import { rested, healthOf } from '../shared/data/recovery.js';
 import { wornLook } from '../shared/data/clothing.js';
 // Public pre-raid inspection. List fields explicitly so neither the login
 // token nor inventory instances, bag contents or nested equipment can leak.
 import { EQUIP_SLOTS, carriedWeight } from '../shared/items/inventory.js';
 import { levelAs } from '../shared/data/sides.js';
 import { reviverIn } from './mates.js';
+
+// The host resolves recovery in the lobby. Once assembled, read the actual
+// starting actor, including issued scavenger kits and hired contractors.
+function readiness(profile,actor){
+  const body=actor?.health ? actor : profile?.body && rested(profile.body,Date.now(),profile.stations);
+  if(!body)return;
+  const {parts}=actor?.health||healthOf(body);
+  const injuries=[];
+  let hp=0,max=0;
+  for(const [id,q] of Object.entries(parts)){
+    hp+=q.hp;
+    max+=q.max;
+    if(q.hp<q.max||q.fractured)injuries.push([id,Math.floor(q.hp),q.max,!!q.fractured]);
+  }
+  return {health:Math.floor(100*hp/max),food:Math.floor(body.food),water:Math.floor(body.water),injuries};
+}
 
 export function inspection(profile,scav,inv,hireLevel,actor) {
   const role=profile ? (scav?'scav':'contractor') : 'hire';
@@ -15,6 +32,8 @@ export function inspection(profile,scav,inv,hireLevel,actor) {
   }
   // The borrowed kit doesn't exist until the host has assigned it.
   if(!inv?.equip)return card;
+  const vitals=readiness(scav?null:profile,actor);
+  if(vitals)card.vitals=vitals;
   card.kg=Number(carriedWeight(inv).toFixed(1));
   card.revive=!!reviverIn(inv);
   card.gear=[];
@@ -27,6 +46,7 @@ export function inspection(profile,scav,inv,hireLevel,actor) {
     const row={slot,id:item.id};
     if(item.maxDurability>0)row.condition=[Math.round(item.durability),Math.round(item.maxDurability)];
     if(item.mods){
+      row.fouling=Math.floor(item.fouling||0);
       row.rounds=item.mag||0;
       if(row.rounds)row.ammo=item.ammoId;
       row.magazine=item.magazine===null ? null : item.magazine?.id;

@@ -1,3 +1,4 @@
+import { partName } from '../../shared/items/body.js';
 import { h } from './dom.js';
 import { colourOf } from './squad.js';
 import { itemDef } from '../../shared/items/registry.js';
@@ -9,22 +10,43 @@ const roles={contractor:'Contractor',scav:'Scavenger',hire:'Hired crew'};
 const name=id=>itemDef(id).name;
 const stat=(value,label)=>h('div',{},h('b',{},value),h('small',{},label));
 
+function gauges(v){
+  if(!v)return null;
+  return h('span.crew-gauges',{},['Health','Food','Water'].map((label,i)=>{
+    const n=v[label.toLowerCase()];
+    const tone=n<35?'#ff8871':n<70?'#ffd080':['#8fe1bb','#f2cd91','#86cefa'][i];
+    return h('span',{style:'--tone:'+tone},h('small',{},label),h('b',{},n+'%'),
+      h('i',{},h('u',{style:'width:'+n+'%'})));
+  }));
+}
+
+function injuries(v){
+  if(!v?.injuries.length)return null;
+  const list=v.injuries.map(([id,hp,max,broken])=>partName(id)+' '+hp+'/'+max+(broken?' · Fracture':''));
+  if(list.length<=2)return h('div.crew-injuries',{},list.join('  ·  '));
+  return h('details.crew-injuries',{},h('summary',{},list.length+' injured areas · '+list[0]),
+    list.map(text=>h('div',{},text)));
+}
+
 function equipment(it){
   const armour=ARMOUR_ITEMS[it.id],def=itemDef(it.id);
   const details=[
     armour?.class?'Class '+armour.class:'',
-    it.condition?it.condition.join('/')+' condition':'',
+    it.condition&&it.fouling==null?it.condition.join('/')+' durability':'',
     def.grid?.join('×'),
     it.rounds!=null?(it.rounds?it.rounds+' × '+name(it.ammo):'Unloaded'):'',
     it.magazine&&name(it.magazine),
     ...(it.mods||[]).map(name)
   ].filter(Boolean);
+  const condition=it.fouling!=null&&h('span.crew-gun-state',{},
+    it.condition&&h('span',{},'Durability ',h('b',{},it.condition.join('/'))),
+    h('span',{},'Fouling ',h('b',{className:it.fouling>45?'dirty':''},it.fouling+'%')));
   const image=h('img',{alt:''});
   // The planner's objectives are also used by headless map checks.
   // Load the browser renderer only when a kit has actually been opened.
   import('./icons.js').then(({icon})=>{image.src=icon(it.id);}).catch(()=>{image.hidden=true;});
   return h('div.crew-piece',{},image,
-    h('div',{},h('small',{},slots[it.slot]),h('strong',{},def.name),details.length>0&&h('span',{},details.join(' · '))));
+    h('div',{},h('small',{},slots[it.slot]),h('strong',{},def.name),condition,details.length>0&&h('span',{},details.join(' · '))));
 }
 
 function portrait(card,openStudio){
@@ -84,16 +106,85 @@ function inspectionPanel(member,openStudio,move,close,canMove){
     h('button.crew-close',{onclick:close},'Close'));
   const title=h('div.crew-title',{},
     h('div',{},h('small',{},roles[card.role]+'  /  Level '+card.level),h('strong',{},name)),controls);
-  const info=h('div.crew-inspect',{},
-    s&&h('div.crew-stats',{},
+  const record=s&&h('div.crew-stats',{},
       stat(s.raids,'Raids'),stat(s.kills,'Kills'),stat(s.died,'Deaths'),
-      stat(s.out,'Extracts'),stat(ended?Math.round(100*s.out/ended)+'%':'—','Survival'),stat(s.streak,'Streak')),
+      stat(s.out,'Extracts'),stat(ended?Math.round(100*s.out/ended)+'%':'—','Survival'),stat(s.streak,'Streak'));
+  const info=h('div.crew-inspect',{},
+    gauges(card.vitals),injuries(card.vitals),
     gear&&h('div.crew-kind',{},'Loadout',h('span',{},kg.toFixed(1)+' kg · '+(revive?'Can revive':'No revive kit'))),
     gear?.length?gear.map(equipment):h('div.crew-kind',{},gear?'No equipped items':'Waiting for kit'));
   const panel=h('section.crew-inspector',{role:'dialog','aria-label':'Inspect '+name,
-    onkeydown:e=>{if(e.key==='Escape'){e.stopPropagation();close();}}},title,model,info);
+    onkeydown:e=>{if(e.key==='Escape'){e.stopPropagation();close();}}},title,h('div.crew-profile',{},model,record),info);
   panel.dispose=model.dispose;
   return panel;
+}
+
+// One still per distinct appearance. Serialize work on the game's shared
+// WebGL renderer and retire each temporary scene after the canvas is filled.
+function lineup(openStudio,select){
+  const band=h('div.crew-band',{'aria-label':'Squad lineup'});
+  const waiting=new Set();
+  let working=false;
+  async function paint(){
+    if(working||!openStudio||typeof requestAnimationFrame==='undefined')return;
+    working=true;
+    try{
+      while(waiting.size){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        if(!band.isConnected||!band.getClientRects().length||!waiting.size)return;
+        const row=waiting.values().next().value;
+        waiting.delete(row);
+        const {key,card,angle,canvas,note}=row.figure;
+        let renderer;
+        try{
+          renderer=await openStudio({inspection:card,lineup:true});
+          if(row.figure?.key!==key)continue;
+          await renderer.draw(canvas,angle);
+          note.hidden=true;
+        }catch{note.textContent='Select to inspect';}
+        finally{renderer?.dispose();}
+      }
+    }finally{working=false;}
+  }
+  band.paint=paint;
+  band.clear=()=>{waiting.clear();};
+  band.drop=row=>{
+    waiting.delete(row);
+    row.figure?.button.remove();
+    row.figure=null;
+  };
+  band.update=(row,index,total)=>{
+    const {member,status}=row,{card,name,leader,you}=member;
+    if(!row.figure){
+      const button=h('button.crew-person',{'aria-expanded':'false',type:'button',onclick:()=>select(row)});
+      const stage=h('span.crew-standing'),tag=h('span.crew-tag');
+      row.figure={button,stage,tag};
+      button.append(stage,tag);
+      band.append(button);
+    }
+    const f=row.figure;
+    f.button.disabled=!card;
+    f.button.setAttribute('aria-label','Inspect '+name);
+    f.button.style.setProperty('--member',card?.role==='hire'?'#edc581':colourOf(index));
+    f.button.style.order=index;
+    const angle=-Math.PI/2+(total===1 ? .27 : .37*(1-2*index/(total-1)));
+    const key=JSON.stringify([card?.role,card?.face,card?.wear,angle,
+      card?.gear?.map(g=>[g.slot,g.id,g.mods,g.magazine])]);
+    if(f.key!==key){
+      waiting.delete(row);
+      const canvas=h('canvas',{'aria-hidden':'true'});
+      const text=!card?'Offline':!card.gear?'Kit assigned at deployment':openStudio?'Preparing…':'Select to inspect';
+      const note=h('small',{},text);
+      f.stage.replaceChildren(canvas,note);
+      Object.assign(f,{canvas,note,key,card,angle});
+      if(card?.gear&&openStudio)waiting.add(row);
+    }
+    const label=[you&&'You',leader&&'Leader',status.textContent].filter(Boolean).join(' · ');
+    f.tag.replaceChildren(
+      h('span.crew-ident',{},h('strong',{},name),card&&h('small',{},'Lv '+card.level)),
+      h('span.crew-duty',{},label),...(card?.vitals?[gauges(card.vitals)]:[]));
+  };
+  return band;
 }
 
 // The model sits over the map so every squadmate stays selectable. Live
@@ -101,8 +192,12 @@ function inspectionPanel(member,openStudio,move,close,canMove){
 export function rosterPanel(openStudio){
   const el=h('section.crew-roster'),entries=new Map();
   let selected,panel;
+  const band=el.band=lineup(openStudio,row=>show(row));
+  el.dispose=()=>{dismiss();band.clear();};
   function dismiss(){
     selected?.box.setAttribute('aria-expanded','false');
+    if(selected?.figure)selected.figure.button.setAttribute('aria-expanded','false');
+    if(panel?.parentNode?.classList.contains('in-lineup'))band.parentNode.inert=false;
     selected=null;
     panel?.dispose();
     panel?.remove();
@@ -110,7 +205,8 @@ export function rosterPanel(openStudio){
   }
   el.close=dismiss;
   function close(){
-    const trigger=selected?.box;
+    const model=selected?.figure?.button;
+    const trigger=model?.getClientRects().length?model:selected?.box;
     dismiss();
     trigger?.focus({preventScroll:true});
   }
@@ -119,11 +215,13 @@ export function rosterPanel(openStudio){
     show(rows[(rows.indexOf(selected)+step+rows.length)%rows.length]);
   }
   function show(row){
-    const host=el.closest('.planning')||el.closest('.dispatch');
+    const host=el.closest('.planning')||band.closest('.dispatch')||panel?.parentNode;
     if(!host||!row?.member.card)return;
     dismiss();
     selected=row;
     row.box.setAttribute('aria-expanded','true');
+    row.figure.button.setAttribute('aria-expanded','true');
+    if(host.classList.contains('in-lineup'))band.parentNode.inert=true;
     panel=inspectionPanel(row.member,openStudio,move,close,[...entries.values()].filter(r=>r.member.card).length>1);
     host.append(panel);
     panel.querySelector('.crew-close').focus({preventScroll:true});
@@ -159,12 +257,14 @@ export function rosterPanel(openStudio){
         else if(row.member.name!==member.name||JSON.stringify(row.member.card)!==JSON.stringify(card))refresh=true;
       }
       row.member=member;
+      band.update(row,i,cards.length);
     }
     for(const [key,row] of entries)if(!active.has(key)){
       if(row===selected)dismiss();
-      row.box.remove();entries.delete(key);
+      band.drop(row);row.box.remove();entries.delete(key);
     }
     if(refresh&&selected)show(selected);
+    band.paint();
   };
   return el;
 }

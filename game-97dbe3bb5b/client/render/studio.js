@@ -112,7 +112,7 @@ export function studio(gl, profile) {
   light(0xadd4e6, 3.42, 2,3,-4);
   light(0xffbf84, 1.53, -3,0,-2);
 
-  const w = innerHeight < 540 ? 360 : 576, h = w * 1.25;
+  const w = profile.lineup || innerHeight < 540 ? 360 : 576, h = w * 1.25;
   const target = new T.WebGLRenderTarget(w,h,{ samples:2, colorSpace:T.SRGBColorSpace });
   const camera = new T.OrthographicCamera(-.91,.91,1.1375,-1.1375,.1,16);
   camera.position.set(0,1.65,6);

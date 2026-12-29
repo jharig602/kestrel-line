@@ -65,7 +65,7 @@ export function dispatchDesk({studio,profile,team,map,now,want,goal},tab,chosen)
     if(!sq)roster.close();
     if(tab==='Team'&&sq){
       roster.update(sq.members);
-      show(heading('Squad roster · select a name'),roster);
+      show(heading('Squad lineup · select a teammate'),roster.band);
       const offer=sq.trade?.until>time?sq.trade:null,others=sq.members.filter(m=>!m.you&&m.here&&!m.raid);
       const partner=others.find(m=>m.seat===offer?.seat);
       const trade=(seat,op,uid)=>act('squadTrade',{code:sq.code,seat,do:op,uid,revision:offer?.revision},op==='confirm'?'Confirmation sent · completed trades appear in Mail':'Trade updated');
@@ -206,7 +206,7 @@ export function dispatchDesk({studio,profile,team,map,now,want,goal},tab,chosen)
     body.scrollTop=top;
   }
   draw();
-  root.dispose=()=>roster.close();
+  root.dispose=()=>roster.dispose();
   root.refreshTeam=()=>{if(tab==='Team')draw(true);};
   return root;
 }

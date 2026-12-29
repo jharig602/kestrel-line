@@ -53,10 +53,39 @@ export function planner(map,tasks,{send,close,floors,studio,shared=false,scav=fa
   const clear=button('Clear mine',()=>change({tool:'clear',z:board.z}));
   const floorsBar=map.floors.map((f,z)=>button(z===map.basement?'Basement':z?'Floor '+(z+1):'Ground',()=>board.jump(z,null,1)));
   const actions=h('div.plan-tools',{},mode,undo,clear);
+  let view;
+  const showLine=button('Squad lineup',()=>choose(true));
+  showLine.hidden=true;
+  showLine.className='crew-show';
+  const exit=button(close?'Close':'Cancel',close||(()=>send('cancelLoad',{})));
+  const launch=send&&button('Ready',()=>ready.click());
+  if(launch)launch.className='crew-launch';
+  const mapButton=button('Tactical map',()=>choose(false));
+  const parade=h('section.crew-parade',{},
+    h('div.crew-bar',{},h('strong',{},'Squad lineup'),h('span',{},'Select a teammate to inspect'),
+      mapButton,launch,button(close?'Close':'Cancel',()=>exit.click())),
+    roster.band);
+  function choose(on){
+    view=on;
+    roster.close();
+    sheet.classList.toggle('in-lineup',on);
+    if(on)roster.band.paint();
+  }
+  function members(team,hires=[]){
+    const available=team.length+hires.length>1;
+    showLine.hidden=!available;
+    roster.update(team,hires);
+    if(launch){
+      launch.textContent=ready.textContent;
+      launch.disabled=ready.disabled;
+    }
+    if(available&&view===undefined)choose(!!send);
+    if(!available&&view)choose(false);
+  }
   const side=h('aside.legend',{},
-    h('div.plan-title',{},h('b',{},shared?'Squad plan':'Route plan'),close ? button('Close',close) : button('Cancel',()=>send('cancelLoad',{}))),
+    h('div.plan-title',{},h('b',{},shared?'Squad plan':'Route plan'),exit),
     !send && h('h3',{},map.name),
-    send && ready,roster,info,
+    send && ready,showLine,roster,info,
     scav && sectorFor(map,"scav") && h('p',{},'Snipers fire on scavengers beyond the amber line. Contractors can cross.'),
     actions,
     h('div.plan-floors',{},floorsBar),
@@ -126,9 +155,10 @@ export function planner(map,tasks,{send,close,floors,studio,shared=false,scav=fa
   };
   const sheet=mapSheet(map,null,[],tasks,[],()=>{},floors,board);
   sheet.classList.add('planning');
+  sheet.append(parade);
   const dispose=sheet.dispose;
-  sheet.dispose=()=>{roster.close();dispose?.();};
-  sheet.showRoster=members=>roster.update(members);
+  sheet.dispose=()=>{roster.dispose();dispose?.();};
+  sheet.showRoster=members;
   sheet.message=m=>{
     if (m.edit) { receive(m.edit);return; }
     if (!m.team) return;
@@ -141,7 +171,7 @@ export function planner(map,tasks,{send,close,floors,studio,shared=false,scav=fa
       : locked?'Deploying':mine?'Cancel ready':'Ready';
     actions.hidden=locked;
     if(locked) { pen=false;draft=null; }
-    roster.update(m.team.map((q,i)=>({...q,you:i===me})),m.hires);
+    members(m.team.map((q,i)=>({...q,you:i===me})),m.hires);
     info.textContent=locked ? '' : leader
       ? (m.count===m.total ? 'Start the 10-second countdown when you’re ready.' : 'Waiting for the squad to be ready.')
       : mine ? 'Waiting for the leader to start.' : 'Choose Ready when you’re done planning.';

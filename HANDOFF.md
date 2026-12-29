@@ -1257,7 +1257,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## Gameplay draft · squad logistics · 2026-12-28
 
-Owner is gameplay. Branch `gameplay/squad-logistics` starts from main `4e00ad9` and v2.03 `game-15ecd037b9`. Its preview is `game-6663ef8b99`. The release number stays unchanged. Leave this as a draft pending approval of a combined release. Apply the source changes to the latest active game, regenerate stamps and build a new folder before release. Only prune to five at release time.
+Owner is gameplay. Branch `gameplay/squad-logistics` starts from main `4e00ad9` and v2.03 `game-15ecd037b9`. Its preview is `game-97dbe3bb5b`. The release number stays unchanged. Leave this as a draft pending approval of a combined release. Apply the source changes to the latest active game, regenerate stamps and build a new folder before release. Only prune to five at release time.
 
 - Stash → Supply desk includes team readiness, common objectives, requests, recipe pins, reviewable surplus, shipments, personal exchange receipts, work orders, district forecasts, weekly assignments, records and collectibles. Target a teammate from the context menu of searched raid loot. The results screen compares the squad at departure.
 - Team → Preflight → Trade raid finds. Each player may offer a single unlocked, uninsured stash stack with a genuine raid stamp. One side can give for free. Both confirm the same offer in two minutes. An edit invalidates both confirmations. Cancelling, leaving, disconnecting or launching releases offers without moving anything. Server-owned snapshots are validated again at confirmation. New item IDs are allocated on transfer and individual raid flags are preserved. Squad mail and market purchases retain the old rules and clear stamps. Keep this distinction in future mail changes.
@@ -1285,3 +1285,13 @@ The inspector reuses the existing offscreen studio, equipped models, wardrobe co
 All 160 test scripts passed, using Git size and filename metadata for the 20 unchanged music tracks. Rechecked alpineSignal, duoCrew, squads and modules after the final equipment data adjustments. The asset check verified 652 entries. Local Chromium checks used six test clients in planning and separate Team tests on desktop and mobile layouts. Remote multiplayer still needs a live playtest.
 
 Local three-way checks against Graphics #111 at ee0b194 and aiming #112 at 3b92f55 parsed cleanly across shared files including client/main.js. Keep the graphics lighting changes in studio.js, date handling in loading.js and the weapon length export in people.js when combining. Repack and retest before release.
+
+### Clickable squad lineup and readiness
+
+In a group, planning opens on the lineup. Tactical map returns to the chart and Squad lineup switches back. Solo players without hires retain the map. The Team tab includes a compact lineup. Select a model or name to inspect. The lineup scrolls horizontally on narrow screens. Borrowed kits and hired crew appear with actual gear when assigned.
+
+Each model uses a single cached canvas per appearance. Temporary studio scenes are disposed after drawing. Level, ready state, health, food and water are shown under the model. The panel lists injuries, fractures, gun fouling, durability, magazines, ammunition, attachments, armour and carry weight. The host reports lobby recovery on squad updates and actual actor values in assembly. The panel highlights fouling above 45%, where the existing weapon system starts to apply a fouling penalty. No gameplay tuning, new assets, inventory contents, new save fields or release number changes.
+
+Local Chromium checks used six test profiles. Covered selecting and rotating characters, changing kits, roster departures, solo planning, switching to the tactical map, guest ready and cancel, leader start and pause, and desktop, portrait and landscape views. Remote peer play remains untested.
+
+All 160 regression scripts passed. The audio size check used Git metadata for the 20 unchanged recordings. The asset check verified 652 entries. Rechecked the shared studio.js edits with Graphics at ee0b194 in a clean local three-way merge. Keep this branch in draft.

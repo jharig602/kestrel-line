@@ -74,6 +74,7 @@ assert(!squad(a,'role',{role:'scav'}));
 assert(!a.sq.members[1].ready);
 assert(!a.sq.members[1].gun);
 assert.equal(a.sq.members[1].card.role,'scav');
+assert(!a.sq.members[1].card.vitals,'do not leak the contractor body in scav mode');
 assert(!a.sq.members[1].card.gear,'the lobby must not expose the contractor loadout in scav mode');
 assert(!JSON.stringify(a.sq).includes(b.profile.id));
 b.profile.inv.equip={};
@@ -134,6 +135,7 @@ assert.equal(b.stage.team[b.stage.me].leader,false);
 for(const who of [a,b]){
   const card=a.stage.team.find(m=>m.name===who.profile.name).card;
   assert.equal(card.role,'scav');
+  assert.deepEqual(card.vitals,{health:100,food:100,water:100,injuries:[]});
   assert.equal(card.stats.kills,who.profile.sides.scav.kills);
   assert.deepEqual(card.gear.map(g=>g.id).sort(),Object.values(raid.players.get(who.id).inv.equip).filter(Boolean).map(it=>it.id).sort());
   assert(!JSON.stringify(a.stage).includes(who.profile.id));
