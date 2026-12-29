@@ -2,6 +2,8 @@ import {edgeMetal} from './construction.js';
 import {portBuilding} from './portBuildings.js';
 import {cordonHouse} from './cordonArt.js';
 import {blackpineBunk} from './blackpineBunk.js';
+import {trappersCabin} from './trappersCabin.js';
+import {blackpineLodge} from './blackpineLodge.js';
 // Exterior shells belong to the same cutaway as their roof. Each vertical
 // extension is derived from the actual occupied storeys of its footprint.
 import {THREE,Builder,FLOOR_H,WALL_H,matrixAt} from './surface.js';
@@ -139,6 +141,8 @@ export function sections(map,plan){
   return parts;
 }
 export function elevation(map,section,source){
+  if(map.id==='blackpine'&&section.q?.id==='hides')return trappersCabin(map,section);
+  if(map.id==='blackpine'&&section.q?.id==='lodge')return blackpineLodge(map,section);
   if(map.id==='blackpine'&&section.q?.id==='bunk')return blackpineBunk(map,section);
   return edgeMetal(map,section,facadeFor(map,section,source));
 }

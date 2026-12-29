@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-b63622b3a3. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-dcbaae79a3. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `b63622b3a35cf9af9d9f72c481d9f40be2bf73ce`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `dcbaae79a3d977051ea4021d92f2c04de4df6099`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-b63622b3a3. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-dcbaae79a3. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1687,4 +1687,42 @@ Only `game/client/render/people.js` and `game/test/smgGrip.mjs` differ from that
 `Kestrel-Line-SMG-Grip.jpg` compares both sides of both equipped weapons under the same studio lighting and default wardrobe. The two poses use the native kit viewer at yaw 0.12 and 3.025 radians, with camera zoom 2.74 and 2.87. Each source is 576 × 720, cropped to the same 576 × 400 window. Four reference and four revised captures returned WebGL error code 0. The preceding five-gun sheet shows the original hand pose.
 
 Passed `node test/smgGrip.mjs`, `node test/people.mjs`, `node test/operatorClothing.mjs`, `node test/fieldArms.mjs`, and `node test/operatorHead.mjs`. The targeted check verifies palm placement at rest, aim, inspection and after the magazine seats, plus finite reload animation transforms. Support skin stays at least 4 cm behind each muzzle in those tested poses. A separate comparison against the combined reference confirmed unchanged tip positions on all 60 weapons and byte-identical operator skin buffers on the other 58 for the same look. The refined left hand adds about 1,025 vertices per equipped operator using these two SMGs. The fingers remain fixed relative to the forearm during actions.
+
+
+## First set for v2.07 • 46 of 1,660 original reviews with 1,614 remaining
+
+The release candidate for v2.06 uses the preceding 42 reviews. These four are separate.
+
+### Blackpine · Trapper’s Cabin and Lodge
+
+Four original inventory entries were rebuilt against the roof-season revision dc2175d. These buildings each appear once. Their live shelter IDs and footprint origins agree with the inventory, including the nonconsecutive roof numbers.
+
+| Order | Original work ID | Building and model |
+| --- | --- | --- |
+| 430 | `street-elevation/blackpine/hides/architecture` | Trapper’s Cabin, shelter 9 at (21, 103). Interleaved round log courses with cut ends, separate loft glazing, loft trim, shutter straps, straight steel entrance hoods and knee braces. |
+| 584 | `roof/blackpine-9/roofs` | A steep slate gable spanning 17 × 11 cells. Projecting rafter tails, metal rake caps, snow stops, gutters, a tapered fieldstone hearth stack with sloping flashing and a capped spark screen. |
+| 431 | `street-elevation/blackpine/lodge/architecture` | Lodge, shelter 12 at (45, 125). Vertical timber boards and battens, contrasting painted trim, stone plinth, deep casings, gutter outlets and cantilevered gabled entry trusses. |
+| 576 | `roof/blackpine-12/roofs` | A low 16 × 11 hipped slate roof with lapped corners, folded caps, a raised glazed clerestory with its own hip roof, twin exhaust flues and copper trim. |
+
+Only these two Blackpine zones use the new routes in `game/client/render/architecture.js`. Their separate designs live in `trappersCabin.js` and `blackpineLodge.js`. `blackpineJoinery.js` supplies shared construction methods for the live openings, wall coordinates, weather-compatible slate and seasonal eave ice. Both designs retain the existing lighting, shadow maps, sight mask and shelter cutaway. No gameplay, inventory, shader or climate files were changed.
+
+### Matched views
+
+The left column uses roofFinish and the right uses cabinWork. Each build used one persistent WebGL renderer at 960 × 540, day 201 at 13:00 in clear weather. Inspector views use a 48 m far plane on both sides to limit distant forest rendering. Gameplay views use the existing 1× camera and north-facing actor. Cropping and resizing match across each row.
+
+| View | Trapper’s Cabin | Lodge |
+| --- | --- | --- |
+| Gameplay, player x/y | 32.25, 114.5 | 56.35, 136.5 |
+| East entrance target x/y, height, camera distance, tilt and azimuth in radians | 37.5, 108.6, 2.45, 13.2, 0.34, 1.332 | 60.45, 130.35, 2.43, 12.4, 0.326, 1.581 |
+| Roof target x/y, height, camera distance, tilt and azimuth in radians | 29.5, 109.3, 3.5, 16.25, 0.923, −0.255 | 53, 131.6, 3.28, 16, 0.915, 0.284 |
+| Interior, player x/y | 30.5, 110.5 | 54.5, 132.5 |
+
+### Checks and scope
+
+- `game/test/blackpineCabins.mjs` checks 363 shelter and roof cells, 16 open door cells and 14 ground-level glass cells. It casts through the models and compares the wall grids before and after construction. An initial test found a pinhole along a lodge hip joint. A 2 cm lap under the cap resolved it.
+- The existing roof controller exposes 31 stages of ice on the cabin and 28 on the lodge over 101 sampled cover values. Both start empty and end with their complete ice geometry. The slate uses the current weather shader.
+- Dry geometry rose from 4,124 to 20,960 triangles for the cabin and from 3,892 to 12,288 for the lodge. The additional meshes serve the actual forms, including the round logs, loft glass and clerestory. No hardware performance benchmark was run.
+- Seven test suites passed, including blackpineCabins, roofSnow, architecture, blackpineBunk, raidAssets, raidInteriors and names. Separate checks found no inverted or zero-area dry faces, and both gameplay and interior player positions are walkable.
+- Both proof boards are 1,698 × 1,976 pixels. The files are Kestrel-Line-Blackpine-Cabin.jpg and Kestrel-Line-Blackpine-Lodge.jpg. All 16 source frames returned zero GL errors. The cabin interior matched pixel for pixel. The lodge interior retained its layout with a small pixel difference (normalized RMSE 0.00285).
+- The live sight mask continues to remove nearby sections of eave and low cladding during play. The map inspector shows the complete exterior with the natural foreground trees retained.
 

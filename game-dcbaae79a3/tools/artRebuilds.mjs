@@ -110,3 +110,14 @@ for(const [id,note,position] of [
   note,reference:'dc2175d',file:'fieldArms.js',comparison:'Kestrel-Line-Field-Weapons.jpg',
   camera:'Resort day 201 at 13:00 clear, 1x and 0.19. Operator at 87.66 125.52, pickup at '+position+'. Armory yaw 0.38 pitch 0.32 and equipped kit'
 });
+
+for(const [id,note,camera,cabin] of [
+  ['street-elevation/blackpine/hides/architecture','Interlocked log courses with cut ends, loft glazing and trim, strapped shutters, steel entrance hoods and knee braces','East entrance 37.5 108.6 height 2.45, distance 13.2, tilt 0.34, azimuth 1.332',true],
+  ['roof/blackpine-9/roofs','Steep gable, rafter tails, rake caps, snow stops, gutters, tapered fieldstone stack with a capped spark screen','Roof 29.5 109.3 height 3.5, distance 16.25, tilt 0.923, azimuth -0.255',true],
+  ['street-elevation/blackpine/lodge/architecture','Upright battens, painted trim, stone plinth, deep casings, rain outlets and cantilevered entrance trusses','East entrance 60.45 130.35 height 2.43, distance 12.4, tilt 0.326, azimuth 1.581',false],
+  ['roof/blackpine-12/roofs','Hipped slate courses, lapped corners, folded caps, raised glazed clerestory, twin exhausts and copper trim','Roof 53 131.6 height 3.28, distance 16, tilt 0.915, azimuth 0.284',false]
+])rebuilds.set(id,{
+  note,reference:'dc2175d',file:cabin?'trappersCabin.js':'blackpineLodge.js',
+  comparison:'Kestrel-Line-Blackpine-'+(cabin?'Cabin':'Lodge')+'.jpg',
+  camera:'Blackpine day 201 at 13:00, 1x north, '+(cabin?'32.25 114.5, interior 30.5 110.5. ':'56.35 136.5, interior 54.5 132.5. ')+camera
+});
