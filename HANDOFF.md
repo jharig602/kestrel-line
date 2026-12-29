@@ -1305,3 +1305,60 @@ Matched evidence includes Kestrel-Line-Contractor-Fit.jpg, Kestrel-Line-Line-Pac
 Three sets after #119 bring the reviewed total to 90 of 1,660. Original IDs #1452, #854, #1446, #1199, #1233, #1467, #1229, #1215 and Blackpine #436, #577, #437 and #579. The equipped review count is 48 of 428. Neither the Pipit grip nor roof snow correction adds review credit. All 1,570 pending original entries and 380 additional appearances remain in scope, including unsampled items. Preserve the current main gameplay, calendar and traffic when applying further sets from #111. See node tools/raidInventory.mjs --queue, --appearances and --usage. Usage estimates are based on map counts and 2,048 simulated opening raids.
 
 See Kestrel-Line-Quartermaster-Kit.jpg, Kestrel-Line-Farm-Double.jpg, Kestrel-Line-Blackpine-Ranger.jpg, Kestrel-Line-Blackpine-Rescue.jpg, Kestrel-Line-Pipit-Grip.jpg and Kestrel-Line-Blackpine-Roof-Thaw.jpg. The seasonal detail correction uses the regional pack scale. The curved steel roof at Helitack replaces the original slate surface while retaining its original ID. Check the release PR for validation.
+
+## v2.11 • Aim and teamwork • game-0a8fd600f9
+
+Claude, from main at `0ff33fc`, with gameplay/anatomical-aim (#112, 3b92f55) and the teamwork that was called v2.05 on my side. Not published: it waits for the owner. v2.09 and v2.10 only draw, so the comparisons are with v2.08. Conflicts with v2.04 to v2.10: one import line in client/main.js, and one in client/render/people.js: `armBind` now takes your `fittedArmLayout`, so the shape that is hit and the arm that is drawn agree. No models, maps, guns, loot tables, prices or interface were touched.
+
+### Balance after anatomical aiming
+
+No part of anybody is immune and nothing is rerolled. Everything below is a decision made before the trigger.
+
+- server/ai/marks.js is new, numbers in `AIMING`. `markOn` picks the point: between belt and breastbone, lower the wider that gun throws at that distance, a shoulder or an arm round a corner or on somebody prone, the head on purpose about 4 to 8% of the time once settled, half that for a local, 10% for a boss. `tooWild` holds fire while the gun swings, much less so under fire. `levelAt` gives a round with no target a waist-high pitch. Those went out level, which is neck height.
+- server/ai/brain.js: `HANDS` is steadier (0.028 to 0.015 rad, settling in 0.55 s instead of 0.85) because arms and guns now stop about half the rounds. The boss is 0.012 and 0.4 s, from 0.022 and 0.7.
+- Fixed in shared/sim/ballistics.js: the ricochet branch added the distance twice, so a round was at the wrong height after a bounce.
+- Fixed in server/ai/brain.js, and live since at least v2.03: a hire in `pin` with rounds left and nobody remembered threw an error in the tick. One raid in 160 with hires.
+
+### Behaviour
+
+- server/ai/halts.js is new, numbers in `SWEEP`. Patrol routes returned from `decide` before the looting, so contractors on one never opened a box. Now up to half of a team searches at a stop and the rest watch. Boxes opened after 12 minutes with nobody playing: 15% before, 20% now.
+- server/ai/sections.js: single file where there is no room to walk abreast. On top of the leader 5% of the time, from 13%.
+- Shots fired upright and still in the open: 8%, from 22%.
+- server/ai/pursuit.js is the hunt, from the teamwork. Left quietly and standing still 20 to 30 m away, you are found 35% of the time (168 tries). Bleeding heavily or making noise, nearly always.
+
+### Simulated, live v2.08 against this, same seeds, midday in June
+
+| Out alive | v2.08 | v2.11 | Raids each |
+| --- | ---: | ---: | ---: |
+| Good gear, alone | 55% | 45% | 320 |
+| Starting kit, alone | 35% | 36% | 160 |
+| Late gear, alone | 67% | 59% | 160 |
+| Good gear, midnight | 58% | 51% | 160 |
+| Good gear, one hire | 75% | 67% | 160 |
+
+By map, good gear, alone: Checkpoint 95 to 72, Freight 65 to 48, Mill 72 to 50, Blackpine 65 to 57, Hotel 57 to 45, Quarry 45 to 40, Relay 20 to 32, Tunnels 22 to 18. Forty raids a map, so give each about 8 points either way.
+
+| Hits on you | v2.08 | #112 as it was on v2.03 | v2.11 |
+| --- | ---: | ---: | ---: |
+| Head and neck | 3% | 10% | 2% |
+| Trunk | 57% | 31% | 38% |
+| Arms | 21% | 47% | 34% |
+| Legs | 19% | 11% | 27% |
+| Killed by one hit while healthy, share of raids | 0.3% | 7.2% | 3.4% |
+
+Fights with contractors: 56 seconds on average from 47, over two minutes 12% from 7%. Enemies kill each other about half as often as before. Server tick 0.35 to 0.50 ms on average from 0.30 to 0.44.
+
+### For gameplay
+
+- A neck is 30 health and most helmets leave it open, so any rifle round there kills. It is most of the one-hit deaths that are left. Yours to weigh, along with collars or neck guards.
+- Arms and the gun take a third to half of all hits from the front. If arms are meant to stop fewer, that is shared/sim/anatomy.js.
+- Sticks and touch point at the chest (`bearingPitch`) and cannot choose the head. A mouse can.
+- #113 changes client/main.js, server/raid.js and server/profiles.js too. Those are shared files: merge it after this or rebase it, not both at once.
+
+### For graphics
+
+- From the owner's raid log on `game-2de49dff77`: 36 frames a second at the low end, stalls of 959 and 835 ms marked "new shader", and the picture dropped to 55% size on an RX 7800 XT. Before v2.04 the same machine was above 200. Warming the new shaders up on the loading screen would take most of it.
+
+### Tools and tests
+
+tools/duels.mjs (one shooter under a stopwatch, or two sides), tools/watch.mjs (what everybody does all raid), tools/playtest.mjs (body parts, first-hit deaths, `--hour`, `--heads`). Since the calendar, a raid without `startMinute` and `startDay` depends on the real clock: pin both in anything that measures. Tests: anatomy, marks, halts, pursuit, teamwork, tending.
