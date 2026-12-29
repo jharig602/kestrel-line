@@ -1,3 +1,4 @@
+import { quarterBuilders, quarterItem } from './quarterEquipment.js';
 import { lineBuilders, lineItem } from './lineEquipment.js';
 import { serviceBuilders, serviceItem } from './serviceEquipment.js';
 // Signals and patrol equipment. Model in bind-pose millimetres, with
@@ -263,11 +264,11 @@ function scout({loft,box,oval,cord,clip,stud},armoured,floor) {
 const kitBuilders={'helm-signals':signals,'bag-day':dayPack,'rig-scout':scout};
 const wornCache=new Map();
 export const patrolItem=id=>Object.hasOwn(kitBuilders,id);
-export const fieldEquipment=id=>patrolItem(id)||serviceItem(id)||lineItem(id);
+export const fieldEquipment=id=>patrolItem(id)||serviceItem(id)||lineItem(id)||quarterItem(id);
 
 function build(id,armoured,floor) {
   const model=bench();
-  const assemble=kitBuilders[id]||serviceBuilders[id]||lineBuilders[id];
+  const assemble=kitBuilders[id]||serviceBuilders[id]||lineBuilders[id]||quarterBuilders[id];
   assemble(model,armoured,floor);
   const b=model.b;
   // Move the pack back to clear the plate. The front harness remains
@@ -332,6 +333,16 @@ export function patrolDrop(id) {
   geo.center();geo.computeBoundingBox();
   const size=geo.boundingBox.getSize(new V());
   // Keep the native equipment silhouette legible within its loot cells.
+  // Keep the original equipment footprints in map units. Project
+  // each dimension independently for the folded pickup.
+  const bounds={'bag-climber':[.537222,.790794,.36],'rig-ferry':[.561574,.599534,.26],
+    'rig-quartermaster':[1.1178,1.2006,.31]}[id];
+  if(bounds){
+    const [width,depth,h]=bounds;
+    geo.scale(width/size.x,h/size.y,depth/size.z);
+    geo.translate(0,.015+h/2,0);
+    return geo;
+  }
   const span={'rig-linesman':.77,'bag-sling':.673,'helm-breaker':.57,'bag-line':.86,
     'rig-canvas':.713,'helm-liner':.538}[id];
   const scale=span ? span/Math.max(size.x,size.z) : id==='helm-signals' ? 2.12 : 1.78;

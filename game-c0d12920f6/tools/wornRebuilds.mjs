@@ -153,3 +153,30 @@ wornRebuilds.set('equipped/mag-rifle-signal', {
   "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
   "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12. Loose at 0.48 pitch 0.21."
 });
+
+wornRebuilds.set('equipped/rig-quartermaster', {
+  "pickup": "pickup/rig-quartermaster/drops",
+  "note": "Contoured breastplate with bevelled shoulders, overlapping lower plates, rear yoke, rolled perimeter and individual pocket catches",
+  "reference": "4396c3e",
+  "file": "quarterEquipment.js",
+  "comparison": "Kestrel-Line-Quartermaster-Kit.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear, 1x, 0.17 and 0.21. Drop 89.22 124.33. Inspection yaw -1.08 zoom 1.97 height 1.183."
+});
+
+wornRebuilds.set('equipped/bag-climber', {
+  "pickup": "pickup/bag-climber/weaponmesh",
+  "note": "Alpine pack with a gathered lid, compression straps, diagonal pocket zipper, coiled climbing rope and curved axe head",
+  "reference": "4396c3e",
+  "file": "quarterEquipment.js",
+  "comparison": "Kestrel-Line-Quartermaster-Kit.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear, 1x, 0.17 and 0.21. Drop 90.52 124.33. Inspection yaw 1.15 zoom 2.05 height 1.234."
+});
+
+wornRebuilds.set('equipped/rig-ferry', {
+  "pickup": "pickup/rig-ferry/weaponmesh",
+  "note": "Two separate banks of sewn flotation panels, centre zipper, locking webbing buckles, woven tab and tethered whistle",
+  "reference": "4396c3e",
+  "file": "quarterEquipment.js",
+  "comparison": "Kestrel-Line-Quartermaster-Kit.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear, 1x, 0.17 and 0.21. Drop 91.8 124.33. Inspection yaw -1.07 zoom 2.06 height 1.177."
+});

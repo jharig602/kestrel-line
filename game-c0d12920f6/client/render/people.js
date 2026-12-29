@@ -210,7 +210,7 @@ export function shape(look, me) {
 
   }
 
-  const fieldVest=rig==='rig-scout'||rig==='rig-linesman'||rig==='rig-canvas';
+  const fieldVest=rig==='rig-scout'||rig==='rig-linesman'||rig==='rig-canvas'||rig==='rig-quartermaster'||rig==='rig-ferry';
   const customRig=hasEquipment(rig)||fieldVest;
   if(fieldVest)wearPatrol(b,rig,CHEST);
   else if(customRig)fitEquipment(b,rig,CHEST);
@@ -222,7 +222,6 @@ export function shape(look, me) {
     for (const z of [-0.185, 0.185]) if (me || r.chance(0.7)) t.slab(0.03, 1.02, z, 0.13, 0.13, 0.055, 0.018, pouch, { k: 0.005 });
     if (heavy) { t.slab(0.14 + thick / 2, 1.26, 0.03, 0.02, 0.07, 0.13, 0.008, shade(c, 0.7), { k: 0.004 }); t.slab(0.145 + thick / 2, 1.24, -0.095, 0.04, 0.1, 0.045, 0.01, '#1f2327', { k: 0.004, kind: 1 }); }
     if (rig === 'rig-revetment') { for (const z of [-0.23, 0.23]) t.ball(0, 1.33, z, 0.1, 0.075, 0.075, c, SEWN); t.ring(0, 1.42, 0, 0.09, 0.1, 0.03, c, SEWN); t.slab(0.13, 0.86, 0, 0.05, 0.18, 0.17, 0.02, c, SEWN); }
-    if (rig === 'rig-quartermaster') for (const z of [-0.12, 0, 0.12]) t.slab(0.1, 0.9, z, 0.08, 0.13, 0.095, 0.02, pouch, SEWN);
   }
   b.bone = CHEST;
   if (rig && !customRig) {
@@ -263,15 +262,15 @@ export function shape(look, me) {
     b.box(chest+.014,1.28,-.085,.056,.099,.059,'#1c2329');
     b.bar([chest+.018,1.32,-.096],[.126,1.49,-.129],.012,'#303536');
     b.box(chest+.045,1.292,-.085,.008,.026,.04,'#95a88e');
-  } else if (!rig && local && bag!=='bag-sling' && bag!=='bag-line') {
-    // The sling and Line Pack supply complete harnesses.
+  } else if (!rig && local && bag!=='bag-sling' && bag!=='bag-line' && bag!=='bag-climber') {
+    // These fitted packs supply their own complete harnesses.
     b.bar([-.028,1.421,-.142],[.153,1.278,-.081],.04,'#72563c');
     b.bar([.153,1.278,-.081],[.132,.944,.148],.04,'#72563c');
   }
   if (local && r.chance(0.55)) { const s = r.pick(HATS); t.ring(0.005, 1.405, 0, 0.075, 0.082, 0.036, s, { k: 0.01 }); if (r.chance(0.6)) { const z = r.range(-0.06, 0.06); t.tube([0.12, 1.37, z], [0.17, 1.12, z + 0.03], 0.03, 0.026, s, SEWN); } }
   if (soldier && !me && r.chance(0.35)) t.ring(0.005, 1.4, 0, 0.078, 0.085, 0.034, r.pick(['#8c8160', '#4a4f3c', '#77705a']), { k: 0.012 });
 
-  if(bag==='bag-day'||bag==='bag-sling'||bag==='bag-line')wearPatrol(b,bag,CHEST,!!rig);
+  if(bag==='bag-day'||bag==='bag-sling'||bag==='bag-line'||bag==='bag-climber')wearPatrol(b,bag,CHEST,!!rig);
   else if(hasEquipment(bag)){
     fitEquipment(b,bag,CHEST,!!rig);
     if(!rig)for(const s of [-1,1]){

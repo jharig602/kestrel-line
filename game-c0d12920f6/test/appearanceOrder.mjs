@@ -1,3 +1,4 @@
+import {hasEquipment} from '../client/render/equipment.js';
 import assert from 'node:assert/strict';
 import {appearanceOrder} from '../tools/appearanceOrder.mjs';
 import {wornRebuilds} from '../tools/wornRebuilds.mjs';
@@ -6,8 +7,9 @@ import {BOSSES} from '../shared/data/threat.js';
 import {CLOTHES} from '../shared/data/clothing.js';
 
 const queue=[[]],items={};
-for(const {id,type} of Object.values(ITEMS)){
-  const source=['helmet','body','backpack'].includes(type)?'drops':'weaponmesh';
+for(const {id,type,lineSupply} of Object.values(ITEMS)){
+  // Keep original Work IDs when a fitted model replaces a legacy pickup.
+  const source=lineSupply||hasEquipment(id)||['weapon','drone','mod','magazine'].includes(type)?'weaponmesh':'drops';
   queue.push([0,'pickup/'+id+'/'+source,'Pickup']);
   items[id]={worn:0,installed:0,ground:9,box:1,pack:5};
 }

@@ -1,3 +1,4 @@
+import {quarterItem} from '../client/render/quarterEquipment.js';
 import {operatorLook} from '../client/operatorLook.js';
 import assert from 'node:assert/strict';
 import {Builder} from '../client/render/surface.js';
@@ -12,7 +13,7 @@ import {ITEMS} from '../shared/items/registry.js';
 
 const service={'rig-linesman':['body',.77], 'bag-sling':['backpack',.673], 'helm-breaker':['helmet',.57]};
 assert.deepEqual(Object.keys(ITEMS).filter(serviceItem).sort(),Object.keys(service).sort());
-for (const id in ITEMS)assert.equal(fieldEquipment(id),patrolItem(id)||serviceItem(id)||lineItem(id));
+for (const id in ITEMS)assert.equal(fieldEquipment(id),patrolItem(id)||serviceItem(id)||lineItem(id)||quarterItem(id));
 function bind(id,armoured){
   const mesh=new Builder(),bone=id==='helm-breaker'?2:1;
   let count=0;
