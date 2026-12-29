@@ -6,7 +6,13 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
-## v1.100 • Fire and wedged doors
+## v2.00 • Distant gunfire
+
+Listen for a shot and look for a wide orange ring. Off-screen gunfire and reports heard from 30 metres or more away light up one of eight directions. A burst from the same direction keeps one ring visible. Nearby shots in view still make small ripples.
+
+This release uses v2.00 for the combined update previously labelled v1.100. It includes the district reserves, supply items and equipment models alongside the squad and enemy changes below.
+
+### Fire and wedged doors
 
 - Everything from v1.94 to v1.98 is in: new armor, helmets and packs, attachments, grenades, field tools, medical items, keys, storage cases and reserves.
 - **Enemies get out of a fire** and go round one, or wait for it to burn out.

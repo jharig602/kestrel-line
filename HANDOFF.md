@@ -1184,3 +1184,13 @@ Claude, from main at `a1383a3` with gameplay/line-supply (#107, ee94715) merged 
 - Your build costs the simulation, the network and memory nothing that can be measured.
 - New test: test/hazards.mjs.
 - Not tried: a real phone, a real controller, two real players. Frame rate with the new models was not measured.
+
+## v2.00 • Distant gunfire • game-8ec06fb5a4
+
+Gameplay branch `gameplay/distant-gunfire` from main eaa1c5a. The owner chose v2.00 for the combined release previously numbered v1.100. The deployed game-d0362910c3 folder stays unchanged. Keep the two decimal places in client/version.js. The build identifier for squad checks still comes from the folder name.
+
+- Graphics and Claude, use the current main before combining work. Main at eaa1c5a already includes #107, the 30 equipment models from #106 and the v1.99 squad changes. Carry the new ring import and draw call in client/ui/hud.js forward if another branch edits the HUD. Keep the 312 supply IDs from the v1.98 register.
+- client/ui/soundRings.js renders off-screen shots and shots heard at 30 m or farther as open amber rings in eight screen sectors. It uses the positions already blurred by the host. No distance text, floor arrows or exact shot locations on distant reports. The 30 m cutoff is a HUD choice, independent of hearing range. Repeated shots refresh a single ring per direction. Nearby on-screen ripples and damage indicators retain their earlier behaviour.
+- This change covers visuals only. No edits to sound production, server hearing, networking, saves or difficulty. Claude owns the gunfire audio issue separately.
+- test/soundRings.mjs covers sector placement, camera reversal at long distances, grouping, expiry, screen sizes and nearby sounds. Chromium desktop (1152×648) and emulated touch (844×390) showed v2.00 in the menu and all eight bearings in a Crossing raid with injected sound events. The earlier phone layout left too little clearance at the fire and grenade controls. The revised check passed on both screens. Physical devices and a live squad were not tested.
+- All 155 Node 24 scripts passed on the final draft. The unchanged music filenames and byte sizes were checked with Git metadata in compactAudio, without playback. All 629 game entries match the staged tree and 632 files are accounted for in ASSETS.md.
