@@ -61,10 +61,14 @@ export function roof(map, b, which) {
   const high = (x, y) => WALL_H + 0.05 + (pitched ? Math.min(edge(x, y), R) * 0.27 : 0.03);
   const skin = new Builder(), bits = new Builder(), winter = !thawed(map);
   // Store detachable snow separately until the architecture pass finishes.
+  const patches=[];
   function ice(...args){
     const start=bits.i.length;
     bits.add(...args);
-    (bits.frozen??=[]).push(...bits.i.splice(start));
+    const [,matrix]=args, e=matrix.elements;
+    // Snow settles on exposed machinery before deep icicles form.
+    const rank=hash(e[12]+.35*e[13],e[14]);
+    patches.push({threshold:args[0]===HEAP?.06+.47*rank:.28+.65*rank,indices:bits.i.splice(start)});
   }
   const block=map.land?.blocks.find(q=>mine(q.x,q.y));
   if(block){
@@ -168,5 +172,24 @@ export function roof(map, b, which) {
     bits.add(PIPE,matrixAt(x,h+.143,z,.21,.044,.21),'#454e4f');
     bits.finish(at,5);
   }
+  if(patches.length){
+    bits.frozen=[];
+    bits.iceRanges=patches.sort((a,b)=>a.threshold-b.threshold).map(p=>{
+      bits.frozen.push(...p.indices);
+      return {threshold:p.threshold,end:bits.frozen.length};
+    });
+  }
   return { skin, bits, vents, steel };
+}
+
+// Reveal only complete groups. Drawing a partial triangle list could
+// leave a hole in a snow cap or cast a detached fragment of shadow.
+export function roofSnowIndices(ranges,cover){
+  let lo=0,hi=ranges.length;
+  while(lo<hi){
+    const mid=(lo+hi)>>1;
+    if(ranges[mid].threshold<=cover)lo=mid+1;
+    else hi=mid;
+  }
+  return lo?ranges[lo-1].end:0;
 }

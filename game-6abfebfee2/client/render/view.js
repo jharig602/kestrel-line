@@ -1,3 +1,4 @@
+import {roofSnowIndices} from './roofs.js';
 import {updateShoots} from './wild.js';
 import {updateCrowns} from './linden.js';
 import {heightAt} from '../../shared/world/maps/grades.js';
@@ -184,10 +185,13 @@ export function makeView(canvas) {
     const c=view.climate=area.light==='dark'||area.id==='practice'?null:weather.climate??climate(area.id,calendarAt().day,minute);
     updateCrowns(c);
     updateShoots(c);
-    const iced=!!c&&c.snow>.39;
-    if(view.level.iced!==iced){
-      view.level.iced=iced;
-      for(const {geo,dry} of view.level.frozenRoofs||[])geo.setDrawRange(0,iced?geo.index.count:dry);
+    const cover=c?.snow??0;
+    if(view.level.roofCover!==cover){
+      view.level.roofCover=cover;
+      for(const {geo,dry,ranges} of view.level.frozenRoofs||[]){
+        const count=dry+roofSnowIndices(ranges,cover);
+        if(geo.drawRange.count!==count)geo.setDrawRange(0,count);
+      }
     }
     if(c){
       U.uYear.value.set(c.green,c.leaf,c.snow,c.bloom);

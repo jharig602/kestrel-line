@@ -250,7 +250,7 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
       const dry=b.i.length;
       if(b.frozen)for(const index of b.frozen)b.i.push(index);
       const m = new THREE.Mesh(lift(map,b).build(), surface(matte(), { lamp, lid, ...o }));
-      if(b.frozen)(level.frozenRoofs??=[]).push({geo:m.geometry,dry});
+      if(b.frozen)(level.frozenRoofs??=[]).push({geo:m.geometry,dry,ranges:b.iceRanges});
       m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); disposables.push(m.geometry, m.material); }
     root.add(group); return { id: q.id, lid, group };
   });
