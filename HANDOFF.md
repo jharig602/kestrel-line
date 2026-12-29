@@ -28,6 +28,24 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.20 • Graphics • game-1aeadb7db5
+
+Graphics based on main d0327a7 (#130), preserving the deployed v2.19 game at 0fbb8ac (#126). The change covers 28 game files including the version, keeps the latest handoff and rotates out game-4fa04a19f1 (v2.15). Viper and Roughneck names and the original IDs are unchanged. The UI team should retain the attachment routing in client/ui/fieldModels.js, including mod-fold. No gameplay, character save, loot, weather, clock, map layout or balance changes.
+
+This build includes 221 of 1,660 original models and 146 of 428 supplementary appearances reviewed. Pass 1 is complete. Preserve the 16-pass order and check the four inventory exports. Pass 2 and later work stays separate. Never merge the historical draft #111.
+
+- Ember covers positions 49–62, with 14 originals and 14 fitted views. Kestrel-Line-Ember-Armory.jpg compares the isolated armory against game-7a4fa26527 plus Midnight. The review includes 84 studio frames and 10 Resort frames. At 1× the smallest parts are a few pixels wide.
+- Arcade and Depot cover positions 71–96, with 13 frontage and roof pairs. Kestrel-Line-Checkpoint-Arcade.jpg and Kestrel-Line-Depot-Fronts.jpg use game-7a4fa26527 as the visual baseline. The paired wall, roof, 1× and interior views include separate winter checks on the new roofs. Static signs had obscured the new cinema and customs lettering. Both signs now lift with the building. The clock has a fixed dial. The comparison images remain in the owner's Library.
+
+Release checks and limitations
+
+- Node 24.24.0 passed all 233 scripts, including 10 saves and 4,028 presses across 48 kinds of menu button. The four inventory exports retain the v2.19 usage counts and add 40 originals and 14 supplementary appearances. The asset register check uses Git blob IDs. The compactAudio test used the existing GitHub directory listing and byte sizes for 20 recordings. Local browser tests omitted audio, so requests for lobby.mp3 and deploy.mp3 returned 404. Playback remains untested.
+- Local Chromium loaded the menu and gear inspection at 1440×900 and simulated touch at 844×390. For the Squad Lineup regression a test-only planner fixture supplied a Fjord 10 with Hollow and Prism, the Freight Frame and Imre with a Stub Twelve. The two lineup renders had intact figures and gear. With software WebGL the two runs took 181.2 s and 103.6 s from Deploy to the lineup probe. The longest observed main-thread task was 24.2 s. The PC freeze report remains open pending hardware testing. Frame rates on real devices are unknown.
+- The first field test stopped before loading the game because the runner tried connecting to port zero. The first street run produced three good play views and a blank winter roof capture. inspectSite skips a scene with an actor even when WebGL returns zero. The retest uses a fresh scene and checks image content. Both corrections were confined to the test harness.
+- Buildings still use the normal cutaways. Trees, streetlights and neighboring buildings can partially obscure the player and affect interior comparisons. The Rail Office canopy now clears the lamp and snow. Small trim has no separate snow layer. The closed garage panels are scenery over solid walls. Entrances, windows and collisions stay in place.
+- Coordination on #129 covers the quest changes and the interface team’s stash, inventory and HUD work. #131 at e800e40 changes locker.js and quartermaster.css in the game. Its preview loader stays separate. Rebase future work on the active folder. Track future FINDS and KEYS pictures separately from the original inventory.
+- The isolated winter retest passed with a visible snow layer on the Customs Annex on day 18. I compared it and the three day 201 street captures with their reviewed frames. All four and both Resort views returned zero WebGL errors. All twelve release screenshots passed the nonblank check. The release retains the original lighting and seasonal controls.
+
 ### v2.19 • Gameplay handoff to Claude
 
 [Release #126](https://github.com/jharig602/kestrel-line/pull/126) merged at [0fbb8ac](https://github.com/jharig602/kestrel-line/commit/0fbb8ac8129808c816d41914c0ff26b3a9c5242c). [Pages passed](https://github.com/jharig602/kestrel-line/actions/runs/52565707987). The public menu showed **v2.19 · 244a** and **6 to 8 Vipers** at Crossing. The loader uses `game-244a2863e8`. All paths below are relative to that folder unless marked root. Always follow the current loader for the next release.
