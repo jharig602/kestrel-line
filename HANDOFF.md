@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-655b6abba3. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-097d8be19d. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `655b6abba36aa156e7f6f0c8e3d9dc6a3706fd28`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `097d8be19d1ad4c9cfc5abd52b09859c6e4348fd`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,10 +1312,18 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-655b6abba3. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-097d8be19d. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
 - At Checkpoint (125.5, 57) and Resort (83, 51.8), set the same clear sky and camera at 13:00 on days 123, 201, 283 and 14. These are controlled renderer comparisons. Ordinary raids use the shared forecast. Check transitions around sunrise, sunset and midnight with multiple clients before deployment.
 - The 1,660 entries cover all 4,521 inventory rows. Model work is tracked separately from visual approval. Named roles use shared builders with different installed parts. The reference test compares 175 shapes from 1,051 placements without position or paint. The remaining pass includes roof edges, industrial equipment, route markers, hardware, container details and all 867 pickup meshes. Visually inspect individual variants and close-ups before final sign-off.
 - Node 24 ran 160 scripts directly, including the new calendar test. The 20 unchanged recordings were checked by recorded size only. Rerun the original compactAudio script and asset checker on a full checkout. The menu simulation exercised 3,918 presses. The pickup audit covered all 867 renders. Physical device performance, individual visual approval and asset rights review remain open.
+
+## v2.04 draft • Seasonal foliage review
+
+The ordered inventory has 1,660 entries. The renderer treatment is inferred from the rendering path. The current evidence list records 52 sample views by work ID and leaves 1,608 entries pending. It records no final visual approvals. Automated placement, geometry and pickup tests do not establish that each model has been individually remade.
+
+At Relay (127.5, 64.8) on October 11, inspect rooted dogwood stems, muted leaves and the exposed rock face under the fir. Thickets and birches shed indexed leaves for both the main and shadow passes. At Freight Yard (235.5, 136.5) on May 4, verify green crowns with only small clusters of blossoms. Recheck in low graphics mode and on mobile hardware.
+
+The seasonal snow budget is unchanged. At 13:00 in Relay on May 9–12, the regional pack decreases from about 19.7 to 11.7 to 5.1 to zero. Visible coverage saturates at 18 units. Drifts that provide cover retain their collision shape.

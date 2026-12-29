@@ -53,20 +53,34 @@ if(uClimate.w>.5) {
   #ifdef SWAY
     float lightness=dot(diffuseColor.rgb,vec3(.27,.61,.12));
     float stem=0.;
-    #ifdef USE_MAP
+    #if defined(DECIDUOUS) && !defined(LINDEN)
+      stem=1.-step(.1,vFaceUV.x);
+    #elif defined(USE_MAP)
       stem=1.-step(.055,vMapUv.x);
     #endif
     vec3 leaf=mix(vec3(.152,.104,.043),vec3(.048,.127,.019),uYear.x);
     #ifdef DECIDUOUS
-      leaf=mix(leaf,vec3(.23,.36,.055),.81*uYear.w);
-      float buds=smoothstep(.32,.57,grove)*smoothstep(.34,.54,scatter);
+      #ifdef DOGWOOD
+        // Dull wine reds, rusty tips and lingering olive leaves on the same bush.
+        float rank=max(0.,(vFaceUV.x-.25)/.75);
+        float warmth=min(1.,.49*grove+.27*scatter+.51*rank);
+        vec3 summer=mix(vec3(.029,.064,.018),vec3(.098,.172,.037),warmth);
+        vec3 fall=mix(vec3(.068,.071,.023),vec3(.235,.042,.021),smoothstep(.26,.71,warmth));
+        fall=mix(fall,vec3(.31,.116,.028),smoothstep(.63,.88,warmth));
+        leaf=mix(summer,vec3(.127,.192,.047),uYear.w*.69);
+        leaf=mix(leaf,fall,uYear.y);
+      #else
+      vec3 spring=mix(vec3(.058,.148,.028),vec3(.156,.266,.037),smoothstep(.33,.72,grove+.34*(scatter-.5)));
+      leaf=mix(leaf,spring,uYear.w);
       #ifdef LINDEN
-        buds=max(buds,smoothstep(.38,.54,scatter)*smoothstep(.17,.38,grove));
+        // Concentrate a few pale blossoms at the tips of selected sprays.
+        float buds=step(.72,vFaceUV.y)*smoothstep(.58,.72,scatter)*smoothstep(.6,.9,vMapUv.x);
+        leaf=mix(leaf,vec3(.59,.401,.213),buds*uYear.w);
       #endif
-      leaf=mix(leaf,vec3(.91,.54,.58),buds*uYear.w);
       vec3 fire=mix(vec3(.43,.049,.008),vec3(.81,.385,.013),smoothstep(.35,.63,grove+.4*(scatter-.5)));
       leaf=mix(leaf,fire,uYear.y);
       leaf=mix(vec3(.064,.045,.034),leaf,max(uYear.x,max(uYear.w,uYear.y)));
+      #endif
     #elif defined(PINE)
       leaf=vec3(.024,.068,.038)+uYear.w*vec3(.049,.079,.003);
       coating*=smoothstep(.17,.59,scatter);
@@ -74,7 +88,11 @@ if(uClimate.w>.5) {
     float lum=.34+min(2.2,lightness*4.9);
     vec3 green=leaf*lum*(.63+.76*scatter);
     vec3 rime=vec3(.61,.73,.84)*(.25+.32*lum+.43*scatter);
-    diffuseColor.rgb=mix(mix(green,rime,coating),diffuseColor.rgb,stem);
+    vec3 bark=diffuseColor.rgb;
+    #if defined(DECIDUOUS) && !defined(LINDEN)
+      bark=mix(bark,vec3(.56,.62,.69),coating*smoothstep(.46,.96,kFace.y)*.66);
+    #endif
+    diffuseColor.rgb=mix(mix(green,rime,coating),bark,stem);
   #else
     float openAir=1.-texture2D(uLamp,vW.xz/uSize).a;
     #ifdef ROOF

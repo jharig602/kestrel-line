@@ -1,3 +1,4 @@
+import {updateShoots} from './wild.js';
 import {updateCrowns} from './linden.js';
 import {heightAt} from '../../shared/world/maps/grades.js';
 import { shoulderOf } from '../../shared/sim/actor.js';
@@ -182,6 +183,7 @@ export function makeView(canvas) {
     const area=view.level.map;
     const c=view.climate=area.light==='dark'||area.id==='practice'?null:weather.climate??climate(area.id,calendarAt().day,minute);
     updateCrowns(c);
+    updateShoots(c);
     const iced=!!c&&c.snow>.39;
     if(view.level.iced!==iced){
       view.level.iced=iced;

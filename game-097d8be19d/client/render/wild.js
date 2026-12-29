@@ -111,6 +111,30 @@ function fir(seed, { H, R, rows, snow }) {
 // A spray of small folded leaves at the end of a live shoot. Use the
 // existing two-sided instance and shadow pass, including its sight fade.
 const LEAF = rgb('#657332'), HONEY = rgb('#d2a444'), BUD = rgb('#abb456');
+// Wood keeps the original solid UV. Separate the leaf indices so the
+// depth pass drops exactly the same leaves as the colour pass.
+const seasonalMeshes=new Set();
+function tagLeaf(b,first,rank){
+  for(let k=first;k<first+4;k++)b.uv[2*k]=.25+.75*rank;
+  (b.blades??=[]).push({rank,indices:b.i.splice(-6)});
+}
+function deciduousMesh(b,shrub){
+  const wood=b.i.length;
+  for(const blade of b.blades.sort((a,b)=>a.rank-b.rank))b.i.push(...blade.indices);
+  const geo=b.build();
+  geo.userData={wood,shrub};
+  seasonalMeshes.add(geo);
+  return geo;
+}
+export function updateShoots(c){
+  for(const geo of seasonalMeshes){
+    const {wood,shrub}=geo.userData;
+    const fraction=c?Math.max(c.green,c.bloom*(shrub?.78:.91),c.leaf*(shrub?.52:.82)):1;
+    const count=wood+6*Math.round(fraction*(geo.index.count-wood)/6);
+    if(geo.drawRange.count!==count)geo.setDrawRange(0,count);
+  }
+}
+
 function spray(b, [x,y,z], angle, span, autumn) {
   for(let i=0;i<6;i++){
     const a=angle+i*2.4, dx=Math.cos(a), dz=Math.sin(a);
@@ -121,16 +145,17 @@ function spray(b, [x,y,z], angle, span, autumn) {
     const left=wing(-1), right=wing(1);
     const end=vert(b,x+dx*l,y+l*(.35+.64*Math.sin(a)),z+dz*l,dx,.84,dz,tip);
     b.i.push(root,left,right,left,end,right);
+    tagLeaf(b,root,hash(x+i+z,y+angle));
   }
 }
 
-function birch(seed, H, bark, bare=false) {
+function birch(seed, H, bark) {
   const b = new Builder(), rng = makeRng(seed);
   const grow = (A, dir, len, t, depth) => {
     const B = [A[0] + dir[0] * len, A[1] + dir[1] * len, A[2] + dir[2] * len];
-    stick(b, A, B, t, t * 0.62, depth > 1 ? bark : mix(bark, BARK, 0.7), !bare && depth < 3 ? 0.018 : 0);
+    stick(b, A, B, t, t * 0.62, depth > 1 ? bark : mix(bark, BARK, 0.7));
     if (!depth) {
-      if (bare) spray(b,B,dir[0]*5+len,.37,seed===5?.93:.18);
+      spray(b,B,dir[0]*5+len,.37,seed===5?.93:.18);
       return;
     }
     for (let k = 0; k < (depth === 3 ? 5 : 3); k++) {
@@ -140,7 +165,7 @@ function birch(seed, H, bark, bare=false) {
     }
   };
   grow([0, 0, 0], [0.12*Math.cos(seed), 0.99, 0.13*Math.sin(seed)], H * 0.62, 0.1, 3);
-  return b.build();
+  return deciduousMesh(b,false);
 }
 
 /** Creeping juniper: a low spread of boughs lying on the snow. */
@@ -153,18 +178,44 @@ function juniper(seed, R, snow=.55) {
   return b.build();
 }
 
-/** Bare red stems out of one root. The only strong colour the winter left. */
-function thicket(seed, H, n, bare=false) {
-  const b = new Builder(), rng = makeRng(seed);
-  for (let i = 0; i < n; i++) {
-    const q = rng.next() * 6.283, lean = rng.range(0.24, 0.94), h = H * rng.range(0.6, 1), c = mix(RED, BARK, rng.next() * 0.6);
-    const m = [Math.cos(q) * lean * h * 0.45, h * 0.55, Math.sin(q) * lean * h * 0.45], e = [m[0] * 2.3, h, m[2] * 2.3];
-    stick(b, [m[0] * 0.15, 0, m[2] * 0.15], m, 0.022, 0.017, c); stick(b, m, e, 0.017, 0.006, c, bare?0:0.012);
-    if(bare) spray(b,e,q,.16,.22);
-    const w = q + rng.range(-1, 1); stick(b, m, [m[0] + Math.cos(w) * 0.2, h * 0.86, m[2] + Math.sin(w) * 0.2], 0.013, 0.005, c, bare?0:0.01);
+// Red-osier shoots share a root below grade. Grow paired, pointed leaves
+// along the forks, with a gap between each pair. There is no base mesh.
+function thicket(seed,H,n) {
+  const b=new Builder(),rng=makeRng(seed),leaves=makeRng(seed+412);
+  const along=(a,z,t)=>a.map((v,i)=>v+t*(z[i]-v));
+  function shoot(a,z,angle,pairs) {
+    for(let j=0;j<pairs;j++){
+      const t=(j+.5)/pairs;
+      const [x,y,w]=along(a,z,t);
+      for(const side of [-1,1]){
+        const q=angle+side*leaves.range(.67,1.53)+j*1.43;
+        const dx=Math.cos(q),dz=Math.sin(q);
+        const len=leaves.range(.083,.154)*(1.12-.36*t);
+        const half=len*leaves.range(.21,.33),lift=leaves.range(-.16,.85);
+        const tone=mix(LEAF,BUD,leaves.range(.05,.6));
+        const blade=(s,r,k)=>vert(b,x+dx*s*len-dz*r*half,
+          y+len*(lift*s+.09*Math.abs(r)+.06*r),w+dz*s*len+dx*r*half,
+          -dx*lift-dz*r*.48,1,-dz*lift+dx*r*.48,tone.map(v=>v*k));
+        const base=blade(0,0,.51),l=blade(.48,1,.82),tip=blade(1,0,1.12),r=blade(.41,-1,.65);
+        b.i.push(base,l,tip,base,tip,r);
+        tagLeaf(b,base,leaves.next());
+      }
+    }
   }
-  b.add(LUMP, matrixAt(0, 0, 0, 0.3, 0.1, 0.3), bare?'#766140':'#b4c2d0', 0.2);
-  return b.build();
+  for(let i=0;i<n;i++){
+    const q=seed+i*2.4+rng.range(-.36,.36),span=rng.range(.16,.62)*H;
+    const dx=Math.cos(q),dz=Math.sin(q),h=H*rng.range(.57,1)-span*.23;
+    const wood=mix(RED,BARK,rng.range(.54,.95));
+    const a=[dx*.04,-.069,dz*.04],joint=[dx*span*.44,h*.49,dz*span*.44];
+    const end=[dx*span,h,dz*span],fork=q+rng.range(.63,1.6)*(i%2?1:-1);
+    const tip=[joint[0]+Math.cos(fork)*.19,h*.84,joint[2]+Math.sin(fork)*.19];
+    stick(b,a,joint,.013,.008,wood);
+    stick(b,joint,end,.008,.0028,wood);
+    stick(b,joint,tip,.006,.002,wood);
+    shoot(joint,end,q,4);
+    shoot(joint,tip,fork,2);
+  }
+  return deciduousMesh(b,true);
 }
 
 function grass(seed, n) {
@@ -200,8 +251,8 @@ const plants = () => (nursery ||= {
 let green;
 const greenPlants = () => (green ||= {
   grass: plants().grass,
-  birch: [birch(5,4.2,BIRCH,true),birch(9,3.7,BIRCH,true)],
-  thicket: [thicket(4,.72,13,true),thicket(7,.58,10,true)],
+  birch: [birch(5,4.2,BIRCH),birch(9,3.7,BIRCH)],
+  thicket: [thicket(4,.72,13),thicket(7,.58,10)],
   stone: [stone(1,true),stone(2,true),stone(3,true)],
   fir: [fir(3,{H:3.9,R:1.3,rows:11,snow:0}),fir(8,{H:4.5,R:1.2,rows:12,snow:0}),fir(21,{H:3.3,R:1.25,rows:9,snow:0})],
   juniper: [juniper(2,.62,0),juniper(6,.78,0),juniper(11,.52,0)]
@@ -238,6 +289,7 @@ export class Wild {
       const flags=mats[kind].defines;
       if(kind==='linden'||kind==='grove')flags.LINDEN=1;
       if(flags.LINDEN||kind==='birch'||kind==='thicket')flags.DECIDUOUS=1;
+      if(kind==='thicket')flags.DOGWOOD=1;
       if(kind==='fir'||kind==='juniper')flags.PINE=1;
       if(kind==='stone')flags.STONE=1;
       const m = new THREE.InstancedMesh(geo, mats[kind], at.length);

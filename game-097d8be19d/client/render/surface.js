@@ -1201,7 +1201,13 @@ export function surface(mat, { lamp, fogged = true, ground = null, country = 0, 
           #ifdef USE_INSTANCING
           w4 = instanceMatrix * w4;
           #endif
-          vFaceUV = uv; vW = (modelMatrix * w4).xyz; }`);
+          vFaceUV = uv; vW = (modelMatrix * w4).xyz;
+          #if defined(LINDEN) && defined(USE_INSTANCING)
+            // Independent of UVs used by the leaf cutout. Each tree gets a
+            // stable flowering cohort, even when the camera or wind moves.
+            vFaceUV.y=fract(sin(dot(instanceMatrix[3].xz,vec2(17.21,41.23)))*1237.31);
+          #endif
+        }`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
         #ifdef VEIL

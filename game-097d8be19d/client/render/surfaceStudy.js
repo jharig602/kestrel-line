@@ -229,6 +229,20 @@ if(finish>=55.&&finish<=59.){
     float depth=faceCoord.y+.067*(spread-.5)+.089*(dust-.5);
     if(depth<.046)discard;
     ${powder}
+    // A bank is a cover object, independent of nearby trees. As snow
+    // recedes, expose gravel seams and chipped rock on the steeper faces.
+    if(uClimate.w>.5 && uYear.z<.8){
+      vec2 bankUV=vW.xz+vec2(.39,-.74)*depth+.11*spread;
+      vec4 rock=uField>.5?swatch(9.,bankUV*.57):texture(uMat,vec3(bankUV*.5,5.));
+      float seam=abs(fract(4.7*depth+.6*bankUV.y+.88*spread+.21*dust)-.5);
+      float cut=1.-smoothstep(.014,.085,seam);
+      float showing=smoothstep(.15,.61,1.-kFace.y+.49*spread+.22*(dust-.5));
+      showing*=smoothstep(.06,.28,depth)*(1.-smoothstep(.08,.67,uYear.z));
+      vec3 ledge=mix(vec3(.104,.078,.051),rock.rgb,.57);
+      ledge*=(.4+1.51*rock.a)*(.48+dust)*(1.-.49*cut);
+      diffuseColor.rgb=mix(diffuseColor.rgb,ledge,showing);
+      kSlope+=showing*vec2(dust-.5,rock.a-.47)*.53;
+    }
     float loose=smoothstep(.024,.23,depth);
     float grit=uField>.5?swatch(1.,vW.xz*.41).a:dust;
     diffuseColor.rgb*=mix(.48+.28*grit+.42*dust,1.,loose);

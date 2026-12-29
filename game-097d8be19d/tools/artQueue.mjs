@@ -28,6 +28,8 @@ const targets=[
 // Reviewed samples are evidence for one view, never sign-off for the family.
 // IDs survive changes to ordering, localised labels and placement count.
 const evidence={
+  'vegetation-and-rock/thicket/wild':'Relay tower, October 11, 13:00',
+  'vegetation-and-rock/linden/linden':'Freight Yard siding, May 4, 13:00',
   'landmark/lorry/marks':'Checkpoint lorry',
   'landmark/bus/marks':'Checkpoint bus',
   'landmark/coach/marks':'Resort coach',
@@ -64,7 +66,11 @@ export function workOrder(rows,variants){
     ids.push(id);
     if(!groups.has(id)){
       const title=rank===0&&['sedan','saloon','pickup'].includes(key)?({SUV:'SUV',minivan:'Minivan','open bed':'Pickup','patrol wagon':'Patrol wagon'}[variant]||'Passenger car'):category==='Fixture'?key:label;
-      const geometry=rank<=1||(rank===2&&specialist.indexOf(key)<4)||(category==='Fixture'&&evidence[id])?'New geometry':category==='Surface grid'?'Finish pass':group==='Street elevation'&&map==='checkpoint'?'Exterior pass':
+      // Derived from the renderer. Only the separate evidence field
+      // records a visual sample. Neither column implies art approval.
+      const geometry=id==='vegetation-and-rock/thicket/wild'?'New shrub geometry':
+        id==='vegetation-and-rock/linden/linden'?'Leaf and blossom shader':
+        rank<=1||(rank===2&&specialist.indexOf(key)<4)||(category==='Fixture'&&evidence[id])?'New geometry':category==='Surface grid'?'Finish pass':group==='Street elevation'&&map==='checkpoint'?'Exterior pass':
         category==='Assembly'?'Detail pass':category==='Material'?'New sample':
         ({Fixture:'Fixture pass',Container:'Hardware and wear',Landmark:'Model and finish pass','Vehicle landmarks':'Model and finish pass',
           Landscape:'Outdoor equipment pass',Extract:'Route lighting',Roof:'Roof detailing','Street elevation':'Eaves and trim',
@@ -85,7 +91,7 @@ export function workOrder(rows,variants){
   const lane=g=>g.rank<2||(g.rank===2&&g.seq<4)?0:g.unit==='placement'?1:g.group==='Surface grid'?2:3+g.rank;
   const sorted=[...groups.values()].sort((a,b)=>lane(a)-lane(b)||
     (lane(a)===0?a.rank-b.rank||a.seq-b.seq:b.n-a.n)||a.id.localeCompare(b.id,'en'));
-  const queue=[['Order','Work ID','Batch','Asset','Variant','Model work','Visual review','Sample view','Review target','Maps','Count','Unit','Source rows','Example location','Renderer or sheet','Base material']];
+  const queue=[['Order','Work ID','Batch','Asset','Variant','Renderer treatment','Visual review','Sample view','Review target','Maps','Count','Unit','Source rows','Example location','Renderer or sheet','Base material']];
   for(const g of sorted){
     const sample=g.rank<=1?'Vehicle sheet '+queue.length:evidence[g.id];
     queue.push([queue.length,g.id,g.group,g.title,g.variant,g.geometry,sample?'Sample only':'Pending',sample||'',targets[g.rank],[...g.maps].join(' / '),g.n,g.unit,g.rows,g.example,g.source,g.material]);

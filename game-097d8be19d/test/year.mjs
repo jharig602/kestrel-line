@@ -46,3 +46,41 @@ for(const day of [201,14,285,201]){
     else assert.equal(n,geo.index.count);
   }
 }
+
+// Autumn colour and leaf drop must leave the stems anchored. The exact
+// same index range is drawn for both the sun and camera passes.
+const {Wild,updateShoots}=await import('../client/render/wild.js');
+for(const bare of [false,true]){
+  const wild=new Wild(bare);
+  for(const kind of ['thicket','birch'])for(let i=0;i<8;i++)wild.add(kind,i,1,0);
+  for(const {geo,kind} of wild.beds.values()){
+    const {wood}=geo.userData,uv=geo.attributes.uv,idx=geo.index;
+    assert.ok(wood>0&&wood<idx.count&&idx.count/3<1900);
+    for(let k=0;k<idx.count;k++){
+      const v=idx.getX(k);
+      assert.equal(uv.getX(v)<.1,k<wood);
+      if(kind==='thicket'&&k<wood)assert.ok(geo.attributes.position.getY(v)<.9);
+    }
+    if(kind==='thicket'){
+      const y=geo.attributes.position;
+      let bottom=Infinity;
+      for(let k=0;k<wood;k++)bottom=Math.min(bottom,y.getY(idx.getX(k)));
+      assert.ok(bottom<0);
+    }
+    for(const [day,stage] of [[201,'full'],[283,'partial'],[14,'bare'],[201,'full']]){
+      updateShoots(climate('relay',day,780));
+      const n=geo.drawRange.count;
+      assert.equal((n-wood)%6,0);
+      if(stage==='partial')assert.ok(wood<n&&n<idx.count);
+      else assert.equal(n,stage==='bare'?wood:idx.count);
+    }
+  }
+}
+const may=[128,129,130,131].map(day=>climate('relay',day,780));
+assert.ok(may.every(c=>c.season==='Spring'));
+assert.equal(may[0].snow,1);
+assert.equal(may[3].snow,0);
+for(let i=1;i<may.length;i++)assert.ok(may[i].snow<may[i-1].snow);
+const hourly=t=>climate('relay',129,t).pack;
+assert.ok(Math.abs(hourly(810)-(hourly(780)+hourly(840))*.5)<1e-6);
+console.log('Branch/leaf separation, winter shadows and hourly thaw passed');
