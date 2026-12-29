@@ -28,6 +28,18 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.31 • Graphics • game-639c6cbb47
+
+Based on v2.30 commit 67d9db0. The 31 changed game paths cover Freight Yard, quest pickup models and pack art, inventory review tools, tests and the version. Preserves v2.30 hires, controller icons, stash links, Bivouac list, profiles, items, calendar, weather and score files.
+
+Basin and Harbor close Pass 3. That brings the release to 413 of 1,660 original entries and 263 of 428 supplementary appearances. Eleven of the 52 additional items are included. Coordinate through #129. Keep #111 unmerged.
+
+All 263 automated checks passed on the combined v2.31 game. Checked all 956 entries against the folder manifest. Audio size checks used Git metadata. Audio playback was excluded from the local visual checks.
+
+Reviewed 24 Freight Yard views including the engine room floor, individual roof cutaways and winter accumulation. The open-door camera still cuts narrow strips through roofs including the Wheel Foundry sign. This appeared in the original review frames and remains unchanged. Verified the numbered Exchange Bank plate, warded keys and hotel master key in individual ground and inventory comparisons. The model code is identical to the reviewed key group. Inscriptions need close inspection.
+
+Checked deployment and kit inspection at desktop size and in simulated landscape touch mode. Two controlled Squad Lineup openings and hire portrait inspections with the Fjord 10 and Stub succeeded. Software WebGL took about 62.2 and 44.1 seconds from deployment to the lineup. The earlier first-open freeze on a physical PC still needs hardware confirmation.
+
 ### v2.29 • Graphics • game-7eee3d3e6c
 
 Based on v2.28 commit 9a3b8da. The 24 changed game paths cover Checkpoint and Freight Yard buildings, the overhead sign, metal roof seams, equipment, tests, both art ledgers and the version. Gameplay, the interface, profiles, item definitions, calendar, weather, lighting and existing score files carry forward.
