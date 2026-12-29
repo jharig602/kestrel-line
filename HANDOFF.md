@@ -28,6 +28,26 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.24 • Graphics • game-57e9844a58
+
+Base 037c277, Claude’s v2.23 release. The 32 game files include 19 renderers, one model binding in client/ui/fieldModels.js, nine tests, two review tables and the version. The five v2.23 UI and CSS changes remain byte-identical. The server, shared data, item IDs, saves, maps, clock, lighting and weather are unchanged. Rotate out game-244a2863e8 (v2.19) to keep the latest five builds. Leave #111 open for the graphics handoff. The trade bench in #134 is separate.
+
+This release brings the original inventory to 281 of 1,660 reviewed models and 215 of 428 supplementary appearances. Pass 1 and positions 1–60 of Pass 2 are in this build. The 52 additional quest objects remain a separate queue.
+
+- Rime covers positions 35–47, with six weapons, three magazines and four fittings. The Rime comparisons are in the Torch armory review set.
+- District covers nine boss appearances. The portraits and their field views use the same IDs. Refinements to five exposed faces count once within District.
+- Hollow covers positions 48–60 with the Boar 12, the Breakwater magazine and eleven fittings. Tailboard keeps the same eight ribs on all stock lengths. The Hollow and District review sets and all matched captures stay outside the game.
+
+All 244 test scripts passed on game tree 57e9844a58d882ba729b19cf3049fd8b4814cb7d using Node 24.24.0. The menu test completed 4,028 presses and ten saves. The compactAudio check used the filename and size inventory of the 20 original recordings. Browser requests for lobby and deploy music returned 404 in the local test environment. The Git score subtree is unchanged. No playback was assessed.
+
+Rime passed 773 compatible attachment checks and 224 mounted and stowed examples. Hollow passed 596 fitted examples, 240 stowed sets and 808 shell poses across the Boar and control shotguns. The first trial on the older base exposed a discrepancy in the Tailboard stock. Extending the stock added a rib. The model now spaces eight ribs across the cheek rest. The original 312-item supply test passes, as does a new check across compatible stock lengths. Other checks covered 147 grip stops, 1,323 magazine clearances and 20 drum magazine profiles.
+
+The game camera and closer views showed all 26 items and nine bosses on Resort, day 201. All eight field frames reported zero WebGL errors. Boss checks included four poses per character, depth and shadows. Separate comparisons of five exposed faces show clearer eyelids and facial hair. Skin grain remains apparent at extreme magnification. Eleven matched Yard drops confirmed that highlights follow the ground without the straight cutoff on the goggles and ear defenders. Ground geometry checks covered 254 placements.
+
+The gear inspector rotated successfully at 1440×900 and with simulated touch at 844×390. The PC fixture used the Fjord 10 with Hollow and Prism, and Imre carrying the Stub. Both previews and both portrait views loaded without the earlier spikes. On software WebGL with tests running concurrently, deployment to lineup took 89.2 seconds then 46.7 seconds. These times include field setup. Studio work reduces repeated shader linking and limits how long the shared material stays cached. The original first-open stall on physical PC hardware remains unverified.
+
+The heavy magazine adjustment removed 111 measured bevel intersections in each of the dropped and stowed configurations across Anvil, Sleet and Hail. All 30 matched close-up pairs were reviewed, including Basin reloads and nine unchanged heavy-weapon controls. The review fixture originally specified a drum for a box reserve. All 27 fixture loadouts now match the registry on both builds. An executor disconnect interrupted the extra field comparison of these combinations. Finish those 14 supplemental pairs as follow-up QA. This adds no review credit. All original Rime, District and Hollow comparisons are complete.
+
 ### v2.22 • Graphics • game-25b2536d02
 
 Base f044d5a, the v2.21 story release. Graphics changes cover 13 renderer files, five tests and two review tables. The version brings the total to 21 game files. Keep the five newest builds by rotating out game-1d0cba59e3 (v2.17). The shared data, item IDs, saves, server, maps, seasonal weather, lighting system, clock and UI files remain as shipped in v2.21. Leave draft #111 open as a historical handoff. Interface drafts #131 and #133 remain separate.
