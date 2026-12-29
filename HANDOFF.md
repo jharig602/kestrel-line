@@ -18,7 +18,7 @@ For a new item, the gameplay chat records its stable ID, size, type and attachme
 ## Working together
 
 1. Create a feature branch from current main. In its PR, record the owner, base commit, scope, changed files, test results, conflicts and outstanding work. To coordinate before merging, check the other branch or PR. Main only shows merged updates.
-2. Before release, fetch main again. If the active game folder changed, apply just your changes to the latest game and resolve overlaps. Keep every previously published game folder intact. Never force push.
+2. Before release, fetch main again. If the active game folder changed, apply just your changes to the latest game and resolve overlaps. Keep the newest five game folders, and delete the oldest with each release. Never force push.
 3. Run every test/*.mjs file inside the active game using Node 24 and check the affected screens in a browser. Check phone and desktop layouts for UI changes. Include each failure in the handoff.
 4. Coordinate one release at a time. Bump client/version.js, give the combined game a fresh game- folder using the first ten characters of its Git tree ID, and update the root index.html and README.md. Record the release below. Confirm the new folder contains the other chat’s changes.
 5. Use a pull request. Merge and publish only with the owner’s approval for that release. Verify the live version and changed files on GitHub Pages after deployment.
