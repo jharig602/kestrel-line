@@ -1452,3 +1452,11 @@ Run `node test/healthBars.mjs` inside the release folder. All 17 focused checks 
 All 212 Node 24 checks passed on the combined release. Passed pages: 10 saves, 4028 presses on the real menu, 48 kinds of button. The compact audio check used names and sizes from the Git tree. Its initial local input included two effects outside client/score. Scoping the input to the score directory gave 20 unchanged recordings and 38,866,701 bytes. Verified all 790 asset entries against Git blobs. No audio playback test.
 
 Chromium verified the loot queue, Cancel all, injury combinations and blood recovery on desktop and two emulated phone sizes, plus Ammo, Gunsmith fitting, model refresh and countdown locking on desktop and emulated touch. No physical phones or remote squads were tested. Claude’s paired survivability comparison remains separate.
+
+## Medical treatment indicators (draft)
+
+Gameplay draft from v2.14 (dcb06577), folder `game-b6a69d8956`. No publication or version reservation. Keep all five published folders on this branch. Recheck main and open work before release. Reapply changed files to the newest game directory, bump the version, regenerate the folder and register, retire the oldest release and rerun the full suite before publishing.
+
+Medical items share the HUD's symbols for heavy and light bleeding, fractures, ordinary HP loss and blacked-out parts. Green arrows mark revives, yellow pills show temporary pain relief and teal bolts identify stimulants. Color and treatment searches use the shared item search text. The separate Stabilize action on Field Dressing, Pressure Dressings and Tourniquet buys time. Emergency Plasma restores HP. The private Heal response now includes the medicine definition ID for labels. No item instance ID or new squad information is exposed. No changes to combat, medical effects, timers, AI or saves.
+
+Verified 21 focused Node checks, including 38 medicines against all five injury types, private preparation, search and treatment behavior. Chromium checked inventory icons, count visibility, trader filtering, treatment labels and menu action visibility at 1366×768, 844×390 and 640×360. The two smaller sizes used touch emulation. Verified 792 asset register entries from Git blobs. No remote squad or physical phone test.

@@ -1,0 +1,362 @@
+// Additional worn components outside the original 1,660 world and pickup IDs.
+// Keep stable IDs and links to the inspected views separate from ground art.
+export const wornRebuilds=new Map();
+for(const [id,note] of [
+  ['head','Contoured skull, cheeks, nose, lower jaw and neck with blended skin weights'],
+  ['balaclava','Shaped knit shell with raised seams, reinforced mouth panel, vents and curved chin seam'],
+  ['goggles','Curved amber lens, temple pins, seals, rubber frame and strap'],
+  ['headset','Padded band with keepers, cushioned ear cups, pivots and foam-tipped boom']
+])wornRebuilds.set('player/default/'+id,{
+  note,file:'operatorHead.js',reference:'5a69047',comparison:'Kestrel-Line-Operator-Head.jpg',
+  camera:'Local operator, Resort 90.5 125.7, 1x and 0.25, day 201 at 13:00. Kit inspection at 4.1x, yaw -0.87 and -1.55'
+});
+
+for(const part of ['','mag-','long-','reserve-']){
+  const id=part+'carbine-line';
+  wornRebuilds.set('equipped/'+id,{
+    pickup:'pickup/'+id+'/weaponmesh',file:'lineCarbine.js',reference:'5a69047',
+    note:part?'Detachable magazine on the reload joint with a fitted feed end':'Stock substitution, muzzle and hand anchors for the held Line Carbine',
+    camera:'Kit inspection and equipped weapon in Resort 88.5 125.7, day 201 at 13:00 clear, 1x and 0.19',
+    comparison:'Kestrel-Line-Line-Carbine.jpg'
+  });
+}
+
+for(const [id,note,focus] of [
+  ['coat-issue','Fitted jacket, shoulder yoke, raised elbow folds and sewn cargo pockets that clear the rig','-0.75, 2.12, 1.23'],
+  ['legs-issue','Contoured trouser panels, gathered ankles, flapped thigh pockets, padded ribs and gaiters','-1.21, 2.08, 0.56'],
+  ['feet-issue','Contoured pairs with toe scuffs, collars, tongues, crossed laces, welts and tread lugs','-1.07, 3.36, 0.211']
+])wornRebuilds.set('player/default/'+id,{
+  note,file:'operatorClothing.js',reference:'dc2175d',comparison:'Kestrel-Line-Operator-Clothing.jpg',
+  camera:'Resort 90.5 125.7, aim 1.07, clear day 201 at 13:00, 1x and 0.25. Kit yaw, zoom, height '+focus
+});
+
+for(const id of ['carbine-marker','smg-cutter','shotgun-drover','pistol-mk3','smg-rattle']){
+  wornRebuilds.set('equipped/'+id,{
+    pickup:'pickup/'+id+'/weaponmesh',file:'fieldArms.js',reference:'dc2175d',
+    note:'Dedicated held model on the weapon and reload joints. See matching pickup record for individual changes.',
+    camera:'Kit inspection and armory turntable at yaw 0.38 pitch 0.32. Resort at 1x and 0.19, day 201 at 13:00 clear',
+    comparison:'Kestrel-Line-Field-Weapons.jpg'
+  });
+}
+
+for(const [id,note] of [
+ ['helm-signals','Fitted brow rail, aerial, ear clearances and chin straps bound to the head'],
+ ['bag-day','Worn shoulder harness and expanded canvas body mounted on the back'],
+ ['rig-scout','Harness around the torso, plate edges, magazine pockets and radio with cable']
+])wornRebuilds.set('equipped/'+id,{
+  pickup:'pickup/'+id+'/drops',note,file:'patrolKit.js',reference:'22292a6',
+  camera:'Kit viewer and Resort 87.66 125.52, aim 0.18, day 201 at 13:00 clear, 1x and 0.21',
+  comparison:'Kestrel-Line-Patrol-Kit.jpg'
+});
+
+for(const id of ['mag-carbine-marker','mag-smg-cutter','mod-reflex','mag-rifle-drift','mag-rifle-kestrel']){
+  wornRebuilds.set('equipped/'+id,{
+    pickup:'pickup/'+id+'/weaponmesh',file:'issueFittings.js',reference:'0c27ce3',
+    note:id==='mod-reflex'?'Reflex on the optical mount with two glass faces and a coated aperture':'Distinct fitted magazine on its reload joint with its matching pickup construction',
+    camera:'Resort 87.66 125.52 at 1x and 0.19, and installed armory model yaw 0.38 pitch 0.32',
+    comparison:'Kestrel-Line-Weapon-Fittings.jpg'
+  });
+}
+
+for(const [id,note,x,detail] of [
+  ["rig-linesman", "Heavy layered vest with extended abdominal plate, four utility pouches, buckles and a fitted shoulder harness", 89.27, "-1.17, 2.13, 1.211"],
+  ["bag-sling", "Cross-body postal satchel with folded flap, piped seams, closure straps and a distinct shoulder sling", 90.52, "1.224, 2.37, 1.235"],
+  ["helm-breaker", "Heavy domed helmet with curved visor, pivot details, fitted cheek pieces and vented chin guard", 91.8, "-0.94, 3.53, 1.684"]
+])wornRebuilds.set('equipped/'+id,{
+  pickup:'pickup/'+id+'/drops',
+  note,reference:'8438e3d',file:'serviceEquipment.js',
+  comparison:'Kestrel-Line-Service-Kit.jpg',
+  camera:'Resort 87.66 125.52, day 201 at 13:00 clear, 1x, 0.16 and 0.21. Drop '+x+' 124.5. Studio yaw, zoom, height '+detail
+});
+
+for(const [id,note] of [
+  ["mod-can", "Ribbed coupling, muted warm metal and dark matte body with a recessed end cap"],
+  ["mag-pistol-mk3", "Sloping nickel sides, folded lips, follower, witness holes and stepped rubber base"],
+  ["mag-smg-rattle", "Seam-welded box, worn reinforcement, raised catch, spine and folded heel"],
+  ["mod-scope", "Flared objective bell, eyepiece, paired saddles, adjustment drums, tick marks and coated lenses"],
+  ["mod-brake", "Open side windows, split collars, curved webs and a recessed face"]
+])wornRebuilds.set('equipped/'+id,{
+  pickup:'pickup/'+id+'/weaponmesh',
+  note,reference:'8438e3d',file:id.startsWith('mag-')?'issueFittings.js':'surveyFittings.js',
+  comparison:'Kestrel-Line-Survey-Fittings.jpg',
+  camera:'Resort 87.66 125.52, day 201 at 13:00 clear, 1x and 0.19. Armory loose and mounted yaw 0.38 pitch 0.32'
+});
+
+wornRebuilds.set('equipped/bag-line', {
+  "pickup": "pickup/bag-line/drops",
+  "note": "Contoured rucksack with twin zipper pulls, bulging flask sleeve, rolled canvas lid and compression straps fitted to the back",
+  "reference": "c87229e",
+  "file": "lineEquipment.js",
+  "comparison": "Kestrel-Line-Line-Pack.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x and 0.21. Drop 90.52 124.33 at 0.16. Kit yaw 1.167 zoom 1.99 height 1.244."
+});
+
+wornRebuilds.set('equipped/rig-canvas', {
+  "pickup": "pickup/rig-canvas/drops",
+  "note": "Scooped canvas bib with bellows pockets, shoulder fasteners, fitted belt, tool loops and a curved sewn label",
+  "reference": "c87229e",
+  "file": "lineEquipment.js",
+  "comparison": "Kestrel-Line-Line-Pack.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x and 0.21. Drop 89.22 124.33 at 0.16. Kit yaw -1.17 zoom 2.13 height 1.211."
+});
+
+wornRebuilds.set('equipped/helm-liner', {
+  "pickup": "pickup/helm-liner/drops",
+  "note": "Six soft cotton panels, stitched crown darts and bound brow above goggles. Ground model has rolled ear cuffs and a nonmetal cloth finish",
+  "reference": "c87229e",
+  "file": "lineEquipment.js",
+  "comparison": "Kestrel-Line-Line-Pack.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x and 0.21. Drop 91.8 124.33 at 0.16. Kit yaw -0.865 zoom 3.6 height 1.665."
+});
+
+wornRebuilds.set('equipped/mag-carbine-talus', {
+  "pickup": "pickup/mag-carbine-talus/weaponmesh",
+  "note": "Tapered earth polymer shell with stepped grips, witness strip, narrow neck and reinforced base",
+  "reference": "262f7c6",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-carbine-switch', {
+  "pickup": "pickup/mag-carbine-switch/weaponmesh",
+  "note": "Curved steel wall with worn ochre rack stripe, bent stamped ribs and witness holes",
+  "reference": "262f7c6",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/rifle-drift', {
+  "pickup": "pickup/rifle-drift/weaponmesh",
+  "note": "Shaped timber stock, offset controls, pressed cover, ventilated upper shield, wood handguard and protected front sight",
+  "reference": "262f7c6",
+  "file": "fieldArms.js",
+  "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12."
+});
+
+wornRebuilds.set('equipped/rifle-kestrel', {
+  "pickup": "pickup/rifle-kestrel/weaponmesh",
+  "note": "Walnut wrist, raised cheekpiece, tapered fore-end, sight wheel, swept lever and milled action",
+  "reference": "262f7c6",
+  "file": "fieldArms.js",
+  "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12."
+});
+
+wornRebuilds.set('equipped/mag-rifle-signal', {
+  "pickup": "pickup/mag-rifle-signal/weaponmesh",
+  "note": "Blue steel box with recessed stamping, two witness holes and a ribbed floor plate",
+  "reference": "262f7c6",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/rig-quartermaster', {
+  "pickup": "pickup/rig-quartermaster/drops",
+  "note": "Contoured breastplate with bevelled shoulders, overlapping lower plates, rear yoke, rolled perimeter and individual pocket catches",
+  "reference": "4396c3e",
+  "file": "quarterEquipment.js",
+  "comparison": "Kestrel-Line-Quartermaster-Kit.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear, 1x, 0.17 and 0.21. Drop 89.22 124.33. Inspection yaw -1.08 zoom 1.97 height 1.183."
+});
+
+wornRebuilds.set('equipped/bag-climber', {
+  "pickup": "pickup/bag-climber/weaponmesh",
+  "note": "Alpine pack with a gathered lid, compression straps, diagonal pocket zipper, coiled climbing rope and curved axe head",
+  "reference": "4396c3e",
+  "file": "quarterEquipment.js",
+  "comparison": "Kestrel-Line-Quartermaster-Kit.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear, 1x, 0.17 and 0.21. Drop 90.52 124.33. Inspection yaw 1.15 zoom 2.05 height 1.234."
+});
+
+wornRebuilds.set('equipped/rig-ferry', {
+  "pickup": "pickup/rig-ferry/weaponmesh",
+  "note": "Two separate banks of sewn flotation panels, centre zipper, locking webbing buckles, woven tab and tethered whistle",
+  "reference": "4396c3e",
+  "file": "quarterEquipment.js",
+  "comparison": "Kestrel-Line-Quartermaster-Kit.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear, 1x, 0.17 and 0.21. Drop 91.8 124.33. Inspection yaw -1.07 zoom 2.06 height 1.177."
+});
+
+wornRebuilds.set('equipped/mag-carbine-summit', {
+  "pickup": "pickup/mag-carbine-summit/weaponmesh",
+  "note": "Curved olive polymer body with reinforcing ribs, an inset witness window and a rubber heel",
+  "reference": "4396c3e",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Farm-Double.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-smg-swift', {
+  "pickup": "pickup/mag-smg-swift/weaponmesh",
+  "note": "Tall fluted steel case with a row of witness holes, folded feed lips and a narrow lacquer stripe",
+  "reference": "4396c3e",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Farm-Double.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/shotgun-farm', {
+  "pickup": "pickup/shotgun-farm/weaponmesh",
+  "note": "Sculpted walnut stock and fore-end, checkering, twin triggers, engraved lock plate, raised rib, brass bead and two distinct bore openings",
+  "reference": "4396c3e",
+  "file": "fieldArms.js",
+  "comparison": "Kestrel-Line-Farm-Double.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12."
+});
+
+wornRebuilds.set('equipped/mag-smg-pipit', {
+  "pickup": "pickup/mag-smg-pipit/weaponmesh",
+  "note": "Short folded case with transverse pressings, a textured olive base and finger ledge",
+  "reference": "4396c3e",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Farm-Double.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-rifle-cirque', {
+  "pickup": "pickup/mag-rifle-cirque/weaponmesh",
+  "note": "Broad cold gray box with twin recesses, a contrasting heel band and latch",
+  "reference": "4396c3e",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Farm-Double.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+// Regular NPC packets use their real inventory. The separate boss
+// silhouettes and player wardrobes have their own review records.
+for(const [id,sheet,note] of [
+  ['contractor','Uniforms','Articulated khaki field jacket, elbow and kneepad panels, duty belt and hiking boots. Fitted radio headset and amber goggles under the Signals helmet or a curved cap over a sculpted face.'],
+  ['guard','Uniforms','Red patrol jacket, charcoal shoulders, reinforced elbows, leather duty boots and ribbed knee pads. Cool helmet optics or a peaked cap and a high neck tube.'],
+  ['scav','Coats','Seeded jaw and cheek profiles, ears, lids, brows and stubble, layered cuffs, work trousers and shaped boots. Individual coats and head coverings reviewed separately.'],
+  ['scav/cut/parka','Coats','Long insulated shell, lined hood, lower face wrap, deep pockets, sleeve cuffs and offset storm flap.'],
+  ['scav/cut/puffer','Coats','Six quilted baffles, padded elbow channels, raised collar, dark centre zip and folded knit cap.'],
+  ['scav/cut/anorak','Coats','Half zip pullover with a contrasting chest yoke, pleated pouch, cuff stripes and ribbed wool hat.'],
+  ['scav/cut/jumper','Workwear','Ribbed hem, twin arm bands, knit chest stripe, tall folded collar and swept hair.'],
+  ['scav/cut/overalls','Workwear','Denim bib, through straps with metal adjusters, front pocket, reinforced knees and work cap.'],
+  ['scav/cut/long','Workwear','Split hem, crossing front panel, shaped lapels, twin rows of buttons and wool ear flaps.']
+])wornRebuilds.set('actor/'+id,{
+  note,reference:'d8f06ff',file:id==='scav'?'fieldFaces.js':'fieldClothing.js',
+  comparison:'Kestrel-Line-Field-Cast-'+sheet+'.jpg',
+  camera:'Resort 89.38 124.72 at 1x, clear day 201 at 13:00. Detail at 89.38 124.13, distance '+(sheet==='Uniforms'?'0.229':'0.209')+'. NPC studio yaw -1.14 or -1.03, zoom 0.999, target height 1.009.'
+});
+
+wornRebuilds.set('equipped/mag-carbine-rook', {
+  "pickup": "pickup/mag-carbine-rook/weaponmesh",
+  "note": "Short blued case with folded shoulders, pressed chevron, recessed three-hole inspection strip and stepped heel",
+  "reference": "d8f06ff",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Glade-Magazines.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-smg-kite', {
+  "pickup": "pickup/mag-smg-kite/weaponmesh",
+  "note": "Bowed steel case with rolled rails, six openings along a curved channel and an emerald band over the rubber shoe",
+  "reference": "d8f06ff",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Glade-Magazines.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-rifle-rampart', {
+  "pickup": "pickup/mag-rifle-rampart/weaponmesh",
+  "note": "Parkerized box with twin formed recesses, a low inspection port and textured olive bumper",
+  "reference": "d8f06ff",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Glade-Magazines.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-pistol-union', {
+  "pickup": "pickup/mag-pistol-union/weaponmesh",
+  "note": "Raked nickel case with a rectangular catch, rolled seam, seven witness holes and steel base",
+  "reference": "d8f06ff",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Glade-Magazines.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-pistol-zarya', {
+  "pickup": "pickup/mag-pistol-zarya/weaponmesh",
+  "note": "Narrow blued pressing with a recessed guide, follower stud, offset witness row and red release tab",
+  "reference": "d8f06ff",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Glade-Magazines.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/rig-gantry', {
+  "pickup": "pickup/rig-gantry/weaponmesh",
+  "note": "Steel shoulder caps and contoured front plate on the chest joint. Shoulder tapes, ladder loops, radio, three retained magazines and adjustable flank straps.",
+  "reference": "3610a1d",
+  "file": "gantryEquipment.js",
+  "comparison": "Kestrel-Line-Gantry-Kit.jpg",
+  "camera": "Resort 89.05 124.78 at 1x, clear day 201 at 13:00. Drop 87.66 123.91 at 0.17. Crew at 0.21. Squad inspection yaw / zoom / height -1.10 / 2.04 / 1.193."
+});
+
+wornRebuilds.set('equipped/bag-ticket', {
+  "pickup": "pickup/bag-ticket/weaponmesh",
+  "note": "Low-profile leather ticket bag on a single diagonal sling. Curved flap, stitched tongue, brass clasps and a continuous strap routed over worn armour.",
+  "reference": "3610a1d",
+  "file": "gantryEquipment.js",
+  "comparison": "Kestrel-Line-Gantry-Kit.jpg",
+  "camera": "Resort 89.05 124.78 at 1x, clear day 201 at 13:00. Drop 89.05 123.91 at 0.17. Crew at 0.21. Squad inspection yaw / zoom / height 1.17 / 2.19 / 1.252."
+});
+
+wornRebuilds.set('equipped/bag-toolbox', {
+  "pickup": "pickup/bag-toolbox/weaponmesh",
+  "note": "Olive patrol pack with a map case, zip-around top, tool shell, grab handle and two padded adjustable shoulder straps fitted around the equipped plate.",
+  "reference": "3610a1d",
+  "file": "gantryEquipment.js",
+  "comparison": "Kestrel-Line-Gantry-Kit.jpg",
+  "camera": "Resort 89.05 124.78 at 1x, clear day 201 at 13:00. Drop 90.44 123.91 at 0.17. Crew at 0.21. Squad inspection yaw / zoom / height 1.14 / 2.17 / 1.217."
+});
+
+wornRebuilds.set('equipped/mag-pistol-volna', {
+  "pickup": "pickup/mag-pistol-volna/weaponmesh",
+  "note": "Angled compact shell with folded lips, recessed spring channel, brass follower stud and stepped heel",
+  "reference": "3610a1d",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Wren-Sidearms.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.47 124.96. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12, carried and reloading. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-smg-spur', {
+  "pickup": "pickup/mag-smg-spur/weaponmesh",
+  "note": "Bowed steel box with raised spine, stepped flutes, three witness openings and a brass heel band",
+  "reference": "3610a1d",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Wren-Sidearms.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.47 124.96. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12, carried and reloading. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/revolver-wren', {
+  "pickup": "pickup/revolver-wren/weaponmesh",
+  "note": "Five-flute cylinder, shaped frame and hammer, short shrouded barrel, sight ramp and plum grip with inset medallion",
+  "reference": "3610a1d",
+  "file": "fieldArms.js",
+  "comparison": "Kestrel-Line-Wren-Sidearms.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.47 124.96. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12, carried and reloading."
+});
+
+wornRebuilds.set('equipped/pistol-union', {
+  "pickup": "pickup/pistol-union/weaponmesh",
+  "note": "Broad satin slide, serrations, walnut scales with diamond screw surrounds, open guard and pierced trigger",
+  "reference": "3610a1d",
+  "file": "fieldArms.js",
+  "comparison": "Kestrel-Line-Wren-Sidearms.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.47 124.96. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12, carried and reloading."
+});
+
+wornRebuilds.set('equipped/pistol-zarya', {
+  "pickup": "pickup/pistol-zarya/weaponmesh",
+  "note": "Narrow blued slide, rounded hammer spur, milled grooves and fluted red grip with a faceted star",
+  "reference": "3610a1d",
+  "file": "fieldArms.js",
+  "comparison": "Kestrel-Line-Wren-Sidearms.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.47 124.96. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12, carried and reloading."
+});
