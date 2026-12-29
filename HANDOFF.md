@@ -1469,9 +1469,81 @@ All 216 tests passed, including 4,028 real menu actions across 10 test saves, th
 
 A desktop Chromium fixture displayed the Fjord 10 and new Stub Twelve in a two-member lineup. It entered planning, rendered both operators, inspected the hire and canceled twice. Testing used software WebGL, with other jobs sharing CPU time during the first portrait. The first load still had long pauses and these tests do not establish a speedup on a player's hardware. Keep performance work open.
 
-## Medical markings and quest navigation (draft)
+## v2.16 • Checkpoint storefronts and field equipment • game-7a4fa26527
 
-Gameplay draft based on v2.15 (#125, 032685c1). Preview folder `game-9fac2dbd8b`. Retains all five published builds. No release number reserved. Coordinate with Graphics before publishing. Recheck main, bump client/version.js, regenerate the folder and register, run the full suite and retire the oldest version at release.
+Base 032685c (#125, v2.15). The release updates 24 game files. The five-folder rotation retires v2.12. Raid logic, saves, inventory rules, map collision, traffic, scheduling, calendar, shared lighting and soundtrack are unchanged. Preserve the separate gameplay work in #126 when merging. Keep #111 in draft.
+
+The original queue now has 143 of 1,660 reviewed and 1,517 outstanding. The additional appearance ledger has 94 of 428. The new --passes export lists 125 earlier reviews and 1,535 assignments. It preserves stable Work IDs, pairs each pending street front with its roof and keeps the 89 entries with zero estimated occurrences. Usage estimates come from 2,048 simulated opening raids and map or renderer counts. They do not measure player behavior. Pass 1 has 18 of 96 original items reviewed. Keep recording equipped and worn appearances separately.
+
+The three checkpoints in the owner’s Library include patches, model notes and test output. The comparisons use the same before and after camera settings, with staged gear and actors on Resort. Checkpoint comparisons use each site’s real location.
+
+- Kestrel-Line-Sky-Checkpoint.zip and Kestrel-Line-Skylark-Kit.jpg cover Freight Frame, Skylark Shell, Parcel Assault Bag, Tarn Patrol Shell, Lockkeeper Helm and Flint Crown (#857, #983, #860, #985, #979, #976). Checked 60 field and inspection views. Foliage covers part of Flint on the ground. Tarn has the largest vertex increase, 7,086 per complete actor, including restored optics and comms. No hardware frame-rate estimate.
+- Kestrel-Line-Talus-Checkpoint.zip and Kestrel-Line-Talus-Armory.jpg cover Talus AR, Shrew and Larch magazines, Trail Handstop, Ridge Stock, Gilt magazine, Wire Stock, Harbour Tug magazine, Bell Twelve and Signal Seven (#890, #1231, #1192, #1274, #1291, #1206, #1299, #1234, #1463, #1441). Checked 60 studio and eight gameplay captures, 577 unchanged and 132 rebuilt mounts. Ground grass overlaps the Ridge Stock. Keep the original Shrew and Tug support-hand placement issue open for their body reviews.
+- Kestrel-Line-Valley-Checkpoint.zip and Kestrel-Line-Checkpoint-Fronts.jpg cover Bakery Row, Valley Bank, Covered Market and Bonded Stores, including their roofs (#442/602, #443/592, #444/619, #445/626). The glazed cases, bank fixtures, produce and rooftop structures are visual additions. Entrance close-ups use matched clipping planes to clear foreground geometry. Reviewed 36 game captures including four winter checks and eight inside. The 1× views retain the player sight cutaways. The original lamp still crosses part of the Bonded Stores sign.
+
+All 220 tests passed, including 4,028 real menu actions across 10 test saves, the v2.14 backpack, timed looting, blood and injury tests, 60 stowed weapons including 16 sidearms and the cold, canceled and warm material paths. The compact audio check used GitHub sizes. The 20-track tree remains unchanged. Local browser runs omit playback. Desktop and simulated touch gear inspection passed. Three additional Resort field views returned zero WebGL errors.
+
+A desktop Chromium fixture displayed the Fjord 10 and Stub Twelve with the rebuilt Freight Frame in a two-member lineup. It entered planning, rendered both operators, inspected the hire and canceled twice. Testing used software WebGL, with other jobs sharing CPU time during the first portrait. The first load still had long pauses and these tests do not establish a speedup on a player's hardware. Keep performance work open.
+
+## v2.17 • Field kits and armory • game-1d0cba59e3
+
+Built from 37969ad (#127, v2.16). Check the latest gameplay branch #126 before the next merge. Keep #111 in draft. The game patch has 27 changed or added files. The five-folder rotation retires v2.13. Preserve the UI changes and player saves during the Viper and Roughneck transition. This patch updates the eight display names in the graphics inventory and its tests only. Actor keys, usage counts, traffic, layouts, combat, time and weather remain unchanged.
+
+The inventory has 181 original reviews out of 1,660 and 132 supplementary reviews out of 428. Pass 1 has 56 of 96 originals complete. Ember and the next two Checkpoint groups are outstanding. The sample is based on 2,048 simulated opening raids and counts of placed assets. Retain the zero-use entries.
+
+- Porcelain and Drift checkpoints cover positions 1–24 in pass 1. Both refer to Kestrel-Line-Porcelain-Kit.jpg in the owner’s Library. The 156 captures include 1× gameplay, ground pickups, fitted close-ups, alternate angles and mixed loadouts. Check visor clearance and knuckle placement when changing the skeleton. Glass stays tinted and opaque. The existing lighting casts the shadows.
+- The independent Midnight checkpoint covers positions 35–48. Kestrel-Line-Midnight-Armory.jpg shows the six guns, six magazines, sight and silencer. Inspected 84 held and reload frames and 12 field captures from three arrangements at Resort, plus loose and mounted views. The artificial 0.19 camera crops the top of the operator’s head, clear of the objects under review. The Dart support hand correction is reserved for the Dart body in Ember.
+
+All 223 tests passed, including 4,028 real menu actions across 10 test saves, the v2.14 backpack, timed looting, blood and injury tests, 60 stowed weapons including 16 sidearms and the cold, canceled and warm material paths. The compact audio check used GitHub sizes. The 20-track tree remains unchanged. Local browser runs omit playback. Desktop and simulated touch gear inspection passed. One standard and two high-resolution Resort views covered 12 operators, 12 loose items and three primary weapon designs. Both runs returned zero WebGL errors. The first wide shot placed the Courier Rolltop model behind a tree. The final review moved the second row into open ground.
+
+A desktop Chromium fixture displayed the Fjord 10 and Stub Twelve with the Freight Frame in a two-member lineup. It entered planning, rendered both operators, inspected the hire and canceled twice. Testing used software WebGL, with other jobs sharing CPU time during the first portrait. The v2.17 software renderer still had long pauses. These tests cannot establish a speedup on a player’s hardware. Keep performance work open.
+
+## v2.18 • Reasons to be there • game-3bb3f4a041
+
+Claude, from main at `ab4c3ea`. v2.12 to v2.17 are merged, not copied over. One conflict in the code: `spawnBot` in server/raid.js, where your `scav ? grade` for companions and my contractor levels met. Both are kept. No models, maps, guns, loot tables, prices or interface were touched.
+
+### Changed
+
+- server/ai/orders.js is new, numbers in `ORDERS`. A team, or a lone local, takes a real job from shared/data/quests.js that somebody of their level could have on this map, and walks its places before their own round. Never the same one twice in a raid. With half a team's bags nearly full they decide once whether to leave.
+- server/ai/rooms.js is new, numbers in `DOORS`: they look to both sides of a doorway before walking through.
+- `RAID.THREAT` now holds a range for each map, the owner's own numbers: Checkpoint 6 to 8, Freight 8 to 11, Mill 8 to 12, Blackpine 9 to 13, Hotel 9 to 12, Quarry 8 to 10, Relay 10 to 12, Tunnels 7 to 12. `threat(def).contractors` is `[least, most]`, `headcount(def, seed)` is what one raid rolls.
+- Contractors are picked round the average level of whoever comes in (`contractorLevel`, `LEVELS`), never below what the map is for. Squads are mixed. `createRaid` takes `level`.
+- server/ai/sections.js: followers keep pace with where the leader is, not the furthest tile the leader can see a straight line to. Leaders wait up to 12 s for a straggler. Recon teams are together 96 to 100% of the time, from about 89%.
+- Bosses: `RAID.GUARDS` is how many guards are with a boss in all (3 to 6, it was 3, and none with the Vales). Posts the map does not have are found beside the boss. `RAID.UNFORGIVING` is the power of the map's allowance that a boss (0.5) and a guard (0.75) make. Same guns, hands and hit rules, no more health.
+- Hired teammates: `keepsUp` in server/ai/hires.js. They run when you run and until they have caught up. While following with nobody to fight they have your breath, not their own (server/ai/supplies.js). More than ten metres behind a running player: 27% of the time before, 2% now.
+- Fixed, live since v2.14: pulling the trigger during a pickup or backpack swap cancelled it, and a single-shot gun did not fire until a second pull. `stopAction` in server/raid.js, test/lootTrigger.mjs.
+- Fixed: `draw` in server/ai/supplies.js threw when somebody with no gun in hand reached for another.
+
+### Simulated, midday in June, out alive
+
+A simulated player that takes loot, raids the settings were not chosen on. v2.18, measured on the same rules before the v2.17 graphics were merged.
+
+| | Out | Boss there | No boss | Raids |
+| --- | ---: | ---: | ---: | ---: |
+| Good gear, alone | 45% | 36% | 60% | 640 |
+| Starting kit, alone | 27% | 24% | 34% | 240 |
+| Late gear, alone | 49% | 44% | 59% | 240 |
+| Good gear, one hire | 58% | 51% | 74% | 240 |
+
+Harder maps have bosses more often, so part of the gap between those two columns is the map. By map, good gear, alone, 80 raids each: Checkpoint 69, Freight 55, Mill 64, Blackpine 42, Hotel 35, Quarry 38, Relay 39, Tunnels 15. About 11 points either way each. The simulated player goes in at level 1, 8 and 12 with starting, good and late gear.
+
+### For gameplay
+
+- Anything that reads `threat().contractors` as a number needs the range now. The menu uses `threatText` and is fine.
+- Moving or adding quest places moves where contractors go. `takeJob` uses goals of the kinds visit, search, cut and restore with a zone on the map.
+
+### Audit of v2.14 against v2.13.1
+
+1,840 raids on each with the same seeds and kits, by a simulated player that takes loot. Out alive: +2.6 points, 95% range -0.1 to +5.3. No group or map changed by more than chance explains. Raids lasted 7:26 and 7:30.
+
+- Looting: 3 to 5 s a raid in transfers. Of 456 deaths, one with a box open, 15 while healing, 8 while loading magazines. Swaps with 0, 6, 12 and 20 stacks: 1.5, 3.0, 4.5 and 6.5 s. Interrupted, the old bag and everything in it stays. Swaps were only tested staged.
+- Expanding 5.45 needs fewer hits than armour piercing on every armour when hits are spread over the body (10.8 against 15.4 on late armour), because most land on bare arms. On the chest alone armour piercing wins. In 400 full raids each, both got out 56% of the time, so it is not urgent. Other calibres were not measured.
+- The simulated player shot past teammates, so numbers for squads of four are probably low. It compares versions. It does not predict a person's odds.
+- `tools/playtest.mjs --loot 1 --role scav --ammo 545-hp` and `tools/duels.mjs --ammo 545-ap` repeat this.
+
+## #126 • Earlier draft checks on v2.15 (historical)
+
+The original preview on v2.15 used `game-9fac2dbd8b`. The current draft supersedes this preview.
 
 Medical items share the HUD's symbols for heavy and light bleeding, fractures, ordinary HP loss and blacked-out parts. Green arrows mark revives, yellow pills show temporary pain relief and teal bolts identify stimulants. Color and treatment searches use the shared item search text. The separate Stabilize action on Field Dressing, Pressure Dressings and Tourniquet buys time. Emergency Plasma restores HP. The private Heal response now includes the medicine definition ID for labels. No item instance ID or new squad information is exposed. No changes to combat, medical effects, timers, AI or saves.
 
@@ -1484,3 +1556,9 @@ Locations separates map-specific active jobs from the Any map list. V and R are 
 Viper Division and The Roughnecks are the new public faction names. Use Viper (V) and Roughneck (R) in compact labels. The save and network keys contractor, pmc and scav, quest and item IDs, and player callsigns stay unchanged. No art, AI or balance changes.
 
 31 focused Node tests passed, including roleNames, population, kinship, squads, mail and backup. A generated pre-rename save retained both roles’ XP and progress, inventory, tags and its original callsign. Chromium checked deployment, map counts and rank titles at 1366×768, 844×390 and 640×360. An initial click test found Close below the viewport on the rank card. The list now scrolls with Close outside the scrolling region. Verified 802 asset entries against Git blob hashes. Full release suite, physical phones and remote squad play remain untested on this revision.
+
+## v2.19 • #126 integration preview • game-bed4c04c0a
+
+Gameplay #126 incorporates main `378f84a` from the live v2.18 folder `game-3bb3f4a041`. The four overlaps were reconciled against Claude's code. server/raid.js retains contractor levels, guards and the trigger fix. server/session.js keeps its logic and uses Viper for the default name. shared/data/threat.js changes only the display label. test/population.mjs checks the Viper label alongside the original population ranges. Internal IDs remain `contractor`, `pmc` and `scav`. Preserved v2.16 and v2.17 graphics. No changes to item IDs, slots, appearance keys or renderer interfaces. Coordinate with Graphics in #129. Hold #111 as a historical draft.
+
+This is a preview. Tests are underway. Wait for Claude’s measured settings in #129 for Millrace, Hotel, Quarry and Relay. Retain all five published builds in this draft until release preparation. Owner approval is required before publication.
