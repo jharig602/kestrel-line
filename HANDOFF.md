@@ -1202,3 +1202,41 @@ The owner approved integration and publication of #108 on v2.00 main 6df60ef4. T
 - The game changes are client/ui/hud.js, client/ui/soundRings.js, client/version.js and test/soundRings.mjs. The root loader and documentation point to this build. No external assets added or removed. Existing commercial holds remain.
 - All 156 Node 24 checks passed. compactAudio used the existing Git filenames and byte counts for 20 unchanged tracks without playback. The asset checker covered 639 files with Git blob metadata for those tracks. The full game tree matched the locally calculated ID.
 - Chromium displayed v2.01 and all eight simulated directions in a Kestrel Crossing raid at 1280×720 and emulated touch at 844×390. The first browser runs timed out waiting on the planning screen and a slow rendered frame. Starting the planned raid and stepping the touch frame through DBG resolved the harness timeouts. No physical device or live multiplayer test.
+
+## v2.02 • Supply reports • game-30346759c8
+
+Gameplay from v2.01 main 17492cc. Draft only, waiting for owner approval before publication. Includes the v2.00 Graphics pass and v2.01 sound rings. The loader points to game-30346759c8. All earlier folders remain unchanged.
+
+Changes touch server/loot.js, server/lootOdds.js, server/reserves.js, server/raid.js, shared/tuning.js, client/main.js, client/ui/raidOrders.js, client/version.js, test/lootBalance.mjs, tools/lootBalance.mjs and root documentation and loader. WELCOME adds the optional restocked zone list. No save or item ID changes. No change to AI tuning or gunfire audio.
+
+### What changed
+
+Two areas per raid get extra stock. Open Map → Activities to track either supply report. The host sends zone IDs only. Ordinary containers, reserve shelves and valuables use district-specific odds. Clinics, garages, offices, guard posts and other sites favour relevant supplies. Each key use pays a premium find. Direct hand-ins and keepsakes have their own chances. Equipment and other general category rolls choose a grade before applying individual weights. The rare loose jackpot excludes boss equipment, district relics and keepsakes.
+
+### Matched simulation
+
+Run `node tools/lootBalance.mjs 500 0 --json` from the active folder and repeat with offset 70000 for a second sample. Each run covers 299,000 reachable ordinary containers, 28,000 safes, 20,000 reserve shelves and 80,000 initial ground draws across eight districts. Excludes guaranteed ration lockers, bodies, special events, personal evidence and prior looting. Values use valueOf before sale, carrying and survival. Reserves count only the extra shelf.
+
+| Source | Before, marks | After, marks |
+| --- | ---: | ---: |
+| Ordinary, beginner | 16,661 | 17,747 |
+| Ordinary, intermediate | 20,177 | 26,109 |
+| Ordinary, endgame | 22,869 | 36,242 |
+| All ordinary | 19,652 | 26,014 |
+| Safes | 333,221 | 150,607 |
+| Reserve shelves | 32,133 | 82,025 |
+| Loose items | 5,816 | 6,195 |
+
+Safes account for 35.2% of ordinary plus safe value, down from 61.4%. Restocked boxes average 56,082 marks versus 23,774 elsewhere. The share of reserve openings yielding Exotic or better rose from 5.6% to 54.4%, including collectibles. Monitor repeat use of endgame keys. All ordinary boxes plus safes and all reserve shelves together have about 14% less nominal value, assuming every lock is opened. Extracted profit remains unmeasured.
+
+| Ordinary item shares excluding guest keepsakes | Common | Uncommon | Rare | Exotic | Unique |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Crossing, Freight | 60.97% | 29.73% | 8.32% | 0.89% | 0.09% |
+| Mill, Blackpine, Hotel | 52.91% | 31.83% | 12.23% | 2.75% | 0.29% |
+| Quarry, Relay, Tunnels | 42.87% | 33.76% | 17.21% | 5.67% | 0.48% |
+
+An ammo stack counts once. The chance to get at least one Exotic or Unique in an ordinary box, including keepsakes, was 3.8%, 10.7% and 20.3% respectively. Loose jackpot counts were 10/20,000, 27/30,000 and 47/30,000. None of the 44 non-guest quest item IDs found in ordinary containers declined in the matched sample. The independent second run put ordinary means at 17,599, 26,397 and 36,242 marks. Reserve shelves averaged 82,009 in that run.
+
+### Verification
+
+All 157 Node 24 scripts passed. The suite ran during the version transition, with the version label then verified as v2.02 in Chromium. Desktop and emulated touch both displayed two supply reports and tracked a selected area. Two simulated contractors received identical areas on every map. Git tree checks covered 639 game entries and the asset register accounted for 642 entries. For compactAudio, the unchanged score used Git names and byte sizes without playback. No physical phone or live squad test.

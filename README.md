@@ -6,6 +6,12 @@ Play it: https://jharig602.github.io/kestrel-line/
 
 Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the browser you play in.
 
+## v2.02 • Supply reports
+
+Open **Map → Activities** to see two restocked areas for this raid. Track either to search the area. Squadmates and enemies can get there first. Check clinics for treatment supplies, garages for spares, offices for electronics and guard posts for kit.
+
+Every reserve key use now buys a premium find from that room. Ordinary boxes pay better as the districts get harder. Safes still carry cash, papers and keepsakes, with fewer high-priced valuables. Occasionally a jackpot turns up in loose loot.
+
 ## v2.01 • Distant gunfire
 
 When you hear a shot off screen or at least 30 metres away, a large orange ring shows one of eight directions. A burst from the same direction refreshes one ring. Nearby shots in view still make small ripples.
