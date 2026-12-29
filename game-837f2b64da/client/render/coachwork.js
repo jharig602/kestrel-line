@@ -1,3 +1,4 @@
+import {compactBodies} from './compactBodies.js';
 // Longitudinal stations in metres. The local +X axis runs toward the grille.
 // Keep every variant in its original parking bay, including both mirrors.
 import {THREE,matrixAt} from './surface.js';
@@ -25,7 +26,7 @@ export function coachwork(b,f){
   function box(x,y,z,l,h,w,c,k=seal){
     const at=b.uv.length;b.box(x,y,z,l,h,w,c,0,.18);b.finish(at,k);
   }
-  function part(geo,x,y,z,l,h,w,c,k){
+  function part(geo,x,y,z,l,h,w,c,k=seal){
     const at=b.uv.length;b.add(geo,matrixAt(x,y,z,l,h,w),c,.22);b.finish(at,k);
   }
   function line(a,q,d,c,k=seal){
@@ -44,6 +45,10 @@ export function coachwork(b,f){
       b.c.push(rgb.r*s,rgb.g*s,rgb.b*s);b.uv.push(k*4+i/(m-1),j/(n-1));
       if(i&&j){const a=start+i*n+j;b.i.push(a-n-1,a-n,a,a,a-1,a-n-1)}
     }
+  }
+  if(f.kind==='sedan'){
+    compactBodies(patrol?6:style,{col,box,line,part,sheet,tyre,round});
+    return park(b,f,begin,false);
   }
   const r=truck?.384:suv?.381:estate?.348:.315,axles=[-L+.66,L-.7];
   // Taper in both plan and side elevation. Arch cutouts follow each tyre.
@@ -210,6 +215,9 @@ export function coachwork(b,f){
   }else if(hatch){
     box(back+.49,roof+.028,0,.743,.026,.994,glass,windowPane);
   }
+  park(b,f,begin,truck);
+}
+function park(b,f,begin,truck){
   const angle=(f.h>f.w?Math.PI/2:0)+(f.rev?Math.PI:0),c=Math.cos(angle),s=Math.sin(angle);
   const length=Math.max(f.w,f.h);
   const sx=truck&&length===4?.805:!truck&&length===5?1.19:1;

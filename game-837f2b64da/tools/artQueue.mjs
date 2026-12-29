@@ -1,3 +1,4 @@
+import {rebuilds} from './artRebuilds.mjs';
 // One ordered art review for all inventory rows. A common renderer can
 // generate multiple shapes. Keep their review IDs separate. Do not infer
 // completion from file changes, asset counts or geometry test results.
@@ -91,10 +92,13 @@ export function workOrder(rows,variants){
   const lane=g=>g.rank<2||(g.rank===2&&g.seq<4)?0:g.unit==='placement'?1:g.group==='Surface grid'?2:3+g.rank;
   const sorted=[...groups.values()].sort((a,b)=>lane(a)-lane(b)||
     (lane(a)===0?a.rank-b.rank||a.seq-b.seq:b.n-a.n)||a.id.localeCompare(b.id,'en'));
-  const queue=[['Order','Work ID','Batch','Asset','Variant','Renderer treatment','Visual review','Sample view','Review target','Maps','Count','Unit','Source rows','Example location','Renderer or sheet','Base material']];
+  for(const id of rebuilds.keys())if(!groups.has(id))throw Error('Stale rebuild '+id);
+  const queue=[['Order','Work ID','Batch','Asset','Variant','Renderer treatment','Visual review','Sample view','Review target','Maps','Count','Unit','Source rows','Example location','Renderer or sheet','Base material','Ordered rebuild','Model changes','Implementation','Review camera','Before revision','Matched views']];
   for(const g of sorted){
     const sample=g.rank<=1?'Vehicle sheet '+queue.length:evidence[g.id];
-    queue.push([queue.length,g.id,g.group,g.title,g.variant,g.geometry,sample?'Sample only':'Pending',sample||'',targets[g.rank],[...g.maps].join(' / '),g.n,g.unit,g.rows,g.example,g.source,g.material]);
+    const review=rebuilds.get(g.id);
+    queue.push([queue.length,g.id,g.group,g.title,g.variant,g.geometry,sample?'Sample only':'Pending',sample||'',targets[g.rank],[...g.maps].join(' / '),g.n,g.unit,g.rows,g.example,g.source,g.material,
+      review?'Rebuilt and inspected':'Pending',review?.note||'',review?.file||'',review?.camera||'',review?.reference||'',review?.comparison||'']);
   }
   return {queue,ids};
 }
