@@ -172,6 +172,57 @@ if(uPatina>.5){
 `;
 
 export const propStudy=`
+// Local finishes for outcrops, fallen trees, packed snow and basin water.
+// Keep the fallback colour and geometry when optional sheets are offline.
+if(finish>=55.&&finish<=59.){
+  kLip=0.;
+  if(finish==55.){
+    vec2 q=vec2(vW.x+.42*vW.y,vW.z-.61*vW.y);
+    vec4 granite=uField>.5?swatch(9.,uv*.82):vec4(.31,.3,.28,.44);
+    float dirt=texture2D(uCloud,q*.23).r;
+    float grain=texture2D(uDetail,q*2.35).r;
+    float fault=abs(fract(vW.y*2.4+q.x*.71+.53*dirt+.16*d+.18*grain)-.5);
+    float fissure=1.-smoothstep(.005,.048,fault);
+    float moss=smoothstep(.54,.73,.53*dirt+.23*grain+.24*g)*smoothstep(.0,.64,kFace.y);
+    vec3 flake=mix(vColor.rgb,granite.rgb,.41)*(.49+1.81*granite.a)*(.43+1.04*grain);
+    diffuseColor.rgb=mix(flake,vec3(.137,.135,.043)*(.27+1.47*d),moss*.77)*(1.-fissure*.61);
+    kRough=.87;
+    kSlope=vec2(granite.a-.45,grain-.5)*.54;
+  }else if(finish==56.){
+    vec2 p=faceCoord*vec2(2.41,1.86);
+    vec4 bark=uField>.5?swatch(24.,p):vec4(.25,.16,.08,.32);
+    float split=smoothstep(.61,.94,sin(93.*p.x+6.*g+2.7*d));
+    float peel=smoothstep(.482,.621,.46*g+.32*bark.a+.22*d);
+    vec3 stem=mix(vColor.rgb*2.16,bark.rgb,.36)*(.62+2.1*bark.a);
+    diffuseColor.rgb=mix(stem,vec3(.39,.217,.094)*(.71+.52*g),peel)*(.97-.47*split);
+    kSlope=vec2(bark.a-.37,d-.5)*.51;kRough=.86;
+  }else if(finish==57.){
+    vec2 p=faceCoord-.5;
+    float ring=length(p)+.013*g+.024*d;
+    float split=1.-smoothstep(.001,.014,abs(p.y+.41*p.x+.034*d));
+    diffuseColor.rgb=vColor.rgb*(1.04+.21*sin(179.*ring)-.65*split+.41*(d-.5));
+    kRough=.82;
+  }else if(finish==58.){
+    vec4 wind=uField>.5?swatch(1.,uv*.85):vec4(.78,.84,.88,.8);
+    float crust=uPatina>.5?swatch(45.,uv*.56+.42).a:wind.a;
+    float slush=smoothstep(.47,.66,(1.-kFace.y)*.28+.35*g+.37*(1.-crust));
+    vec3 cap=vColor.rgb*clamp(.16+.51*crust+.41*wind.a+.19*d,.54,1.11);
+    diffuseColor.rgb=mix(cap,vec3(.18,.156,.117)*(.75+d),slush*.78);
+    kSlope=vec2(d-.5,crust-.7)*.34;kRough=.79-.19*slush;
+  }else{
+    // A shallow moving lens over the submerged tile grid. Accumulate
+    // the reflection in the same pass as the permanent fittings.
+    vec2 p=vW.xz;
+    float wave=sin(p.y*33.+g*12.+uTime*.79)+sin(p.x*21.+p.y*7.+d*4.-uTime*.66);
+    vec2 grid=abs(fract((p+.007*wave)*9.)-.5);
+    float jointLine=smoothstep(.46,.5,max(grid.x,grid.y));
+    float glimmer=smoothstep(1.21,2.,wave)*smoothstep(.26,.64,g);
+    float rim=smoothstep(0.,.21,min(border.x,border.y));
+    diffuseColor.rgb=vColor.rgb*(.62+.78*rim+.24*wave-.31*jointLine)+vec3(.51,.71,.72)*glimmer;
+    kSlope=vec2(wave*.031,(g-.5)*.17);kRough=.138;
+  }
+}
+
 if(uPatina>.5){
   if(finish>=46.&&finish<=54.){
     // Face-fit trim on manufactured parts, world scale on the continuous

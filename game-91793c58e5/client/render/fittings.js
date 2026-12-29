@@ -1,3 +1,4 @@
+import {basin} from './utilityFixtures.js';
 import {workshop} from './workshopProps.js';
 import { site } from './sites.js';
 import {feature} from './furnishings.js';
@@ -11,6 +12,7 @@ const paint=['#a0442d','#337070','#9a6738','#42576d','#755046'];
 
 export function fitting(b,f,map,index=0) {
   if(f.site) return site(b,f);
+  if(f.kind==='pool')return basin(b,f);
   if(workshop(b,f,map,index))return;
   const {w,h,kind}=f, x=f.x+w/2,z=f.y+h/2,k=(f.x*5+f.y*3+f.z)%7;
   const box=(u,y,v,a,t,d,c,angle=0)=>{
@@ -155,9 +157,5 @@ export function fitting(b,f,map,index=0) {
         for(const s of pair)box(s*w*.11,.52+i*.08,i*.18-.3,.11,.075,.16,iron);
       }
       break;
-    case 'pool':
-      box(0,0,0,w-.04,.52,h-.04,'#c0c6bb');box(0,.51,0,w-.33,.027,h-.31,'#3f7a87');
-      for(const s of pair)box(s*.41,.5,-h*.4,.05,.31,.05,ash);
-      box(0,.8,-h*.4,.85,.05,.05,ash);break;
   }
 }

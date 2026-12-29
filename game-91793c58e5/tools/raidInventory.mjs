@@ -37,6 +37,9 @@ for(const map of mapIds()){
       trafficRows.push([map,f.x,f.y,f.kind,role,f.body||f.kind,shape||f.kind,finish.color,finish.livery,f.w,f.h]);
     }
     record('Fixture',f.kind,f.venue||f.kind,(body?'coachwork':src)+'.js',
+      ['stone','deadfall','snowdrift'].includes(f.kind)?'Seeded natural geometry and local surface finish':
+      f.kind==='battery'?'Battery modules, terminals and control enclosure':
+      f.kind==='pool'?'Spa, laundry or industrial basin by venue':
       src==='fittings'&&['desk','machine','screen','rack','bunk'].includes(f.kind)?'Workshop geometry by venue':body||['van','semi'].includes(f.kind)?'Body panels and vehicle fittings':'Model profile, edge shaping and recess shading',
       map,f,1,'placement',stock(furniture[f.kind]),shape);
   }

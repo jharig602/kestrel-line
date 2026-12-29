@@ -8,6 +8,8 @@ Play with a keyboard and mouse or a touchscreen in landscape. Saves stay in the 
 
 ## v2.04 • Raid environments
 
+Look for split granite and snapped timber in Blackpine, connected backup batteries at Relay, and wind-shaped snowbanks around the Resort. The spa, laundry and industrial tanks now have their own fittings.
+
 Blackpine has a rebuilt dock and canoe fittings. At Checkpoint, look for curved car bodies, patrol wagons, recovery booms, sloped truck windscreens and raised lane barriers. Downtown, the bakery, bank, police station and other street fronts have new architecture. Their signs and roofs lift away together on entry. At Relay, look for the tower anchors and cable runs. The eight maps share new surface detail, from wind-packed snow to wet stone and worn tread plate.
 
 At normal zoom, compare the Checkpoint lorry approach, the Resort hotel and the overturned coach by the ice rink. The new patina sheet supplies 16 synthetic materials. Missing sheets fall back to the existing renderer. The visual targets are separate concept images.

@@ -77,7 +77,10 @@ for(const id of mapIds()){
     else if(f.venue==='cinema')cinemaSeats(b,f);
     else fitting(b,f,id,index);
     refit(b,0,b.profile);validate(b,[id,f.kind,f.x,f.y].join('/'));fixtures++;
-    if(['desk','machine','screen','rack','bunk'].includes(f.kind)){
+    const finishes={stone:[55],deadfall:[56,57],pool:f.venue==='laundry'?[42]:[59],battery:[42,44,45],snowdrift:[58]}[f.kind];
+    if(finishes)for(const tag of finishes)
+      assert.ok(b.uv.some((x,i)=>!(i%2)&&Math.floor((x+.25)/4)===tag),f.kind+' finish '+tag);
+    if(finishes||['desk','machine','screen','rack','bunk'].includes(f.kind)){
       for(let i=0;i<b.p.length;i+=3){
         assert.ok(b.p[i]>=f.x-.001&&b.p[i]<=f.x+f.w+.001,f.kind+' width');
         assert.ok(b.p[i+2]>=f.y-.001&&b.p[i+2]<=f.y+f.h+.001,f.kind+' depth');

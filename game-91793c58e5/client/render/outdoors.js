@@ -1,33 +1,20 @@
+import {batteryBank} from './utilityFixtures.js';
+import {terrainProp} from './outcrops.js';
 import {coachwork} from './coachwork.js';
 import {THREE,matrixAt} from './surface.js';
 import {site} from './sites.js';
 const pair=[-1,1],white='#f3f3e9',red='#be2022',black='#293039';
 const glow=new THREE.Color().setRGB(5,6,6);
-const rock=new THREE.IcosahedronGeometry(.5,1),snow=new THREE.SphereGeometry(.5,12,6);
 const cylinder=new THREE.CylinderGeometry(.5,.5,1,14);
-const log=cylinder.clone().rotateZ(Math.PI/2);
+
 
 export function equipment(b,f){
  if(f.kind==='pickup'||f.kind==='saloon')return coachwork(b,f);
  const begin=b.p.length,{kind,turn,rev}=f,w=turn?f.h:f.w,h=turn?f.w:f.h;
- const t=f.x*.71+2*f.y;
- if(kind==='stone'||kind==='snowdrift'){
-  const ice=kind==='snowdrift';
-  for(let i=-1;i<=1;i++){
-   const scale=(1-.29*Math.abs(i))*(1+.15*Math.sin(t+i));
-   const start=b.uv.length;
-   b.add(ice?snow:rock,matrixAt(i*w*.24,.2,.15*Math.cos(i+t),w*.55,1.85*scale,h*.89,t+i),ice?'#dce9f2':i?'#887765':'#6e665c');
-   b.finish(start,ice?9:8);
-  }
- }else if(kind==='deadfall'){
-  const start=b.uv.length;
-  for(let i=0;i<3;i++){
-   const y=i===2?.74:.306,z=(i-1)*.64+.32-(i===2?1:0),l=4.66-.31*i;
-   b.add(log,matrixAt(0,y,z,l,.61,.61),i===1?'#514037':'#583d2a');
-   for(const s of pair)b.add(log,matrixAt(s*l/2,y,z,.025,.505,.505),'#c28b57');
-   for(let k=0;k<3;k++)b.limb([k*1.4-1.54,y,z],[k*1.4-1.21,y+.45,z+.24],.093,'#5f4934');
-  }
-   b.finish(start,6);
+ if(kind==='stone'||kind==='deadfall'||kind==='snowdrift'){
+  terrainProp(b,f);
+ }else if(kind==='battery'){
+  batteryBank(b,f);
  }else if(kind==='pallet'){
   for(let i=-1;i<=1;i++)b.box(i*.8,0,0,.14,.14,1.79,'#624632');
   for(let i=-3;i<=3;i++)b.box(0,.14,i*.26,1.92,.065,.22,'#a27d4c');

@@ -13,7 +13,7 @@ export function deckShade(map,z,cover){
     }
   }
   for(const item of map.fittings||[])if((item.z||0)===z)
-    patch(item.x,item.y,item.w,item.h,item.roadside||item.motor?214:137);
+    patch(item.x,item.y,item.w,item.h,item.kind==='snowdrift'?18:item.roadside||item.motor?214:137);
   for(const item of map.marks||[])if((item.z||0)===z)
     patch(item.x,item.y,item.w,item.h,195);
   return data;
