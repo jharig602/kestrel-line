@@ -8,12 +8,15 @@ Read [ASSETS.md](ASSETS.md) before adding or changing any picture, audio, font, 
 
 ## Who handles what
 
-| Work | Branch pattern | Scope |
+| Owner | Branch pattern | Responsibility after v2.19 |
 | --- | --- | --- |
-| Gameplay and releases | gameplay/<feature> | New guns, attachments, ammo, loot, prices, drops, effects, tasks, AI, networking, shared/, server/, save changes and integration tests |
-| Graphics and UI | art/<feature> | Models, icons, environments, animation, client/render/, client/ui/, styles, responsive layouts and UI tests |
+| Claude | `claude/*` or `gameplay/*` | Gameplay and releases. Owns shared rules and data, server, saves, multiplayer, AI, guns, economy, balance, quests, map layouts, integration and regression tests. Coordinates publication and obtains owner approval. |
+| Interface (former Gameplay chat) | `ui/*` | Screens, HUD, controls, responsive layout, accessibility, presentation tests. Reads game data. No new gameplay branches. |
+| Graphics | `art/*` | Models, icons, environments, buildings, materials, lighting, animation, `client/render/` and model bindings including `client/ui/fieldModels.js`. |
 
-For a new item, the gameplay chat records its stable ID, size, type and attachment slots in the PR. The graphics chat uses that ID for its model, inventory icon and floor art. Agree on ownership in the PR before editing the same UI or input file. Flag shared changes such as client/main.js or the save format. Keep profile IDs private, preserve existing saves and keep client imports out of server/.
+Coordinate on [issue #129](https://github.com/jharig602/kestrel-line/issues/129) before edits cross these boundaries. Claude flags client edits. Interface and Graphics flag shared or server needs there. Agree on an owner before touching the same UI, input or rendering file. Keep saves private. Keep client imports out of server code.
+
+For each new item Claude gives Graphics and Interface its permanent ID, category, grid footprint and capacity, slots and compatibility, appearance key, intended role and visual notes in the PR and links it from #129. Graphics confirms floor, worn, fitted and inventory views where applicable, identifies placeholders and reports binding changes. Interface keeps those bindings and uses the shared stats. Record asset provenance with the change.
 
 ## Working together
 
@@ -24,6 +27,483 @@ For a new item, the gameplay chat records its stable ID, size, type and attachme
 5. Use a pull request. Merge and publish only with the owner’s approval for that release. Verify the live version and changed files on GitHub Pages after deployment.
 
 ## Latest work
+
+### v2.19 • Gameplay handoff to Claude
+
+[Release #126](https://github.com/jharig602/kestrel-line/pull/126) merged at [0fbb8ac](https://github.com/jharig602/kestrel-line/commit/0fbb8ac8129808c816d41914c0ff26b3a9c5242c). [Pages passed](https://github.com/jharig602/kestrel-line/actions/runs/52565707987). The public menu showed **v2.19 · 244a** and **6 to 8 Vipers** at Crossing. The loader uses `game-244a2863e8`. All paths below are relative to that folder unless marked root. Always follow the current loader for the next release.
+
+**Next release slot:** Graphics v2.20 from the live build. Claude owns gameplay and releases going forward. Observe the existing v2.20 reservation. The owner approves each release. Record the exact main commit, folder, Pages result and changes to IDs, sockets or interfaces on #129 after deployment.
+
+#### 1. Branches and work in progress
+
+Snapshot after #126, before this documentation PR. Checked both pages of refs and closed PRs. Of 137 branches, 121 tips matched a merged PR head. The other 16, including main, are accounted for below. Keep the history. A surviving branch name alone does not mean its changes should be applied.
+
+| Branch or thread | What to do |
+| --- | --- |
+| `main`, `claude/systems`, `gameplay/medical-markings` | Main includes Claude’s v2.18 at 378f84a and the complete #126. Use main. The branch preview 6ee32a7 lacks the last four balance changes. The tested game folder from a3ac047 shipped unchanged. |
+| `art/field-materials-204` • #111 | Only open draft at the release audit. Historical prototype and progress ledger. Keep unmerged. Graphics reports 242 of 1,660 original IDs reviewed at this snapshot, 181 live through #128. The 428 supplementary appearances are separate. Follow the latest #111 counts. |
+| Graphics staging on #129 | Three patches staged separately for v2.20 including Ember and 13 Checkpoint frontage/roof pairs. Graphics reports a 27-path rehearsal including tests. Graphics found no overlap with the integration preview. Recheck actual paths before merge. The extra candidate change was confined to shared/tuning.js. Preserve `mod-fold` and the other bindings in client/ui/fieldModels.js. |
+| `art/field-vehicles-wip-5a69047` | 879b0f4 parked an unfinished vehicle patch. Compare individual assets with shipped vehicles and ask Graphics which gaps remain. Never apply its loader wholesale. |
+| `gameplay/anatomical-aim`, `gameplay/squad-logistics`, `gameplay/stash-scroll` | Closed #112, #113 and #101. Aim shipped through v2.11, squad changes through v2.12 and the horizontal stash fix through v1.92. Do not replay these patches. |
+| `maps/long-raids`, `art/equipment-models` | Historical #81 and #106. Check v1.79 and the equipment model integration in the history below. Both the expanded maps and the gear are already present. |
+| `art/full-raid-detail`, `art/raid-photorealism-204` | Earlier graphics work at cd774a8 and the old v2.03 base 076cca8 respectively. No current release work assigned there. |
+| `next/field-station`, `next/handler-art`, `next/mountain-art`, `next/tailor-art`, `next/tailor-fitting` | Older deployment desk, portraits, icons and wardrobe experiments. No open PRs. Exact parity of each historical asset is unverified. Compare individual assets against current main before reuse. |
+
+#### 2. Known problems and limits of verification
+
+- Cold loading can outlast the initial squad gate. With software WebGL and eight test workers, one browser run timed out waiting for Start raid. Another spent over two minutes drawing terrain and returned to the menu. An isolated run on the same candidate entered Crossing at 730/730 HP and 100% blood. This is a workaround for the test. Graphics should profile terrain, first portraits and thumbnail preparation. Claude should check the 120-second initial gate in server/assembly.js and SQUAD.GO before changing timing. Reproduce on ordinary hardware first.
+- The final 230 Node scripts passed. The menu test exercised 4,028 actions on ten test saves. Desktop and emulated touch covered medical and quest screens. No physical phone, Steam Deck, controller or remote squad validation for this release. Test mixed-role squads, competing transfers, reconnection during preparation, manual readiness and guest recovery before claiming those device or network cases.
+- The public role text is Viper and Roughneck. An old character may still have a callsign containing the old role. Keep player names intact. Rank Close previously fell below the viewport. It is now outside the scrolling list. Keep small-screen scrolling checks for ranks, stash, mail and searches.
+- The v2.18 audit below still matters. Four-player simulation can undershoot survival because simulated shooters fire past allies. Expanding 5.45 beat penetrating ammunition on mixed body hits, with penetration winning chest-only tests. Other calibres still need that comparison. The latest solo estimates were noisy and the Hotel sample used 2.35, while the shipped value is 2.3. Do not quote the sample as a measured rate at 2.3.
+- Graphics previously reported a lamp crossing the Bonded Stores sign. Confirm it against current art. The parking branch and this visual issue are not evidence of a collision change.
+
+#### 3. Owner decisions and queued work
+
+**Owner direction.** Both sides use the same gun math and equipment effects. Evaluate recoil, spread, hits and time to kill at multiple distances, level 1 and max, bare and best-equipped. SMGs should be effective beyond point-blank range. Keep model, class and general skill progression. Two long guns plus a sidearm-only slot. Drawing a sidearm beats a full reload. Slinging a long gun takes longer even with a drum. Count hardware on both guns.
+
+Keep insurance while gear survives successive raids. After a lost item returns, charge again. Repair rolls have remaining uses. Mixed raid-found and ordinary ammo can stack silently and lose the found status on the mixed stack. Restacking is timed in raid and instant outside. Allow healing, eating and magazine operations directly on accessible loot. Gunsmith and stash ammunition access belong before deployment. Keep squad planning manual, preserve teammates’ readiness, and allow a forced refresh only when everyone is safely back. Use the same squad view for everyone, with private inventory operations remaining private.
+
+The owner wanted useful budget and mobility builds, rare high-end hauling gear and dependable quest supplies. No new universal rarity percentage, fixed resale percentage or separate unpublished price list was approved. Use the live data in section 4. Keep all previous items. Favor paid gear and coordination over swarms, cap optional hires by human count, keep difficulty set at entry and avoid an aim advantage for bots.
+
+Spread worthwhile loot and multiplayer-completable objectives into the expanded districts. Include bosses, guards, trophies and cosmetic challenges. Play continues after the Postmaster Case. Keep one of each guest keepsake for The Guest Shelf. Preserve fictional public names and stable keepsake IDs. Keep outstanding permissions on hold. Teach movement, looting, healing, loss and extraction during early play. Keep medical cues aligned with treatment labels and make quests distinct from raid activities.
+
+**Map direction.** The owner withdrew the proposed scav boundary. Do not restart that project. Preserve current live mechanics unless a separate change is approved. No accidental crate-blocked doors. Deliberate obstacles must fit the room. Favor lifelike local props, flank routes, sheltered revive spots, group-sized paths, shielded spawns and cover roughly every 5–10 metres on major approaches. Review routes, spawns, evidence and loot together before changing map difficulty. Never multiply enemy counts simply by map area.
+
+**Requests still to schedule, in request order.** No additional confirmed unfinished gameplay feature was identified in #126. Check prior work before treating a review as a new build.
+
+1. Recheck objective reachability and worthwhile loot after future map changes. This is ongoing validation. The current quest audit passed on both layouts.
+2. Deferred by the owner: a 20–50 person outside demo, then only if warranted, separate public demo and private full game, then a store page. No approval for tracking, payments, ads, repository visibility changes, store accounts or publication. The later shared art/audio folder proposal is also unscheduled.
+3. Interface scope agreed after the gameplay transfer, in original discussion order: main menu, stash, traders, quest journal, raid HUD, Bivouac, post-raid report, Gunsmith, settings. Existing screens are live. The new presentation pass is separate. Start small with the stash, then coordinate the HUD. No version reserved by Interface.
+
+#### 4. Where to change things
+
+| System | Implementation and constraints |
+| --- | --- |
+| Weapon handling and recoil | shared/items/weapons.js supplies WEAPONS, handling, modEffects, gunTag and jamChance. shared/sim/weapon.js owns stepWeapon, spreadOf, reloadWork and switchWork. It counts fitted hardware and both magazine shells. Health and strain feed the same calculations. shared/data/training.js credits general, class and model skills. Keep playerWeapon an alias, and test both AI and player paths. |
+| Aiming and impacts | client/bodyAim.js and client/aimAssist.js map input. shared/sim/anatomy.js builds body volumes and castBody. shared/sim/shots.js and ballistics.js trace projectiles. server/combat.js resolves combat with shared/rules/damage.js, shared/items/armour.js and shared/sim/health.js. Aiming at a part still allows spread, motion, cover and an earlier intersection. |
+| Ammunition and fittings | shared/items/ammo.js holds 39 ammunition definitions. registry.js defines sizes, values, fitsMag, fitsPart, defaultAmmo, capacityOf and weightOf. magazines.js handles swaps and retrofit. feed.js stores mixed runs from base to feed lip. The next round is at the lip. Store homogeneous loads compactly. Preserve magazine identity and null for an empty well. |
+| Loot | server/loot.js rolls weighted rows, tagged pools, priority finds, regional and quest draws, stock and loose items. server/lootOdds.js categoryPick reserves protected hand-ins first. gradePick chooses among nonempty bins then uses itemWeights inside a bin. Danger bands 1–3 use general weights 69/27/3.8/0.2, 53/34/9/4, 30/32/21/17 and equipment weights 65/29/5.6/0.4, 46/34/17/3, 29/34/27/10 for Common through Exotic. These are conditional weights. Keys, Unique, keepsakes, evidence and extra finds have separate paths. Never infer a raid-wide drop rate from one row. |
+| Handlers, stock and market | shared/data/traders.js holds contacts, stock, introductions, loyalty and buy preferences. shared/data/dispatches.js selects dialogue. At tiers 1–4 reputation/spend thresholds are 0/0, 1/60k, 3/260k, 6/700k. shared/data/rotation.js changes supply at UTC midnight. New supply costs ceil(base × count × (1.12 − .03 × tier) × rate), rate 1.18 short, .85 deal, else 1. Three shortage units per daily allowance. Preferred resale share .54 + .03 × tier, other accepted goods .30, wanted multiplier 1.35. Currency is separate. server/economy.js validates quotes, stock, insurance, buyback, repair, workshop and flea. Starting funds 45,000 mk. Flea unlock 4. Insurance costs 9% of insurable value. Return delay is 19 minutes, halved by radio level 2. |
+| Quests and story | shared/data/quests.js combines 95 Viper and 28 Roughneck jobs. See districtJobs.js, line.js, evidence.js, postmaster.js and threat.js. server/quests.js validates availability, progress and turn-in. A visit may require a successful exit. A hand-in consumes qualifying items. server/ai/orders.js selects eligible visit/search/cut/restore locations too. Keep zone IDs and goal order stable. Postmaster circuit uses cleared map IDs and rounds. server/fieldEvents.js and incidents.js are activities. client/ui/questSignals.js, mapTasks.js, raidOrders.js, raidAtlas.js and orderPanel.js keep role counts, story marks, marker cycling and floor tracking consistent. |
+| Time, weather and map generation | shared/world/day.js runs at 8×, three real hours per game day. year.js uses a 365-day loop from UTC 2026-01-01. Start from host time, recover raid time from elapsed seconds. Keep trader, boss tour and calendar clocks distinct. client/weather.js presents conditions. shared/world/maps/places.js → index.js mapDef/loadMap → district.js and longRaids.js → shared/world/floors.js. Recheck doorways, stairs, nav, controls, exfils and evidenceSites. Root QUESTS.md is a historical review. Current code and tools/questAudit.mjs decide validity. |
+| Population and hires | shared/tuning.js RAID.THREAT is [[min,max], boss chance, allowance]. shared/data/threat.js rolls seeded headcount and rotates eligible crews every three real days. server/raid.js creates actors. server/ai/brain.js, orders.js, rooms.js, hires.js and sections.js drive behavior. shared/data/crew.js and server/crew.js share the Bunk Room with separate rosters. Solo has up to two hires, duos one total, larger human groups none. Roughneck reputation limits still apply. Existing infirmary levels reduce absences 3/2/1. Ridgeway costs 9,000 mk per remaining raid. |
+| Loot queue and packing | server/raid.js enqueue, finishTransfer and stopAction revalidate the source at completion. No reservation. One active plus eleven pending, 0.25 s + 0.05 s per extra external cell capped at 0.75 s. Movement, damage, fire, reload or disconnect can interrupt. Keep completed transfers. A fire press releases the transfer and can fire on that press. shared/items/inventory.js stowLoot tries compatible empty gear and wallets/rings first, rig for ammo/mags/grenades, pockets for these and consumables, bag first for ordinary loot, then fallbacks. Explicit drag and shift-transfer intent must survive. packSwap.js uses bounded packing. A failed or interrupted swap leaves the old kit intact. |
+| Gunsmith and squad | client/ui/gunsmith.js, preparation.js, roster.js and planner.js render shared item stats. server/preparation.js checks ownership, locked spares and supplies before committing. server/assembly.js and squads.js control readiness. server/session.js validates requests. server/swap.js and shared/data/logistics.js cover trade and public needs. Keep prep out of live raids. Check both host and guest views, a canceled change and a simultaneous ready-up. |
+| Medicine and damage | client/ui/injuryStatus.js and treatment.js share symbols. server/aid.js handles squad supply. See server/raid.js, server/care.js and shared/sim/medicine.js for treatment. Treat heavy bleeds before light bleeds. The current URGENCY array places fractures before ordinary wounds, then blacked limbs. Food and water follow injury care. Within a priority the owner favors head, neck, chest, legs, hands, feet, then other parts. Temporary stabilization is distinct from a cure. client/ui/healthBars.js presents HP and blood. |
+
+#### 5. Save and compatibility rules
+
+Treat all existing keys, IDs, enum values and positional fields as persistent contracts. Add fields with safe defaults. If a rename or reorder is truly necessary, implement and test a migration first. Never use display names as keys. Keep multiple clients on the same build. See the frozen index below and the [exact release source](https://github.com/jharig602/kestrel-line/tree/0fbb8ac8129808c816d41914c0ff26b3a9c5242c/game-244a2863e8) for the original field definitions.
+
+| Boundary | Keep stable |
+| --- | --- |
+| Careers and recovery | client/careers.js retains the original slot, optional query suffix, `kestrel.selected.` selector and `kestrel.career.` numbered slots. Preserve the original slot derivation in base() without logging it. client/backup.js uses the `kestrel.save.` namespace, `kestrel-line save` format and `kestrel.before` one-deep rollback. client/recovery.js uses IndexedDB `kestrel-recovery` version 1, store `careers`. Do not put user exports, real save data or credentials in tests, issues or screenshots. |
+| Files and multiplayer | Preserve profiles, clock and raids JSON paths, numeric log pages and the .last fallback where used. server/record.js pages logs in 100s. shared/data/saveFiles.js defines what travels. Personal backups and market.json stay local during squad transfer. Export/import has its own allowlist including market data. See client/solo.js, moveSave.js, backup.js, server/profiles.js and record.js. Keep game saves across refresh, new releases and reconnects. |
+| Roles and profile | Viper = `pmc` raid role and `contractor` side. Roughneck = `scav` for both. Keep `v`, identity and creation fields, money, xp, xpCurve, magVersion, visitCreditFixed, inv, stash, body, traders, quests, stations, workouts, skills, wardrobe, bosses, pastimes, logistics, crew, scav, sides, stats, last, miner, insured, returns, mail, haul, lost, buyback, fleaOffers, ration and postmaster. Preserve nested fields and timestamps. Keep scav.xp, rep, at, quests and crew separate. Preserve sides.contractor and sides.scav, wardrobe.medals, owned, on and dye, skill keys including `model/<weapon>`, and workout timestamps. |
+| Jobs and unlocks | Quest dictionary keys and each zero-based goals array position bind to `s` and `g`. Keep active/done state, after dependencies, who, zone, boss and evidence IDs. Renumbering goals silently assigns progress to a different objective. Keep station dispatch's six campaign rows in order, training levels, trader tier indices, case unlocks, clothing slot/dye IDs, postmaster.rounds and cleared map IDs. Keep recipe IDs, locks, wishes, pins, queue, seen, kills, maps, history, records, weekly, delivery, intel and readyAt in logistics (shared/data/dispatch.js). |
+| Inventory | Preserve type id vs unique instance uid, n, fir, dimensions and rotation. Preserve grid w/h/items, entries item/x/y/r, inv.equip/pockets/bag/secure, embedded pack, keys, cash, funds, mods by slot, magazine, ammoId, mag, layers, durability, maxDurability, fouling, remaining uses and insurance references. Never repurpose an old ID. Case ownership can carry to a new career in the same browser. Contents remain with the old one. |
+| Protocol and ordering | Keep shared/net/protocol.js message and event codes, scaling and all pack/unpack array positions in sync, including actor, self, weapon, health, mate, commands and snapshots. Keep PARTS and weaponIds() in exact order. gunTag uses the weapon index plus 64 when suppressed. **60 weapons currently use indices 0–59.** Only four unused indices remain below 64. Plan a coordinated protocol change before a 65th weapon. Preserve actor sorting and seeded RNG order, including independent event streams. |
+| Device settings | Keep display and accessibility controls independent of character data. Preserve existing `kestrel.` settings for display, movement.1, layout.1, controller, aimAssist, aimRing, dump.1, vol, landscape, music and soundtrack. Do not repurpose the invite or rejoin keys. Follow the reads and defaults in client/ui/display.js, controlLayout.js, dump.js, client/padmap.js, movement.js, touch.js, invite.js, solo.js and audio.js. |
+
+**Migration path.** server/profiles.js loadProfile validates the primary and then the previous copy, calls mend and refuses to overwrite two unreadable copies. SAVE_VERSION is 3. Old combined saves run divide from provable raid history with original Viper progress intact. Legacy scavAt moves to scav.at. Visit repair only credits m4 with positive evidence from the last qualifying extraction. Verify xpCurve 3 on both sides, the one-time magVersion conversion, crew/body/wardrobe repair and logged boss IDs. saveProfile awards honors and writes both copies.
+
+mend rebuilds valid goal counts by index, corrects missing or duplicate item UIDs, retrofits weapon magazines, validates mixed ammunition, checks nested storage and keeps unknown items in lost for future recovery. Pre-durability l-repairkit starts full. Misplaced gear and unplaceable overflow can go to Lost property. Do not purge unknown items or empty valid saves. Recheck old and current formats through two consecutive loads, export/import and guest return. Start with test/backup.mjs, roleNames.mjs, feed.mjs, secureCases.mjs, visitCredit.mjs, grid and recovery tests, crew and guest tests.
+
+#### 6. Build, test and outside tools
+
+- Use Node 24. Start at the repository root and resolve the active folder from index.html. Run every test script against the actual packed folder. `walkStairs.js` is an imported helper. Check the full asset register at root. Example for a complete POSIX checkout follows.
+
+```sh
+set -eu
+game=$(node -p "require('node:fs').readFileSync('index.html','utf8').match(/game-[0-9a-f]{10}(?=\\/client\\/main[.]js)/)[0]")
+(cd "$game" && for test in test/*.mjs; do node "$test"; done)
+node check-assets.mjs
+```
+
+- Use game-local tools/questAudit.mjs, check-maps.mjs, lootBalance.mjs, lootReview.mjs, range.mjs, equipment.mjs, duels.mjs, playtest.mjs and raidInventory.mjs --passes for focused work. Compare the same seeds, map, kit, level and party size. Log the settings and sample sizes. Prior release entries below contain the earlier simulation results.
+- Temporary workspace helpers are not dependencies. scan219.py and build219.py compared Git blobs by path against the common baseline, current main and draft. rename_factions.py and the local token scan supported the label edit. Do not rerun a global rename. runall.py and run219.py executed the Node scripts with eight workers and separate logs. Browser checks used a local Python HTTP server and Chromium/Playwright with software WebGL, synthetic saves, ui219.cjs, med219.cjs, pin219.cjs and isolated219.cjs. Use a clean browser profile, test the guest path separately, and do load-time work without CPU-heavy tests running.
+- The connector checkout lacked score binaries. scoreMeta219.cjs and scoreFinal219.cjs supplied Git path and size metadata to the unmodified compactAudio test. roleassets.mjs, asset219.mjs and finalassets.mjs used the root checker’s groups/check exports and Git blob IDs to verify all entries. On a full checkout run the real scripts directly. Check music playback separately. Keep commercial permission marked unknown until reviewed. If art and sound eventually move to shared storage, use immutable asset URLs so older builds and cached clients keep working.
+- GitHub operations used normal branch commits, a two-parent integration merge, expected-head checks and PRs. Never force push. Assemble releases by relative path, hash the new game tree, update the loader, release notes and ASSETS.md, retain the five newest published folders, wait for Pages, then verify the public version and build. Never republish the old draft loader or revive retired folders.
+
+#### 7. Interface and Graphics coordination
+
+Interface reads trader levels and quotes without changing them. Request additional post-raid counters from Claude before displaying them. Gunsmith derives comparisons from shared values. Do not duplicate stat tables or bypass the Graphics model dispatcher. Store new device preferences apart from saves. Check desktop, phone, 1280×800 handheld and controller navigation. Report the difference between emulation and physical testing. Keep one or two screens per reviewable patch. Flag overlaps on #129 before changing a shared surface. The owner has not approved another game release through this handoff.
+
+<details>
+<summary>v2.19 compatibility index • 867 item IDs, role quests in goal order, station, map, wardrobe and wire keys</summary>
+
+This inventory was read from the merged game modules. Quest summaries show indices and selected target fields. Preserve the complete goal records in source, including counts, level gates, distances and prerequisites. IDs omitted from a goal summary are not permission to repurpose them. Use the release definitions for price, stats, meshes and protocol array layouts. Weapon and body lists are positional. Most other lists identify keys by name.
+
+**Weapon index in wire order** (60)
+
+`pistol-mk3 smg-cutter carbine-marker rifle-kestrel smg-rattle carbine-line rifle-drift rifle-registrar shotgun-farm shotgun-drover smg-pipit carbine-rime shotgun-bell rifle-signal carbine-switch smg-wasp shotgun-cairn carbine-spruce rifle-heron smg-dart smg-tug carbine-slate carbine-larch rifle-pike rifle-breakwater shotgun-heath shotgun-patrol revolver-wren revolver-marshal pistol-union pistol-fjord pistol-gilt shotgun-stub shotgun-twin pistol-zarya pistol-volna pistol-jade pistol-crane pistol-brno pistol-adler carbine-talus carbine-summit smg-shrew smg-swift shotgun-alder shotgun-weir rifle-cirque rifle-spire rifle-anvil rifle-sleet carbine-rook carbine-basin smg-spur smg-kite shotgun-boar rifle-rampart rifle-ash rifle-hail revolver-torch revolver-bison`
+
+**Body part order** (18)
+
+`head neck thorax stomach leftShoulder leftUpperArm leftForearm leftHand leftThigh leftCalf leftFoot rightShoulder rightUpperArm rightForearm rightHand rightThigh rightCalf rightFoot`
+
+**Equipment** (11)
+
+`primary secondary sidearm helmet body backpack ears face eyes hands feet`
+
+**Containers** (5)
+
+`pockets bag secure stash loot`
+
+**Fitting slots** (6)
+
+`muzzle grip optic stock laser light`
+
+**Currency** (5)
+
+`usd eur l-doge l-btc l-eth`
+
+**Traders and contacts** (7)
+
+`vessel marchetti ridgeway cousin halvard maren odile`
+
+**Stations** (19)
+
+`water intel recycler pantry press sewing armory gym tub coach range shelves infirmary stove bench rack crew miner radio`
+
+**Skills** (18)
+
+`strength endurance speed maintenance stealth marksman reload medic scavenge pistol revolver smg carbine assault marksmanRifle shotgun sniper lmg`
+
+**Bosses** (9)
+
+`registrar concierge warden switcher reed flint forester assay echo`
+
+**Pastimes** (3)
+
+`precision lights drive`
+
+**Secure cases** (4)
+
+`secure-courier secure-vault secure-archive secure-postmaster`
+
+**Wardrobe** (45)
+
+`legs-issue legs-carpenter legs-cargo legs-freight coat-issue coat-parka coat-smock coat-rigger feet-issue feet-felt coat-ranger legs-logger feet-marsh coat-ferry coat-mill legs-ferry legs-mill feet-ferry feet-mill feet-mountain feet-runner legs-picker coat-porter feet-ghost legs-hauler coat-smith coat-aid legs-survey feet-hush coat-weather legs-post feet-pine coat-night coat-thaw legs-night legs-thaw feet-night feet-thaw coat-nine legs-nine feet-nine coat-express feet-grid coat-recovery legs-watch`
+
+**Dyes** (24)
+
+`dye-issue dye-silt dye-reed dye-teal dye-cedar dye-lichen dye-moss dye-sand dye-slate dye-snow dye-night dye-coal dye-rust dye-plum dye-ink dye-copper dye-spruce dye-chalk dye-ash dye-khaki dye-line-brass dye-line-frost dye-line-sunset dye-line-rook`
+
+**Honor and special clothing** (25)
+
+`feet-runner legs-picker coat-porter feet-ghost legs-hauler coat-smith coat-aid legs-survey feet-hush coat-weather legs-post feet-pine coat-night coat-thaw legs-night legs-thaw feet-night feet-thaw coat-nine legs-nine feet-nine coat-express feet-grid coat-recovery legs-watch`
+
+**Finishes** (6)
+
+`dye-ink dye-copper dye-spruce dye-chalk dye-ash dye-khaki`
+
+**Medals** (25)
+
+`nine current recovery together trail escort round out local convoy streak haul works builder camp contract letters name canteen coats range plates arcade watch veteran`
+
+**Recipes** (53)
+
+`l-water l-lemon l-broth aid-bitterleaf-antibiotic aid-emergency-plasma aid-transit-trauma-pack tool-wedge tool-camera tool-sensor fit-bluebell-pointer box-magazine-file l-trailmix l-pinetea l-chowder l-feast med-dressings med-field 9mm-steel 12g-slug 545-hp 545-ap 762-ap bag-day bag-line bag-freight rig-scout rig-linesman rig-quartermaster smg-wasp shotgun-cairn carbine-spruce rifle-heron mod-bark mod-cinder mod-baffle l-oats l-jerky l-juice l-stew 9mm-trace 12g-field 545-patrol 762-soft bag-courier rig-quay helm-patrol rig-revetment smg-dart shotgun-bell carbine-rime rifle-breakwater mod-dawn l-clean`
+
+**Story sequence** (13)
+
+`line01 line02 mill-bell line-slip line03 pine-watch line04 line05 line-pit line06 line07 line08 line-home`
+
+**Night Line** (8)
+
+`night-line-1 night-line-2 night-line-3 night-line-4 night-line-5 night-line-6 night-line-7 night-line-8`
+
+**Postmaster routes** (8)
+
+`checkpoint freight mill blackpine resort quarry relay tunnels`
+
+**C2S** (4)
+
+`HELLO=hi COMMANDS=c PONG=po ASK=q`
+
+**S2C** (18)
+
+`STAGE=stage WELCOME=w SNAPSHOT=s PING=pi BYE=bye ANSWER=r PROFILE=p KIT=k CONTROLS=controls GROUND=g OPENED=o LOOKS=l RESULT=e NOTE=n SQUAD=sq FLEA_CHANGED=fc MARK=mk WATCH=wt`
+
+**EVENT** (4)
+
+`SHOT=0 IMPACT=1 HIT=2 DEATH=3`
+
+**checkpoint zones** (75)
+
+`exit-lane road booths impound compound square print print-level-2 print-level-3 print-level-4 flats flats-level-2 flats-level-3 cinema mail bank chemist police stationer pension garage coach bakehouse bazaar isolation warehouse mezzanine bondhouse scale customs registry post inspection garage-row watch dogrun rectory bookshop weaver bakeryRow kilnRow clockhouse orchard customsAnnex motorpool trades dyer hatter stable wool posthouse lodgeGate toll freightHouse linden warden hideout cistern custody drain outer-border-depot outer-weighbridge outer-transit-camp outer-customs-annex outer-red-junction outer-oil-exchange outer-south-barracks outer-radio-farm outer-gatehouse outer-crossroads outer-rail-checkpoint outer-signal-stores outer-vehicle-reserve outer-inspection-shed outer-supply-convoy`
+
+**checkpoint exits** (7)
+
+`north-gate south-gate smuggler-cut rail-siding cutoff customs-lane city-limit`
+
+**freight zones** (57)
+
+`switches interchange dock quay bond sorting diesel auction netaid net pilot tackle bridge bridge-level-2 bridge-level-3 hold hold-level-2 engine engine-level-2 parts boatyard parcels dockers foundry distillery dispatch dispatch-level-2 luggage union clinic switchman switchman-level-2 depot ship-walk-27 ship-walk-43 catwalk-62 catwalk-67 catwalk-96 ticket pedestrian switchgear waiting cold outer-container-port outer-dry-dock outer-fish-market outer-freeport outer-breakers-yard outer-north-pier outer-harbour-office outer-lost-cargo outer-channel-bridge outer-coal-siding outer-fuel-jetty outer-cold-store outer-customs-bond outer-salvage-slip`
+
+**freight exits** (6)
+
+`west east union north depot-gate slip`
+
+**mill zones** (44)
+
+`span lock weir square levee depot mill mill-level-2 mill-level-3 mill-level-4 boiler payroll payroll-level-2 sorting shed dispatch lodge clinic clinic-level-2 bakehouse bakehouse-level-2 pumps laundry mail chapel cottages pulper filter vaulted sluice outer-kiln-row outer-pulpworks outer-mill-cottages outer-sorting-office outer-water-tower outer-switch-house outer-log-exchange outer-timber-yard outer-lower-locks outer-silage-plant outer-charcoal-pits outer-log-pond outer-woodcutters-camp outer-saw-shed`
+
+**mill exits** (6)
+
+`paper steps barge ash bus skiff`
+
+**blackpine zones** (40)
+
+`burn landing orchard meadow tarn ranger ranger-level-2 rescue watch mill payroll shed hides outfit seed seed-level-2 bunk bunk-level-2 nursery lodge tower-deck cistern-pine culvert boathouse outer-ranger-camp outer-cedar-hollow outer-pine-lodge outer-high-meadow outer-fox-hunt outer-north-clearing outer-dry-creek outer-trappers-pool outer-old-hide outer-fire-lookout outer-elk-crossing outer-lower-camp outer-tree-nursery outer-east-bluff outer-fish-camp outer-burn-scar`
+
+**blackpine exits** (6)
+
+`ford firetrail haul trailhead resupply outfitter`
+
+**resort zones** (54)
+
+`ice slalom drive path hotel restaurant kitchen lobby upstairs suite hotel-balcony lift lift-level-2 chalet-n chalet-n-level-2 chalet-e chalet-e-level-2 chalet-w chalet-w-level-2 glasshouse garage staff spa barn tavern lodge nursery rental rinkaid club skate annex wine laundry boiler bores outer-lake-club outer-hillside-villas outer-west-cabins outer-bus-terminus outer-snow-school outer-ridge-lodge outer-power-yard outer-pine-court outer-chapel-green outer-summit-hotel outer-passageway outer-ski-tow outer-ice-rink outer-lower-chalets outer-rescue-post outer-gondola-base outer-piste-lodge outer-north-lift`
+
+**resort exits** (7)
+
+`coach-road ridge-path last-gondola poacher cutoff creek piste`
+
+**quarry zones** (46)
+
+`belt rim bend west east assay assay-level-2 office office-level-2 screen screen-level-2 screen-level-3 winch winch-level-2 winch-level-3 winch-level-4 garage parts ward baths depot canteen pump-hall print shop store weigh intake seals tail refuge outer-test-pit outer-equipment-park outer-gravel-wash outer-foreman-camp outer-slag-heap outer-drill-tower outer-cut-stone outer-sorting-belt outer-boulder-road outer-dredge-works outer-haul-garage outer-aggregate-bin outer-east-ramp outer-west-ramp outer-blasting-store`
+
+**quarry exits** (6)
+
+`cut pass rail slope lift truck`
+
+**relay zones** (48)
+
+`ring approach pass broadcast broadcast-level-2 broadcast-level-3 broadcast-level-4 batteries dorm dorm-level-2 array array-level-2 aerial records aid weather weather-level-2 rectifier refuge cache fuel summit plates cryolab astronomy parachute motor ups bunker exchange cooling escape outer-cable-station outer-radio-hill outer-doppler-site outer-supply-camp outer-generator-yard outer-air-strip outer-east-relay outer-fog-station outer-motor-pool outer-signal-school outer-ice-observatory outer-repeater-6 outer-weather-annex outer-east-notch outer-snowcat-depot outer-avalanche-post`
+
+**relay exits** (6)
+
+`west north east south traverse saddle`
+
+**tunnels zones** (34)
+
+`north-cave south-cave sluice spine north-line south-line sump bypass gallery blast barracks generators comms workshop stores pumps winding winding-level-2 pump-hall pump-hall-level-2 refuge-b refit compressor vault reserves turbines turbines-level-2 outer-ore-line outer-valve-bank outer-crosscut outer-pump-control outer-service-bays outer-filter-hall outer-cable-store`
+
+**tunnels exits** (7)
+
+`west-portal east-portal air-shaft old-drain cutoff drift airlock`
+
+**Viper quest IDs and goal indices**
+
+- `v1` 0 search/checkpoint, 1 extract/checkpoint
+- `v2` 0 kill/scav
+- `v3` 0 give/doc-manifest
+- `v4` 0 kill/checkpoint/boss, 1 give/doc-ledger
+- `m1` 0 give/l-tags
+- `m4` 0 visit/checkpoint/warehouse, 1 search/checkpoint
+- `m2` 0 give/l-watch, 1 visit/resort/lobby
+- `m3` 0 kill/resort/boss, 1 give/doc-photo
+- `r1` 0 give/l-saline, 1 give/l-soap
+- `r2` 0 kill/leg, 1 extract
+- `r3` 0 visit/tunnels/pumps, 1 give/doc-roll
+- `c1` 0 extract/checkpoint/smuggler-cut
+- `c4` 0 kill/checkpoint/contractor
+- `c2` 0 give/doc-order
+- `c3` 0 kill/contractor
+- `h1` 0 give/l-battery, 1 give/l-wires
+- `h2` 0 visit/tunnels/comms, 1 extract/tunnels
+- `h3` 0 give/doc-tape
+- `reel` 0 visit/checkpoint/cinema, 1 give/proof-reel
+- `die` 0 visit/freight/foundry, 1 give/proof-die
+- `roster` 0 visit/blackpine/payroll, 1 give/proof-roster
+- `vial` 0 visit/resort/glasshouse, 1 give/proof-vial
+- `chart` 0 visit/relay/weather, 1 give/proof-chart
+- `cage` 0 visit/tunnels/winding, 1 visit/tunnels/refuge-b, 2 give/proof-keyway
+- `v-window` 0 visit/checkpoint/inspection, 1 visit/checkpoint/scale
+- `v-pay` 0 visit/mill/payroll, 1 visit/mill/mail
+- `r-linen` 0 visit/checkpoint/isolation, 1 give/l-soap
+- `r-wash` 0 visit/mill/laundry, 1 visit/mill/clinic
+- `m-clock` 0 visit/freight/waiting, 1 visit/freight/union
+- `m-clockwork` 0 visit/checkpoint/bank, 1 give/l-watch
+- `c-pips` 0 visit/blackpine/orchard, 1 visit/blackpine/boathouse
+- `c-table` 0 visit/resort/kitchen, 1 visit/resort/wine
+- `h-beacon` 0 visit/quarry/print, 1 visit/quarry/pump-hall
+- `h-weather` 0 visit/relay/weather, 1 visit/relay/aerial, 2 give/l-fuse
+- `pit-brake` 0 visit/quarry/winch, 1 give/quarry/l-manometer, 2 give/quarry/l-sheave, 3 give/quarry/l-pitcap
+- `pit-assay` 0 give/quarry/l-copper, 1 give/quarry/l-cutout, 2 visit/quarry/assay
+- `alpine-cord` 0 give/resort/l-visor, 1 give/resort/l-beacon, 2 give/resort/l-scarf, 3 visit/resort/slalom
+- `alpine-room` 0 give/resort/l-fob, 1 give/resort/l-scent, 2 visit/resort/suite
+- `radio-loop` 0 give/relay/l-cassette, 1 give/relay/l-scanner, 2 search/relay
+- `radio-answer` 0 visit/relay/broadcast-level-4, 1 give/relay/l-studio, 2 give/relay/l-triode, 3 give/relay/l-headset
+- `sump-light` 0 visit/tunnels/sump, 1 give/tunnels/l-rescuer, 2 give/tunnels/l-pitlamp, 3 give/tunnels/l-lanyard
+- `sump-gates` 0 give/tunnels/l-wheel, 1 give/tunnels/l-spanner, 2 visit/tunnels/pump-hall, 3 visit/tunnels/sluice
+- `line01` 0 visit/checkpoint/mail, 1 search/checkpoint
+- `line02` 0 visit/freight/dispatch, 1 visit/freight/depot
+- `mill-bell` 0 visit/mill/mill, 1 visit/mill/sluice
+- `line-slip` 0 visit/checkpoint/print-level-4, 1 visit/checkpoint/stationer
+- `line03` 0 give/l-seal, 1 visit/freight/bond
+- `pine-watch` 0 visit/blackpine/watch, 1 visit/blackpine/mill
+- `line04` 0 visit/freight/clinic, 1 search/freight
+- `line05` 0 visit/resort/annex, 1 visit/resort/rental
+- `line-pit` 0 visit/quarry/ward, 1 visit/quarry/seals
+- `line06` 0 give/l-fuse, 1 visit/relay/batteries
+- `line07` 0 visit/relay/records, 1 visit/relay/broadcast-level-3, 2 search/relay
+- `line08` 0 visit/tunnels/bypass, 1 search/tunnels
+- `line-home` 0 visit/checkpoint/post, 1 visit/checkpoint/mail
+- `night-line-1` 0 visit/checkpoint/registry, 1 search/checkpoint/bondhouse, 2 kill/checkpoint/boss, 3 give/checkpoint/proof-pass
+- `night-line-2` 0 search/freight/switchman-level-2, 1 visit/freight/sorting, 2 kill/freight/detail
+- `night-line-3` 0 visit/mill/pumps, 1 restore/mill/payroll, 2 search/mill/mill-level-3
+- `night-line-4` 0 search/blackpine/ranger, 1 visit/blackpine/tarn, 2 kill/blackpine/boss
+- `night-line-5` 0 visit/resort/chalet-e, 1 search/resort/laundry, 2 kill/resort/guard, 3 kill/resort/boss, 4 give/resort/proof-room
+- `night-line-6` 0 visit/quarry/winch-level-2, 1 cut/quarry/shop, 2 search/quarry/garage, 3 kill/quarry/detail
+- `night-line-7` 0 search/relay/broadcast-level-2, 1 restore/relay/broadcast, 2 visit/relay/summit, 3 kill/relay/boss
+- `night-line-8` 0 visit/tunnels/turbines, 1 search/tunnels/winding-level-2, 2 kill/tunnels/guard, 3 kill/tunnels/boss, 4 give/tunnels/proof-signal
+- `district-tare` 0 search/checkpoint/custody, 1 visit/checkpoint/impound, 2 search/checkpoint/dogrun
+- `district-night-bus` 0 visit/checkpoint/coach, 1 search/checkpoint/police, 2 visit/checkpoint/pension
+- `district-dark-lane` 0 cut/checkpoint/post, 1 visit/checkpoint/hideout, 2 search/checkpoint/customs
+- `district-voices` 0 visit/checkpoint/mezzanine, 1 search/checkpoint/garage-row, 2 restore/checkpoint/watch
+- `district-short-ton` 0 visit/freight/hold-level-2, 1 search/freight/bridge-level-3, 2 search/freight/dockers
+- `district-cooler` 0 search/freight/pilot, 1 visit/freight/tackle, 2 restore/freight/netaid
+- `district-stripped` 0 search/freight/parts, 1 visit/freight/bridge, 2 search/freight/engine-level-2
+- `district-low-tide` 0 cut/freight/distillery, 1 search/freight/parcels, 2 visit/freight/boatyard
+- `district-carbon` 0 search/mill/boiler, 1 visit/mill/mill-level-4, 2 search/mill/depot
+- `district-waterline` 0 visit/mill/dispatch, 1 search/mill/filter, 2 restore/mill/bakehouse
+- `district-woodcut` 0 visit/mill/mill-level-2, 1 search/mill/sorting, 2 search/mill/vaulted
+- `district-whistle` 0 visit/mill/cottages, 1 search/mill/lodge, 2 cut/mill/mill
+- `district-sparks` 0 visit/blackpine/burn, 1 search/blackpine/nursery, 2 restore/blackpine/mill
+- `district-blind` 0 visit/blackpine/tower-deck, 1 search/blackpine/watch, 2 visit/blackpine/landing
+- `district-fence` 0 visit/blackpine/shed, 1 search/blackpine/seed-level-2, 2 search/blackpine/hides
+- `district-hide` 0 visit/blackpine/culvert, 1 cut/blackpine/lodge, 2 search/blackpine/bunk
+- `district-late` 0 search/resort/chalet-e-level-2, 1 visit/resort/chalet-w, 2 search/resort/tavern
+- `district-patrol` 0 search/resort/staff, 1 visit/resort/lift, 2 restore/resort/skate
+- `district-guestbook` 0 search/resort/club, 1 visit/resort/spa, 2 search/resort/lift-level-2
+- `district-lights` 0 visit/resort/ice, 1 search/resort/lodge, 2 cut/resort/garage
+- `district-room-key` 0 visit/resort/hotel, 1 search/resort/rinkaid, 2 search/resort/chalet-n
+- `district-bench` 0 search/quarry/office, 1 visit/quarry/depot, 2 search/quarry/weigh
+- `district-axle` 0 search/quarry/parts, 1 visit/quarry/winch-level-3, 2 search/quarry/winch-level-4
+- `district-wash` 0 visit/quarry/store, 1 search/quarry/baths, 2 cut/quarry/pump-hall
+- `district-rattle` 0 search/quarry/screen-level-3, 1 visit/quarry/canteen, 2 restore/quarry/assay
+- `district-static` 0 visit/relay/exchange, 1 search/relay/array, 2 restore/relay/records
+- `district-cargo` 0 visit/relay/fuel, 1 search/relay/parachute, 2 search/relay/array-level-2
+- `district-white` 0 visit/relay/weather-level-2, 1 search/relay/bunker, 2 restore/relay/refuge
+- `district-frost` 0 search/relay/cryolab, 1 visit/relay/plates, 2 cut/relay/batteries
+- `district-spare` 0 search/relay/dorm-level-2, 1 visit/relay/cache
+- `district-pressure` 0 visit/tunnels/vault, 1 search/tunnels/stores
+- `district-cart` 0 search/tunnels/refit, 1 visit/tunnels/pump-hall-level-2, 2 search/tunnels/turbines-level-2
+
+**Roughneck quest IDs and goal indices**
+
+- `s1` 0 extract
+- `mill-loaf` 0 visit/mill/bakehouse, 1 visit/mill/mail
+- `pine-seed` 0 visit/blackpine/seed, 1 extract/blackpine
+- `planting` 0 visit/blackpine/bunk, 1 give/proof-portrait
+- `sapling` 0 visit/blackpine/seed, 1 visit/blackpine/orchard, 2 give/proof-seeds
+- `s2` 0 give/l-tin, 1 give/l-matches
+- `s3` 0 search
+- `s4` 0 visit/freight/union, 1 extract/freight
+- `s5` 0 kill/contractor
+- `s6` 0 give/l-mittens, 1 give/l-cocoa
+- `s7` 0 extract/checkpoint/smuggler-cut, 1 search/checkpoint
+- `s8` 0 visit/resort/kitchen, 1 visit/resort/restaurant, 2 search/resort
+- `s9` 0 kill/contractor
+- `s10` 0 visit/relay/dorm, 1 visit/relay/aid
+- `s11` 0 visit/tunnels/north-cave, 1 visit/tunnels/south-cave
+- `s12` 0 give/l-coffee, 1 give/l-brandy, 2 extract
+- `night-mail` 0 give/freight/l-punch, 1 give/freight/l-capsule, 2 visit/freight/sorting
+- `night-guard` 0 give/freight/l-bondlock, 1 give/freight/l-manifest, 2 give/freight/l-redlamp, 3 extract/freight
+- `s13` 0 give/st-peanut, 1 give/st-mug, 2 give/st-shades, 3 give/st-wolf, 4 give/st-medal, 5 give/st-mask, 6 give/st-cookie, 7 give/st-root, 8 give/st-muffin, 9 give/st-shirt, 10 give/st-bear, 11 give/st-bacon, 12 give/st-halberd, 13 give/st-dice, 14 give/st-crown, 15 give/st-boots, 16 give/st-globe, 17 give/st-fedora
+- `district-kettle` 0 visit/checkpoint/bazaar, 1 search/checkpoint/bakehouse, 2 restore/checkpoint/garage
+- `district-supper` 0 search/freight/auction, 1 visit/freight/net, 2 search/freight/diesel
+- `district-raft` 0 search/mill/shed, 1 visit/mill/chapel
+- `district-trap` 0 visit/blackpine/ranger-level-2, 1 search/blackpine/outfit
+- `district-guide` 0 visit/blackpine/rescue, 1 search/blackpine/bunk-level-2
+- `district-lesson` 0 search/resort/nursery, 1 visit/resort/path, 2 search/resort/barn
+- `district-lunch` 0 search/quarry/screen, 1 visit/quarry/refuge, 2 search/quarry/office-level-2
+- `district-blankets` 0 search/relay/motor, 1 visit/relay/rectifier
+- `district-wire` 0 search/tunnels/workshop, 1 visit/tunnels/barracks
+
+**Items · magazine** (135)
+
+`mag-pistol-mk3 long-pistol-mk3 reserve-pistol-mk3 mag-smg-cutter long-smg-cutter reserve-smg-cutter mag-carbine-marker long-carbine-marker reserve-carbine-marker mag-rifle-kestrel long-rifle-kestrel reserve-rifle-kestrel mag-smg-rattle long-smg-rattle reserve-smg-rattle mag-carbine-line long-carbine-line reserve-carbine-line mag-rifle-drift long-rifle-drift reserve-rifle-drift mag-rifle-registrar long-rifle-registrar reserve-rifle-registrar mag-smg-pipit long-smg-pipit reserve-smg-pipit mag-carbine-rime long-carbine-rime reserve-carbine-rime mag-rifle-signal long-rifle-signal reserve-rifle-signal mag-carbine-switch long-carbine-switch reserve-carbine-switch mag-smg-wasp long-smg-wasp reserve-smg-wasp mag-carbine-spruce long-carbine-spruce reserve-carbine-spruce mag-rifle-heron long-rifle-heron reserve-rifle-heron mag-smg-dart long-smg-dart reserve-smg-dart mag-smg-tug long-smg-tug reserve-smg-tug mag-carbine-slate long-carbine-slate reserve-carbine-slate mag-carbine-larch long-carbine-larch reserve-carbine-larch mag-rifle-pike long-rifle-pike reserve-rifle-pike mag-rifle-breakwater long-rifle-breakwater reserve-rifle-breakwater mag-pistol-union long-pistol-union reserve-pistol-union mag-pistol-fjord long-pistol-fjord reserve-pistol-fjord mag-pistol-gilt long-pistol-gilt reserve-pistol-gilt mag-pistol-zarya long-pistol-zarya reserve-pistol-zarya mag-pistol-volna long-pistol-volna reserve-pistol-volna mag-pistol-jade long-pistol-jade reserve-pistol-jade mag-pistol-crane long-pistol-crane reserve-pistol-crane mag-pistol-brno long-pistol-brno reserve-pistol-brno mag-pistol-adler long-pistol-adler reserve-pistol-adler mag-carbine-talus long-carbine-talus reserve-carbine-talus mag-carbine-summit long-carbine-summit reserve-carbine-summit mag-smg-shrew long-smg-shrew reserve-smg-shrew mag-smg-swift long-smg-swift reserve-smg-swift mag-rifle-cirque long-rifle-cirque reserve-rifle-cirque mag-rifle-spire long-rifle-spire reserve-rifle-spire mag-rifle-anvil long-rifle-anvil reserve-rifle-anvil mag-rifle-sleet long-rifle-sleet reserve-rifle-sleet mag-carbine-rook long-carbine-rook reserve-carbine-rook mag-carbine-basin long-carbine-basin reserve-carbine-basin mag-smg-spur long-smg-spur reserve-smg-spur mag-smg-kite long-smg-kite reserve-smg-kite mag-rifle-rampart long-rifle-rampart reserve-rifle-rampart mag-rifle-ash long-rifle-ash reserve-rifle-ash mag-rifle-hail long-rifle-hail reserve-rifle-hail`
+
+**Items · weapon** (60)
+
+`pistol-mk3 smg-cutter carbine-marker rifle-kestrel smg-rattle carbine-line rifle-drift rifle-registrar shotgun-farm shotgun-drover smg-pipit carbine-rime shotgun-bell rifle-signal carbine-switch smg-wasp shotgun-cairn carbine-spruce rifle-heron smg-dart smg-tug carbine-slate carbine-larch rifle-pike rifle-breakwater shotgun-heath shotgun-patrol revolver-wren revolver-marshal pistol-union pistol-fjord pistol-gilt shotgun-stub shotgun-twin pistol-zarya pistol-volna pistol-jade pistol-crane pistol-brno pistol-adler carbine-talus carbine-summit smg-shrew smg-swift shotgun-alder shotgun-weir rifle-cirque rifle-spire rifle-anvil rifle-sleet carbine-rook carbine-basin smg-spur smg-kite shotgun-boar rifle-rampart rifle-ash rifle-hail revolver-torch revolver-bison`
+
+**Items · ammo** (39)
+
+`9mm-ball 9mm-hollow 9mm-steel 545-standard 545-hp 545-ap 545-tracer 762-standard 762-ap 12g-buck 12g-slug 556-ball 556-tip 57-ball 57-core 20g-buck 20g-slug 338-match 338-ap 68-ball 68-trace 300-ball 300-core 357-flat 357-jacket 38-lead 38-plus 45-ball 45-hp 10mm-ball 10mm-core 50-ball 50-hp 762x25-ball 762x25-steel 9mm-trace 545-patrol 762-soft 12g-field`
+
+**Items · backpack** (15)
+
+`bag-ticket bag-quiver bag-parcel bag-wader bag-climber bag-toolbox bag-frost bag-aid bag-rapid bag-portage bag-sling bag-day bag-line bag-freight bag-courier`
+
+**Items · body** (16)
+
+`rig-quay rig-canvas rig-scout rig-linesman rig-quartermaster rig-revetment rig-sorter rig-underpass rig-ferry rig-stoker rig-pathfinder rig-gantry rig-porcelain rig-redoubt rig-keystone rig-bulwark`
+
+**Items · helmet** (14)
+
+`helm-patrol helm-liner helm-signals helm-breaker helm-brakeman helm-foundry helm-rivet helm-skylark helm-lock helm-flint helm-switchyard helm-bastion helm-tarn helm-warden`
+
+**Items · case** (19)
+
+`case-rounds case-med case-value case-junk case-guest case-guns case-trunk box-magazine-file box-ordnance-drawer box-optician-latchbox box-archive-folio box-key-cabinet box-pantry-chest box-counting-safe box-relay-cabinet box-fitters-locker box-quartier-armoire box-long-gun-cupboard box-sealkeeper-vault`
+
+**Items · mod** (96)
+
+`mod-mantle mod-finch mod-talon mod-skate mod-willow mod-watch mod-trestle mod-port mod-alpine mod-ember mod-hollow mod-hook mod-ridge mod-ash mod-fold mod-rose mod-lime mod-fan mod-tower mod-bark mod-dawn mod-baffle mod-cinder mod-fern mod-glacier mod-flood mod-spot mod-fins mod-veil mod-reed mod-midnight mod-wedge mod-brace mod-cheek mod-halo mod-handstop mod-grip mod-stock mod-wire mod-laser mod-prism mod-hush mod-can mod-brake mod-reflex mod-scope fit-busker-ring fit-ledger-dot fit-parade-reflex fit-pinpoint-glass fit-spindle-prism fit-slope-magnifier fit-sidetrack-canted-sight fit-twin-gate-scope fit-vantage-variable fit-timberline-variable fit-skylight-surveyor fit-lookout-long-glass fit-stove-can fit-pinecone-hush fit-spool-suppressor fit-vesper-tube fit-night-ferry-can fit-crown-brake fit-foundry-barrel-kit fit-wye-compensator fit-highline-barrel-kit fit-barrel-shroud fit-pivot-grip fit-skiff-palm-rest fit-forge-handguard fit-canter-rail fit-sidecar-handstop fit-herringbone-wrap fit-crossbar-grip fit-static-bipod fit-longbridge-bipod fit-pylon-stock fit-cabin-pad fit-tailboard-stock fit-contour-rest fit-tackle-fold fit-reed-adjustable fit-railway-adjustable fit-shoulder-yoke fit-atlas-brace fit-fuchsia-line fit-bluebell-pointer fit-signal-red-dot fit-meadow-beam fit-sulfur-laser fit-barge-lamp fit-porthole-flood fit-carriage-torch fit-narrow-cut-light fit-whitecap-beam`
+
+**Items · drone** (6)
+
+`d-moth d-moth-strike d-badger d-badger-strike scout-skylark-recon-drone scout-bore-survey-rover`
+
+**Items · grenade** (13)
+
+`g-frag g-smoke g-flash g-pebble g-scree g-ruby g-sapphire g-ochre g-arc g-kiln g-chatter g-whistler g-lark`
+
+**Items · med** (38)
+
+`med-bandage med-dressings med-tourniquet med-splint med-tin med-pouch med-field med-case med-satchel med-mend med-surgery med-survival med-pills med-stim med-kick med-defib med-cadet med-dawn aid-cinder-clot aid-stopline-gauze aid-harbor-clamp aid-telescoping-brace aid-rigging-splint aid-wayfarer-sutures aid-canal-surgery-set aid-spine-rescue-kit aid-emergency-plasma aid-transit-trauma-pack aid-relay-aid-chest aid-bitterleaf-antibiotic aid-clinic-refill-kit aid-lantern-pain-ampoule aid-numbroot-tabs aid-bellrush-injector aid-long-haul-serum aid-second-wind-vial aid-triage-responder aid-line-medic-console`
+
+**Items · cash** (1)
+
+`cash`
+
+**Items · money** (3)
+
+`usd eur l-doge`
+
+**Items · wallet** (1)
+
+`wallet`
+
+**Items · keyring** (1)
+
+`keyring`
+
+**Items · key** (45)
+
+`key-registry key-suite key-pump key-bond key-relay pass-checkpoint-courtyard-apartments pass-checkpoint-dispensary pass-checkpoint-motor-pool pass-checkpoint-print-archive pass-checkpoint-watch-house pass-freight-diesel-shop pass-freight-dead-letter-office pass-freight-port-infirmary pass-freight-engine-control pass-freight-left-luggage pass-mill-mill-records pass-mill-paymasters-office pass-mill-recovery-ward pass-mill-pump-exchange pass-mill-sluice-control pass-blackpine-ranger-map-room pass-blackpine-trail-garage pass-blackpine-germination-lab pass-blackpine-crew-dormitory pass-blackpine-boat-cellar pass-resort-north-loft pass-resort-ski-patrol pass-resort-wine-cellar pass-resort-boiler-room pass-resort-rental-shop pass-quarry-core-archive pass-quarry-screen-controls pass-quarry-dust-clinic pass-quarry-haul-garage pass-quarry-powder-vault pass-relay-monitoring-room pass-relay-tape-library pass-relay-weather-lab pass-relay-snowcat-shed pass-relay-command-bunker pass-tunnels-barracks pass-tunnels-hoist-controls pass-tunnels-repair-bay pass-tunnels-filter-vault pass-tunnels-rotor-gallery`
+
+**Items · loot** (326)
+
+`l-tape l-screws l-pliers l-hose l-drill l-motor l-clean l-repairkit l-battery l-wires l-valve l-radio l-circuit l-crypto l-soap l-matches l-tin l-coffee l-brandy l-watch l-chain l-icon l-goldbar l-kestrel l-saline l-antibiotic l-micro l-powder l-plate l-optics l-warhead l-scav-tags l-tags l-fuse l-meter l-crystal l-seal l-wrench l-eth l-btc l-bonds l-crest l-egg st-peanut st-mug st-shades st-wolf st-medal st-mask st-cookie st-root st-muffin st-shirt st-bear st-bacon st-halberd st-dice st-crown st-boots st-globe st-fedora l-goldmic l-violin l-whistle l-mittens l-cocoa l-flask l-spool l-water l-rusks l-peaches proof-reel proof-die proof-roster proof-vial proof-chart proof-keyway proof-portrait proof-seeds proof-pass proof-room proof-signal l-trailmix l-pinetea l-chowder l-feast l-broth l-jerky l-juice l-oats l-pitcap l-manometer l-sheave l-copper l-cutout l-cassette l-scanner l-studio l-triode l-headset l-rescuer l-pitlamp l-wheel l-lanyard l-spanner l-visor l-fob l-beacon l-scarf l-scent l-punch l-capsule l-bondlock l-manifest l-redlamp l-caliper l-grease l-bearing l-padlock l-ratchet l-capacitor l-relay l-speaker l-tester l-resistor l-compass l-flare l-goggles l-torch l-mapcase l-stethoscope l-scissors l-thermometer l-oximeter l-vials l-saw l-tapemeasure l-clamp l-brush l-shackle l-candle l-thread l-enamel l-kettle l-razor l-honey l-sardines l-apples l-lemon l-chocolate l-camera l-brooch l-harmonica l-pen l-ring l-stamp l-passport l-railclock l-ticket l-bell l-musicbox l-barometer l-lens l-lamp l-geode l-plum l-mint l-stew l-rye l-pliers2 l-axle l-distress l-dial l-signal l-orders l-culture l-salts l-beeswax l-china l-pendant l-archive supply-graphics-board supply-socket-processor supply-archive-drive supply-mesh-router supply-pocket-camera supply-survey-tablet supply-memory-pair supply-panel-display supply-copper-heat-sink supply-tape-transport supply-relay-crystal supply-battery-bank supply-microphone-capsule supply-portable-printer supply-radio-scanner supply-control-joystick supply-glass-diode supply-fiber-coupler supply-stepper-driver supply-film-projector supply-juniper-toothpaste supply-hotel-shampoo supply-laundry-powder supply-enamel-pan supply-milk-glass-bulb supply-cedar-brush supply-baking-scale supply-darning-kit supply-shoe-wax supply-pocket-mirror supply-stoneware-mug supply-hand-crank-whisk supply-scented-oil supply-braided-mat supply-check-tea-towel supply-clothes-pegs supply-thread-shears supply-kitchen-timer supply-stove-kettle supply-porcelain-vase supply-thrust-bearing supply-welding-hood supply-hydraulic-pump supply-air-compressor supply-brass-gear-set supply-locking-clamp supply-cold-chisel supply-bench-vise supply-ratchet-handle supply-spirit-level supply-pipe-cutter supply-spindle-chuck supply-calibration-block supply-chain-hoist supply-sealant-tube supply-rivet-box supply-hacksaw-frame supply-gate-hinge supply-folding-rule supply-grinding-wheel supply-banked-blood supply-suture-scissors supply-oxygen-bottle supply-specimen-rack supply-centrifuge-rotor supply-sterile-drapes supply-glass-pipettes supply-portable-suction-unit supply-pulse-reader supply-cold-chain-bag supply-rescue-blankets supply-glass-syringe-set supply-exam-light supply-wound-staples supply-radiograph-film supply-dental-mirror supply-fluid-warmer supply-diagnostic-lens supply-railway-chronometer supply-smoked-pearl-brooch supply-old-fare-coins supply-cut-topaz supply-gold-cufflinks supply-platinum-band supply-painted-miniature supply-silver-tea-strainer supply-porcelain-crane supply-pearl-hairpin supply-brass-opera-glasses supply-amber-comb supply-gilded-pen supply-opal-earrings supply-ivory-glass-cameo supply-crystal-decanter supply-encoded-receiver supply-observation-lens supply-patrol-map-folio supply-armored-cable supply-unit-cipher-wheel supply-listening-dish supply-recon-film supply-weatherproof-log supply-signal-reflector supply-officer-compass supply-field-switchboard supply-marching-orders supply-beacon-coil supply-range-card-set supply-optical-sensor supply-parachute-silk supply-ignition-plugs supply-truck-alternator supply-canister-oil-filter supply-starter-battery supply-clutch-disc supply-fan-belt supply-mirror-housing supply-starter-motor supply-pressure-gauge supply-radiator-core supply-brake-shoe supply-axle-boot supply-fuel-cap supply-injector-rail supply-tail-lamp relic-first-crossing-die relic-last-customs-seal relic-ivory-glass-falcon relic-courier-zero-badge relic-brass-tide-clock relic-captain-s-star-chart relic-founders-press-plate relic-flood-year-medal relic-fireline-silver-axe relic-blackpine-amber-cone relic-midwinter-music-box relic-gondola-no-one relic-redwater-star-ruby relic-prospector-s-platinum-dial relic-prototype-aurora-lens relic-lost-station-reel relic-surveyor-s-deep-compass relic-tunnel-charter relic-sealed-border-dossier relic-postmaster-s-gold-punch`
+
+**Items · doc** (6)
+
+`doc-manifest doc-order doc-ledger doc-tape doc-photo doc-roll`
+
+**Items · wearable** (25)
+
+`wear-whistle-earhooks wear-yard-monitor wear-hollow-reed-set wear-survey-phones wear-night-clerk-set wear-horizon-muffs wear-coal-scarf wear-frost-wrap wear-sluice-mask wear-ash-filter wear-drift-hood wear-cut-glasses wear-slate-shades wear-fitter-goggles wear-blast-visor wear-lampwick-mono wear-snowblind-twin wear-starling-array wear-parcel-gloves wear-cable-mitts wear-mechanic-wraps wear-courier-gloves wear-canvas-walkers wear-felt-patrol-boots wear-needle-soles`
+
+**Items · utility** (8)
+
+`tool-glass tool-range tool-sensor tool-camera tool-wedge tool-breach tool-marker tool-screen`
+
+</details>
 
 - v1.52, PR #56 added the 4×3 Postmaster case for finishing Train 217. Unlocked cases carry over to new characters in the same browser. Contents stay with the old character.
 - v1.53, next/field-honors, game-7500277d0a adds achievements, pins, Odile’s reward filters, new clothing and dyes, inventory and loot finishes, character details and district materials. The catalog is in shared/data/honors.js. Six quest exclusives use existing quest IDs. Pins and clothes belong to one career across both roles. Keep medal IDs and earned rewards stable.
