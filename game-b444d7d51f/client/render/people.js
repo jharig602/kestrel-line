@@ -210,7 +210,7 @@ export function shape(look, me) {
 
   }
 
-  const fieldVest=rig==='rig-scout'||rig==='rig-linesman';
+  const fieldVest=rig==='rig-scout'||rig==='rig-linesman'||rig==='rig-canvas';
   const customRig=hasEquipment(rig)||fieldVest;
   if(fieldVest)wearPatrol(b,rig,CHEST);
   else if(customRig)fitEquipment(b,rig,CHEST);
@@ -263,15 +263,15 @@ export function shape(look, me) {
     b.box(chest+.014,1.28,-.085,.056,.099,.059,'#1c2329');
     b.bar([chest+.018,1.32,-.096],[.126,1.49,-.129],.012,'#303536');
     b.box(chest+.045,1.292,-.085,.008,.026,.04,'#95a88e');
-  } else if (!rig && local && bag!=='bag-sling') {
-    // The Post Sling already includes a continuous cross-body strap.
+  } else if (!rig && local && bag!=='bag-sling' && bag!=='bag-line') {
+    // The sling and Line Pack supply complete harnesses.
     b.bar([-.028,1.421,-.142],[.153,1.278,-.081],.04,'#72563c');
     b.bar([.153,1.278,-.081],[.132,.944,.148],.04,'#72563c');
   }
   if (local && r.chance(0.55)) { const s = r.pick(HATS); t.ring(0.005, 1.405, 0, 0.075, 0.082, 0.036, s, { k: 0.01 }); if (r.chance(0.6)) { const z = r.range(-0.06, 0.06); t.tube([0.12, 1.37, z], [0.17, 1.12, z + 0.03], 0.03, 0.026, s, SEWN); } }
   if (soldier && !me && r.chance(0.35)) t.ring(0.005, 1.4, 0, 0.078, 0.085, 0.034, r.pick(['#8c8160', '#4a4f3c', '#77705a']), { k: 0.012 });
 
-  if(bag==='bag-day'||bag==='bag-sling')wearPatrol(b,bag,CHEST,!!rig);
+  if(bag==='bag-day'||bag==='bag-sling'||bag==='bag-line')wearPatrol(b,bag,CHEST,!!rig);
   else if(hasEquipment(bag)){
     fitEquipment(b,bag,CHEST,!!rig);
     if(!rig)for(const s of [-1,1]){
@@ -648,49 +648,39 @@ function headInto(t, b, { ear,mask,eye,r, me, fittedCoat, local, soldier, boss, 
     t.ring(.008,1.417,0,.092,.094,.023,shade(coat,.66),SEWN);
     t.ring(.023,1.435,0,.088,.087,.018,trim,SEWN);
   }
-  if (helm==='helm-signals'||helm==='helm-breaker') {
+  if (helm==='helm-signals'||helm==='helm-breaker'||helm==='helm-liner') {
     wearPatrol(b,helm,HEAD);
     return;
   }
-  if (me && helm==='helm-liner') {
-    t.ring(.005,Y+.057,0,.109,.099,.015,'#b6956a',SEWN);
-    for (const s of [-1,1]) {
-      b.box(.016,Y-.053,s*.11,.062,.037,.015,'#453b32');
-      b.box(.02,Y-.05,s*.119,.03,.013,.006,'#be9e66');
-    }
-  }
   if (helm) {
-    const c = helm === 'helm-liner' ? (local ? hat : '#6e6655') : me ? shade(HELM[helm], 1.15) : shade(HELM[helm], r.range(0.9, 1.4));
-    if(helm!=='helm-liner') {
-      b.box(-.015,Y+.142,0,.104,.013,.073,'#2b3336');
-      b.box(-.02,Y+.155,0,.076,.005,.04,me?'#d49c50':'#65665a');
-      b.box(.096,Y+.091,0,.047,.043,.076,'#272f34');
-      b.box(.122,Y+.091,0,.011,.02,.053,'#778887');
-      for(const s of [-1,1]) {
-        b.box(-.044,Y+.123,s*.063,.081,.013,.027,shade(c,1.5));
-        b.box(-.055,Y+.131,s*.064,.012,.009,.026,'#333633');
-      }
-      // High rails follow the crown, above the ear cups and face shield.
-      for (const side of [-1, 1]) {
-        const z = side * .096;
-        b.box(-.01, Y + .083, z, .133, .029, .029, '#252d30');
-        for (const x of [-.05, .03]) {
-          b.box(x, Y + .099, z, .032, .012, .027, '#939484');
-        }
-      }
-      if(helm==='helm-patrol'){
-        for(const side of [-1,1]){
-          b.box(-.016,Y+.154,side*.021,.083,.012,.014,'#e3ab50');
-          b.bar([.024,Y+.152,side*.021],[.085,Y+.119,side*.021],.013,'#e3ab50');
-        }
-      }
-      const stripe=me?'#e4923d':shade(c,1.42);
-      for(const sign of [-1,1]){
-        b.box(.011,Y+.131,sign*.057,.095,.011,.023,stripe);
-        b.box(.021,Y+.143,sign*.057,.016,.009,.024,'#252b2d');
+    const c = me ? shade(HELM[helm], 1.15) : shade(HELM[helm], r.range(0.9, 1.4));
+    b.box(-.015,Y+.142,0,.104,.013,.073,'#2b3336');
+    b.box(-.02,Y+.155,0,.076,.005,.04,me?'#d49c50':'#65665a');
+    b.box(.096,Y+.091,0,.047,.043,.076,'#272f34');
+    b.box(.122,Y+.091,0,.011,.02,.053,'#778887');
+    for(const s of [-1,1]) {
+      b.box(-.044,Y+.123,s*.063,.081,.013,.027,shade(c,1.5));
+      b.box(-.055,Y+.131,s*.064,.012,.009,.026,'#333633');
+    }
+    // High rails follow the crown, above the ear cups and face shield.
+    for (const side of [-1, 1]) {
+      const z = side * .096;
+      b.box(-.01, Y + .083, z, .133, .029, .029, '#252d30');
+      for (const x of [-.05, .03]) {
+        b.box(x, Y + .099, z, .032, .012, .027, '#939484');
       }
     }
-    if (helm === 'helm-liner') { dome(c, {}, 0.02); t.ring(0.006, Y + 0.02, 0, 0.108, 0.097, 0.018, shade(c, 0.8), SEWN); for (const z of [-0.096, 0.096]) t.slab(-0.005, Y - 0.05, z, 0.09, 0.13, 0.026, 0.012, c, SEWN); return; }
+    if(helm==='helm-patrol'){
+      for(const side of [-1,1]){
+        b.box(-.016,Y+.154,side*.021,.083,.012,.014,'#e3ab50');
+        b.bar([.024,Y+.152,side*.021],[.085,Y+.119,side*.021],.013,'#e3ab50');
+      }
+    }
+    const stripe=me?'#e4923d':shade(c,1.42);
+    for(const sign of [-1,1]){
+      b.box(.011,Y+.131,sign*.057,.095,.011,.023,stripe);
+      b.box(.021,Y+.143,sign*.057,.016,.009,.024,'#252b2d');
+    }
     t.ball(0, Y + 0.02, 0, 0.136, 0.13, 0.118, c, { k: 0.004, over: Y + 0.018, kind: 1 }); t.ball(-0.02, Y + 0.01, 0, 0.122, 0.12, 0.122, c, { k: 0.01, over: Y - 0.045, under: Y + 0.05, kind: 1 }); t.ring(0, Y + 0.02, 0, 0.133, 0.116, 0.008, shade(c, 0.7), { k: 0.004, kind: 1 });
     for (const z of [-0.082, 0.082]) t.tube([0.02, Y, z], [0.05, 1.465, z * 0.5], 0.009, 0.009, '#22241f', { k: 0.004 });
     const extra = me ? 0 : r.int(0, 4);

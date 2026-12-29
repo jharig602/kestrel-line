@@ -4,6 +4,7 @@ import {Builder} from '../client/render/surface.js';
 import {droppedItem,dropSpan,releaseDrops} from '../client/render/drops.js';
 import {wearPatrol,fieldEquipment,patrolItem} from '../client/render/patrolKit.js';
 import {serviceItem} from '../client/render/serviceEquipment.js';
+import {lineItem} from '../client/render/lineEquipment.js';
 import {kitLook} from '../client/render/studio.js';
 import {shape,BONE_COUNT} from '../client/render/people.js';
 import {newWardrobe} from '../shared/data/clothing.js';
@@ -11,7 +12,7 @@ import {ITEMS} from '../shared/items/registry.js';
 
 const service={'rig-linesman':['body',.77], 'bag-sling':['backpack',.673], 'helm-breaker':['helmet',.57]};
 assert.deepEqual(Object.keys(ITEMS).filter(serviceItem).sort(),Object.keys(service).sort());
-for (const id in ITEMS)assert.equal(fieldEquipment(id),patrolItem(id)||serviceItem(id));
+for (const id in ITEMS)assert.equal(fieldEquipment(id),patrolItem(id)||serviceItem(id)||lineItem(id));
 function bind(id,armoured){
   const mesh=new Builder(),bone=id==='helm-breaker'?2:1;
   let count=0;

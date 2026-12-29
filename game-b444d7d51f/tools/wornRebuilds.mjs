@@ -81,3 +81,30 @@ for(const [id,note] of [
   comparison:'Kestrel-Line-Survey-Fittings.jpg',
   camera:'Resort 87.66 125.52, day 201 at 13:00 clear, 1x and 0.19. Armory loose and mounted yaw 0.38 pitch 0.32'
 });
+
+wornRebuilds.set('equipped/bag-line', {
+  "pickup": "pickup/bag-line/drops",
+  "note": "Contoured rucksack with twin zipper pulls, bulging flask sleeve, rolled canvas lid and compression straps fitted to the back",
+  "reference": "c87229e",
+  "file": "lineEquipment.js",
+  "comparison": "Kestrel-Line-Line-Pack.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x and 0.21. Drop 90.52 124.33 at 0.16. Kit yaw 1.167 zoom 1.99 height 1.244."
+});
+
+wornRebuilds.set('equipped/rig-canvas', {
+  "pickup": "pickup/rig-canvas/drops",
+  "note": "Scooped canvas bib with bellows pockets, shoulder fasteners, fitted belt, tool loops and a curved sewn label",
+  "reference": "c87229e",
+  "file": "lineEquipment.js",
+  "comparison": "Kestrel-Line-Line-Pack.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x and 0.21. Drop 89.22 124.33 at 0.16. Kit yaw -1.17 zoom 2.13 height 1.211."
+});
+
+wornRebuilds.set('equipped/helm-liner', {
+  "pickup": "pickup/helm-liner/drops",
+  "note": "Six soft cotton panels, stitched crown darts and bound brow above goggles. Ground model has rolled ear cuffs and a nonmetal cloth finish",
+  "reference": "c87229e",
+  "file": "lineEquipment.js",
+  "comparison": "Kestrel-Line-Line-Pack.jpg",
+  "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x and 0.21. Drop 91.8 124.33 at 0.16. Kit yaw -0.865 zoom 3.6 height 1.665."
+});

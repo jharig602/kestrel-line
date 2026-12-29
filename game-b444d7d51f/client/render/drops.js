@@ -163,8 +163,9 @@ export function droppedItem(d,lamp,angle,parts=[],shape) {
     models.set(key,model);
   }
   const {geo,map}=model;
-  const metal=['mod','weapon','ammo','drone','magazine','helmet','key'].includes(d.type);
-  const cloth=['wearable','body','backpack','wallet'].includes(d.type);
+  const liner=d.id==='helm-liner';
+  const metal=!liner&&['mod','weapon','ammo','drone','magazine','helmet','key'].includes(d.type);
+  const cloth=liner||['wearable','body','backpack','wallet'].includes(d.type);
   const roughness=cloth?.88:metal?.39:['money','doc','cash'].includes(d.type)?.91:.68;
   const mat=matte(map?{map,alphaTest:.42,roughness}:{side:THREE.DoubleSide,roughness});
   mat.defines={PICKUP:1};

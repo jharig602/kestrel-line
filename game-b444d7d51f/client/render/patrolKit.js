@@ -1,3 +1,4 @@
+import { lineBuilders, lineItem } from './lineEquipment.js';
 import { serviceBuilders, serviceItem } from './serviceEquipment.js';
 // Signals and patrol equipment. Model in bind-pose millimetres, with
 // positive X toward the chest and +Y up. All pieces share a single mesh
@@ -262,11 +263,11 @@ function scout({loft,box,oval,cord,clip,stud},armoured,floor) {
 const kitBuilders={'helm-signals':signals,'bag-day':dayPack,'rig-scout':scout};
 const wornCache=new Map();
 export const patrolItem=id=>Object.hasOwn(kitBuilders,id);
-export const fieldEquipment=id=>patrolItem(id)||serviceItem(id);
+export const fieldEquipment=id=>patrolItem(id)||serviceItem(id)||lineItem(id);
 
 function build(id,armoured,floor) {
   const model=bench();
-  const assemble=serviceItem(id)?serviceBuilders[id]:kitBuilders[id];
+  const assemble=kitBuilders[id]||serviceBuilders[id]||lineBuilders[id];
   assemble(model,armoured,floor);
   const b=model.b;
   // Move the pack back to clear the plate. The front harness remains
@@ -309,7 +310,11 @@ export function patrolDrop(id) {
   const geo=build(id,false,true).build();
   // Preserve the front of the vest and the outside of the pack. The
   // helmet rests on its rim with its radio aerial turned toward the rear.
-  if(id==='helm-breaker'){
+  if(id==='helm-liner'){
+    geo.translate(0,-1.56,0);
+    geo.rotateZ(.86);geo.rotateY(-1.42);
+  }
+  else if(id==='helm-breaker'){
     // The neck guard supports the helmet at a slight rearward tilt.
     geo.translate(0,-1.56,0);
     geo.rotateZ(.41);
@@ -327,9 +332,11 @@ export function patrolDrop(id) {
   geo.center();geo.computeBoundingBox();
   const size=geo.boundingBox.getSize(new V());
   // Keep the native equipment silhouette legible within its loot cells.
-  const span={'rig-linesman':.77,'bag-sling':.673,'helm-breaker':.57}[id];
+  const span={'rig-linesman':.77,'bag-sling':.673,'helm-breaker':.57,'bag-line':.86,
+    'rig-canvas':.713,'helm-liner':.538}[id];
   const scale=span ? span/Math.max(size.x,size.z) : id==='helm-signals' ? 2.12 : 1.78;
-  const up=Math.min(scale,(id==='bag-sling' ? .26 : .36)/size.y);
+  const height={'bag-sling':.26,'rig-canvas':.205,'helm-liner':.224}[id]||.36;
+  const up=Math.min(scale,height/size.y);
   geo.scale(scale,up,scale);geo.translate(0,.015+up*size.y/2,0);
   return geo;
 }
