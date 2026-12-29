@@ -2121,3 +2121,17 @@ Claude, from main at `3cf3296`.
 ### Simulated, good gear, alone, out alive
 
 Checkpoint 69% (80 raids), Freight about 60, Mill 59 (160), Blackpine 52 (160), Hotel 44 (160), Quarry 36 (80), Relay 32 (80), Tunnels 15 (80). Freight at 4 is read off its neighbours: 56% at 3.8 and 3.9 (320), 68% at 4.4 (320). About 8 points either way at 160 raids, 11 at 80.
+
+## v2.23 • Find your gear • game-12e68a2503
+
+Claude, from main at `8943097`. Integration of two interface drafts by the Interface chat, approved by the owner. No rules, saves, models or balance changed.
+
+### Changed
+
+- [#131](https://github.com/jharig602/kestrel-line/pull/131) at `e800e40`: client/ui/locker.js, client/quartermaster.css.
+- [#133](https://github.com/jharig602/kestrel-line/pull/133) at `aa84236`: client/ui/fieldKit.js, client/ui/hud.js, client/field.css.
+- Only those five file differences were carried over. The preview folders and loaders stay on their branches.
+
+### Still open
+
+- Neither has been tried on a physical phone, Steam Deck or controller, or by a real squad sharing one body.
