@@ -65,3 +65,18 @@ for(const [i,[name,x,y,scale,note]] of services.entries()){
     comparison:'Kestrel-Line-'+(i<4?'Recovery-Wrecks':'Freight-Vehicles')+'.jpg'
   });
 }
+
+const motorPool=[
+  ['car','Resort',34.5,93.7,.41,'Long-roof tourer with rolled arches, strapped spare, roof basket, field case and shielded lamps'],
+  ['truck','Relay',172.5,69.7,.456,'Cab-over supply truck with curved glazing, sagging canvas over five hoops, laced sides, stowed cases and dual rear tyres'],
+  ['bus','Resort',90.5,122.7,.456,'Short resort shuttle with curbside folding doors, framed side windows, swept header, escape hatch and cooling unit'],
+  ['wagon','Tunnel Complex',108.5,42.66,.47,'Covered mine wagon with two discharge gates, rail-aligned wheelsets, three hinged hatch covers, walkways and brake wheel'],
+  ['snowcat','Relay',82.5,91.7,.456,'Tracked groomer with return arcs, cleats, hydraulic blade, cooling grilles, sloped cab, roof lights and beacons']
+];
+for(const [id,map,x,y,scale,note] of motorPool){
+  rebuilds.set('landscape/'+id+'/motorpool',{
+    note,reference:'5a69047',file:'motorPool.js',
+    camera:map+' '+x+' '+y+' at 1x. Day 201, 13:00 clear. Detail '+scale+' view scale'+(id==='wagon'?' with Platform Flood in both views':''),
+    comparison:'Kestrel-Line-'+(['car','truck','bus'].includes(id)?'Field-Transport':'Rail-and-Snow')+'.jpg'
+  });
+}

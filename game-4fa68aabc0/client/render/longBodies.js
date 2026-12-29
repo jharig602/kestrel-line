@@ -57,7 +57,7 @@ export function longBodies(style,tools){
 
 // Roll the tread into the sidewall with a continuous shoulder instead
 // of a square cylinder. The rim lip, rotor and hub have separate finishes.
-function rim(n,ratio,finish,fork){
+export function rim(n,ratio,finish,fork){
   return (disk,{sheet,line},x,r,offset,s)=>{
     const ring=(a,d)=>span(24,t=>[x+a*r*Math.cos(t*2*Math.PI),r+a*r*Math.sin(t*2*Math.PI),s*(offset+d)]);
     const casing=[ring(.75,-.202),ring(.941,-.198),ring(1,-.157),ring(1,-.039),

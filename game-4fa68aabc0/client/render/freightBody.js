@@ -16,7 +16,7 @@ export function freightBody(b,f,col){
   // corner, even along the southern approach and in rotated rail lots.
   park(b,f,start,false,true);
 }
-function wheel(k,x,r,z,s,duals=false){
+export function wheel(k,x,r,z,s,duals=false){
   const {part,tyre,line,sheet}=k,w=duals?.433:.26;
   const roll=(d,diam,depth,c,t=rubber)=>part(tyre,x,r,s*(z+d),diam*r,diam*r,depth,c,t);
   const row=(u,d)=>span(20,t=>[x+r*u*Math.cos(2*Math.PI*t),r+r*u*Math.sin(2*Math.PI*t),s*(z+d)]);
@@ -32,7 +32,7 @@ function wheel(k,x,r,z,s,duals=false){
 }
 // Lower panel, belt and flanged arch openings use the same longitudinal
 // stations. The raised sill clears the tyre throughout its visible arc.
-function lower(k,stations,axles,r,base){
+export function lower(k,stations,axles,r,base){
   const {sheet,col,box}=k;
   const xs=stations.map(v=>v[0]),radius=r+.058;
   const read=x=>{
@@ -64,7 +64,7 @@ function lower(k,stations,axles,r,base){
   }
 }
 // A swept windshield with real A-posts, dual wipers and a bonded black rim.
-function glazing(k,header,cowl,waterline){
+export function glazing(k,header,cowl,waterline){
   const {sheet,trace,col,line}=k;
   const point=(t,v)=>{
     const [x,h,w,b]=header.map((n,i)=>n+(cowl[i]-n)*t);

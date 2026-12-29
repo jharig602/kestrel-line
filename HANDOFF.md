@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-a83f417c8f. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-4fa68aabc0. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `a83f417c8f76200da3165978cea80fbf1f27b53b`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `4fa68aabc0015da03a531ff568de76d88dc4eed9`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-a83f417c8f. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-4fa68aabc0. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1361,3 +1361,23 @@ The Ordered rebuild field now covers 26 of 1,660 original IDs, or 210 road vehic
 Compare against 4abae1a using the map and player locations in --queue. Use clear day 201 at 13:00, north facing, 1152 by 648, with the standard gameplay camera at 1x. For detail, move the player (+dx,-0.14) from that location and aim the camera (-dx,-dy) from the player. Use (dx,dy,scale) of (2.15,0.77,0.424) for 21, (1.65,1.34,0.493) for 22 and 24, (1.65,0.77,0.38) for 23, (1.15,2.25,0.656) for 25 and (4.65,1.11,0.733) for 26. See Kestrel-Line-Recovery-Wrecks.jpg and Kestrel-Line-Freight-Vehicles.jpg in the conversation.
 
 The coachwork regression covers 27 bodies across four orientations, including both van lengths. Rechecked raidAssets, raidInteriors, names, queue order and the traffic export. All twelve recorded player positions passed collision and floor checks. Entry 26 shows the tan trailer with a dark cab above the player at Checkpoint. Keep physical phone testing open. Continue with entry 27, landscape/car/motorpool. There are 1,634 original IDs pending. Leave the draft annual cycle intact through the remaining rebuild and visual review.
+
+## First release group • set 1 of 3 • Field vehicles
+
+31 of 1,660 original Work IDs have individually inspected rebuilds, 1,629 pending. This batch covers 15 field placements. The combined total is 225 vehicle placements. The secured touring load, laced canvas carrier, folding-door shuttle, covered mine hopper and tracked groomer have unique geometry in motorPool.js. Each preserves its map livery and five-by-three-metre footprint. test/motorPool.mjs checks both axes at all 15 sites and the recorded player positions. The road vehicle, raid asset, interior and names checks passed. The traffic export and 1,660-ID sequence match the prior checkpoint. The older parked patch at 879b0f4 is superseded.
+
+Compare against 5a69047. Kestrel-Line-Field-Transport.jpg and Kestrel-Line-Rail-and-Snow.jpg contain matched in-game views and a separate neutral inspection of the actual models. Normal camera at the points in --queue on day 201, 13:00 clear, 1152 by 648. For outdoor detail, offset player (+2.6,-0.14) and camera (-2.6,-1.32) from the shifted player. The tunnel operator aims north with Platform Flood from (108.5,42.66) at both scales. For the close-up centre the camera on (108.5,40.42). The sight mask limits the roof view in the tunnel. Inspection views show the full shape using the first placement's paint.
+
+## Graphics work in progress and release order
+
+The owner requested parallel work, a save after every batch and incremental game releases every few sets. The original --queue remains a stable ledger. The sequence below replaces the earlier vehicle-first plan. Pending work is not release evidence.
+
+| Track | Current assignment | Files and boundaries |
+| --- | --- | --- |
+| People | Local operator's masked head, goggles and headset, then clothing, equipment, other people and bosses | people.js, dedicated character modules, studio material and tests |
+| Weapons | Line carbine, including held, inspection and dropped views, then remaining weapons | weapon-specific modules and routing, without editing actor rigging or gameplay |
+| Buildings | Blackpine bunk street elevation and corresponding roof, then other buildings | dedicated architecture, roof and district modules |
+| Calendar | In parallel, verify three-hour days across a 365-day year and test gradual weather and raid synchronization | Keep the prototype separate from graphics releases |
+| Integration | Serial review, queue and evidence, asset register, regression tests and publication | save each accepted set here, integrate with current main on a release PR after three accepted sets, verify Pages |
+
+Next is the operator set. Keep separate records for human assets missing from the original inventory. Review people first, weapons second and buildings third. Stage independent changes in parallel. Then rank remaining assets by measured usage and identify proxies for items whose definitions are counted only once. Include all rare entries. Check for conflicts before combining and validate the combined camera views. Do not merge the entire prototype branch for an interim release. Preserve newer gameplay work, save compatibility and current release checks. Keep the 365-day prototype on this draft until the asset work and visual reviews are complete.
