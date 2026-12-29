@@ -8,7 +8,7 @@ import { STATIONS } from '../../shared/data/traders.js';
 import { supply } from '../../shared/items/lineSupply.js';
 import { RECIPES } from '../../shared/data/workshop.js';
 
-export function workshop(p,state,want,select){
+export function workshop(p,state,want,select,find){
   const tabs=h('div.recipe-tabs'),rows=h('div.recipes');
   const stock=new Map();
   const have=id=>{
@@ -37,10 +37,10 @@ export function workshop(p,state,want,select){
     toggle.setAttribute('aria-pressed',String(!!state.craftReady));
     toggle.textContent='Can craft · '+available.length+' / '+recipes.length+(state.craftReady?'  ×':'');
     rows.replaceChildren(...(state.craftReady?available:recipes).map(({r,d,needs,station,locked,ready})=>{
-      return h('div.recipe'+(ready?'.supplied':''),{},h('div.output',{},h('img',{src:icon(r.id),alt:''}),h('strong',{},d.name,r.n>1?' × '+r.n:'')),
+      return h('div.recipe'+(ready?'.supplied':''),{'data-recipe':r.id},h('div.output',{},h('img',{src:icon(r.id),alt:''}),h('strong',{},d.name,r.n>1?' × '+r.n:'')),
         h('small',{},station.name+' · '+(r.level?'Level '+r.level:'Starter')+(d.type==='weapon'?' · Unloaded':'')),
         h('div.recipe-count',{},needs.owned+' / '+needs.total+' parts',h('b',{},have(r.id)+' in stash')),
-        progress(needs),shopping(needs),
+        progress(needs),shopping(needs,find,false),
         locked?h('button',{onclick:()=>select(r.station)},'Upgrade '+station.name+' ›'):
           h('button.camp-enter',{disabled:!ready,onclick:async e=>{
             const btn=e.currentTarget;btn.disabled=true;

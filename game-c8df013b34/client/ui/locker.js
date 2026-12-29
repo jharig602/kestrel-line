@@ -7,6 +7,8 @@ import { spareLocations } from '../../shared/items/magazines.js';
 import { weapon, modEffects } from '../../shared/items/weapons.js';
 import { icon } from './icons.js';
 
+import { matchesNeed, eligible, needName } from './itemLinks.js';
+
 const filters=[
   ['','All items'],['weapon','Weapons'],['ammo','Ammo'],['magazine','Magazines'],
   ['mod','Attachments'],['gear','Gear & bags'],['med','Medical'],['food','Food & drink'],
@@ -38,9 +40,9 @@ export function locker(inv, stash, grid, state, open, insured) {
     h('span',{},(slots-used)+' free cells'),
     h('i',{'aria-hidden':'true'},h('b',{style:'width:'+Math.min(100,100*used/slots)+'%'})));
   const matches=h('output',{'aria-live':'polite'});
-  const search=h('input.locker-search',{type:'search',placeholder:'Gear, caliber or injury',value:state.text || '',
+  const search=h('input.locker-search',{type:'search',placeholder:state.need?needName(state.need):'Gear, caliber or injury',value:state.text || '',
     'aria-label':'Search stash, including containers',title:'Enter for next match · Shift+Enter for previous · Esc to clear',
-    oninput:()=>{state.text=search.value;update(true);},
+    oninput:()=>{delete state.need;search.placeholder='Gear, caliber or injury';state.text=search.value;update(true);},
     onkeydown:e=>{
       e.stopPropagation();
       if(e.isComposing)return;
@@ -68,6 +70,7 @@ export function locker(inv, stash, grid, state, open, insured) {
   const ordered=[...stash.items].sort((a,b)=>a.y-b.y||a.x-b.x);
   let hits=[],index=-1;
   function reset(){
+    delete state.need;search.placeholder='Gear, caliber or injury';
     state.text=search.value='';state.group=group.value='';state.fit=false;
     update(true);
   }
@@ -81,9 +84,9 @@ export function locker(inv, stash, grid, state, open, insured) {
     state.result=hit?.uid;
     matches.textContent=hit?(i+1)+' / '+hits.length:'No matches';
     matches.title=hit?hit.path:'Try another category or clear the filters';
-    where.textContent=hit?.path||'';
+    where.textContent=hit?.path||(state.need?'No '+needName(state.need)+' in stash':'');
     where.title=where.textContent;
-    where.hidden=!hit;
+    where.hidden=!hit&&!state.need;
     if(!hit)return;
     hit.el.classList.add('locker-current');
     if(!reveal)return;
@@ -100,13 +103,14 @@ export function locker(inv, stash, grid, state, open, insured) {
   function update(reveal=false){
     const target=guns.find(i=>i.uid===pick?.value) || gun;
     const words=(state.text || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const active=!!(words.length || state.fit || state.group);
+    const active=!!(state.need || words.length || state.fit || state.group);
     function scan(item,el,path){
       const name=itemDef(item.id).name;
       const label=path?path+' › '+name:name;
-      if(inGroup(state.group||'',item,insured) && (!state.fit||matchesGun(target,item))){
+      if((!state.need||matchesNeed(item,state.need)) && inGroup(state.group||'',item,insured) && (!state.fit||matchesGun(target,item))){
         const text=words.length?findText(item):'';
-        if(words.every(w=>text.includes(w)))hits.push({uid:item.uid,el,path:label});
+        if(words.every(w=>text.includes(w)))hits.push({uid:item.uid,el,
+          path:label+(state.need?.fir?(eligible(item,state.need)?' · ✓ Raid find':item.fir?' · Empty first':' · No raid checkmark'):'')});
       }
       for(const e of item.pack?.items||[])scan(e.item,el,label);
       for(const k of item.keys||[])scan(k,el,label);
@@ -148,5 +152,6 @@ export function locker(inv, stash, grid, state, open, insured) {
     }
   }
   update();
+  tools.reveal=()=>show(index,true);
   return {tools,guide:gun && guide};
 }

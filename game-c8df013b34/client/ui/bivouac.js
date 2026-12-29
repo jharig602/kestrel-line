@@ -43,7 +43,7 @@ const nextStep = {
   radio:['Set up a receiver and signal monitor.','Install an aerial and a second receiver.'],
 };
 
-export function bivouac(p, state, want, record, onRange, gunsmith, care, now, shelter, playCabinet, careGuns, desk) {
+export function bivouac(p, state, want, record, onRange, gunsmith, care, now, shelter, playCabinet, careGuns, desk, find) {
   const canvas=h('canvas',{'aria-label':'Cutaway of your winter shelter'});
   const stage=h('div.camp-stage',{},canvas);
   let illustrated=!shelter;
@@ -137,7 +137,7 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
     }
     if(id==='craft'){
       record.hidden=true;detail.hidden=false;
-      detail.replaceChildren(workshop(p,state,want,select));
+      detail.replaceChildren(workshop(p,state,want,select,find));
       return;
     }
     if (!k) return;
@@ -169,7 +169,7 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
       id==='crew' && n>0 && crew(),
       cost ? h('div.camp-next',{},h('small',{},'Level '+(n+1)+' · '+(ok?'Ready':needs.owned+' / '+needs.total+' parts')),h('b',{},k.text[n+1]),
         h('p',{},nextStep[id][n]),h('small',{},'✓ Raid find · In your stash'),
-        shopping(needs),
+        shopping(needs,find,true),
         h('button.camp-build',{disabled:!ok,onclick:async e=>{
           const button=e.currentTarget;button.disabled=true;
           try {await want('upgrade',{id},'good');} finally {button.disabled=false;}

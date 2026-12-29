@@ -105,7 +105,10 @@ export function itemTile(item, r = 0, extra = {}) {
 export function gridEl(grid, c, label = null, note = null) {
   const g = h('div.grid', { style: `width:${grid.w * CELL}px;height:${grid.h * CELL}px;--cell:${CELL}px` });
   g.dataset.c = c; g._grid = grid;
-  for (const e of grid.items) { const t = itemTile(e.item, e.r); t._inventoryUid=e.item.uid; t.style.left = `${e.x * CELL}px`; t.style.top = `${e.y * CELL}px`; if (host && opens(e.item, { entry: e, c })) lidOn(t, e.item); g.append(t); }
+  for (const e of grid.items) {
+    const t = itemTile(e.item, e.r); t._inventoryUid=e.item.uid;
+    if(c.startsWith('pack:') && host?.highlight?.(e.item))t.classList.add('stock-hit');
+    t.style.left = `${e.x * CELL}px`; t.style.top = `${e.y * CELL}px`; if (host && opens(e.item, { entry: e, c })) lidOn(t, e.item); g.append(t); }
   return label === null ? g : h('div.box', {}, h('div.lab', {}, label, note && h('span', {}, note)), g);
 }
 
@@ -184,7 +187,7 @@ function showFits() {
     el.classList.toggle('pack-fit', !!holder && fitsOpenPack(ctx,locate(ctx,el._inventoryUid),holder));
   }
 }
-function closePack() { const wasOpen=!!lid; lid?.remove(); lid = lidOf = moving = null; if(wasOpen)showFits(); }
+export function closePack() { const wasOpen=!!lid; lid?.remove(); lid = lidOf = moving = null; if(wasOpen)showFits(); }
 /** Where it was put, and always wholly on the screen. */
 function placeLid() {
   if (!lid || !spot) return;

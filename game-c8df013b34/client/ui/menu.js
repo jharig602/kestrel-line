@@ -1,3 +1,4 @@
+import { itemUses, usesPanel, matchesNeed, questFinder, needName } from './itemLinks.js';
 import { journalIndex, newJournal, resetFilters, goalNote, journalMap, pinButton } from './journal.js';
 import { debrief } from './debrief.js';
 import { arcLabel, storyQuest, taskTally, routeKey, questTone, anywhereQuest } from './questSignals.js';
@@ -45,7 +46,7 @@ import { mailItems } from '../../shared/data/haul.js';
 import { settings } from './settings.js';
 import { letter } from './teamMail.js';
 import { mailScreen } from './haul.js';
-import { gridEl, kitEl, setHost, itemTile, isDragging, hideTip, closeMenu, refreshMenu, partName } from './inv.js';
+import { gridEl, kitEl, setHost, itemTile, isDragging, hideTip, closeMenu, closePack, refreshMenu, partName } from './inv.js';
 import { JOBS, label as keyOf } from '../padmap.js';
 import { fitsMag, itemDef, valueOf } from '../../shared/items/registry.js';
 import { fullButton } from './full.js';
@@ -136,7 +137,49 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     if(shop)shop.scrollTop=0;
   }
   let stashFilter={};
-  const go = (tab) => { if(tab!==st.tab) stashFilter={}; st.panel=null; closeMenu(); if(tab!==st.tab) market=browse(); st.tab = tab; ui('click'); if (tab === 'flea') loadFlea(); if (tab === 'stats') loadStats(); draw(); };
+  // Only linked visits form a return path. A normal tab switch ends it.
+  let trail=[];
+  function visit(tab,apply,target){
+    const {station,recipeGroup,craftReady,stationFilter,side,task,finished}=st;
+    const positions=[...page.querySelectorAll('.scroll')].map(el=>[el.scrollLeft,el.scrollTop]);
+    trail.push({tab:st.tab,stashFilter,positions,station,recipeGroup,craftReady,stationFilter,side,task,finished,
+      filters:{...journal,closed:new Set(journal.closed)}});
+    closeMenu();closePack();closeModal();
+    stashFilter={};st.tab=tab;apply();draw();
+    for(const pane of page.querySelectorAll('.scroll'))pane.scrollTop=0;
+    if(tab==='stash')page.querySelector('.locker-tools')?.reveal();
+    else {
+      const el=target();
+      el?.classList.add('stock-target');
+      const pane=el?.closest('.scroll')?.getBoundingClientRect(),box=el?.getBoundingClientRect();
+      if(pane&&(box.top<pane.top||box.bottom>pane.bottom))
+        el.scrollIntoView?.({block:'center',inline:'nearest'});
+      el?.focus?.({preventScroll:true});
+    }
+  }
+  function backToSource(){
+    const {tab,positions,filters,stashFilter:previous,...state}=trail.pop();
+    closePack();closeMenu();Object.assign(st,state,{tab});stashFilter=previous;
+    Object.assign(journal,filters,{pins:journal.pins});draw();
+    [...page.querySelectorAll('.scroll')].forEach((el,i)=>{
+      if(positions[i])[el.scrollLeft,el.scrollTop]=positions[i];
+    });
+  }
+  const findStock=need=>visit('stash',()=>{stashFilter={need};});
+  function openUse(row){
+    if(row.kind==='quest')return visit('tasks',()=>{
+      resetFilters(journal);st.side=row.side;st.task=row.target;st.finished=false;
+    },()=>page.querySelector('[data-goal="'+row.index+'"]'));
+    visit('bivouac',()=>{
+      if(row.kind==='recipe'){
+        st.station='craft';st.recipeGroup=row.group;st.craftReady=false;
+      }else st.station=row.target;
+    },()=>{
+      const root=row.kind==='recipe'?page.querySelector('[data-recipe="'+row.target+'"]'):page;
+      return root?.querySelector('[data-material="'+row.need.id+'"]');
+    });
+  }
+  const go = (tab) => { if(trail.length){trail=[];stashFilter={};closePack();} if(tab!==st.tab) stashFilter={}; st.panel=null; closeMenu(); if(tab!==st.tab) market=browse(); st.tab = tab; ui('click'); if (tab === 'flea') loadFlea(); if (tab === 'stats') loadStats(); draw(); };
   let boardRequest = 0;
   async function loadFlea() {
     const request = ++boardRequest, r = await ask('flea');
@@ -161,6 +204,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   const desk=(tab,id)=>modal(dispatchDesk({studio:shelter?.inspect,profile:()=>p,team:()=>sq,map:()=>st.map,now:mailNow,want,goal:goalLine},tab,id));
   const deskButton=(tab,title='Supply desk')=>h('button.small',{onclick:()=>desk(tab)},title);
   const base = {
+    highlight:it=>st.tab==='stash'&&stashFilter.need&&matchesNeed(it,stashFilter.need),
     locked:it=>locked(p,it), extras:it=>labels(p,sq,it,supplyNeeds),
     // The home server handles the entire requested transfer in one transaction.
     service: want,
@@ -174,6 +218,12 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     load: (uid, ammo) => want('load', { uid, ammo }),
     menu(item, at) {
       const d = itemDef(item.id), rows = [], ctx = base.ctx();
+      if(st.tab==='stash'&&at?.root==='stash'){
+        const uses=itemUses(p,item);
+        if(uses.length)rows.push(['Used for · '+uses.length+' ›',()=>{
+          closePack();modal(usesPanel(item,uses,openUse));
+        },true]);
+      }
       if(at?.entry||at?.c==='equip')rows.push([locked(p,item)?'Unlock item':'Lock item',()=>want('lockItem',{uid:item.uid})]);
       rows.push(['Wishlist',()=>desk('Stash',item.id)]);
       // Asked of the stack you carry, or of the one in the stash: either way it is the one you carry that fills.
@@ -767,7 +817,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           q.district && s!=='done' && h('p.hint',{},'District stops · Work in any order across raids.'),
           q.district && s!=='done' && q.goals.some(g=>g.do==='cut'||g.do==='restore') && h('p.hint',{},'Use the lightning-bolt panel. If it is already in the requested position, switch it twice.'),
           s === 'active' && q.goals.filter((g) => g.do === 'give').length > 3 && h('button.small.all'+(alerts.tasks.get(q.id)==='Hand in'?'.deliver':''), { disabled:alerts.tasks.get(q.id)!=='Hand in', onclick: () => want('give', { id: q.id, goal: 'all' }, 'good') }, 'Hand over everything you have'), q.goals.length > 6 && h('div.lab', {}, `On the shelf: ${s === 'done' ? q.goals.length : (prog?.g || []).filter(Boolean).length} of ${q.goals.length}. Each has to be found in a raid`),
-          q.goals.length > 6 ? h('div.shelf', {}, q.goals.map((g, i) => { const there = s === 'done' || prog?.g[i] > 0, d = itemDef(g.item); return h(`div${there ? '.there' : s==='active' && canGive(p,g.item)?'.deliver':''}`, { title: d.desc }, h('img', { src: icon(g.item), alt: '' }), h('span', {}, d.name), h('em', {}, there ? 'On the shelf' : s==='active' && canGive(p,g.item)?'Hand in':'Missing')); })) : h('div.goals', {}, q.goals.map((g, i) => { const n = g.n || 1, have = s === 'done' ? n : prog?.g[i] || 0; return h(`div.goal${have >= n ? '.met' : ''}`, {style:'--goal-progress:'+Math.min(100,100*have/n)+'%'}, h('span', {}, goalLine(g),goalNote(p,q,g,have>=n,s)), h('em', {}, `${have}/${n}`), g.do === 'give' && s === 'active' && have < n && h('button.small'+(canGive(p,g.item)?'.deliver':''), { disabled:!canGive(p,g.item),title:'Requires a ✓ raid find', onclick: () => want('give', { id: q.id, goal: i }) }, 'Hand in')); })),
+          q.goals.length > 6 ? h('div.shelf', {}, q.goals.map((g, i) => { const there = s === 'done' || prog?.g[i] > 0, d = itemDef(g.item); return h(`div${there ? '.there' : s==='active' && canGive(p,g.item)?'.deliver':''}`, { title: d.desc }, h('img', { src: icon(g.item), alt: '' }), h('span', {}, d.name), h('em', {}, there ? 'On the shelf' : s==='active' && canGive(p,g.item)?'Hand in':'Missing'),!there&&questFinder(p,g,i,findStock)); })) : h('div.goals', {}, q.goals.map((g, i) => { const n = g.n || 1, have = s === 'done' ? n : prog?.g[i] || 0; return h(`div.goal${have >= n ? '.met' : ''}`, {style:'--goal-progress:'+Math.min(100,100*have/n)+'%'}, h('span', {}, goalLine(g),goalNote(p,q,g,have>=n,s)), h('em', {}, `${have}/${n}`), have<n&&questFinder(p,g,i,findStock), g.do === 'give' && s === 'active' && have < n && h('button.small'+(canGive(p,g.item)?'.deliver':''), { disabled:!canGive(p,g.item),title:'Requires a ✓ raid find', onclick: () => want('give', { id: q.id, goal: i }) }, 'Hand in')); })),
           journalMap(q),
           SPECIAL.filter(c=>c.job===q.id).map(c=>h('div.job-context',{},'Exclusive clothing · '+c.name,h('span',{},c.text))),
           h('div.lab', {}, 'Pays'), h('div.pays', {}, h('span', {}, mk(q.reward.money)), h('span', {}, `${q.reward.xp} xp`), h('span', {}, `+${q.reward.rep} reputation`), (q.reward.items || []).map(([id, n]) => { const e = h('i', { style: `background-image:url(${icon(id)})`, title: itemDef(id).name }, n > 1 && h('b', {}, n)); return e; })),
@@ -798,7 +848,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           !scav && h('h3', {}, 'Skills'), !scav && Object.entries(SKILLS).map(([id, k]) => { const l = skillLevel(p.skills[id] || 0, id); return h('div.skill', {}, h('span', {}, k.name), h('i', {}, h('u', { style: `width:${l * 10}%` })), h('em', {}, l)); }),
           h('h3', {}, 'Record, both together'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
           h('h3', {}, 'Name'), nameBox(), gameButton(), solo && h('button.small',{onclick:backups},'Backup / Restore'), solo && copies(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } }));
-      return bivouac(p,st,want,record,base.range,gun && (()=>openBench(base,gun.uid)),care.panel,()=>Date.now()+clockSkew,shelter,playCabinet,()=>maintenance(ops(),[p.inv.equip.primary,p.inv.equip.secondary,p.inv.equip.sidearm].filter(Boolean)),()=>desk('Workshop'));
+      return bivouac(p,st,want,record,base.range,gun && (()=>openBench(base,gun.uid)),care.panel,()=>Date.now()+clockSkew,shelter,playCabinet,()=>maintenance(ops(),[p.inv.equip.primary,p.inv.equip.secondary,p.inv.equip.sidearm].filter(Boolean)),()=>desk('Workshop'),findStock);
     },
   };
   /** The next person you have not met whose go-between you have. */
@@ -868,6 +918,19 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     const refocus = focused && page.contains?.(focused) && focused.tagName === 'INPUT'
       ? [focused.type, focused.selectionStart, focused.selectionEnd] : null;
     const next=pages[st.tab]();
+    if(trail.length){
+      const from=trail.at(-1);
+      const label=from.tab==='stash'?'stash':from.tab==='tasks'?'quest':from.station==='craft'?'recipe':'upgrade';
+      const container=next.querySelector(st.tab==='stash'?'.locker-tools':st.tab==='tasks'?'.letter':'.camp-info');
+      const back=h('button.link-back',{onclick:backToSource},'‹ Back to '+label,
+        st.tab==='stash'&&stashFilter.need?' · '+needName(stashFilter.need):'');
+      if(st.tab==='stash')container?.prepend(back);
+      else if(container){
+        const frame=h('div.link-frame',{},back);
+        container.replaceWith(frame);
+        frame.append(container);
+      }
+    }
     const pane=st.tab==='traders'&&page.querySelector('.handler-stash');
     const replacement=pane&&next.querySelector('.handler-stash');
     if(replacement){
@@ -909,11 +972,11 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     refreshFlea() {
       if (st.tab === 'flea' && dom.style.display !== 'none') loadFlea();
     },
-    show(on) { if (!on) {st.panel=null;retireLineup();} closePreview();dom.style.display = on ? '' : 'none'; if (on) { draw(); checkMail(); autoBackup(); } else { closeMenu(); closeBench(); closeModal(); closeMail(); hideTip(); } },
+    show(on) { if (!on) {if(trail.length){trail=[];stashFilter={};}st.panel=null;retireLineup();} closePreview();dom.style.display = on ? '' : 'none'; if (on) { draw(); checkMail(); autoBackup(); } else { closeMenu(); closeBench(); closeModal(); closeMail(); hideTip(); } },
     profile(np, now) {
       const met = p && p.id === np.id && TRADERS.filter((t) => !knows(p, t.id) && knows(np, t.id))[0];
       const sewn = p && p.id === np.id && !knowsTailor(p) && knowsTailor(np);
-      if(p && p.id!==np.id) {Object.assign(journal,newJournal());retireLineup();st.showCheck=false;stashFilter={};closePreview();route=null;market=browse();exchange=browse();boardRequest++;st.flea=null;st.selling=null;st.quote=null;}
+      if(p && p.id!==np.id) {trail=[];Object.assign(journal,newJournal());retireLineup();st.showCheck=false;stashFilter={};closePreview();route=null;market=browse();exchange=browse();boardRequest++;st.flea=null;st.selling=null;st.quote=null;}
       if(market.history && st.tab==='traders') receipts();
       if(p && p.token===np.token) {
         const fresh=HONORS.filter(a=>np.wardrobe.medals?.includes(a.id) && !p.wardrobe.medals?.includes(a.id));

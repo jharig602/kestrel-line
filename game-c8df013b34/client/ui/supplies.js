@@ -8,10 +8,11 @@ export function progress({total,owned}) {
   return h('span.parts-meter',{'aria-hidden':'true'},h('i',{style:'width:'+(total?100*owned/total:100)+'%'}));
 }
 
-export function shopping({parts}) {
-  return parts.map(({id,have,need,missing})=>h('div.camp-need.parts-count',{style:'--stock:'+Math.min(100,100*have/need)+'%'},
+export function shopping({parts},find,fir) {
+  return parts.map(({id,have,need,missing})=>h(find?'button.camp-need.parts-count.stock-link':'div.camp-need.parts-count',
+    {onclick:find?()=>find({id,fir}):null,'data-material':id,title:'Find '+itemDef(id).name+' in stash',style:'--stock:'+Math.min(100,100*have/need)+'%'},
     h('img',{src:icon(id),alt:''}),h('span',{},itemDef(id).name),
-    h(missing?'b':'b.enough',{},have+' / '+need,h('small',{},missing?'Need '+missing:'✓ In stock'))));
+    h(missing?'b':'b.enough',{},have+' / '+need,h('small',{},(missing?'Need '+missing:'✓ In stock')+(find?'  ›':'')))));
 }
 
 export function construction(stations,level,count,cash,ready,state,illustration,select) {
