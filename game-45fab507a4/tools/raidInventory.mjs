@@ -1,3 +1,4 @@
+import {terrainInventory} from './terrainInventory.mjs';
 import {commercialPaint} from '../client/render/crossingKit.js';
 import {trafficPlan} from '../client/render/trafficPlan.js';
 // Run from the active game with Node 24. The output counts placements,
@@ -36,7 +37,7 @@ for(const map of mapIds()){
       trafficRows.push([map,f.x,f.y,f.kind,role,f.body||f.kind,shape||f.kind,finish.color,finish.livery,f.w,f.h]);
     }
     record('Fixture',f.kind,f.venue||f.kind,(body?'coachwork':src)+'.js',
-      body||['van','semi'].includes(f.kind)?'Body panels and vehicle fittings':'Model profile, edge shaping and recess shading',
+      src==='fittings'&&['desk','machine','screen','rack','bunk'].includes(f.kind)?'Workshop geometry by venue':body||['van','semi'].includes(f.kind)?'Body panels and vehicle fittings':'Model profile, edge shaping and recess shading',
       map,f,1,'placement',stock(furniture[f.kind]),shape);
   }
   for(const c of m.containers){
@@ -45,7 +46,7 @@ for(const map of mapIds()){
   }
   for(const t of m.marks){
     const path=({shunter:'railPort',gantry:'railPort',paddle:'works',dish:'works'})[t.kind]||'marks';
-    record('Landmark',t.kind,t.name,path+'.js',t.kind==='dish'?'New footings, mast fittings and cable cage':'Model profile and recess shading',map,t,1,'placement',stock(monument[t.kind]));
+    record('Landmark',t.kind,t.name,path+'.js',['lorry','bus','coach','ambulance'].includes(t.kind)?'New road landmark geometry':t.kind==='dish'?'New footings, mast fittings and cable cage':'Model profile and recess shading',map,t,1,'placement',stock(monument[t.kind]));
   }
   if(m.light!=='dark'){
     const {list,which}=buildings(m);
@@ -67,7 +68,7 @@ for(const map of mapIds()){
       for(const [i,n] of counts){
         if(kind==='Wall grid'&&[0,9].includes(i))continue;
         const name=names[i]||'custom '+i;
-        record(kind,String(i),name,'level.js','Shared renderer. Grid data unchanged',map,{z},n,'grid cell');
+        record(kind,String(i),name,'level.js',kind==='Surface grid'?'Material and relief pass. See --terrain':'Shared renderer. Grid data unchanged',map,{z},n,'grid cell');
       }
     }
     countTiles(f.walls.cells,MATERIALS.map(d=>d.name),'Wall grid');
@@ -98,5 +99,5 @@ const headers=['Category','Asset key','Label','Map','X','Y','Floor','Venue or it
 const csv=v=>'"'+String(v??'').replaceAll('"','""')+'"';
 const {queue,ids}=workOrder(records,variants);
 const trafficHeader=['Map','X','Y','Original slot','Role','Vehicle type','Body shape','Color','Body or cab paint','Width','Depth'];
-const table=process.argv.includes('--traffic')?[trafficHeader,...trafficRows]:process.argv.includes('--queue')?queue:[[...headers,'Work ID'],...records.map((r,i)=>[...r,ids[i]])];
+const table=process.argv.includes('--terrain')?terrainInventory():process.argv.includes('--traffic')?[trafficHeader,...trafficRows]:process.argv.includes('--queue')?queue:[[...headers,'Work ID'],...records.map((r,i)=>[...r,ids[i]])];
 console.log(table.map(row=>row.map(csv).join(',')).join('\r\n'));

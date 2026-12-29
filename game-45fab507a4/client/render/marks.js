@@ -1,3 +1,4 @@
+import {roadLandmark} from './roadLandmarks.js';
 /**
  * Landmarks: one of a kind, always in the same place, and each with a light of its own colour.
  *
@@ -50,6 +51,7 @@ export const MARK_LIGHT = {
 };
 
 export function landmark(b, m, winter = true) {
+  if(['lorry','bus','coach','ambulance'].includes(m.kind))return roadLandmark(b,m,winter);
   const cx = m.x + m.w / 2, cy = m.y + m.h / 2, W = m.w, H = m.h;
   const box = (x, y, z, sx, sy, sz, c, ry = 0, s = 0.25) => b.box(cx + x, y, cy + z, sx, sy, sz, c, ry, s);
   const tube = (x, y, z, d, h, c, d2 = d) => b.add(TUBE, matrixAt(cx + x, y + h / 2, cy + z, d, h, d2), c, 0.25);
@@ -70,7 +72,7 @@ export function landmark(b, m, winter = true) {
 
   /** Something cast or beaten into shape, in the landmark's own space. */
   const cast = (step, make) => { const c = new Clay(step), at = (q) => [cx + q[0], q[1], cy + q[2]]; make({ ball: (x, y, z, ...r) => c.ball(cx + x, y, cy + z, ...r), slab: (x, y, z, ...r) => c.slab(cx + x, y, cy + z, ...r), tube: (A, B, ...r) => c.tube(at(A), at(B), ...r), ring: (x, y, z, ...r) => c.ring(cx + x, y, cy + z, ...r) }); c.into(b); };
-  if (['lorry','bus','coach','ambulance','groomer','dumper','skidder','loco'].includes(m.kind))
+  if (['groomer','dumper','skidder','loco'].includes(m.kind))
     fleet(m.kind,W,{box:(...args)=>{
       const start=b.uv.length;box(...args);
       const colour=args[6];
@@ -361,7 +363,6 @@ export function landmark(b, m, winter = true) {
       box(0,3.51,0,4.9,.1,1.7,SNOW);
       break;
     }
-    case 'ambulance': break;
     case 'gantry': {
       for(const x of [-2.61,2.61]){
         for(const z of [-1.16,1.16])box(x,1.83,z,.43,3.66,.43,'#c3893c');
@@ -514,13 +515,6 @@ export function landmark(b, m, winter = true) {
       box(0,1.03,.85,1.86,.09,.27,'#35393c');
       box(0,1.96,0,1.93,.25,1.92,'#eab34d'); box(0,2.21,0,1.91,.1,1.9,SNOW);
       box(0,1.99,.97,1.53,.13,.04,'#ffdf92'); break;
-    case 'lorry': break;
-    case 'bus':
-      // Smouldering engine well. Moving flames and sparks live in fx.
-      for(let i=0;i<14;i++) {
-        const ember=new THREE.Color().setRGB(i%3?2.9:6.6,.28+.34*Math.sin(i)**2,.009);
-        b.add(CHUNK,matrixAt(cx+.94+.44*Math.sin(i*2.4),1.28+.18*Math.cos(i),cy+.56*Math.cos(i*3.7),.33,.31,.29,i),ember);
-      } break;
     case 'shrine':
       box(0, 0, 0, 0.9, 0.5, 0.8, '#8d939b'); box(0, 0.5, -0.12, 0.66, 0.9, 0.5, '#a83a32'); box(0, 0.62, 0.14, 0.42, 0.56, 0.05, '#ffcf6a', 0, 0);
       rod([-0.55, 1.35, -0.1], [0, 1.75, -0.1], 0.12, '#5c2a22'); rod([0.55, 1.35, -0.1], [0, 1.75, -0.1], 0.12, '#5c2a22'); box(0, 1.36, -0.12, 0.8, 0.1, 0.62, '#5c2a22');
@@ -560,7 +554,6 @@ export function landmark(b, m, winter = true) {
         }
         for (let i = -2; i <= 2; i++) c.tube([i * 0.05, 1.15, -0.16], [i * 0.11, 0.98, -0.46], 0.055, 0.04, i % 2 ? B : A, { k: 0.015 });
       }); ball(0, 0.97, 0, 1, 0.12, 0.9, SNOW); break;
-    case 'coach': break;
     case 'dish': {
         // Summit Relay. Tapered steel lattice with red obstruction lamps.
         tube(0,0,0,1.89,.26,'#78818b');

@@ -28,6 +28,15 @@ const targets=[
 // Reviewed samples are evidence for one view, never sign-off for the family.
 // IDs survive changes to ordering, localised labels and placement count.
 const evidence={
+  'landmark/lorry/marks':'Checkpoint lorry',
+  'landmark/bus/marks':'Checkpoint bus',
+  'landmark/coach/marks':'Resort coach',
+  'landmark/ambulance/marks':'Checkpoint ambulance',
+  'fixture/desk/fittings':'Hotel and archive',
+  'fixture/machine/fittings':'Paper and furnace',
+  'fixture/screen/fittings':'Sound and radio',
+  'fixture/rack/fittings':'Freight and linen',
+  'fixture/bunk/fittings':'Camp and hearth',
   'street-elevation/checkpoint/bank/frontage':'Valley Bank',
   'street-elevation/checkpoint/bakeryrow/frontage':'Bakery crossing',
   'street-elevation/checkpoint/police/frontage':'Bakery crossing',
@@ -49,7 +58,7 @@ export function workOrder(rows,variants){
     ids.push(id);
     if(!groups.has(id)){
       const title=rank===0&&['sedan','saloon','pickup'].includes(key)?({SUV:'SUV',minivan:'Minivan','open bed':'Pickup','patrol wagon':'Patrol wagon'}[variant]||'Passenger car'):category==='Fixture'?key:label;
-      const geometry=rank<=1?'New geometry':group==='Street elevation'&&map==='checkpoint'?'Exterior pass':
+      const geometry=rank<=1||(rank===2&&specialist.indexOf(key)<4)||(category==='Fixture'&&evidence[id])?'New geometry':category==='Surface grid'?'Finish pass':group==='Street elevation'&&map==='checkpoint'?'Exterior pass':
         category==='Assembly'?'Detail pass':category==='Material'?'New sample':'Pending';
       const seq=[traffic,field,specialist][rank]?.indexOf(key)??0;
       groups.set(id,{id,key,group,rank,seq,title,variant,material,geometry,unit,source,maps:new Set(),n:0,rows:0,
@@ -61,7 +70,11 @@ export function workOrder(rows,variants){
   }
   if([...groups.values()].reduce((a,g)=>a+g.rows,0)!==rows.length)throw Error('Inventory coverage');
   for(const id of Object.keys(evidence))if(!groups.has(id))throw Error('Stale sample '+id);
-  const sorted=[...groups.values()].sort((a,b)=>a.rank-b.rank||a.seq-b.seq||a.id.localeCompare(b.id,'en'));
+  // Preserve the first 35 IDs. Compare like units after them, including
+  // single placements. Tile totals and item definitions need their own lanes.
+  const lane=g=>g.rank<2||(g.rank===2&&g.seq<4)?0:g.unit==='placement'?1:g.group==='Surface grid'?2:3+g.rank;
+  const sorted=[...groups.values()].sort((a,b)=>lane(a)-lane(b)||
+    (lane(a)===0?a.rank-b.rank||a.seq-b.seq:b.n-a.n)||a.id.localeCompare(b.id,'en'));
   const queue=[['Order','Work ID','Batch','Asset','Variant','Model work','Visual review','Sample view','Review target','Maps','Count','Unit','Source rows','Example location','Renderer or sheet','Base material']];
   for(const g of sorted){
     const sample=g.rank<=1?'Vehicle sheet '+queue.length:evidence[g.id];

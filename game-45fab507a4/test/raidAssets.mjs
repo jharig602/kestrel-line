@@ -1,3 +1,4 @@
+import {terrainInventory} from '../tools/terrainInventory.mjs';
 import {trafficPlan,household,allocate} from '../client/render/trafficPlan.js';
 // Exercise the live district paths, including props that use a dedicated
 // renderer instead of the generic fitting. No DOM or GPU needed.
@@ -73,6 +74,13 @@ for(const id of mapIds()){
     else if(f.venue==='cinema')cinemaSeats(b,f);
     else fitting(b,f,id,index);
     refit(b,0,b.profile);validate(b,[id,f.kind,f.x,f.y].join('/'));fixtures++;
+    if(['desk','machine','screen','rack','bunk'].includes(f.kind)){
+      for(let i=0;i<b.p.length;i+=3){
+        assert.ok(b.p[i]>=f.x-.001&&b.p[i]<=f.x+f.w+.001,f.kind+' width');
+        assert.ok(b.p[i+2]>=f.y-.001&&b.p[i+2]<=f.y+f.h+.001,f.kind+' depth');
+        assert.ok(b.p[i+1]>=-.001,f.kind+' floor');
+      }
+    }
     if(['saloon','pickup','sedan','wreck','tow'].includes(f.kind)&&(f.roadside||f.motor)){
       if(id==='checkpoint')for(const tag of [42,43,44,45])
         assert.ok(b.uv.some((x,i)=>!(i%2)&&Math.floor((x+.25)/4)===tag),f.kind+' finish '+tag);
@@ -120,3 +128,14 @@ for(const d of Object.values(ITEMS)){
   g.dispose();gear++;
 }
 console.log({fixtures,boxes,variants:variants.size,marks,dedicated,gear});
+
+const [, ...terrain]=terrainInventory();
+for(const id of mapIds()){
+  const map=loadMap(id),rows=terrain.filter(r=>r[1]===id);
+  for(const [z,f] of map.floors.entries()){
+    const cells=rows.filter(r=>r[2]===z);
+    assert.equal(cells.reduce((a,r)=>a+r[8],0),f.w*f.h);
+    assert.equal(cells.reduce((a,r)=>a+r[9],0),f.deck.reduce((a,v)=>a+Number(v!==0),0));
+    for(const r of cells)assert.ok(r[4]&&r[7]&&(!r[6]||r[5]));
+  }
+}

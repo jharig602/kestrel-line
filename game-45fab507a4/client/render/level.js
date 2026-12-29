@@ -370,7 +370,7 @@ function placeLanterns(map, z, exits) {
 }
 
 /** What each tile is made of, and how much snow is on it. Under snow it is the frozen ground. */
-function groundMaps(map, z) {
+export function groundCells(map,z) {
   const f = map.floors[z], n = f.w * f.h, base = new Uint8Array(n), snow = new Uint8Array(n);
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
     const i = y * f.w + x, s = SURFACES[f.surface[i]];
@@ -387,6 +387,10 @@ function groundMaps(map, z) {
     else if (s === 'road' && map.light !== 'dark') snow[i] = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const m = f.walls.cells[(y + dy) * f.w + x + dx]; return m && m !== MAT.VOID && m !== MAT.FENCE; }) ? 105 : 40;
     base[i] = finishCode(map,z,x,y,LAYER[k]);
   }
+  return {base,snow};
+}
+function groundMaps(map,z) {
+  const f=map.floors[z],{base,snow}=groundCells(map,z);
   const tex = (d, filter) => { const t = new THREE.DataTexture(d, f.w, f.h, THREE.RedFormat); t.magFilter = t.minFilter = filter; t.needsUpdate = true; return { value: t }; };
   return { base: tex(base, THREE.NearestFilter), snow: tex(snow, THREE.LinearFilter) };
 }

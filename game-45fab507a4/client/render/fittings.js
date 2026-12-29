@@ -1,3 +1,4 @@
+import {workshop} from './workshopProps.js';
 import { site } from './sites.js';
 import {feature} from './furnishings.js';
 import { workplace } from './trades.js';
@@ -10,6 +11,7 @@ const paint=['#a0442d','#337070','#9a6738','#42576d','#755046'];
 
 export function fitting(b,f,map,index=0) {
   if(f.site) return site(b,f);
+  if(workshop(b,f,map,index))return;
   const {w,h,kind}=f, x=f.x+w/2,z=f.y+h/2,k=(f.x*5+f.y*3+f.z)%7;
   const box=(u,y,v,a,t,d,c,angle=0)=>{
     const start=b.uv.length;

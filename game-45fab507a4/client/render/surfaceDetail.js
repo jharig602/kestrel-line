@@ -1,3 +1,4 @@
+import {terrainMath,terrainFinish} from "./surfaceTerrain.js";
 // Eight 512-square layers use the existing material sampler. Each layer holds
 // four padded swatches. Mirroring at cell boundaries keeps the mip chain local.
 export const fieldLoaded={value:0};
@@ -31,6 +32,7 @@ export function installFieldwork(bytes,S,update){
 }
 export const fieldShader=`
 uniform float uField;
+${terrainMath}
 vec4 swatch(float id,vec2 p){
   vec2 quadrant=vec2(mod(id,2.),mod(floor(id*.5),2.));
   vec2 st=1.-abs(fract(p*.5)*2.-1.);
@@ -81,13 +83,16 @@ if(uField>.5){
   }
   if(base>=2.&&base<=4.){
     float textile=float(finishCode==12.||finishCode==13.);
-    float id=base==2.?4.:base==4.?16.:textile>.5?31.:13.;
+    float id=base==2.?4.:base==4.?16.:textile>.5?31.:finishCode==17.?15.:finishCode>=16.?6.:13.;
     vec4 tile=swatch(id,m*(base==2.?.32:.41));
     vec3 stain=mix(tile.rgb,a.rgb*(.24+1.62*tile.a),base==2.?.35:base==4.?.52:.74);
+    if(finishCode>=16.)stain=a.rgb*(.76+.47*tile.a);
+    if(base==3.&&finishCode==3.)stain=mix(a.rgb,tile.rgb,.16);
     if(textile>.5)stain=mix(a.rgb*(.26+1.84*tile.a),tile.rgb,.44);
     a.rgb=mix(a.rgb,stain,.69*(1.-.77*signalPaint));
     kRough=clamp(kRough+.31*(tile.a-.47),.18,.96);
   }
+${terrainFinish}
 }
 `;
 export const waterShader=`
@@ -103,6 +108,9 @@ if(uField>.5){
   vec3 under=bed.rgb*vec3(.58,.91,.86)*(.65+.49*r);
   vec3 surfaceTone=mix(lakeTone,under,coast*.84);
   stream=mix(stream,surfaceTone,.83)+vec3(.22,.36,.41)*glint;
+  float sandbar=coast*smoothstep(.26,.74,bed.a+.19*(q-.5));
+  stream=mix(stream,bed.rgb*vec3(.49,.81,.74),sandbar*.48);
+  stream+=vec3(.17,.23,.19)*coast*swash*smoothstep(.43,.82,chop+wave*.22);
   stream+=vec3(.25,.38,.4)*swash*smoothstep(.21,.78,cap.a+q*.32);
   kSlope=mix(kSlope,vec2(lake.a-.21,cap.a-.2)*.55,water);
   kPool*=.27;
