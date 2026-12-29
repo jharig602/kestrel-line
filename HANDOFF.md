@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-6abfebfee2. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-857b1607f3. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `6abfebfee2ea6aca5e3854f89db1cb93ebe48c0e`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `857b1607f3d0966103e4431752516dd42f1ec6b7`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,660 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1312,7 +1312,7 @@ Review Resort (83,51.8) at 09:00, 13:20 and 16:00, in clear weather. Compare the
 
 ## v2.04 draft • Annual cycle and model coverage
 
-Keep #111 in draft. The new preview is game-6abfebfee2. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
+Keep #111 in draft. The new preview is game-857b1607f3. Reconcile client/main.js, shared/world/day.js, welcome messages, AI daylight and incident labels with the current gameplay branch at integration. Deploy the matched host and client together. No save migration. Existing releases and main are untouched.
 
 - The host supplies startDay and startMinute on join and rejoin. The simulation clock advances at 8× from January 1, 2026 at 00:00 UTC. Day 364 rolls directly into day 0. The calendar repeats without leap days. A fictional 49° N valley has approximately 8 to 16 hours of daylight. AI visibility, sky, lamps and night vision use the same solar curve.
 - Seven outdoor profiles sample repeating four-hour weather windows. Hourly precipitation, snow storage, melt and surface moisture are interpolated between samples. Drifts retain their collision volume through thaw. Snow on roofs and ground, leaf cover, deciduous tree shadows and seasonal footstep sounds follow the local climate. The simulation does not add cold damage or change traction.
@@ -1538,4 +1538,67 @@ Passed day, weather, year and regionalYear in isolation. The regional test check
 ## Snowpack on roofs • Calendar preview
 
 Roof caps and icicles at Relay and Resort now recede separately. A deterministic rank for each intact mesh controls its draw range, with the same geometry in the camera and shadow passes. Rooftop caps generally form before long icicles. The former single 39% threshold no longer toggles every icicle on the map. The roofSnow test verifies 87 distinct combined index counts at Resort and 88 at Relay over 101 snow-cover samples. The calendar stays separate from v2.04. Test the full combined build against current main before the independent release.
+
+
+## Second graphics release group • Set 1 of 3 • Blackpine
+
+The first three sets shipped in v2.04 through #114. Production showed v2.04 5b13 after the Pages deployment on c679f97. Calendar validation continues separately against that release. This building set is pending the next three-set release. Keep the old #111 loader out of main. Apply just the changed architecture files, test and queue to the latest published game.
+
+37 of 1,660 original work IDs rebuilt and inspected, 1,623 remain. The isolated comparison baseline is 5a69047. The combined preview also passed the architecture, blackpineBunk, names, raidAssets, raidInteriors and roofSnow checks. Continue with the operator clothing and the next high-use weapons, then the next Blackpine pairing. Retain stable IDs and supplemental worn records.
+
+### Blackpine · Planting Crew bunkhouse
+
+The two inventory entries share one building. This review covers the street elevation and roof. Neither room contents nor any other Blackpine building are included.
+
+| Order | Original work ID | Model and materials |
+| --- | --- | --- |
+| 429 | `street-elevation/blackpine/bunk/architecture` | Cedar lap courses, corner posts, foundation band, pine-green canopies and mounting hardware, cream sill caps, recessed divided glazing, louvred gables and a Planting Crew plaque. Cladding stops at each opening on the two live floor grids. Ground glass and moving doors stay with gameplay. |
+| 582 | `roof/blackpine-7/roofs` | Two pitched slate planes, physical tile lips registered to the world material grid, ridge caps, rakes, gutter outlets and downpipes. Four shed dormers have zinc standing seams, cedar cheeks and flashing. A two-pot brick stack has stretcher bond, flashing and rain caps. |
+
+The model is selected by the map and zone name. The original 18 × 15 plan at (193, 90, 0) occupies all 270 tiles assigned to shelter 7. Two storeys place the eave at 4.5 m. The existing renderer lights the geometry, casts shadows, weathers the slate and lifts the entire envelope with its shelter. No baked shadows, fixed snow, gameplay, collision, sight, climate, common shader or queue changes.
+
+#### Integration
+
+- `game/client/render/architecture.js` routes only Blackpine's bunk zone to its purpose-built model.
+- `game/client/render/blackpineBunk.js` contains both assets.
+- `game/test/blackpineBunk.mjs` checks shelter footprint, unmodified wall grids, finite attributes, roof height, door clearances and glazing by raycasting through the mesh.
+
+#### Comparison
+
+The side-by-side proof is Kestrel-Line-Blackpine-Bunk.jpg (1,898 × 2,196). The comparison uses the recovered build and an isolated copy with the three files above. All frames are live WebGL at 1152 × 648 on day 201, July 21 at 13:00, in clear weather. Both columns use the same poses, crops and lighting. Exterior close-ups use the game's map inspector. It provides a view of the full shell, without a player visibility aperture.
+
+| View | Camera |
+| --- | --- |
+| Both assets during play | Player (205.5, 105.45), north, game zoom 1.0 |
+| 429 · East entrance | Inspector target (210.96, 97.05), height 3.13, distance 11.25, tilt 0.288, azimuth 1.78 radians |
+| 582 · South slope | Inspector target (203.77, 101.4), height 6.1, distance 13.2, tilt 0.764, azimuth −0.39 radians |
+| Interior | Player (202.5, 101.5), north, game zoom 1.0 |
+
+During play the existing visibility shader can hide much of the decorative lower storey and the door awnings near the player, exposing the original collision wall. This remains visible on the south approach in both builds. Looking through windows and entering the building retain the existing cutaway behavior.
+
+#### Checks
+
+- The test scripts blackpineBunk.mjs, architecture.mjs, raidAssets.mjs, raidInteriors.mjs and names.mjs all passed.
+- All eight captures returned zero GL errors, with finite geometry attributes. The two decoded interior frames at the tested camera were pixel-identical (RMSE 0).
+- The targeted mesh test casts 96 rays through eight door cells, 24 through ground window openings and 20 onto upper panes. The four entrances remain clear and all ten upper windows meet their floor-plan positions.
+- A separate edge check found zero open side seams between tiles in the final slate mesh.
+- The model contributes 26,896 triangles before the lettering panel, up from 8,412. The plaque adds one mesh. No device performance benchmark was run.
+
+#### Remaining Blackpine pairs
+
+The original inventory sorts roof IDs alphabetically, so the next elevations do not correspond to consecutively numbered roofs. Each association below was verified against both the in-game shelter index and matching queue coordinates. None of these entries were edited or marked complete.
+
+| Elevation | Roof | Building | Ground origin |
+| ---: | ---: | --- | --- |
+| 430 | 584 | Trapper’s Cabin | 21, 103 |
+| 431 | 576 | Lodge | 45, 125 |
+| 432 | 573 | Saw Hall | 161, 22 |
+| 433 | 583 | Tree Nursery | 144, 93 |
+| 434 | 575 | Canoe Hire | 61, 110 |
+| 435 | 580 | Mill Payroll | 173, 45 |
+| 436 | 577 | Ranger House | 24, 24 |
+| 437 | 579 | Helitack Base | 48, 45 |
+| 438 | 574 | Seed Bank | 168, 109 |
+| 439 | 578 | Trail Garage | 200, 39 |
+| 440 | 581 | Fire Watch | 17, 50 |
 

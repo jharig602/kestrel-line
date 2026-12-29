@@ -91,3 +91,11 @@ for(const [part,note] of [
   camera:'Resort 88.5 125.7, ground at 90.5 125. Day 201, 13:00 clear, 1x and 0.19. Armory yaw 0.38, pitch 0.32',
   comparison:'Kestrel-Line-Line-Carbine.jpg'
 });
+
+for(const [id,note,camera] of [
+ ['street-elevation/blackpine/bunk/architecture','Cedar lap siding follows openings on both floor grids, raised canopies, sill caps, divided panes, gable vents and mounted plaque','East entry 210.96 97.05, height 3.13, distance 11.25, tilt 0.288, azimuth 1.78'],
+ ['roof/blackpine-7/roofs','Pitched slate courses with physical lips, ridge caps, rain goods, four zinc dormers with flashing and two-pot brick stack','South slope 203.77 101.4, height 6.1, distance 13.2, tilt 0.764, azimuth -0.39']
+])rebuilds.set(id,{
+ note,reference:'5a69047',file:'blackpineBunk.js',comparison:'Kestrel-Line-Blackpine-Bunk.jpg',
+ camera:'Blackpine 205.5 105.45 at 1x, north. Interior 202.5 101.5. '+camera
+});
