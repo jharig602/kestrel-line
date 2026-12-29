@@ -156,6 +156,7 @@ export function makeHands(bones,layout) {
       let m=p.tools[i];
       if (!m) {
         m=p.tools[i]=new THREE.Mesh(prop(name),material);
+        m.castShadow=m.receiveShadow=true;
         chest.add(m); m.renderOrder=2;
       }
       m.geometry=prop(name); m.material=material; m.name=name;

@@ -6,7 +6,7 @@ import {roadPaint,roadLines} from "./roadwork.js";
 import { interiors,textile } from './interiors.js';
 import { traces } from './traces.js';
 import { inlays } from './venues.js';
-import { finishFloor, groundContact } from './finish.js';
+import { finishFloor, tyreMarks } from './finish.js';
 import { thawed } from '../../shared/world/day.js';
 /**
  * Ground marks and shared surface details, painted once per level.
@@ -209,15 +209,12 @@ export function paintFloor(map, z, exits) {
     g.restore();
   }
 
-  // Small contact shadows, settled powder and scuffed approaches. Bake
+  // Settled powder and scuffed approaches. Bake
   // these into the existing floor marks once, not into the frame loop.
   const wear=makeRng(3381+map.w*3+map.h*7+z);
   g.save(); g.scale(P,P);
   for (const c of map.containers) {
     if(c.z!==z) continue;
-    const spot=g.createRadialGradient(c.x,c.y,.22,c.x,c.y,1.12);
-    spot.addColorStop(0,'#091224b0');spot.addColorStop(.5,'#131e2e58');spot.addColorStop(1,'#10182700');
-    g.fillStyle=spot;g.fillRect(c.x-1.15,c.y-1.15,2.3,2.3);
     for(let k=0;k<24;k++) {
       const a=wear.next()*Math.PI*2,r=.5+wear.next()*.88;
       const x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;
@@ -339,23 +336,11 @@ export function paintFloor(map, z, exits) {
     g.restore();
   }
 
-  // Blur the silhouette once instead of allocating a blur for every tile.
-  // Join adjacent wall tiles into runs before submitting the path.
-  g.save();g.shadowColor='rgba(6,8,12,.75)';g.shadowBlur=15*size/P;
-  g.fillStyle='rgba(12,14,18,.9)';g.beginPath();
-  const casts=m=>isSolid(m)&&m!==MAT.VOID&&m!==MAT.FENCE&&m!==MAT.TREE;
-  for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++){
-    if(!casts(wall(x,y)))continue;
-    const start=x;
-    while(x+1<f.w&&casts(wall(x+1,y)))x++;
-    g.rect(start*P+1,y*P+1,(x-start+1)*P-2,P-2);
-  }
-  g.fill();g.restore();
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
     const d = f.deck[y * f.w + x];
     if (d === DECK.STAIR_UP || d === DECK.STAIR_DOWN) { g.fillStyle = d === DECK.STAIR_UP ? 'rgba(12,14,18,.55)' : 'rgba(8,10,13,.95)'; g.fillRect(x * P, y * P, P, P); }
   }
-  groundContact(g,map,z,P,makeRng(map.w*113+z+671).next);
+  tyreMarks(g,map,z,P,makeRng(map.w*113+z+671).next);
   // The survey replays the same fine strokes at its own scale.
   c.drawLines = (ctx,bounds) => linework(ctx,map,z,wall,at,bounds);
   return texture(c, { repeat: false });

@@ -54,7 +54,8 @@ export const containerSkins={
 // Sample nearby occluders in a small object-local height grid. No persistent
 // shadow map, no access to another location or to dynamic entities.
 export function refit(b,start,profile) {
-  if(!profile||b.p.length===start)return;
+  // A snow surface needs continuous normals across its skirt.
+  if(!profile||profile===furniture.snowdrift||b.p.length===start)return;
   const [stock,depth,radius]=profile,{p,n,c,uv}=b;
   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
   for(let i=start;i<p.length;i+=3){

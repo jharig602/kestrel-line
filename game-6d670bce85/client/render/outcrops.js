@@ -3,7 +3,6 @@
 import {THREE as T,matrixAt} from './surface.js';
 import {makeRng} from '../../shared/core/rng.js';
 const chip=new T.IcosahedronGeometry(.5,0);
-const snowChunk=new T.IcosahedronGeometry(.5,1);
 const rock=new T.IcosahedronGeometry(1,1);
 const trunk=new T.CylinderGeometry(.79,1,1,13,5,true).rotateZ(-Math.PI/2);
 const end=new T.CircleGeometry(1,13).rotateY(Math.PI/2);
@@ -101,30 +100,38 @@ function fallen(b,r){
   }
 }
 
-// Wind-packed ridge with a long windward slope, a steep lee lip and
-// wind-scoured troughs. Roll all four borders down to the terrain.
+// Broad windward slope, sharper lee face, and a second ridge partly
+// buried in the first. Keep the apron inside its four by two metre slot.
 function bank(b,r){
-  const mesh=new T.PlaneGeometry(4,2,24,13).rotateX(-Math.PI/2);
-  const p=mesh.attributes.position,phase=r()*6,peak=.77+r()*.34;
+  const phase=r()*6.28,shift=r()*.6-.3,peak=.68+.24*r();
+  const gauss=x=>Math.exp(-x*x);
+  const smooth=x=>{const a=Math.min(1,Math.max(0,x));return a*a*(3-2*a)};
+  const mesh=new T.PlaneGeometry(4,2,40,22).rotateX(-Math.PI/2);
+  const p=mesh.attributes.position;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i);
-    const ridge=z-.16-.165*Math.sin(2.6*x+phase)-.061*Math.sin(4.8*x);
-    const roll=Math.max(0,1-(x*.5)**4)*Math.max(0,1-z**4);
-    const crest=Math.exp(-((ridge*(ridge>0?3.3:1.19))**2));
-    const ledge=.095*Math.sin(13*ridge+1.4*x)*Math.sin(3*x+phase);
-    const cap=.82+.13*Math.sin(3*x+phase)+.09*Math.cos(4*z+1.7*x);
-    const taper=1-.33*(x*.5)**4-.14*(1+Math.sin(3.81*x+phase));
-    p.setZ(i,z*taper);
-    p.setX(i,x*(1-.24*z**4-.043*(1+Math.sin(5*z+phase))));
-    p.setY(i,peak*Math.sqrt(roll)*(.18+.82*crest)*cap+roll*(ledge+.055*r()));
+    const line=.13+.14*Math.sin(2.09*x+phase)+.062*Math.sin(5.4*x-phase);
+    const q=z-line,t=x-shift;
+    const crown=.67*gauss(t*.88)+.41*gauss((t+.98)*1.74)+.26*gauss((t-1.21)*2.22);
+    const ridge=crown*gauss(q*(q>0?4.2:1.8));
+    const apron=(.19+.09*Math.sin(3.5*x+phase))*gauss((q-.29-.13*Math.sin(3*x))*4);
+    const lip=gauss((q+.15+.047*Math.sin(4*x+phase))*14);
+    const curl=.022*Math.cos(28*q+2.8*x+1.7*Math.sin(5*x))+.012*Math.sin(51*q+5*x);
+    const toe=.88+.086*Math.cos(4.2*x+phase)-.38*(x*.5)**4;
+    const edge=smooth((1-Math.abs(z)/toe)*2.4)*smooth((1.96-Math.abs(x)-.66*z*z-.07*Math.cos(6*z+phase))*1.92);
+    const h=peak*edge*(ridge+apron+.075*lip*crown+.083+curl);
+    mesh.attributes.uv.setY(i,Math.max(0,h));
+    p.setXYZ(i,x+.024*Math.sin(11*z+phase)*(1-x*x*.25),Math.max(0,h),
+      z+.025*Math.sin(8*x-phase)*(1-z*z));
   }
   mesh.computeVertexNormals();
-  add(b,mesh,matrixAt(0,0,0,.994,1,.994),'#e3ecf4',58,.22);
-  mesh.dispose();
-  for(let i=0;i<21;i++){
-    const w=.076+.37*r()**2,x=(r()-.5)*(3.91-w),z=(.73+.12*r())*(i%5?1:-1);
-    add(b,w<.29?chip:snowChunk,matrixAt(x,w*.14,z,w,w*.69,w*.63,6*r()),i%4?'#cedbe3':'#b3b9bb',58);
+  const a=mesh.index.array,faces=[];
+  for(let i=0;i<a.length;i+=3){
+    if(p.getY(a[i])+p.getY(a[i+1])+p.getY(a[i+2])>.001)faces.push(a[i],a[i+1],a[i+2]);
   }
+  mesh.setIndex(faces);
+  add(b,mesh,matrixAt(0,0,0,.996,1,.996),'#eef4f9',58,0);
+  mesh.dispose();
 }
 
 export function terrainProp(b,f){

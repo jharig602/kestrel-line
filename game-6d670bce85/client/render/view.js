@@ -312,7 +312,6 @@ export function makeView(canvas) {
     const map = view.level.map, t = now / 26000;
     U.uTime.value = now / 1000; U.uBeam.value.set(0,0,0,0); U.uMe.value.z = 0;
     if (view.standing !== 0) standOn(0);
-    view.fx.beginShadows();
     if (view.me) view.me.root.visible = false;
     U.uIn.value = 0; view.level.shelter(-1, -1, dt);
     view.target.set(map.w * (0.5 + Math.sin(t) * 0.26), 0, map.h * (0.5 + Math.cos(t * 1.3) * 0.2));
@@ -404,13 +403,11 @@ export function makeView(canvas) {
     gl.setRenderTarget(null);
 
     // --- people ---
-    view.fx.beginShadows();
     if (!view.me) view.me = makePerson(scene, view.looks.get(me.id), { me: true });
     view.me.root.visible = !me.gone;
     view.me.dress(view.looks.get(me.id) || view.me.look);
     view.me.update({ ...me, climb, alive: !me.dead, perception: 2 }, dt, me);
     view.me.root.position.y+=heightAt(map,me.x,me.y);
-    if (!me.dead && !me.gone) view.fx.shadow(me,view.me);
     const seen = new Set();
     const buried = new Set([...view.corpses.values()].map((c) => c.owner));
     const sameSide = z => (z===map.basement)===(me.z===map.basement);
@@ -421,7 +418,6 @@ export function makeView(canvas) {
       if (!p) { p = makePerson(scene, view.looks.get(o.id)); view.people.set(o.id, p); }
       if (o.perception === 2) p.dress(view.looks.get(o.id) || p.look);
       p.update({ ...o, climb:stairPose(map,o) }, dt); p.root.position.y+=heightAt(map,o.x,o.y);tread(p, o, map);
-      if (o.perception===2 && o.z===me.z && o.alive && p.root.visible) view.fx.shadow(o,p);
     }
     if (!me.dead) tread(view.me, me, map);
     for (const [id, p] of view.people) if (!seen.has(id)) { p.remove(); view.people.delete(id); }
@@ -429,7 +425,6 @@ export function makeView(canvas) {
     const inSight = (x, y, z) => sameSide(z) && z <= me.z && (Math.hypot(x - me.x, y - me.y) < 1.2 || bodyVisible(grid, eye.x, eye.y, x, y));
     for (const c of view.corpses.values()) { c.update(c.at, dt); c.root.position.y+=heightAt(map,c.at.x,c.at.y); c.root.visible = inSight(c.at.x, c.at.y, c.at.z); }
     for (const l of view.loose.values()) { l.position.y=l.userData.z*FLOOR_H+.01+heightAt(map,l.position.x,l.position.z);l.visible = inSight(l.userData.x, l.userData.y, l.userData.z); if(l.visible){
-        view.fx.groundShadow(l);
         if(l.userData.glow)l.userData.glow.material.opacity=.19+.047*Math.sin(now/630+l.position.x*3);
       } }
 
@@ -542,7 +537,7 @@ function looseMesh(g, level) {
   m = new THREE.Mesh(b.build(), surface(matte(), { lamp, fogged: false, grime: true }));
   }
   const root = new THREE.Group();
-  m.castShadow = true;
+  m.castShadow = m.receiveShadow = true;
   if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
   root.add(m);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: RARITY_GLOW[d.rarity] || RARITY_GLOW[0], transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));

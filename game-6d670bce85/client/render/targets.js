@@ -16,7 +16,7 @@ export function mountTargets(level,sim) {
     if(!colours.has(colour)) colours.set(colour,keep(new THREE.MeshStandardMaterial({color:colour})));
     const m=new THREE.Mesh(unit,colours.get(colour));
     m.position.set(x,y,z); m.scale.set(w,h,d);
-    m.castShadow=true; parent.add(m);
+    m.castShadow=m.receiveShadow=true; parent.add(m);
   }
   const plate=keep(new THREE.CircleGeometry(BODY.RADIUS,32));
   const c=document.createElement('canvas'); c.width=c.height=128;
@@ -25,7 +25,7 @@ export function mountTargets(level,sim) {
     g.fillStyle=colour; g.beginPath(); g.arc(64,64,[64,59,44,29,21][i],0,Math.PI*2); g.fill();
   }
   const texture=keep(new THREE.CanvasTexture(c)); texture.colorSpace=THREE.SRGBColorSpace;
-  const normal=keep(new THREE.MeshBasicMaterial({map:texture}));
+  const normal=keep(new THREE.MeshStandardMaterial({map:texture,side:THREE.DoubleSide}));
   const struck=keep(new THREE.MeshBasicMaterial({color:'#ffb52b'}));
   const lit=keep(new THREE.MeshBasicMaterial({color:'#55ffbd'}));
   const dark=keep(new THREE.MeshBasicMaterial({color:'#445463'}));
@@ -38,6 +38,7 @@ export function mountTargets(level,sim) {
     box(stand,'#f4aa34',0,.59,0,.14,.2,.14);
     const face=new THREE.Mesh(plate,normal);
     face.position.y=1.25; face.rotation.x=-1.03;
+    face.castShadow=face.receiveShadow=true;
     stand.add(face);
     return {t,stand,face};
   });

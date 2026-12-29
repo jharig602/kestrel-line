@@ -74,10 +74,6 @@ export function inlays(g,map,z,P,at,bounds) {
   }
   for(const f of map.fittings||[]) if(f.z===z && f.kind!=='wagon'){
     if(bounds&&(f.x+f.w+2<bounds[0]||f.y+f.h+2<bounds[1]||f.x>bounds[2]+2||f.y>bounds[3]+2))continue;
-    // Snow already receives a soft contact shadow from the ground pass.
-    if(f.kind==='snowdrift')continue;
-    if(f.kind==='machine') machineWear(g,f,at);
-    g.fillStyle='#0d101767';g.fillRect(f.x-.09,f.y-.06,f.w+.18,f.h+.24);
   }
   g.restore();
 }

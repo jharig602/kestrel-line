@@ -1,3 +1,5 @@
+import {waterFixtures} from '../client/render/utilityFixtures.js';
+import {fixtureRole} from './fixtureRoles.mjs';
 import {terrainInventory} from './terrainInventory.mjs';
 import {commercialPaint} from '../client/render/crossingKit.js';
 import {trafficPlan} from '../client/render/trafficPlan.js';
@@ -36,11 +38,18 @@ for(const map of mapIds()){
       const finish=f.color?f:f.kind==='wreck'?{color:'rust',livery:'#87432d'}:f.kind==='tow'?{color:'amber',livery:'#ef9c1a'}:commercialPaint(f);
       trafficRows.push([map,f.x,f.y,f.kind,role,f.body||f.kind,shape||f.kind,finish.color,finish.livery,f.w,f.h]);
     }
-    record('Fixture',f.kind,f.venue||f.kind,(body?'coachwork':src)+'.js',
+    // The map keeps the old collision key. Art gets the object's name
+    // and use, with a separate review even when geometry is still shared.
+    if(f.kind==='pool'){
+      const {name,material}=waterFixtures[f.venue];
+      record('Fixture',name,name,'utilityFixtures.js','Dedicated model',map,f,1,'placement',material);
+      continue;
+    }
+    const role=fixtureRole(map,f);
+    record('Fixture',role||f.kind,role||f.venue||f.kind,(body?'coachwork':src)+'.js',
       ['stone','deadfall','snowdrift'].includes(f.kind)?'Seeded natural geometry and local surface finish':
       f.kind==='battery'?'Battery modules, terminals and control enclosure':
-      f.kind==='pool'?'Spa, laundry or industrial basin by venue':
-      src==='fittings'&&['desk','machine','screen','rack','bunk'].includes(f.kind)?'Workshop geometry by venue':body||['van','semi'].includes(f.kind)?'Body panels and vehicle fittings':'Model profile, edge shaping and recess shading',
+      role?'Shared '+f.kind+' builder. Individual model review pending':body||['van','semi'].includes(f.kind)?'Body panels and vehicle fittings':'Model profile, edge shaping and recess shading',
       map,f,1,'placement',stock(furniture[f.kind]),shape);
   }
   for(const c of m.containers){

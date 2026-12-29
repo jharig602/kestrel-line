@@ -1,3 +1,5 @@
+import {waterFixtures} from '../client/render/utilityFixtures.js';
+import {fixtureRole} from '../tools/fixtureRoles.mjs';
 import {BODY} from '../shared/tuning.js';
 import {castRay,circleFits,lineOfSight,matAt} from '../shared/sim/grid.js';
 import {MAT} from '../shared/sim/materials.js';
@@ -35,6 +37,7 @@ function validate(b,label){
   for(const a of [b.p,b.n,b.c,b.uv])assert.ok(a.every(Number.isFinite),label+' invalid vertex');
   assert.ok(b.i.every(i=>Number.isInteger(i)&&i>=0&&i<count),label+' bad index');
 }
+const waterCounts={},shapes=new Map();
 let fixtures=0,boxes=0,marks=0,dedicated=0,gear=0;
 const variants=new Set();
 for(const id of mapIds()){
@@ -77,7 +80,13 @@ for(const id of mapIds()){
     else if(f.venue==='cinema')cinemaSeats(b,f);
     else fitting(b,f,id,index);
     refit(b,0,b.profile);validate(b,[id,f.kind,f.x,f.y].join('/'));fixtures++;
-    const finishes={stone:[55],deadfall:[56,57],pool:f.venue==='laundry'?[42]:[59],battery:[42,44,45],snowdrift:[58]}[f.kind];
+    fixtureRole(id,f);
+    if(f.kind==='pool'){
+      const {name}=waterFixtures[f.venue];
+      waterCounts[name]=(waterCounts[name]||0)+1;
+      shapes.set(name,b.i.length);
+    }
+    const finishes={stone:[55],deadfall:[56,57],pool:({laundry:[42],filter:[42,45],vault:[5,45]})[f.venue]||[59],battery:[42,44,45],snowdrift:[58]}[f.kind];
     if(finishes)for(const tag of finishes)
       assert.ok(b.uv.some((x,i)=>!(i%2)&&Math.floor((x+.25)/4)===tag),f.kind+' finish '+tag);
     if(finishes||['desk','machine','screen','rack','bunk'].includes(f.kind)){
@@ -154,6 +163,10 @@ for(const d of Object.values(ITEMS)){
   assert.ok(g.attributes.normal.array.every(Number.isFinite),d.id+' normals');
   g.dispose();gear++;
 }
+assert.deepEqual(waterCounts,{'Spa plunge pool':7,'Thermal spring':5,'Miner wash trough':5,
+  'Front-loading washer pair':12,'Runoff cistern':5,'Sand filter pair':5,'Pressure filter':2});
+assert.equal(new Set(Object.values(waterFixtures).map(v=>v.build)).size,8);
+assert.equal(new Set(shapes.values()).size,7,'Separate water fixture geometry');
 console.log({fixtures,boxes,variants:variants.size,marks,dedicated,gear});
 
 const [, ...terrain]=terrainInventory();

@@ -237,7 +237,7 @@ export class Wild {
       mats[kind] ||= skin(matte({ side: kind === 'stone' ? THREE.FrontSide : THREE.DoubleSide, ...(leafy ? { map: (kind==='grove'||kind==='linden')?leaves():sprigTexture(), alphaTest: 0.32, alphaToCoverage: true } : {}) }), { ...opts, veil: big, sway: kind !== 'stone', glint: !this.bare });
       const m = new THREE.InstancedMesh(geo, mats[kind], at.length);
       at.forEach(([where, v, warm], i) => { m.setMatrixAt(i, where); m.setColorAt(i, tint.setRGB(v * (.81 + warm * .43), v, v * (1.13 - warm * .46))); });
-      m.castShadow = kind !== 'grass'; m.receiveShadow = true; m.matrixAutoUpdate = false;
+      m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
       group.add(m); disposables.push({ dispose: () => m.dispose() });
     }
     disposables.push(...Object.values(mats));
@@ -322,7 +322,11 @@ export function drifts(map, z, b, colour, wild) {
   };
   const high = (x, y) => {
     const t = Math.min(1, Math.max(0, (depth(x, y) + REACH * (0.64 + roll(x * 2.1, y * 2.1) * 0.34 + .19*roll(x*5.2,y*4.8))) / 1.12));
-    return t * t * (3 - 2 * t) * (1.01 + roll(x * 1.4 + 3, y * 1.4) * 0.32 + .13*roll(x*3.7,y*3.9));
+    const lift=t*t*(3-2*t);
+    if(wild?.bare)return lift*(1.01+roll(x*1.4+3,y*1.4)*.32+.13*roll(x*3.7,y*3.9));
+    const wind=y+.34*x+.16*roll(x*1.64,y*.93);
+    const fold=.066*Math.sin(6.3*wind)+.029*Math.sin(13.2*wind+.78*x);
+    return lift*(.86+.23*roll(x*1.16+3,y*.9)+fold+.064*roll(x*3.6,y*4.7));
   };
   const c = rgb(colour);
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
@@ -374,7 +378,7 @@ export function banked(map, b) {
       for (let k = 0; k <= K; k++) {
         const s = k / K, end = Math.min(1, more(-1) || wall(x - tx, y - ty) ? 1 : s * 1.6, more(1) || wall(x + tx, y + ty) ? 1 : (1 - s) * 1.6), wx = x0 + tx * s, wy = y0 + ty * s;
         const h = (0.17 + roll(wx * 1.3, wy * 1.3) * 0.13) * end, w = (0.42 + roll(wy * 1.1 + 7, wx * 0.9) * 0.22) * (0.3 + end * 0.7);
-        for (const [q, u, v] of [[0, h, 1], [0.42, h * 0.36, 0.97], [1, 0.004, 0.9]]) vert(b, wx - dx * w * q, u, wy - dy * w * q, -dx * 0.55, 1, -dy * 0.55, [c[0] * v, c[1] * v, c[2] * v]);
+        for (const [q, u, v] of [[0, h, 1], [0.42, h * 0.36, 0.97], [1, -.01, 0.9]]) vert(b, wx - dx * w * q, u, wy - dy * w * q, -dx * (1-q)*.78, 1, -dy * (1-q)*.78, [c[0] * v, c[1] * v, c[2] * v]);
       }
       const flip = dx + dy < 0 ? dy !== 0 : dx !== 0;
       for (let k = 0; k < K; k++) for (let q = 0; q < 2; q++) { const i = base + k * 3 + q, t = [i, i + 1, i + 4, i, i + 4, i + 3]; if (!flip) t.reverse(); b.i.push(...t); }

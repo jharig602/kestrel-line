@@ -54,10 +54,17 @@ export function studio(gl, profile) {
   const light = (color, power, x, y, z) => {
     const lamp = new T.DirectionalLight(color, power);
     lamp.position.set(x,y,z);
-    scene.add(lamp);
+    scene.add(lamp);return lamp;
   };
   scene.add(new T.HemisphereLight(0xd9f1ff,0x756556,1.65));
-  light(0xffe2c2, 3.28, -4,5,3);
+  // One key light resolves the outline of the held gun and gear on the
+  // posed actor. Fill and rim use the same lighting setup as before.
+  const key=light(0xffe2c2, 3.28, -4,5,3);
+  key.target.position.y=.95;scene.add(key.target);
+  key.castShadow=true;key.shadow.mapSize.setScalar(512);
+  key.shadow.bias=-.00032;key.shadow.normalBias=.008;
+  Object.assign(key.shadow.camera,{left:-1.6,right:1.6,bottom:-1.6,top:1.6,near:3,far:10});
+  key.shadow.camera.updateProjectionMatrix();
   light(0xadd4e6, 3.42, 2,3,-4);
   light(0xffbf84, 1.53, -3,0,-2);
 
@@ -75,6 +82,7 @@ export function studio(gl, profile) {
   function release() {
     actor.remove();
     actor.mesh.geometry.dispose();
+    key.shadow.dispose();
     target.dispose();
     mat.dispose();
   }

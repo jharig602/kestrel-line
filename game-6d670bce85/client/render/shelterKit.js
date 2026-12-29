@@ -2,10 +2,10 @@
 const iron='#282e33', steel='#929997', gold='#d49845', timber='#946640',
   canvas='#67745b', ink='#10191e', linen='#e4d6b9', pair=[-1,1];
 
-export function stations({box,bar,tube,lit,round,shine,shadow,crate,caseAt},levels) {
+export function stations({box,bar,tube,lit,round,shine,crate,caseAt},levels) {
   const {shelves=0,stove=0,infirmary=0,radio=0,bench=0,rack=0,miner=0,range=0,crew=0}=levels;
   function desk(x,z,w,d,h=.81) {
-    shadow(x,z,w+1.46,d+1.2);
+
     for(const a of pair) for(const b of pair) {
       const u=x+a*(w/2-.13),v=z+b*(d/2-.12);
       box(u,0,v,.11,h,.11,iron);box(u,.07,v,.15,.08,.15,steel);
@@ -33,7 +33,7 @@ export function stations({box,bar,tube,lit,round,shine,shadow,crate,caseAt},leve
   // another silhouette as well as its own set of materials.
   if(levels.pantry) {
     const x=-2.82,z=-1.5;
-    shadow(x,z,2.2,1.6);
+
     box(x,0,z,1.22,1.16,.58,'#573927');
     for(const h of [.16,.61,1.13]) {
       box(x,h,z+.23,1.29,.06,.44,timber);
@@ -117,10 +117,10 @@ export function stations({box,bar,tube,lit,round,shine,shadow,crate,caseAt},leve
   tube(-.92,.81,.73,.103,.15,steel);tube(-.92,.96,.73,.088,.009,'#48332a');
   lamp(1.18,.82,-.06);
   for(const [x,z] of [[.7,1.74],[1.96,.46]]){
-    shadow(x,z,1.24,1.24,.05);tube(x,.04,z,.11,.44,iron);tube(x,.45,z,.31,.106,'#80502f');
+    tube(x,.04,z,.11,.44,iron);tube(x,.45,z,.31,.106,'#80502f');
   }
   // Shelving bay and the three different styles of field case.
-  shadow(-4.65,-3,4.8,2.6);
+
   if(!shelves) {
     crate(-5.33,-3,.7,.91,.05);caseAt('ammobox',-4.17,-3.06,-.07);
     transit(-4,-2.31,.02,1.11,.55,'#596269');
@@ -138,7 +138,7 @@ export function stations({box,bar,tube,lit,round,shine,shadow,crate,caseAt},leve
   if(shelves===3)caseAt('ammobox',-4.23,-2.1,.03);
 
   // Firebox, flue and cook station on a hearth of overlapping steel plates.
-  shadow(-1.73,-2.82,3.46,2.52);
+
   box(-1.68,.015,-2.89,2.58,.065,1.53,'#4f4c46');
   box(-1.76,.1,-2.95,.93,1,.88,'#262628');
   box(-1.76,1.06,-2.95,1.05,.08,.97,iron);
@@ -161,7 +161,7 @@ export function stations({box,bar,tube,lit,round,shine,shadow,crate,caseAt},leve
     for(const h of [.74,1.25])box(-.7,h,-3.16,.72,.06,.23,'#af8256');
   }
   // A canvas roll becomes a cot. Instruments and the IV pole appear at tier two.
-  shadow(-4.95,-.08,2.25,3.96);
+
   const bed=infirmary?.54:.143;
   if(infirmary){
     for(const s of pair) {
@@ -183,7 +183,7 @@ export function stations({box,bar,tube,lit,round,shine,shadow,crate,caseAt},leve
   }
   // The Bunk Room, beside the cot: a frame and a mattress, a second one above it, and at last a rack of good guns at the foot.
   if(crew){
-    const x=-3.25,z=.72; shadow(x,z,2.1,3.1);
+    const x=-3.25,z=.72;
     for(const a of pair)for(const b of pair)box(x+a*.42,0,z+b*1.08,.09,crew>1?1.62:.72,.09,iron);
     for(let i=0;i<Math.min(crew,2);i++){
       const y=.34+i*.86;
@@ -237,9 +237,9 @@ export function stations({box,bar,tube,lit,round,shine,shadow,crate,caseAt},leve
       lit(4.17,1.59,-2.87,.31,.07,.21);shine(4.17,1.64,-2.87,.74,'200,235,255');
     }
   }
-  shadow(4.66,-2.91,3.92,2.37);
+
   // Coats hang over a slatted boot tray, with a second rail and trunk at III.
-  shadow(-4.63,2.7,3.6,1.97);
+
   if(!rack){transit(-4.75,0,2.8,1.6,.8,'#494135');caseAt('ammobox',-3.45,2.58,.15);}
   if(rack) {
     for(const s of pair)box(-4.63+s*1.07,0,2.56,.09,1.88,.09,steel);
@@ -263,7 +263,7 @@ export function stations({box,bar,tube,lit,round,shine,shadow,crate,caseAt},leve
     if(rack===3)caseAt('safe',-2.91,2.68,-.08);
   }
   // Stacked compute rigs, indicator strips and an external heat duct.
-  shadow(5.02,.44,2.68,3.18);
+
   if(!miner) {caseAt('cabinet',5.45,.09,-Math.PI/2);crate(5.33,1.22,.29,.28,.12);}
   else {
     for(const a of pair)for(const d of pair)box(5.21+a*.59,0,.47+d*.74,.075,1.84,.075,iron);
@@ -286,7 +286,7 @@ export function stations({box,bar,tube,lit,round,shine,shadow,crate,caseAt},leve
   // Snow lane. Face the paper and steel plates toward the cutaway camera.
   for(const s of pair)box(3.65+s*1.98,-.46,5.43,.087,.19,3.12,timber);
   for(const x of [2.47,3.65,...(range?[4.83]:[])]) {
-    shadow(x,5.78,1.5,.83,-.447);
+
     box(x,-.46,5.78,.11,1.33,.12,timber);
     box(x,-.45,5.78,.94,.11,.48,iron);
     box(x,.44,5.78,.9,.98,.093,range?steel:'#d6c9a6');
@@ -315,7 +315,7 @@ export function stations({box,bar,tube,lit,round,shine,shadow,crate,caseAt},leve
     tube(x,.59,4.83,.345,.036,'#abbccc');
     tube(x+.18,.626,4.72,.055,.05,iron);
   }
-  shadow(-5.25,4.9,3,2.4,-.445);
+
   // Training deck below the woodpile. Leave the steps and firing lane clear.
   const {gym,tub,coach}=levels;
   // Survey pegs trace the three future build sites in fresh snow.

@@ -128,8 +128,6 @@ if(uPatina>.5){
       kRough=mix(kRough,(winter?.53:.79)-.18*laneWear,path*(1.-uStorm.x));
     }
   }
-  // Per-floor occlusion is packed into the cover map. It survives
-  // roof cutaways and contains only permanent scenery.
   // Local wear follows the landing of the coach and the arc of the
   // articulated truck. Distances are expressed in metres, in map space.
   if(uStorey==0.&&uRegionID==1.&&p.x>108.&&p.x<133.&&p.y>48.&&p.y<69.){
@@ -163,12 +161,27 @@ if(uPatina>.5){
     float dye=dot(carpet,vec3(.36,.47,.17));
     a.rgb=mix(carpet,vec3(dye),.21)*(.49+.41*raised);
   }
-  float contact=texture2D(uSnow,vW.xz/uSize).g;
-  a.rgb*=1.-contact*(.67+.22*scuff);
-  kPool*=1.-.82*contact;
 }
 #endif
 #endif
+`;
+
+// World coordinates carry the same snow grain over banks and wall skirts.
+export const powder=`
+{
+  vec2 xy=vW.xz+vW.y*vec2(.061,-.094);
+  float drift=texture2D(uCloud,xy*.31).r;
+  vec4 snow=texture(uMat,vec3(xy*.225+.027*drift,0.));
+  float fleck=texture2D(uDetail,xy*2.65).r;
+  float fine=texture2D(uDetail,xy*vec2(.68,3.1)+drift*.22).r;
+  float packing=uPatina>.5?swatch(45.,xy*.29+.11*drift).a:snow.a;
+  float ice=smoothstep(.26,.71,.37*fine+.29*packing+.34*drift);
+  float trace=sin(37.*xy.y+9.*xy.x+drift*18.+3.*fine);
+  float crust=.71+.31*snow.a+.29*(fleck-.5)+.23*(packing-.5)+.037*trace;
+  diffuseColor.rgb=mix(vec3(.63,.735,.819),vec3(.94,.968,.984),ice)*crust;
+  kSlope=vec2(fleck-.5,fine-.5)*.21+vec2(.014,.036)*trace;
+  kRough=.94-.19*ice;
+}
 `;
 
 export const propStudy=`
@@ -203,12 +216,17 @@ if(finish>=55.&&finish<=59.){
     diffuseColor.rgb=vColor.rgb*(1.04+.21*sin(179.*ring)-.65*split+.41*(d-.5));
     kRough=.82;
   }else if(finish==58.){
-    vec4 wind=uField>.5?swatch(1.,uv*.85):vec4(.78,.84,.88,.8);
-    float crust=uPatina>.5?swatch(45.,uv*.56+.42).a:wind.a;
-    float slush=smoothstep(.47,.66,(1.-kFace.y)*.28+.35*g+.37*(1.-crust));
-    vec3 cap=vColor.rgb*clamp(.16+.51*crust+.41*wind.a+.19*d,.54,1.11);
-    diffuseColor.rgb=mix(cap,vec3(.18,.156,.117)*(.75+d),slush*.78);
-    kSlope=vec2(d-.5,crust-.7)*.34;kRough=.79-.19*slush;
+    // Feather the skirt into the deck with stationary grains. The second
+    // coordinate stores metres above the local terrain before grading.
+    float dust=texture2D(uDetail,vW.xz*4.26).r;
+    float spread=texture2D(uCloud,vW.xz*1.71).r;
+    float depth=faceCoord.y+.067*(spread-.5)+.089*(dust-.5);
+    if(depth<.046)discard;
+    ${powder}
+    float loose=smoothstep(.024,.23,depth);
+    float grit=uField>.5?swatch(1.,vW.xz*.41).a:dust;
+    diffuseColor.rgb*=mix(.48+.28*grit+.42*dust,1.,loose);
+    kSlope+=vec2(dust-.5,grit-.5)*(.47-.34*loose);
   }else{
     // A shallow moving lens over the submerged tile grid. Accumulate
     // the reflection in the same pass as the permanent fittings.

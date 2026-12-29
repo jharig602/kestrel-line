@@ -1,4 +1,4 @@
-import {propStudy,reflectedSky} from './surfaceStudy.js';
+import {propStudy,reflectedSky,powder} from './surfaceStudy.js';
 import {patinaReady,fieldLoaded,fieldShader,deckShader,waterShader} from './surfaceDetail.js';
 import { fieldCloth } from './fieldCloth.js';
 /**
@@ -657,6 +657,8 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     kRough = clamp(ROUGH[int(uLayer)]-.15*water+.09*foot,.22,1.);
   }
 }
+#elif defined(GLINT) && defined(POWDER)
+  ${powder}
 #elif defined(GLINT)
 {
   vec2 uv = vW.xz / 4. * .9 + .3, s0; vec4 a = stuff(uv, 0., dFdx(uv), dFdy(uv), s0);
@@ -1227,7 +1229,7 @@ const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 export class Builder {
   constructor() { this.p = []; this.n = []; this.c = []; this.uv = []; this.i = []; }
 
-  /** `shade` darkens the lowest vertices: cheap contact shadow. */
+  /** `shade` controls a small local recess tint. */
   add(geo, matrix, colour, shade = 0) {
     const base = this.p.length / 3;
     const P = geo.attributes.position, N = geo.attributes.normal, T = geo.attributes.uv;
@@ -1236,7 +1238,7 @@ export class Builder {
     geo.computeBoundingBox();
     const y0 = geo.boundingBox.min.y, dy = Math.max(1e-6, geo.boundingBox.max.y - y0);
     for (let k = 0; k < P.count; k++) {
-      const s = 1 - shade * (1 - (P.getY(k) - y0) / dy);
+      const s = 1 - Math.min(.09,shade*.3) * (1 - (P.getY(k) - y0) / dy);
       tmpV.fromBufferAttribute(P, k).applyMatrix4(matrix);
       tmpN.fromBufferAttribute(N, k).applyMatrix3(nm).normalize();
       this.p.push(tmpV.x, tmpV.y, tmpV.z); this.n.push(tmpN.x, tmpN.y, tmpN.z);

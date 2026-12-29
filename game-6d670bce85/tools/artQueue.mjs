@@ -32,14 +32,15 @@ const evidence={
   'landmark/bus/marks':'Checkpoint bus',
   'landmark/coach/marks':'Resort coach',
   'landmark/ambulance/marks':'Checkpoint ambulance',
-  'fixture/desk/fittings':'Hotel and archive',
-  'fixture/machine/fittings':'Paper and furnace',
-  'fixture/screen/fittings':'Sound and radio',
-  'fixture/rack/fittings':'Freight and linen',
-  'fixture/bunk/fittings':'Camp and hearth',
   'fixture/stone/outdoors':'Blackpine rock ledge',
   'fixture/deadfall/outdoors':'Blackpine windfall',
-  'fixture/pool/fittings':'Resort spa',
+  'fixture/spa-plunge-pool/utilityfixtures':'Resort bathhouse',
+  'fixture/thermal-spring/utilityfixtures':'Resort thermal springs',
+  'fixture/front-loading-washer-pair/utilityfixtures':'Mill washhouse',
+  'fixture/miner-wash-trough/utilityfixtures':'Quarry miner baths',
+  'fixture/runoff-cistern/utilityfixtures':'Checkpoint runoff tank',
+  'fixture/sand-filter-pair/utilityfixtures':'Mill sand filters',
+  'fixture/pressure-filter/utilityfixtures':'Tunnel filter vault',
   'fixture/battery/outdoors':'Relay backup supply',
   'fixture/snowdrift/outdoors':'Resort snowbank',
   'street-elevation/checkpoint/bank/frontage':'Valley Bank',
@@ -66,11 +67,11 @@ export function workOrder(rows,variants){
       const geometry=rank<=1||(rank===2&&specialist.indexOf(key)<4)||(category==='Fixture'&&evidence[id])?'New geometry':category==='Surface grid'?'Finish pass':group==='Street elevation'&&map==='checkpoint'?'Exterior pass':
         category==='Assembly'?'Detail pass':category==='Material'?'New sample':'Pending';
       const seq=[traffic,field,specialist][rank]?.indexOf(key)??0;
-      groups.set(id,{id,key,group,rank,seq,title,variant,material,geometry,unit,source,maps:new Set(),n:0,rows:0,
+      groups.set(id,{id,key,label,group,rank,seq,title,variant,material,geometry,unit,source,maps:new Set(),n:0,rows:0,
         example:[map,...(x==null?[]:[x,y,z??0])].join(' ')});
     }
     const g=groups.get(id);
-    if(key!==g.key||g.unit!==unit||g.source!==source||g.variant!==variant)throw Error('ID collision '+id);
+    if(label!==g.label||key!==g.key||g.unit!==unit||g.source!==source||g.variant!==variant)throw Error('ID collision '+id);
     g.n+=count;g.rows++;if(map)g.maps.add(map);
   }
   if([...groups.values()].reduce((a,g)=>a+g.rows,0)!==rows.length)throw Error('Inventory coverage');

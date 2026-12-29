@@ -43,7 +43,6 @@ export function hardware(map,z,props,group,skin,disposables) {
       mesh=new THREE.Mesh(geo,mat);
       mesh.position.set(x,WALL_H,y);
       mesh.rotation.y=h?0:-Math.PI/2;
-      mesh.castShadow=mesh.receiveShadow=true;
     } else {
       box(0,0,-side*.13,.07,.9,.08,'#303638');
       box(0,.77,-side*.06,.76,1.03,.24,'#25333a');
@@ -60,6 +59,7 @@ export function hardware(map,z,props,group,skin,disposables) {
       mesh.position.set(x,0,y);
       mesh.rotation.y=h?(side>0?0:Math.PI):side*Math.PI/2;
     }
+    mesh.castShadow=mesh.receiveShadow=true;
     group.add(mesh);
     moving.push({d,mesh,on,off});
   }

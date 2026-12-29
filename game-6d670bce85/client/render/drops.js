@@ -123,11 +123,12 @@ export function droppedItem(d,lamp,angle,parts=[],shape) {
   mat.metalness=metal?.18:0;
   // Let the depth shadow follow the cutout instead of its square canvas.
   mat.alphaToCoverage=!!map;
+  mat.shadowSide=THREE.DoubleSide;
   mat.emissive.setRGB(.021,.021,.019);
   if(map)mat.emissiveMap=map;
   mat.color.multiplyScalar(metal?1.28:1.16);
   const mesh=new THREE.Mesh(geo,surface(mat,{lamp,fogged:false}));
-  mesh.rotation.y=angle;mesh.receiveShadow=true;mesh.userData.sharedDrop=true;
+  mesh.rotation.y=angle;mesh.castShadow=mesh.receiveShadow=true;mesh.userData.sharedDrop=true;
   return mesh;
 }
 export function releaseDrops() {

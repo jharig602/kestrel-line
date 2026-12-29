@@ -59,13 +59,6 @@ function build(scene,levels,look,keep,halos) {
   const resolution=innerWidth<900?1024:2048;
   sun.shadow.mapSize.set(resolution,resolution);sun.shadow.normalBias=.018; sun.shadow.bias=-.00036;
   scene.add(ambient,sun);keep(sun.shadow);
-  // A shadow under each piece, including in corners the sun never reaches.
-  const mat=keep(new T.MeshBasicMaterial({map:keep(softStamp()),transparent:true,depthWrite:false,color:0x05090e,opacity:.87}));
-  const plane=keep(new T.PlaneGeometry(1,1));
-  function shadow(x,z,w,d,y=.012){
-    const m=new T.Mesh(plane,mat); m.scale.set(w,d,1);m.rotation.x=-Math.PI/2;
-    m.position.set(x,y,z);scene.add(m);
-  }
   function floor(w,d,layer,c,y,repeat) {
     const map=keep(tile(layer,repeat)),wood=layer===LAYER.wood;
     const f=mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({
@@ -81,7 +74,7 @@ function build(scene,levels,look,keep,halos) {
   for(const sign of pair){
     for(let n=0;n<9;n++){
       const x=sign*rng.range(7.8,11.2),z=-8+n*2.02+rng.next(),s=rng.range(.74,1.33);
-      grove.add('fir',x,z,-.48,{size:s,tall:s*1.04});shadow(x,z,4,3.5,-.448);
+      grove.add('fir',x,z,-.48,{size:s,tall:s*1.04});
       grove.add('juniper',x-sign,z+.7,-.47);
     }
     for(let n=0;n<28;n++) round(sign*rng.range(6.48,7.98),-.52,rng.range(-6,5),rng.range(.3,.92),rng.range(.16,.44),rng.range(.4,1.24),pale);
@@ -120,10 +113,10 @@ function build(scene,levels,look,keep,halos) {
     for(const z of [-3.68,-.88,1.63,3.65])box(6.03*s,0,z,.24,2.57,.24,bark);
     box(3.56*s,0,3.78,5.41,.38,.26,bark);
     box(3.56*s,.38,3.78,5.47,.055,.31,'#8d7964');
-    shadow(6*s,0,2.35,14);
+
     for(const x of [1.03,3.7,5.96])box(x*s,-.46,3.83,.18,1,.31,'#3c312c');
   }
-  shadow(0,-3.6,21,2.65);
+
   // Exposed wiring with small pools of light, batched with the fixtures.
   for(const x of [-5.92,-3,-.08,2.84]){
     const pt=t=>[x+t*2.92,2.37-.29*Math.sin(t*Math.PI),-3.44];
@@ -183,11 +176,11 @@ function build(scene,levels,look,keep,halos) {
     lit(x,.78,4.24,.19,.28,.19);box(x,1.06,4.24,.28,.06,.28,iron);
     shine(x,.9,4.24,.87);
   }
-  stations({box,bar,tube,lit,round,shine,shadow,crate:(...a)=>crate(main,...a),
+  stations({box,bar,tube,lit,round,shine,crate:(...a)=>crate(main,...a),
     caseAt:(kind,x,y,a=0)=>container(main,{kind,x,y},a)},levels);
   // A restored cabinet on the front deck, facing the open wall.
   const cx=3.2, cz=2.26;
-  shadow(cx,cz,2.5,2.1);
+
   box(cx,0,cz,1.24,1,.93,'#122437');
   box(cx,.94,cz-.09,1.23,1.1,.72,'#102130');
   for(const sign of pair) {
@@ -235,16 +228,9 @@ function build(scene,levels,look,keep,halos) {
   for(const key of ['position','normal','color'])body.setAttribute(key,new T.BufferAttribute(arrays[key],3));
   body.setIndex(new T.BufferAttribute(arrays.index,1));
   const actor=mesh(body,shade);
-  actor.position.set(-1.85,.015,.6);actor.rotation.y=.4;shadow(-1.85,.6,1.3,1.15);
+  actor.position.set(-1.85,.015,.6);actor.rotation.y=.4;
   mesh(main.build(),shade);
   mesh(glow.build(),new T.MeshBasicMaterial({vertexColors:true}),false);
-}
-
-function softStamp() {
-  const c=document.createElement('canvas');c.width=c.height=64;
-  const g=c.getContext('2d'),grad=g.createRadialGradient(32,32,0,32,32,32);
-  grad.addColorStop(0,'#fff');grad.addColorStop(.36,'#ffffffb0');grad.addColorStop(1,'#fff0');
-  g.fillStyle=grad;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);
 }
 
 async function picture(gl,levels,look,w) {

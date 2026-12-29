@@ -74,9 +74,6 @@ export function makeFx(scene,mobile=false) {
   const splat = splatTexture(), blob = blobTexture();
   // Footprints darken whatever light is on the snow, so they are right by day, by lamp and in the fog.
   const prints = marks(printTexture(), 0xffffff); Object.assign(prints.material, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor });
-  const contact = marks(blob, 0x040911);
-  contact.material.opacity = .74;
-  contact.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const blood = marks(splat, 0x5a0d0b), scorch = marks(blob, 0x0c0d10);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const stamp = (m, x, y, z, s) => {
@@ -98,23 +95,6 @@ export function makeFx(scene,mobile=false) {
     shake: 0, hurt: 0, hurtDirs: [], hitMark: 0, marker: null, freshMark: false,
     confirm(marker) { fx.marker = marker; fx.hitMark = 1; fx.freshMark = true; },
 
-    beginShadows() { contact.count = 0; },
-    groundShadow(root) {
-      if(contact.count>=MAX_D)return;
-      const m=root.children[0], bounds=m.geometry.boundingBox;
-      if(!bounds)return;
-      const width=bounds.max.x-bounds.min.x,depth=bounds.max.z-bounds.min.z;
-      M.compose(V.set(root.position.x,root.position.y+.008,root.position.z),
-        Q.setFromAxisAngle(UP,m.rotation.y),S.set(width*1.31+.085,1,depth*1.31+.085));
-      contact.setMatrixAt(contact.count++,M);contact.instanceMatrix.needsUpdate=true;
-    },
-    shadow(a, pose) {
-      if (contact.count >= MAX_D) return;
-      M.compose(V.set(a.x,pose.root.position.y+.024,a.y),Q.setFromAxisAngle(UP,-a.aim),
-        S.set(1.38+pose.prone*1.26,1,1.06+pose.crouch*.18));
-      contact.setMatrixAt(contact.count++,M);
-      contact.instanceMatrix.needsUpdate = true;
-    },
     weather(level) {
       terrain=level.map;
       shower.reset(level);
@@ -122,7 +102,7 @@ export function makeFx(scene,mobile=false) {
         .map(m=>[m.x+m.w*.5+.96,m.y+m.h*.5]);
       vents = level.mood.snow > 0 ? level.vents : [];
     },
-    setMap(level) { fx.weather(level); contact.count = blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
+    setMap(level) { fx.weather(level); blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
       flashes.forEach((f, i) => { f.t = f.s.material.opacity = U.uFlash.value[i].z = 0; f.fresh = false; });
     },
 

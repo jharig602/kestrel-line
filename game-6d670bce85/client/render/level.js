@@ -1,5 +1,4 @@
 import {deskVariant} from './workshopProps.js';
-import {deckShade} from './deckShade.js';
 import {trafficPlan} from './trafficPlan.js';
 import {boards} from './districtDetails.js';
 import {refit,furniture,monument,containerSkins} from './specimen.js';
@@ -181,6 +180,9 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
     }
     if(map.id!=='freight')drifts(map, z, snow, bare ? (['quarry','freight'].includes(map.id)?'#98644a':'#788153') : outdoors ? '#cbd7e3' : '#5a5f69', wild);
     const sectors=(b,mat,cast=true)=>{
+      // Open surfaces such as a snow crest have no back wall. Include
+      // their lit face in the light's depth pass as well.
+      if(cast)mat.shadowSide=THREE.DoubleSide;
       for(const g of sectorMeshes(lift(map,b))){
         const part=new THREE.Mesh(g,mat);
         part.castShadow=cast; part.receiveShadow=true;
@@ -196,14 +198,18 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
       sectors(terrain,skin({}, { country: !outdoors?3:hasRiver(map.id,map.land)?2:1, glint:!bare&&outdoors }),false);
       if(map.id==='checkpoint'){
         const distant=new Builder();horizon(distant,wild);
-        sectors(distant,skin({},{}),false);
+        sectors(distant,skin({},{}));
       }
       shoreline(map,land,wild,props,hash);
       boundary(map,props,land,mesh,skin,disposables,hash,afloat);
-      if(!land.empty) sectors(land,skin({}, { grime:true }),false);
+      if(!land.empty) sectors(land,skin({}, { grime:true }));
       if (outdoors) { undergrowth(map, wild); if (!bare) banked(map, snow); }
     }
-    if(!snow.empty) sectors(snow,skin({}, {glint:!bare && outdoors,bank:bare}));
+    if(!snow.empty){
+      const cover=skin({}, {glint:!bare && outdoors,bank:bare});
+      if(!bare&&outdoors)cover.defines.POWDER=1;
+      sectors(snow,cover);
+    }
     if(map.land?.heights)for(const bed of wild.beds.values())for(const [m] of bed.at){
       const e=m.elements;e[13]+=heightAt(map,e[12],e[14]);
     }
@@ -214,7 +220,7 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
     if(!props.empty) sectors(props,skin({}, {grime:true}));
     if (outdoors) { const roof = new THREE.Mesh(roofGeometry(map, z), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); roof.castShadow = true; group.add(roof); disposables.push(roof.geometry, roof.material); }
     mesh(glass, skin({ transparent: true, opacity: 0.3, depthWrite: false }), { cast: false });
-    mesh(fence, skin({ map: shared.fence, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide }), { cast: false });
+    mesh(fence, skin({ map: shared.fence, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide }));
     const glowing = halos(lanterns.map(l=>({...l,up:(l.up||0)+heightAt(map,l.x,l.y)}))); group.add(glowing); disposables.push(glowing.geometry);
     if (z > 0 && !f.basement) { railings(map, z, rails); mesh(rails, skin({}, { grime: true }), { into: edge }); }
 
@@ -233,6 +239,7 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
       // the cutaway through the sign and its mounting board.
       const mount=(panel,material)=>{
         const m=new THREE.Mesh(lift(map,panel).build(),material);
+        m.castShadow=m.receiveShadow=true;
         m.matrixAutoUpdate=false;group.add(m);disposables.push(m.geometry,material);
       };
       signage(bits,mount,o=>surface(matte(o),{lamp,lid,roof:3,grime:true}),disposables,[sign]);
@@ -409,7 +416,7 @@ export function groundCells(map,z) {
 function groundMaps(map,z) {
   const f=map.floors[z],{base,snow}=groundCells(map,z);
   const tex = (d, filter, format=THREE.RedFormat) => { const t = new THREE.DataTexture(d, f.w, f.h, format); t.magFilter = t.minFilter = filter; t.needsUpdate = true; return { value: t }; };
-  return { base: tex(base, THREE.NearestFilter), snow: tex(deckShade(map,z,snow), THREE.LinearFilter,THREE.RGFormat) };
+  return { base: tex(base, THREE.NearestFilter), snow: tex(snow, THREE.LinearFilter) };
 }
 
 /** Nobody sees a roof, but the sun does: indoors, daylight comes in by the windows and the doors. */
