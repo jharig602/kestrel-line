@@ -1,0 +1,211 @@
+// Issue magazines have individual shells. Each model also moves as one
+// complete part on the reload bone. No geometry indicates the live round count.
+export const issueFittings={
+  'carbine-marker':marker, 'smg-cutter':cutter,
+  'rifle-drift':drift, 'rifle-kestrel':kestrel
+};
+
+const ink=0x15191c, blue=0x37434b, oxide=0x252b2c;
+const blackSteel=0x353a3c, steel=0x586167, bright=0x858c8d, alloy=0xa4a399;
+
+// Extrude sections along the magazine's own bend. A constant section at the
+// collar nests inside the original well, while each heel has its own rake.
+function pressing({faces,box,panel,studio},point){
+  function shell(start,end,u,v,d,c,bevel,n=1,material='satin'){
+    const b=bevel;
+    const section=[[u,-d+b],[u,d-b],[u+b,d],[v-b,d],[v,d-b],[v,-d+b],[v-b,-d],[u+b,-d]];
+    const ring=t=>section.map(([q,z])=>[...point(t,q),z]);
+    const cap=pts=>faces.push({pts,color:c,material});
+    let last=ring(start);
+    cap(last);
+    for(let i=1;i<=n;i++){
+      const row=ring(start+(end-start)*i/n);
+      for(let j=0;j<8;j++){
+        const k=(j+1)%8;
+        faces.push({pts:[last[j],row[j],row[k],last[k]],color:c,material,edge:j%2===1});
+      }
+      last=row;
+    }
+    cap(last.slice().reverse());
+  }
+  // Formed ribs are proud of each flank. Leave their hidden backs open.
+  function rib(y0,y1,u,v,d,h,c,n=1,material='satin'){
+    const a=Math.min((v-u)*.25,.6);
+    for(const s of [-1,1]){
+      const rim=t=>[[u,d],[u+a,d+h],[v-a,d+h],[v,d]].map(([q,z])=>[...point(t,q),s*z]);
+      let last=rim(y0);
+      const face=(pts,edge=false)=>faces.push({pts:s>0?pts:pts.reverse(),color:c,edge,material});
+      face(last.slice());
+      for(let i=1;i<=n;i++){
+        const row=rim(y0+(y1-y0)*i/n);
+        for(let j=0;j<3;j++)face([last[j],row[j],row[j+1],last[j+1]],j!==1);
+        last=row;
+      }
+      face(last.slice().reverse());
+    }
+  }
+  function lips(x,y,w,d,c){
+    // Separate folded rails leave the recessed follower visible from above.
+    box(x,y-6,w,3,d*2-1.2,ink);
+    box(x+1.1,y-3.3,w-2.2,1.2,d*1.54,steel);
+    for(const side of [-1,1]){
+      const z=side*(d-1.15);
+      panel([[x,y-5.6],[x,y-1],[x+1,y],[x+w-5,y],[x+w,y-3.7],[x+w,y-5.6]],2.3,c,z);
+      if(studio)box(x+1,y-1.1,w-6,.9,2.4,bright,side*(d-2.6));
+    }
+  }
+  // Stamped apertures, with a narrow metal lip instead of protruding bolts.
+  function witness(t,q,z,r,c){
+    if(!studio)return;
+    const [x,y]=point(t,q);
+    for(const side of [-1,1]){
+      const disc=(radius,h,color)=>{
+        const pts=Array.from({length:10},(_,i)=>{
+          const a=i*Math.PI/5;
+          return [x+Math.cos(a)*radius,y+Math.sin(a)*radius,(z+h)*side];
+        });
+        faces.push({pts:side===1?pts:pts.reverse(),color});
+      };
+      disc(r+.3,.14,c);disc(r,.18,0x111618);
+    }
+  }
+  return {shell,rib,lips,witness};
+}
+
+function marker(t){
+  const sage=0x5c604b, olive=0x424736, rim=0x686b52;
+  const point=(a,u)=>[208+u+14*a*a,-16-70*a+.18*u*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const n=t.studio?7:3;
+  lips(208,-16,32,8.5,oxide);
+  shell(.065,.956,0,32,8.7,olive,1.6,n,'polymer');
+  shell(.084,.145,-1-14*.084**2,32.7,9.5,ink,.85);
+  shell(.22,.28,-.5,32.4,9.1,sage,.8,1,'polymer');
+  // A moulded perimeter, two longitudinal rails and broad nonslip steps.
+  for(const u of [2,26.6])rib(.294,.948,u,u+3.4,8.62,.82,sage,n,'polymer');
+  rib(.315,.931,10,12.5,8.63,.72,sage,n,'polymer');
+  for(const a of [.365,.485,.605,.725,.845]){
+    rib(a,a+.047,4.1,24.7,8.57,.88,sage,1,'polymer');
+    witness(a+.084,21.5,8.75,1.08,rim);
+  }
+  if(t.studio)rib(.28,.33,6,20.5,8.65,.67,rim,1,'polymer');
+  shell(.935,.976,-.5,32.5,9.5,ink,.75);
+  shell(.969,1.021,-1.8,33.8,10.5,oxide,1.14,1,'rubber');
+  if(t.studio)rib(.985,.999,1.3,30.7,10.45,.05,sage);
+}
+
+function cutter(t){
+  const point=(a,u)=>[154+u+10*a*a,-16-83*a+.18*u*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const n=t.studio?7:4;
+  lips(154,-16,21,7.9,steel);
+  shell(.053,.968,0,21,8.25,blue,1.9,n);
+  shell(.072,.111,-1-10*.072**2,21.35,9.1,oxide,.73);
+  // Twin drawn channels, pressed seam and inspection holes on the spine.
+  rib(.12,.952,2.3,5.6,8.21,.93,steel,n);
+  rib(.216,.924,7.6,11.4,8.22,.69,0x4b5963,n);
+  if(t.studio){
+    rib(.134,.941,17.1,18.9,8.22,.33,steel,n);
+    rib(.175,.217,6.7,16.68,8.1,.82,oxide);
+    for(let i=0;i<6;i++)witness(.344+i*.107,14.32,8.28,1.14,bright);
+  }
+  shell(.94,.967,-.56,21.4,9.4,steel,.72);
+  shell(.962,1.021,-1.8,22.8,10.5,oxide,1.32,1,'rubber');
+  if(t.studio)rib(.983,1.005,.75,19,10.4,.1,blackSteel);
+}
+
+function drift(t){
+  // Long curved reddish composite with a steel neck and crimped steel base.
+  const point=(a,u)=>[208+u+9*a+30*a*a,-14-88.44*a+.28*u*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const n=t.studio?8:5;
+  lips(208,-14,32,8.7,blue);
+  shell(.051,.206,0,32,9.2,blackSteel,1.4,2);
+  shell(.111,.16,-1-9*.111-30*.111**2,33,10.1,steel,1.1);
+  shell(.177,.956,0,32,9.76,0x8a4931,2.3,n,'polymer');
+  shell(.176,.203,-.75,32.5,10.15,oxide,.82);
+  rib(.221,.944,3,6.1,9.65,.72,0xa35b3a,n,'polymer');
+  rib(.222,.946,25.7,29.2,9.65,.85,0x6b3524,n,'polymer');
+  if(t.studio){
+    rib(.306,.901,8.3,9.7,9.72,.29,0xa1623e,n,'polymer');
+    rib(.319,.913,21.85,23.25,9.72,.36,0x77412c,n,'polymer');
+    for(const a of [.73,.81,.89])witness(a,17.4,9.8,1.21,0x5b3125);
+  }
+  shell(.937,.975,-.3,32.5,10.45,blue,1.2);
+  shell(.968,1,-2,35,11.25,oxide,1);
+  if(t.studio)rib(.972,.987,0,32,11.14,.11,steel);
+}
+
+function kestrel(t){
+  // Short tapered box, with wide raised side panels and a folded floorplate.
+  const point=(a,u)=>[237+u+4*a,-14-40*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  lips(237,-14,32,8.85,steel);
+  shell(.11,.91,0,32,9,0x51594e,1.8);
+  shell(.139,.202,-1.556,32.5,9.78,blue,.86);
+  shell(.266,.327,-.48,32.6,9.66,oxide,.8);
+  rib(.342,.824,3.3,8,8.98,.79,0x6a7063);
+  rib(.342,.824,23.9,28.64,8.98,.79,0x6a7063);
+  rib(.415,.807,11,21.3,8.98,.56,0x424a43);
+  if(t.studio){
+    for(let j=0;j<3;j++)witness(.484+j*.115,16,9.61,1.18,bright);
+    rib(.363,.39,8,24,8.92,.36,steel);
+  }
+  shell(.855,.925,-.85,33,9.96,blue,.8);
+  shell(.914,1,-1.24,34,10.8,oxide,.97);
+  if(t.studio)rib(.949,.971,1,31,10.7,.1,bright);
+}
+
+// Open reflex housing. The coated pane, gasket and machined rim share a
+// sloped plane. Both sides use the armory's moving glass reflection.
+export function reflexSight({faces,box,panel,stud,tube,studio}){
+  const nitride=0x292f31;
+  panel([[-22,1],[22,1],[22,5],[19,8],[-19,8],[-22,5]],25,nitride);
+  panel([[-20,6],[19,6],[18,10],[11,14],[-17,14],[-20,11]],23,blue);
+  box(-18,7.7,36,.95,24.2,ink);
+  panel([[-19,10],[-14,10],[2,13],[1,14],[-14,16],[-19,14]],19,nitride);
+  box(-12,13.6,13,1.2,14,ink);
+  box(-7,14.6,3,1,5,0x963d2d);
+  const rim=[[10,-14],[29,-14],[33,-13],[36.2,-10],[38,-5],[38,5],[36.2,10],[33,13],[29,14],[10,14]];
+  const view=[[14,-10.8],[28.4,-10.8],[31.9,-9.65],[34,-7.3],[34.9,-4],
+    [34.9,4],[34,7.3],[31.9,9.65],[28.4,10.8],[14,10.8]];
+  const place=([y,z],d)=>[7.4+(y-10)*.303+d,y,z];
+  const arc=(path,d)=>path.map(p=>place(p,d));
+  const strip=(a,b,color,edge=false)=>{
+    for(let i=0;i<a.length;i++){
+      const j=(i+1)%a.length;
+      faces.push({pts:[a[i],a[j],b[j],b[i]],color,edge,material:'satin'});
+    }
+  };
+  const inner=!studio?view:view.map(([y,z])=>[24+(y-24)*.925,z*.938]);
+  const rear=arc(rim,-4.3),front=arc(rim,4.3);
+  const outside=arc(view,4.3),inside=arc(view,-4.3);
+  strip(rear,front,nitride);
+  strip(front,outside,blue,true);strip(inside,rear,blackSteel,true);
+  if(studio){
+    strip(outside,arc(inner,3.4),ink);strip(arc(inner,-3.4),inside,ink);
+    strip(arc(inner,3.4),arc(inner,-3.4),oxide);
+  }else strip(outside,inside,oxide);
+  faces.push({pts:arc(inner,.6),color:0x28758b,material:'glass',lens:[24,0,13.85]});
+  faces.push({pts:arc(inner,-.6).reverse(),color:0x384e6b,material:'glass',lens:[24,0,13.85]});
+  tube(10.48,24,.65,.81,0xfe5233);
+  // Sealed round battery cap, index mark and pair of pad switches.
+  stud(-10.6,9.45,12.55,5.95,ink);stud(-10.6,9.45,13.55,5.3,steel);
+  stud(-10.6,9.45,14.89,4.45,blackSteel);
+  panel([[-13.5,8.9],[-13.3,8.2],[-7.5,10],[-7.8,10.8]],30,ink);
+  for(const side of [-1,1]){
+    box(-3.6,8.55,6.6,3.7,1.45,ink,side*11.83);
+    box(-2.9,9.15,5.2,2.45,1.25,steel,side*12.46);
+    if(studio){
+      box(-1.75,10.1,2.9,.46,.36,alloy,side*13.1);
+      if(side===1)box(-.58,9.5,.52,1.72,.36,alloy,side*13.1);
+      box(-11,14.35,.8,.93,.74,0xddb268,side*13.42);
+    }
+  }
+  if(studio){
+    for(const side of [-1,1])for(let i=0;i<4;i++)
+      box(7+i*.45,15.5+i*1.7,5,.68,.85,blackSteel,side*13.97);
+    stud(7.6,11,13.4,2.7,blue);
+    stud(7.6,11,13.6,1.4,ink);
+  }
+}
