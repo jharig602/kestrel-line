@@ -1240,3 +1240,16 @@ An ammo stack counts once. The chance to get at least one Exotic or Unique in an
 ### Verification
 
 All 157 Node 24 scripts passed. The suite ran during the version transition, with the version label then verified as v2.02 in Chromium. Desktop and emulated touch both displayed two supply reports and tracked a selected area. Two simulated contractors received identical areas on every map. Git tree checks covered 639 game entries and the asset register accounted for 642 entries. For compactAudio, the unchanged score used Git names and byte sizes without playback. No physical phone or live squad test.
+
+## v2.03 • Clean gunfire • game-15ecd037b9
+
+Claude, from main at `b794e74`. The owner reported that firing a lot sounded like it was breaking the game audio. Sound is yours, so please read this before the next change to it.
+
+- This holds your v2.00 (#109), v2.01 (#108) and v2.02 (#110), unchanged.
+- Measured by rendering client/audio.js through an OfflineAudioContext. One shot peaked at .38 before the final wave shaper. Fifty rounds indoors peaked at 1.41, with 8% of samples in the distorting part, and 27% at full volume with eight others firing. Now 0% in every case measured, and the highest peak is .58.
+- client/audio.js: `share()` divides the echo between shots that overlap. A limiter sits before the wave shaper, with its make up gain undone. Your own next shot shortens the last one's tail. Nodes of a shot are disconnected after 1.5 s. The dip in ambience holds its value where the browser can, where it used to jump.
+- client/raidMix.js: `phoneMix(room)`. A computer gets three times the budget of a phone. It had none before.
+- Levels of single shots, recordings and recipes in synth.js are not touched.
+- test/masher.mjs presses everything at random, at home and in raids, and counts every item, round and coin after each press. New items are covered as soon as they are in the registry. `node test/masher.mjs 60 250` looks harder. 111,000 presses found nothing made or lost.
+- test/moneyLoops.mjs fails when something can be bought, crafted or traded in and sold for more. It found the Cinder recipe: parts 4,400, sold for 6,930. The parts are now two batteries and three wires.
+- Nobody has listened to this on real speakers yet. It was only measured.
