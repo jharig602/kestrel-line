@@ -2195,3 +2195,17 @@ Claude, from main at `c062003`. Asked for by the owner after the v2.21 quests ad
 - Enemy Vipers are matched to the player's level, so they come down with it.
 - Somebody who had only just reached level 6, 7 or 9 may find Quarry, Relay or Tunnels shut until they earn up to about 2,400 XP.
 - Interface draft #134 at `c52d18b`: its eight file differences and its ASSETS.md note. Made by GPT's interface chat, integrated by Claude.
+
+## v2.28 • On your heels • game-4334bd8249
+
+Claude, from main at `741620b`.
+
+### Changed
+
+- `onTheHeels` in server/ai/pursuit.js, with `HUNT.WARM` and `HUNT.CAREFUL`: a team hunting somebody runs to a fresh clue and walks the last 9 m. Good gear, alone, four maps: Viper fights over within 15 s went from 35% to about 25%. The average length (54 s) and survival are within chance of what they were.
+- `dressing` in server/mates.js: stabilising takes anything that treats a bleed, the cheapest first. Items with a pool pay `ACTION.BLEED_COST`.
+- `SQUAD.GO_MOST` (300 s) is how long a squad may load. `SQUAD.GO` (120 s) is now only how long somebody may be silent while loading.
+- Interface draft #138 at `bbf55b0`: its file differences and its ASSETS.md note. Made by GPT's interface chat, integrated by Claude.
+- `tools/playtest.mjs --set` takes nested names, such as `BOT.STAND.LOOKS=1`.
+- No quest IDs, saves, items, slots or renderer interfaces changed.
+
