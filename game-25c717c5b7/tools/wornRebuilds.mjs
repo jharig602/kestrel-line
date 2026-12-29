@@ -180,3 +180,48 @@ wornRebuilds.set('equipped/rig-ferry', {
   "comparison": "Kestrel-Line-Quartermaster-Kit.jpg",
   "camera": "Resort 87.66 125.52 day 201 at 13:00 clear, 1x, 0.17 and 0.21. Drop 91.8 124.33. Inspection yaw -1.07 zoom 2.06 height 1.177."
 });
+
+wornRebuilds.set('equipped/mag-carbine-summit', {
+  "pickup": "pickup/mag-carbine-summit/weaponmesh",
+  "note": "Curved olive polymer body with reinforcing ribs, an inset witness window and a rubber heel",
+  "reference": "4396c3e",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Farm-Double.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-smg-swift', {
+  "pickup": "pickup/mag-smg-swift/weaponmesh",
+  "note": "Tall fluted steel case with a row of witness holes, folded feed lips and a narrow lacquer stripe",
+  "reference": "4396c3e",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Farm-Double.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/shotgun-farm', {
+  "pickup": "pickup/shotgun-farm/weaponmesh",
+  "note": "Sculpted walnut stock and fore-end, checkering, twin triggers, engraved lock plate, raised rib, brass bead and two distinct bore openings",
+  "reference": "4396c3e",
+  "file": "fieldArms.js",
+  "comparison": "Kestrel-Line-Farm-Double.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12."
+});
+
+wornRebuilds.set('equipped/mag-smg-pipit', {
+  "pickup": "pickup/mag-smg-pipit/weaponmesh",
+  "note": "Short folded case with transverse pressings, a textured olive base and finger ledge",
+  "reference": "4396c3e",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Farm-Double.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});
+
+wornRebuilds.set('equipped/mag-rifle-cirque', {
+  "pickup": "pickup/mag-rifle-cirque/weaponmesh",
+  "note": "Broad cold gray box with twin recesses, a contrasting heel band and latch",
+  "reference": "4396c3e",
+  "file": "issueFittings.js",
+  "comparison": "Kestrel-Line-Farm-Double.jpg",
+  "camera": "Resort 87.66 125.52 day 201 at 13:00 clear. 1x and 0.19 at 89.82 125.10. Armory yaw 0.38 pitch 0.32. Kit yaw 0.12. Loose at 0.48 pitch 0.21."
+});

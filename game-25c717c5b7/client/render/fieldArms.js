@@ -5,7 +5,7 @@ import { legend } from './metalwork.js';
 export const fieldArms={
   'carbine-marker':marker, 'smg-cutter':cutter, 'shotgun-drover':drover,
   'pistol-mk3':vessel, 'smg-rattle':rattle,
-  'rifle-drift':drift, 'rifle-kestrel':kestrel
+  'rifle-drift':drift, 'rifle-kestrel':kestrel, 'shotgun-farm':farm
 };
 const ink=0x151a1d, black=0x25282a, blue=0x39444d, gunmetal=0x535d62;
 const nickel=0x8a9190, alloy=0xa9afab, oil=0x78422b, amber=0xbb8b56;
@@ -38,11 +38,11 @@ function workshop({faces,box,panel,stud,tube,studio,attach}){
       box(x-r*.52,y-.28,1.04*r,.56,2*z+.67,black);
     }
   }
-  function stamp(key,u,v,z,h=4){
+  function stamp(key,u,v,z,h=4,plate=black){
     const width=key.length*h*.96,letters=legend(key);
     for(const side of [-1,1]){
       const w=z*side;
-      box(u-1.1,v-.9,width+2.2,h+1.8,1.3,black,w);
+      box(u-1.1,v-.9,width+2.2,h+1.8,1.3,plate,w);
       const d=w+.7*side;
       const pts=[[u,v,d],[u+width,v,d],[u+width,v+h,d],[u,v+h,d]];
       faces.push({pts:side>0?pts:pts.reverse(),color:black,stamp:{u,v,width,height:h,side,letters}});
@@ -568,5 +568,114 @@ function kestrel(t){
   if(studio){
     for(let j=0;j<5;j++)box(290+3*j,11.9-j*.23,1.06,.6,9,nickel);
     for(const x of [496,514])tube(x,0,1,5.96,steel);
+  }
+}
+
+// Farm Double. Over-and-under sporting gun. The original upper tube,
+// lower tube and rear hand remain on the same axes as the old illustration.
+function farm(t){
+  const {faces,box,panel,tube,stud,studio,floor,attach}=t;
+  const {loft,pin,stamp,trigger}=workshop(t);
+  const walnut=0x834528, root=0x613523, check=0x673825;
+  const lock=0x756f62, pewter=0x989283, patina=0x554f45;
+  const charcoal=0x263038, shine=0x404b50;
+  if(!attach('stock')){
+    loft([[0,-4,-45,8.8],[1.7,-1,-47,10.8],[7,0,-46.4,11.52]],0x312825,'rubber');
+    loft([[7,0,-46.4,11.52],[8.73,.2,-46.14,11.72]],0xab956d);
+    loft([[8.73,.2,-46.14,11.72],[22,1,-43.7,12.35],[72,.6,-31,13.51],
+      [95,-.26,-26.5,12.58],[108,-3.62,-26,10.36],[119,-8.86,-28.46,9.82],
+      [126,-10.75,-31.66,9.5],[136,-10,-37,10.46],[148,-6.25,-38,11],
+      [158,-2,-29,11.61],[169,4,-23.14,12.35]],walnut,'wood',.76);
+    loft([[15,-3,-24,9],[25,1,-23.88,12.25],[48,1.61,-20,13.68],
+      [76,1,-15,13.65],[96,-1,-12,11.94],[105,-5,-11,9]],0x8a4b2c,'wood',.86);
+    loft([[134,-30,-37.7,9],[140,-28,-39.5,10.68],[150,-24,-39.6,11.4],
+      [158,-18,-37.67,11.41],[165,-14,-29,11.75]],root,'wood');
+    panel([[135,-36.9],[157,-36],[156,-39.8],[142,-41.54]],19,black);
+    panel([[130,-15],[147,-9],[154,-10],[157,-23],[150,-33],[140,-32]],22.85,check,0,false,'check');
+    box(28,-43.2,10,3.5,7.45,black);
+    box(29,-46.33,1.8,4,3,shine);box(36,-46.33,1.8,4,3,shine);
+    box(29,-47,8.8,1.42,3,shine);
+    if(studio){
+      for(let i=0;i<7;i++)box(0,-40+i*5.5,1.22,1.18,16,ink);
+      pin(148,-36.8,11.2,1.33,pewter);
+    }
+  }
+  // The wrist stays with the action under replacement stocks.
+  loft([[155,-3,-29,9.76],[162,2.8,-25.5,12],[174,7,-21.82,12.24],
+    [195,7,-21.69,13.12],[207,6.94,-20.88,12.72]],walnut,'wood',.54);
+  loft([[188,6.44,-18,11.93],[194,8,-21.85,13.26],[213,8.6,-23.3,13.43],
+    [266,8.44,-23.2,13.69],[278,7.85,-21.64,12.89],[282,7.75,-20.52,11.55]],lock,'satin',.38);
+  panel([[188,6],[199,5],[216,5],[214,-20],[188,-19],[181,-12],[181,0]],26.69,patina);
+  panel([[182,1],[188,5.4],[213,4.7],[251,2],[254,-12],[249,-20],[196,-20],[182,-14]],27.42,pewter);
+  panel([[184,.5],[188,4.2],[212,3.44],[245,.72],[249,-11],[242,-18],[198,-18.7],[184,-13.5]],27.62,lock);
+  // Hinge pin, screw slots and a small engraved border on each lock plate.
+  const width=studio?17:floor?16:16.55;
+  stud(259,-10.2,14.45,8.05,patina);stud(259,-10.2,14.95,6.84,pewter);
+  stud(259,-10.2,width-.4,5.6,lock);
+  stud(259,-10.2,width,3.23,patina);
+  box(256.79,-10.58,4.42,.78,width*2,black);
+  pin(191,-7.29,14.12,2.48,pewter);pin(242,-12.5,14,1.68,pewter);
+  stamp('farm',209.51,-10.11,13.46,3.69,patina);
+  if(studio){
+    for(const side of [-1,1]){
+      for(const x of [201,232]){
+        // Hollow roundel cut into the side plate.
+        const at=(i,r)=>[x+r*Math.cos(i*Math.PI/8),-8.32+r*Math.sin(i*Math.PI/8),side*13.87];
+        for(let i=0;i<16;i++){
+          const pts=[at(i,3.19),at(i,3.71),at(i+1,3.71),at(i+1,3.19)];
+          faces.push({pts:side>0?pts:pts.reverse(),color:patina});
+        }
+        for(const dy of [-1,1]){
+          const pts=[[x,-8.3+dy*.34],[x-1.27,-8.3+dy*1.22],
+            [x,-8.3+dy*2.72],[x+1.27,-8.3+dy*1.22]].map(([u,v])=>[u,v,side*13.89]);
+          faces.push({pts:side*dy<0?pts:pts.reverse(),color:0xc9a876});
+        }
+      }
+    }
+    box(195,-15.74,39,.58,27.87,patina);
+    box(196,-1.91,39,.46,27.87,pewter);
+  }
+  // A curved double trigger guard and top lever sit clear of the wood.
+  panel([[157,-31],[158,-26],[180,-22],[193,-21],[187,-25]],10,black);
+  panel([[186,-24],[189,-24],[193,-34.2],[198,-37],[193,-39],[189,-36]],8.43,charcoal);
+  panel([[192,-38.74],[196,-36.72],[220,-37],[226,-34.66],[223,-39],[199,-40]],8.43,charcoal);
+  panel([[222,-38],[227,-33.78],[231,-22],[235,-22],[230,-35.3],[225,-39]],8.43,charcoal);
+  trigger(201,-22);trigger(214,-22);
+  panel([[158,-1.4],[164,3.77],[176,7.46],[192,7.47],[192,.91],[166,-2.4]],9,shine);
+  box(166,4,9,3.77,7.31,black);
+  if(!attach('optic')){
+    loft([[176,10.8,8,4.3],[182,13.41,7.69,5.4],[197,12,7.55,3],
+      [211,11.35,7.6,4.92]],charcoal);
+    if(studio)for(let i=0;i<4;i++)box(181+2*i,12.77,.82,.82,7.2,shine);
+  }
+  // Separate bores and a raised, open sighting rib.
+  for(const y of [0,-13]){
+    tube(265,y,40,7.89,charcoal);
+    tube(303,y,178.6,7.12,charcoal);
+    tube(280,y,4.8,8.13,shine);
+    tube(302,y,3.22,7.61,shine);
+    if(y<0||!attach('muzzle')){
+      const end=y<0?482.45:studio?484.27:483;
+      tube(480,y,end-480-.22,7.34,shine);
+      tube(end-.24,y,.24,5.87,0x10181b);
+    }
+  }
+  box(296,-7.4,185,1.96,6.2,shine);
+  box(268,10.3,213.65,2.08,5.92,charcoal);
+  box(269,7.11,33,3.5,5.9,shine);
+  for(let i=0;i<10;i++)box(310+i*18,6.15,5.85,4.36,4.86,charcoal);
+  box(468,12.22,6.48,2.15,3.43,shine);
+  tube(469,15,4.56,2,0xc58a43);
+  loft([[275,-9.88,-20.47,9],[281,-6.5,-24.76,11.62],[292,-6.7,-27.6,12.89],
+    [334,-7.07,-28.9,13.55],[370,-7.45,-27.4,12.94],[382,-7.59,-25.52,12.22],
+    [392,-8.46,-19.96,9.7]],walnut,'wood',.68);
+  panel([[297,-16],[309,-11.44],[363,-12.42],[376,-16.88],[365,-22.23],[309,-22.3]],27.37,check,0,false,'check');
+  loft([[389,-7.65,-22.16,10.96],[394,-7.66,-21.23,9.92],[398,-8.46,-19.66,7.3]],root,'wood');
+  pin(288,-16.9,13.16,1.99,pewter);pin(382,-16.42,12.78,1.87,pewter);
+  box(306,-29,33,2.44,9.46,patina);
+  box(309,-29.56,23,1.29,5.61,shine);
+  if(studio){
+    for(const u of [313,328])box(u,-30,1.5,1.22,4.23,pewter);
+    tube(464,13.26,2.04,1.09,nickel);
   }
 }

@@ -4,7 +4,8 @@ export const issueFittings={
   'carbine-marker':marker, 'smg-cutter':cutter,
   'rifle-drift':drift, 'rifle-kestrel':kestrel,
   'pistol-mk3':vessel, 'smg-rattle':rattle,
-  'carbine-talus':talus, 'carbine-switch':switchback, 'rifle-signal':signal
+  'carbine-talus':talus, 'carbine-switch':switchback, 'rifle-signal':signal,
+  'carbine-summit':summit, 'smg-swift':swift, 'smg-pipit':pipit, 'rifle-cirque':cirque
 };
 
 const ink=0x15191c, blue=0x37434b, oxide=0x252b2c;
@@ -321,4 +322,108 @@ function signal(t){
   shell(.903,1,-.95,34,10.8,oxide,1.41,1,'rubber');
   if(t.studio)for(let i=0;i<9;i++)
     rib(.926,.978,3+i*3,4.23+i*3,10.6,.2,steel);
+}
+
+// Summit. The textured olive shell wraps around a narrow inspection
+// panel. A curved reinforcing bridge follows the long edge of the window.
+function summit(t){
+  const point=(a,u)=>[208+u+12*a+28*a*a,-14-81.56*a+.22*u*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const moss=0x52583e, rim=0x70755b, heel=0x3e422e;
+  const n=t.studio?8:4;
+  lips(208,-14,32,8.3,blackSteel);
+  shell(.06,.95,0,32,8.92,moss,2.25,n,'polymer');
+  shell(.105,.16,-1-12*.105-28*.105**2,32.41,9.77,heel,.95,1,'polymer');
+  shell(.185,.24,-.52,32.76,9.4,rim,1.24,1,'polymer');
+  rib(.246,.91,3.04,6.12,8.86,1.02,rim,n,'polymer');
+  rib(.246,.91,25.74,29.17,8.86,1.02,rim,n,'polymer');
+  rib(.309,.818,9.3,18.72,8.86,.77,heel,n,'polymer');
+  rib(.325,.796,10.41,17.55,9.58,.42,0x293233,n);
+  rib(.358,.771,11.34,12.5,9.96,.22,0x626d65,n);
+  for(const a of [.314,.464,.614,.764])
+    rib(a,a+.052,19.63,25.86,8.89,.92,rim,1,'polymer');
+  if(t.studio){
+    for(const a of [.42,.551,.682])witness(a,14.89,10.03,.94,0x807858);
+    for(const a of [.307,.837])rib(a,a+.025,6.18,9.36,8.87,.64,rim);
+    rib(.225,.254,4.9,27.41,9.39,.34,heel);
+  }
+  shell(.9,.947,-.45,32.6,9.96,heel,1.18,1,'polymer');
+  shell(.941,.978,-1.2,33.22,10.39,rim,1.22,1,'polymer');
+  shell(.967,1,-2,34,11.25,oxide,1.31,1,'rubber');
+}
+
+// Swift 40. A long narrow pressed-steel body with shallow flutes, a
+// descending witness row and blue lacquer visible above the rubber shoe.
+function swift(t){
+  const point=(a,u)=>[154+u-6*a,-14-91*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const steelBlue=0x45535c, burnish=0x68767b;
+  lips(154,-14,21,8.35,steel);
+  shell(.047,.965,0,21,8.72,0x2e383f,1.61);
+  shell(.064,.102,-.61,22.384,9.58,blue,1);
+  shell(.123,.152,-.13,21.36,9.11,burnish,.89);
+  for(const u of [2.2,15.42])rib(.184,.894,u,u+3.33,8.68,.92,steelBlue);
+  rib(.192,.869,6.58,14.26,8.69,.57,steelBlue);
+  rib(.214,.848,7.57,13.32,9.19,.23,0x283236);
+  if(t.studio){
+    for(let i=0;i<8;i++)witness(.267+i*.076,10.46,9.43,1.17,bright);
+    for(const u of [2.94,16.24])rib(.221,.855,u,u+.83,9.56,.15,burnish);
+    for(const a of [.348,.5,.652,.804])rib(a,a+.012,14.26,17.3,9.49,.19,bright);
+  }
+  shell(.891,.939,-.37,21.53,9.83,0x315a73,.88);
+  shell(.932,.962,-.9,21.84,10.22,steelBlue,1.16);
+  shell(.955,1,-2,23,11,oxide,1.3,1,'rubber');
+  if(t.studio)rib(.972,.99,2.25,18.75,10.91,.09,0x55788a);
+}
+
+// Pipit Compact. A polished folded spine and short crimped horizontal
+// steps flank the catch. The olive toe cap has a shallow finger ledge.
+function pipit(t){
+  const point=(a,u)=>[154+u-6*a,-14-61.76*a+.12*a*u];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const silver=0x818987, caseSteel=0x596163, green=0x505c40;
+  lips(154,-14,21,8.46,blue);
+  shell(.077,.901,0,21,8.82,caseSteel,1.83);
+  shell(.096,.155,-.81,22.576,9.43,oxide,1.18);
+  rib(.176,.86,2.74,6.02,8.77,.96,silver);
+  rib(.182,.809,13.52,18.42,8.77,.62,blue);
+  for(const a of [.296,.44,.584,.728])
+    rib(a,a+.047,5.91,12.51,8.78,.89,0x767c77);
+  if(t.studio){
+    for(let i=0;i<5;i++)witness(.265+.114*i,16,9.46,1.01,alloy);
+    rib(.15,.21,6.15,13.82,8.79,.63,blackSteel);
+    rib(.175,.203,7.45,12.57,9.4,.34,ink);
+  }
+  shell(.829,.893,-.48,21.39,9.37,steel,.85);
+  shell(.881,.925,-1.17,22.71,10.21,oxide,1.31);
+  shell(.91,1,-2,23.4,10.8,green,1.74,1,'polymer');
+  if(t.studio)for(let i=0;i<3;i++)
+    rib(.924+.025*i,.937+.025*i,1.63,19.3,10.65,.15,0x768062);
+}
+
+// Cirque .338. A broad five-round box with a dark folded top, shoulders
+// with inset seams, paired pressings and an inset release in the heel.
+function cirque(t){
+  const point=(a,u)=>[237+u+4*a,-14-40*a];
+  const {shell,rib,lips,witness}=pressing(t,point);
+  const slate=0x414f58, cold=0x748991;
+  lips(237,-14,32,8.67,steel);
+  shell(.118,.91,0,32,8.88,slate,1.87);
+  shell(.154,.202,-1.616,32.62,9.65,oxide,1.04);
+  shell(.205,.25,-.37,32.24,9.19,cold,.6);
+  for(const u of [3.67,21.81]){
+    rib(.283,.799,u,u+6.52,8.86,.86,0x61717b);
+    rib(.323,.758,u+1.4,u+5.12,9.69,.24,0x47565d);
+  }
+  rib(.379,.685,11.57,20.43,8.87,.64,blue);
+  witness(.533,16,9.55,1.78,cold);
+  if(t.studio)for(const a of [.304,.745])rib(a,a+.029,10.31,21.7,8.81,.73,cold);
+  shell(.794,.874,-.41,32.75,9.67,steel,.93);
+  shell(.864,.914,-1.09,33.24,10.04,0x416575,1.1);
+  shell(.901,1,-1.58,34,10.8,blackSteel,1.21);
+  rib(.911,.982,10.11,21.89,10.4,.4,oxide);
+  if(t.studio){
+    t.box(253.6,-54,6.41,.94,6.84,ink);
+    t.box(254.32,-54,5,.78,5.33,steel);
+  }
 }
