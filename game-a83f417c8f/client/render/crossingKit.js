@@ -1,3 +1,4 @@
+import {freightBody} from './freightBody.js';
 import {coachwork} from './coachwork.js';
 import {THREE,Builder,matrixAt} from './surface.js';
 import {stops,getRail} from '../../shared/world/maps/cordon.js';
@@ -16,7 +17,8 @@ export function commercialPaint(f){
 }
 export function vehicle(b,f){
  const {kind,x,y,w,h,rev}=f,X=x+w/2,Z=y+h/2,train=kind==='railcar',odd=kind==='semi',heavy=odd||kind==='van';
- if(!train&&!heavy&&['sedan','pickup','wreck','saloon','tow'].includes(kind))return coachwork(b,f);
+ if(heavy)return freightBody(b,f,commercialPaint(f).livery);
+ if(!train&&['sedan','pickup','wreck','saloon','tow'].includes(kind))return coachwork(b,f);
  const paint=enamel[(x*21+y*3)%10],night='#12232c',begin=b.p.length;
  if(kind==='oil'){
   for(const [r,H,Y,c] of [[3.75,4.9,2.44,'#c9c5ac'],[3.78,.54,3.41,red],[3.86,.11,4.9,steel],[.81,.26,5.06,charcoal]])b.add(cylinder,matrixAt(X,Y,Z,r,H,r),c);
@@ -50,79 +52,18 @@ export function vehicle(b,f){
    box(0,2.93,0,L*2+.04,.17,2.5,'#605a55');
    for(let j=-6;j<=6;j++)box(j*.59,.75,0,.09,2.23,2.54,steel);
    for(const s of signs)box(0,.81,s*1.31,2.36,1.95,.12,charcoal);
- }else if(heavy){
-   const l=odd?2.69:2.32,back=L-l,base=odd?1.47:1.26;
-   const angle=odd?.44:.66,rise=odd?.9:.81;
-   const lip=L-(odd?.23:.54),upper=lip-rise*Math.tan(angle);
-   const top=base+rise+(.19),shell=(upper+back)*.5;
-   const panel=(x,h,z,a,d,t,c,k=42,tilt=0)=>{
-     const at=b.uv.length;
-     b.add(roofPanel,new THREE.Matrix4().makeRotationZ(tilt).scale(new THREE.Vector3(a,d,t)).setPosition(x,h,z),c,.18);
-     b.finish(at,k);
-   };
-   const cab=commercialPaint(f).livery;
-   panel(L-l/2,(base+.51)/2,0,l,base-.51,1.84*W,cab);
-   panel(shell,base+.5*rise,0,upper-back,rise,1.8*W,cab);
-   panel((upper+lip)/2,base+.5*rise,0,.078,rise/Math.cos(angle),1.81*W,night,43,angle);
-   panel(shell,top-.099,0,upper-back+.17,.211,1.9*W,cab);
-   panel(L-.164,base+.026,0,.333,.051,W*1.73,cab);
-   panel(L+.025,base-.387,0,.067,.537,1.322*W,charcoal,44);
-   for(let j=0;j<5;j++)panel(L+.061,base-.602+j*.109,0,.024,.032,1.24*W,steel,5);
-   panel(L-.026,.501,0,.164,.235,1.842*W,steel,5);
-   for(const t of signs){
-     const z=t*W;
-     const glass=[[upper-.862,base,z*.917],[lip,base,z*.917],[upper,top-.193,z*.917],[upper-.862,top-.193,z*.917]];
-     if(t<0)glass.reverse();
-     b.quad(...glass,[0,0,t],[[172,0],[173,0],[173,1],[172,1]],[.009,.036,.048]);
-     panel((upper+lip)/2,base+.5*rise,z*.916,.083,rise/Math.cos(angle),.09,cab,42,angle);
-     panel(upper-.882,base+rise*.5,z*.922,.072,rise,.055,cab);
-     panel(upper-.909,1.063,z*.928,.03,.794,.039,charcoal,44);
-     panel(upper-.721,base-.17,z*.934,.223,.048,.039,steel,5);
-     panel(upper-.073,top+.022,z*.73,.172,.082,.157,'#ff8a12',45);
-     panel(L-.047,.916,z*.739,.159,.201,.346,'#fcf3cb',45);
-     panel(lip-.19,base+.289,z*1.043,.163,.319,.134,charcoal,44);
-     panel(lip-.19,base+.163,z*.961,.058,.053,.287,steel,5);
-     b.limb([lip+.019,base+.027,z*.83],[lip-.102,base+.241,z*.162],.034,charcoal);
-     if(odd){
-       b.add(cylinder,matrixAt(back-.114,1.926,z*.857,.146,2.47,.146),steel);
-       b.add(cylinder,matrixAt(back-.114,3.178,z*.857,.128,.028,.128),charcoal);
-       panel(back+.28,top+.247,z*.692,.684,.137,.058,cab,42,-.41);
-     }
-   }
-   if(odd){
-     panel(back+.384,top+.198,0,1.02,.104,W*1.71,cab,42,-.397);
-     panel(back+.025,top+.169,0,.145,.384,W*1.681,cab);
-   }
-   const len=L*2-l-(odd?.51:.081),x=-L+len*.5,cap=odd?3.24:top+.163;
-   const c=odd?[white,'#d2cab0','#8d3023','#e5ad36','#547186'][(f.x+f.y)%5]:white;
-   box(x,.71,0,len,cap-.71,W*1.92,c);
-   box(x,cap,0,len,.087,W*1.94,odd?'#c6bfaa':c);
-   const seams=Math.ceil(len/(odd?.316:.424));
-   for(let i=1;i<seams;i++)box(x+len*(i/seams-.5),cap+.087,0,.05,.031,W*1.82,'#979a94');
-   for(const t of signs){
-     box(x,cap+.09,t*W*.94,len,.064,.062,steel);
-     panel(x,.874,t*W*.969,len,.152,.059,red);
-     panel(x,cap-.123,t*W*.968,len,.147,.054,cab);
-     for(let i=0;i<7;i++)box(-L+.14+i*(len-.28)/6,.75,t*W*.97,.042,cap-.74,.04,'#9c9e9a');
-     for(let i=0;i<5;i++)panel(-L+.23+i*(len-.46)/4,.88,t*W*.998,.179,.064,.028,'#ffbd49',45);
-     panel(-L-.032,1.87,t*.773,.055,1.93,.065,steel,5);
-   }
-   if(odd){
-     const X=x+len*.24;
-     panel(X,cap+.174,0,.92,.111,1.358,'#677879');
-     for(let j=-3;j<=3;j++)panel(X+j*.108,cap+.239,0,.041,.036,1.174,charcoal,44);
-   }
+
  }
  for(const s of signs){
   for(const q of signs)if(!train)box(s*L,.55,q*W*.71,.081,.2,.32,s>0?ice:red);
-  for(const d of odd?[-L+.75,-L+1.73,L-1,L-3.04]:[L*.655,-L*.655]){
-   const r=heavy||train?.79:.57;
+  for(const d of [L*.655,-L*.655]){
+   const r=train?.79:.57;
    b.add(tyre,matrixAt(d,r*.5,s*(W-.101),r,r,.27),'#161619');
    b.add(tyre,matrixAt(d,r*.5,s*(W+.043),r*.56,r*.56,.05),steel);
    b.add(tyre,matrixAt(d,r*.5,s*(W+.073),r*.32,r*.32,.022),charcoal);
   }
  }
- const a=(h>w?Math.PI/2:0)+(rev?Math.PI:0)+(train?-Math.atan((getRail(x+8)-getRail(x))/8):odd&&y>93?.112:0),c=Math.cos(a),s=Math.sin(a);
+ const a=(h>w?Math.PI/2:0)+(rev?Math.PI:0)+(train?-Math.atan((getRail(x+8)-getRail(x))/8):0),c=Math.cos(a),s=Math.sin(a);
  for(let i=begin;i<b.p.length;i+=3){
   const u=b.p[i],v=b.p[i+2],a=b.n[i],n=b.n[i+2];
   b.p[i]=X+c*u+s*v;b.p[i+2]=Z-s*u+c*v;b.n[i]=a*c+n*s;b.n[i+2]=n*c-a*s;

@@ -49,3 +49,19 @@ for(const [i,[name,x,y,note]] of longBay.entries()){
     comparison:'Kestrel-Line-Blackpine-'+(i<3?'Cars':'Utility')+'.jpg'
   });
 }
+
+const services=[
+  ['tow/coachwork/recovery',58.5,70,.424,'Wrecker cab, steel service bed, twin hydraulic rams, drum, cable, suspended hook and wheel lift'],
+  ['wreck/coachwork/estate',230,80,.493,'Roof crushed into the wagon, distorted rails, accordion bonnet, broken glazing and collapsed front tyre'],
+  ['wreck/coachwork/fastback',79,69,.38,'Burned two-door shell with raised double-skin bonnet, exposed engine block, scorched fenders and cracked front glass'],
+  ['wreck/coachwork/hatchback',48,66,.493,'Caved rear quarter, warped liftgate, hanging bumper, fractured rear pane and flattened rear tyre'],
+  ['van/crossingkit',168.5,23,.656,'Six- and seven-metre high-roof panel van, sliding door track, ribbed crown, deep windscreen and twin rear doors'],
+  ['semi/crossingkit',59,111,.733,'Cab-over tractor and refrigerated trailer with sculpted air fairing, separate frame, tanks, flexible lines, landing gear and roof fans']
+];
+for(const [i,[name,x,y,scale,note]] of services.entries()){
+  rebuilds.set('fixture/'+name,{
+    note,reference:'4abae1a',file:i<4?'salvage.js':'freightBody.js',
+    camera:(i!==4?'Checkpoint ':'Freight Yard ')+x+' '+y+' at 1x. Day 201, 13:00 clear. Detail '+scale+' view scale',
+    comparison:'Kestrel-Line-'+(i<4?'Recovery-Wrecks':'Freight-Vehicles')+'.jpg'
+  });
+}

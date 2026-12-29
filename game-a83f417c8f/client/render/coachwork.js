@@ -1,3 +1,4 @@
+import {salvage} from './salvage.js';
 import {longBodies} from './longBodies.js';
 import {districtCars} from './districtCars.js';
 import {compactBodies} from './compactBodies.js';
@@ -25,28 +26,11 @@ export function coachwork(b,f){
   const [rear,back,front,cowl,roof]=[[-1.46,-.76,.25,1.05,1.37],[-1.76,-1.29,.27,1.15,1.52],[-1.81,-1.49,.39,1.1,1.62],[-.48,-.36,.79,1.43,1.73],
     [-1.84,-1.59,.46,1.055,1.766],[-1.81,-1.72,.625,1.366,1.854]][style];
   const begin=b.p.length;
-  function box(x,y,z,l,h,w,c,k=seal){
-    const at=b.uv.length;b.box(x,y,z,l,h,w,c,0,.18);b.finish(at,k);
-  }
-  function part(geo,x,y,z,l,h,w,c,k=seal){
-    const at=b.uv.length;b.add(geo,matrixAt(x,y,z,l,h,w),c,.22);b.finish(at,k);
-  }
-  function line(a,q,d,c,k=seal){
-    const at=b.uv.length;b.limb(a,q,d,c);b.finish(at,k);
-  }
-  // Smooth the cross sections within each panel and split the normals at
-  // shut lines. The centre of the windscreen projects ahead of the A posts.
-  function sheet(rows,c,k){
-    const rgb=new THREE.Color(c),m=rows.length,n=rows[0].length,start=b.p.length/3;
-    const diff=(a,b)=>new THREE.Vector3(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
-    for(let i=0;i<m;i++)for(let j=0;j<n;j++){
-      const row=rows[i],p=row[j],u=diff(rows[Math.min(i+1,m-1)][j],rows[Math.max(i-1,0)][j]);
-      const v=diff(row[Math.min(j+1,n-1)],row[Math.max(j-1,0)]);
-      const normal=v.cross(u).normalize(),s=.58+.42*Math.min(1,p[1]/belt);
-      b.p.push(...p);b.n.push(normal.x,normal.y,normal.z);
-      b.c.push(rgb.r*s,rgb.g*s,rgb.b*s);b.uv.push(k*4+i/(m-1),j/(n-1));
-      if(i&&j){const a=start+i*n+j;b.i.push(a-n-1,a-n,a,a,a-1,a-n-1)}
-    }
+  const tools=panelKit(b,col,belt);
+  const {box,part,line,sheet}=tools;
+  if(tow||wreck){
+    salvage(b,begin,style,tools);
+    return park(b,f,begin,truck,true);
   }
   if(f.kind==='pickup'){
     // Long-bay vehicles are built in full-size metres, including wheels.
@@ -225,7 +209,7 @@ export function coachwork(b,f){
   }
   park(b,f,begin,truck);
 }
-function park(b,f,begin,truck,nativeSize=false){
+export function park(b,f,begin,truck,nativeSize=false){
   const angle=(f.h>f.w?Math.PI/2:0)+(f.rev?Math.PI:0),c=Math.cos(angle),s=Math.sin(angle);
   const length=Math.max(f.w,f.h);
   const sx=nativeSize?1:truck&&length===4?.805:!truck&&length===5?1.19:1;
@@ -240,4 +224,31 @@ function park(b,f,begin,truck,nativeSize=false){
     b.p[i]=f.x+f.w/2+c*x+s*z;b.p[i+2]=f.y+f.h/2-s*x+c*z;
     b.n[i]=c*nx+s*nz;b.n[i+2]=-s*nx+c*nz;
   }
+}
+
+export function panelKit(b,col,belt){
+  function box(x,y,z,l,h,w,c,k=seal){
+    const at=b.uv.length;b.box(x,y,z,l,h,w,c,0,.18);b.finish(at,k);
+  }
+  function part(geo,x,y,z,l,h,w,c,k=seal){
+    const at=b.uv.length;b.add(geo,matrixAt(x,y,z,l,h,w),c,.22);b.finish(at,k);
+  }
+  function line(a,q,d,c,k=seal){
+    const at=b.uv.length;b.limb(a,q,d,c);b.finish(at,k);
+  }
+  // Smooth the cross sections within each panel and split the normals at
+  // shut lines. The centre of the windscreen projects ahead of the A posts.
+  function sheet(rows,c,k){
+    const rgb=new THREE.Color(c),m=rows.length,n=rows[0].length,start=b.p.length/3;
+    const diff=(a,b)=>new THREE.Vector3(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+    for(let i=0;i<m;i++)for(let j=0;j<n;j++){
+      const row=rows[i],p=row[j],u=diff(rows[Math.min(i+1,m-1)][j],rows[Math.max(i-1,0)][j]);
+      const v=diff(row[Math.min(j+1,n-1)],row[Math.max(j-1,0)]);
+      const normal=v.cross(u).normalize(),s=.58+.42*Math.min(1,p[1]/belt);
+      b.p.push(...p);b.n.push(normal.x,normal.y,normal.z);
+      b.c.push(rgb.r*s,rgb.g*s,rgb.b*s);b.uv.push(k*4+i/(m-1),j/(n-1));
+      if(i&&j){const a=start+i*n+j;b.i.push(a-n-1,a-n,a,a,a-1,a-n-1)}
+    }
+  }
+  return {box,part,line,sheet,col,tyre,round};
 }
