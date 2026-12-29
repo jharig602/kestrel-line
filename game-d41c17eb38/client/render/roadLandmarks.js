@@ -65,57 +65,75 @@ export function roadLandmark(b,m,winter){
     }
   }
   if(m.kind==='lorry'){
-    // Trailer and tractor pivot independently about the fifth wheel.
-    hull(.52,.48,0,3.75,.22,1.17,black,5);
-    for(const x of [-.83,1.43,2.055])wheels(x,.285,.591,.26);
-    hull(.845,1.32,0,3.12,1.41,1.58,'#275562',47);
+    // Dimensions in metres. The short cab-over sits at an angle to the
+    // container. The rear wheels, rub rails and twist locks stay square.
+    const orange='#ed771c', ocean='#286674', edge='#889998', oxide='#934927';
+    box(.14,.70,0,10.22,.29,1.36,black,5);
+    for(const x of [-2.49,3.65,4.77])wheels(x,.485,1.03,.36);
+    box(1.25,2.36,0,8.14,2.44,2.53,ocean,47);
     for(const s of pair){
-      for(let i=0;i<24;i++)box(-.628+.129*i,1.32,.801*s,.044,1.32,.02,'#336070',47);
-      for(const y of [.658,1.99])box(.84,y,.823*s,3.19,.075,.06,tin,5);
-      for(let i=0;i<14;i++)box(-.59+.215*i,.659,.856*s,.179,.048,.013,i%2?red:white,45);
-      for(let i=0;i<3;i++)box(-.13+i*.36,1.32,.836*s,.213,1.32,.02,i===2?'#ce8730':'#aeae98',46,-.39);
-      for(const x of [-.68,2.37])box(x,1.34,s*.823,.082,1.37,.06,chrome,5);
-      box(1.76,.615,s*.62,1.31,.052,.38,black,44);
-      box(2.369,.36,s*.6,.038,.47,.34,black,44);
-      for(const z of [.13,.61])box(2.44,1.32,z*s,.044,1.31,.032,tin,5);
-      box(2.447,.54,s*.648,.034,.104,.24,red,45);
-      hull(.34,.394,.655*s,1.02,.372,.235,tin,5);
-      for(const x of [-.014,.681])box(x,.391,.78*s,.071,.34,.036,black,44);
+      box(1.25,1.04,1.19*s,8.26,.18,.15,black,5);
+      for(const h of [1.17,3.56])box(1.25,h,1.293*s,8.23,.125,.102,edge,5);
+      for(let i=0;i<29;i++){
+        const x=-2.62+.276*i;
+        box(x,2.37,1.279*s,.111,2.31,.055,ocean,47);
+        box(x-.057,2.37,1.302*s,.014,2.28,.02,'#669096',5);
+        if(i%2===0)box(x,1.118,1.356*s,.206,.064,.02,i%4?white:red,45);
+        if(i%4===1)box(x,1.19,1.357*s,.081,.041,.017,gold,45);
+      }
+      for(let i=0;i<3;i++)box(-1.986+.59*i,2.37,1.315*s,.44,2.534,.024,i===2?orange:'#e9e6d5',5,-.473);
+      for(const x of [-2.79,5.283]){
+        box(x,2.37,s*1.298,.132,2.51,.112,edge,5);
+        for(const y of [1.19,3.53])box(x,y,s*1.316,.174,.178,.113,oxide,15);
+      }
+      for(const z of [.19,.98])box(5.36,2.37,z*s,.06,2.32,.05,edge,5);
+      box(5.38,.884,.994*s,.07,.19,.39,red,45);
+      box(4.18,1.008,s*.91,2.32,.064,.65,black,44);
+      for(const x of [3.064,5.335])box(x,.618,s*.925,.06,.744,.622,rubber,44);
+      hull(-1.003,.608,.934*s,1.753,.644,.582,'#adb5b4',5);
+      for(const x of [-1.61,-.39])box(x,.61,1.227*s,.089,.604,.034,black,44);
+      for(const y of [.39,.68])box(1.5,y,s*1.19,2.55,.119,.07,edge,5);
+      for(const x of [.41,2.57])box(x,.644,s*1.105,.069,.732,.1,black,44);
     }
-    // Rain channels, a sag in the trailer roof and locking bars.
-    box(.835,2.023,0,3.11,.025,1.556,'#49646a',47);
-    for(const side of pair){
-      box(.846,2.057,.751*side,3.119,.047,.055,tin,5);
-      box(-.151,2.063,.735*side,.16,.04,.125,'#814527',15);
-      box(2.446,1.713,side*.72,.045,.192,.068,red,45);
+    // Exposed standing seams on the sun-facing side of the container.
+    box(1.25,3.594,0,8.11,.058,2.536,'#2a4549',5);
+    for(let j=0;j<32;j++){
+      const x=-2.61+.25*j;
+      box(x,3.628,0,.13,.063,2.373,j%9?'#365154':'#495a55',5);
+      if(j%5===0)box(x,3.655,.74*Math.sin(j),.072,.036,.29,oxide,15);
     }
-    for(let j=0;j<20;j++)box(-.591+.15*j,2.03,0,.06,.032,1.47,'#336070',47);
-    for(const x of [-.51,2.235])box(x,2.05,0,.049,.03,1.61,tin,5);
+    for(const x of [-2.73,5.26])box(x,3.646,0,.112,.055,2.54,edge,5);
     const cab=b.p.length;
-    hull(.04,.77,0,1.014,.81,1.217,'#ea8222');
-    hull(.115,1.286,0,.87,.639,1.19,glass,43);
-    hull(.445,1.356,0,.281,.94,1.23,gold);
-    wind(-.347,1.317,1.18,.566,-.168);
-    hull(.097,1.673,0,.976,.185,1.265,gold);
-    hull(.197,1.79,0,.69,.159,1.08,'#d48b32',46,.105);
-    nose(-.461,.728,1.175);
+    hull(-.03,1.338,0,1.912,1.174,2.257,orange);
+    hull(.12,2.297,0,1.658,1.02,2.192,glass,43);
+    hull(.676,2.41,0,.665,1.47,2.268,orange);
+    wind(-.806,2.32,2.169,.941,-.193);
+    hull(.081,2.859,0,1.859,.257,2.31,orange);
+    hull(.256,3.091,0,1.439,.354,2.165,'#e47724',42,.154);
+    hull(-.171,3.249,0,.607,.075,.967,black,44,.154);
+    for(let i=0;i<6;i++)box(-.39+.088*i,3.253+.014*i,0,.052,.031,.82,tin,5,.154);
+    hull(-.972,1.296,0,.152,.748,1.353,black,44);
+    for(let i=0;i<6;i++)box(-1.054,1.026+i*.109,0,.03,.035,1.252,tin,5);
+    hull(-.947,.729,0,.277,.275,2.224,'#494944',5);
+    box(-1.096,.736,0,.026,.173,.48,'#edd69e',40);
     for(const s of pair){
-      box(-.33,1.331,.596*s,.059,.599,.042,gold,42,-.17);
-      box(.205,1.211,.613*s,.036,.79,.031,black,44);
-      box(.19,.946,.622*s,.144,.039,.021,black);
-      box(-.06,.559,.636*s,.68,.056,.09,black);
-      box(.382,.302,.604*s,.28,.066,.191,tin,5);
-      rod([-.24,1.54,.58*s],[-.335,1.47,.773*s],.035,black);
-      hull(-.323,1.34,.774*s,.119,.252,.089,black,44);
-      emit(lamp,.28,1.922,.375*s,.117,.137,.117,'#ff8612',45);
-      emit(lamp,.553,1.148,.624*s,.092,1.441,.092,tin,5);
+      hull(-.995,1.046,s*.878,.123,.232,.382,'#ffefbc',45);
+      box(-1.053,1.229,.939*s,.042,.071,.241,gold,45);
+      box(-.746,2.307,1.092*s,.114,1.036,.106,orange,42,-.188);
+      box(.262,2.16,1.108*s,.084,1.347,.06,black,44);
+      box(.046,1.634,1.144*s,.24,.066,.034,black);
+      for(const y of [1.445,1.515])box(-.007,y,1.143*s,1.824,.041,.018,'#fff3cc',5);
+      box(.712,.585,1.014*s,.47,.532,.296,black,44);
+      for(const y of [.361,.604,.85])box(.705,y,1.149*s,.425,.058,.19,tin,5);
+      rod([-.55,2.75,1.075*s],[-.64,2.65,1.333*s],.044,black);
+      hull(-.64,2.402,1.32*s,.168,.52,.107,black,44);
+      emit(lamp,.672,3.449,.838*s,.182,.189,.182,'#ff950e',45);
+      emit(lamp,1.05,1.904,1.036*s,.151,2.631,.151,tin,5);
+      emit(lamp,1.05,3.22,1.036*s,.156,.15,.156,black,44);
     }
-    wheels(-.109,.271,.536,.181);
-    // The torn wind deflector exposes the cab's roof vent.
-    hull(.177,1.893,0,.37,.055,.46,black,44,.08);
-    hull(.176,1.921,0,.311,.052,.395,tin,50,.08);
-    transform(cab,.76,-1.617,.043);
-    for(let i=-1;i<2;i++)rod([-.99,1.08,.27*i],[-.72,.856,.21*i],.046,i?black:red);
+    wheels(-.214,.49,.998,.331);
+    transform(cab,.33,-4.02,0);
+    for(let i=-1;i<2;i++)rod([-3.06,1.855,.43*i],[-2.77,1.273,.38*i],.06,i?black:red);
   }else if(m.kind==='ambulance'){
     hull(0,.437,0,4.52,.23,1.42,black,5);
     for(const x of [-1.53,1.59])wheels(x,.349,.696,.25);
@@ -268,7 +286,7 @@ export function roadLandmark(b,m,winter){
   }
   // Long commercial bodies share short collision bays. Set the track width
   // for each type, preserving wheel circles and road contact.
-  const scale=m.kind==='lorry'?.9:m.kind==='bus'?.915:m.kind==='ambulance'?.956:.972;
+  const scale=m.kind==='lorry'?.973:m.kind==='bus'?.915:m.kind==='ambulance'?.956:.972;
   for(let i=first;i<b.p.length;i+=3){
     b.p[i+2]*=scale;
     b.n[i+2]/=scale;

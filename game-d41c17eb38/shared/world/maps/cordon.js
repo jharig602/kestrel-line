@@ -30,6 +30,8 @@ export const customsPlan={
     ['trail',1,[91,23],[115,23]],['trail',1,[83,110],[117,110]],
     ...[53,61,77,85].map(v=>['road',2,[107,72],[127,v],[214,v],[234,72]])
   ],
+  // Extend the original survey after vegetation has consumed its seeded draws.
+  extensions:{lorry:{x:120,y:53,w:11,h:3}},
   marks:{lorry:[123,53],bus:[36,78],shrine:[76,20],watertower:[210,114],helicopter:[172,134],statue:[64,46],scanner:[164,68],ambulance:[51,100],tram:[202,12],marquee:[54,41]},
   props:[],roadside:[],
   targets:'warehouse inspection bazaar bondhouse coach garage dogrun watch post bank scale customs garage-row police isolation',

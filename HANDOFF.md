@@ -1256,7 +1256,7 @@ Claude, from main at `b794e74`. The owner reported that firing a lot sounded lik
 
 ## v2.04 raid environments • graphics review
 
-Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-a7c0aa35bf. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. No shared rules, saves, server code or audio edits.
+Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview used game-4aba939e8c. The current draft selects game-d41c17eb38. All five published folders are untouched. Coordinate the five-folder retention step separately at release. Rebase the art changes if the active game has moved. Check PRs #101 and #106 for overlap before integrating them. The Checkpoint lorry changes the shared map. Keep client and server on matching map versions.
 
 - Run `node tools/raidInventory.mjs > raid-assets.csv` inside the active game. The report separates 1,917 fixture placements, 696 searchable placements, 70 landmarks, 31 landscape props, 144 cutaway roofs and 867 pickup definitions. Tile counts and stair access points describe the map grid. The list groups generated foliage and does not count every decorative subpart.
 - Two new four-by-four sheets use eight more 512 × 512 RGBA layers in the existing texture array. The two files add about 1.77 MB of transfer and about 10.7 MiB of GPU memory with mipmaps. Procedural material fallbacks stay available. Recheck memory, frame time and thermal behaviour on physical phones before release.
@@ -1267,7 +1267,7 @@ Graphics branch art/field-materials-204 starts at 4e00ad9. The earlier preview u
 
 ### Checkpoint and vehicle review • draft #111
 
-The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `a7c0aa35bffcb54ee978c861fcfa3431fb65a837`. Keep this in review. No change to saves, gameplay, collision data, shared files, server or audio.
+The graphics draft replaces its unpublished preview folder only. The v2.03 loader and five published builds on main are unchanged. The active draft game tree is `d41c17eb38fb825c1333d78f4d090309c4c9f876`. Keep this in review. The lorry now occupies a larger area on the shared Checkpoint grid.
 
 - Work in the order from `node tools/raidInventory.mjs --queue`. Join it to the default export on Work ID. There are 4,521 inventory rows and 1,490 review entries. A slot and body combination is an entry even where it shares a mesh. Adding SUV and minivan choices and fitting other vehicle styles into different bays expanded the review by 11 entries. A generated swatch, updated material or successful test does not establish visual approval.
 - Entries 1–26 cover 210 road placements. Entries 27–31 cover 15 field props. Each got a sample geometry comparison with the prior draft. Review these from additional angles and on hardware before sign-off. Open work includes more natural deformation, window reflections, weathering, individual wear and visual review in each location. Do not count shared meshes as separately sculpted models.
@@ -1286,6 +1286,12 @@ The graphics draft replaces its unpublished preview folder only. The v2.03 loade
 
 This revision starts from 7c88884. Stay on the graphics draft. The owner's visual references are the AI concept images for the Checkpoint approach, Resort records room and overturned coach by the rink. The mockups are separate from the playable scenes. Do not mark the meshes as visually approved on the basis of the mockups.
 
-- Review the three scenes at normal gameplay framing. For Checkpoint use player position (125.5,57). For Resort use (73,24) at 0.79 zoom and (82,103) at 1.0 zoom. Keep time at 13:20 with clear weather. The original collision areas and sight masks remain in place. The lorry and coach in particular have less room than the concepts allow.
+- Review the three scenes at normal gameplay framing. For Checkpoint use player position (125.5,57). For Resort use (73,24) at 0.79 zoom and (82,103) at 1.0 zoom. Keep time at 13:20 with clear weather. The Checkpoint lorry uses a larger footprint. The Resort coach retains its original footprint.
 - patina.webp contains 16 generated material samples mapped to existing geometry or world coordinates. See ASSETS for their order. New rendering code includes deckShade.js and surfaceStudy.js. Look for the aged vehicles, varied workspaces, worn approaches and the carpet under the hotel desks. The material array now uses 27 layers and the cover texture has two channels. Validate device memory, frame times and detail at mobile resolution before integration.
-- Check the queue for 1,490 work IDs, retaining all previous 1,474 and adding 16 material samples. The next untouched prop is stone. Finish the close inspection of characters and weapons separately. No gameplay, server, save, collision or recording edits. The previous asset holds remain.
+- Check the queue for 1,490 work IDs, retaining all previous 1,474 and adding 16 material samples. The next untouched prop is stone. Finish the close inspection of characters and weapons separately. No server code, save or recording edits. The previous asset holds remain.
+
+## v2.04 draft • Checkpoint and Resort follow-up
+
+The Checkpoint lorry now occupies 11 × 3 metres starting at (120, 53). The client and server must both load the new district. Apply the new footprint after seeded vegetation placement to avoid moving unrelated trees. The original 5 × 2 area remains inside the new truck. The only changed wall cells are the 23 added tiles. The four-metre lane between the covered truck and the blue vehicle stays open. Test movement and fire around the front corners in multiplayer before release.
+
+Compare the orange tractor, container roof, trees and lane wear at the crossing. At the hotel, inspect the north wall across the first desk row. The three lamps and walnut shelves are visual only. The divided panes still use transparent glass. Check the snow and tyre paths along the rink loop, particularly at the junction. Keep the same camera positions listed above. Review phone frame times before integration.

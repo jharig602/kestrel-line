@@ -222,8 +222,8 @@ export class Wild {
   tree(x, y, up, far = false) {
     if(this.valley){
       const span=x>85&&x<115&&[23,72,110].some(z=>Math.abs(y-z)<8);
-      const v=(.72+.48*hash(y+3,x))*(span?.53:x>52&&x<79&&y>42&&y<52?.53:1);
-      return this.add(far?'grove':'linden',x,y,up,{size:v*(far?1.42:1),tall:v*(far?1.28:1)});
+      const v=(.72+.48*hash(y+3,x))*(x>=120&&x<129&&y>=49&&y<53?.81:1)*(span?.53:x>52&&x<79&&y>42&&y<52?.53:1);
+      return this.add(far?'grove':'linden',x,y,up,{size:v*(far?1.42:1),tall:v*(far?1.28:1),r:x>=124&&x<125&&y>=52&&y<53?.5:hash(x*3.1,y*1.7)});
     }
     const r = hash(x, y), q = hash(y + 9, x + 3), s = far ? 1.05 + q * 0.55 : 0.86 + q * 0.28;
     return this.add(hash(x + 31, y + 17) < 0.21 ? 'birch' : 'fir', x, y, up, { size: s, tall: s * (0.92 + r * 0.22), r });
@@ -260,6 +260,18 @@ export function undergrowth(map, wild) {
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
     if (isSolid(at(x, y)) || surfaceAt(map, x + 0.5, y + 0.5, 0) !== 'snow') continue;
     if (reserved[y*f.w+x]) continue;
+    if(map.id==='resort'&&y>=14&&y<=17&&x>62&&x<135){
+      // Short dogwood stems and snow-loaded evergreen sprays under the
+      // hotel windows. Leave breaks in the planting along the snow line.
+      const roll=hash(x+83,y),u=x+.34+.31*hash(y,x),v=y+.42;
+      const band=.47+.32*Math.sin(x*1.67)+.21*Math.cos(x*.48-y*.37);
+      if(roll<band*(y===17?1.04:y===16?.63:.21)){
+        wild.add('thicket',u,v,0,{size:1.88,tall:.88});
+        wild.add('juniper',u-.26,v+.13,0,{size:1.54,tall:.98});
+        if(roll<.32)wild.add('thicket',u+.35,v-.41,0,{size:1.41,tall:1.21});
+        continue;
+      }
+    }
     const by = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => isSolid(at(x + a, y + b))), tree = by.some(([a, b]) => at(x + a, y + b) === MAT.TREE);
     const thick = Math.sin(x * 0.31 + 2) * Math.cos(y * 0.27 + x * 0.09) * 0.5 + 0.5;       // it grows in patches
     // Group grasses in sheltered hollows and leave scoured patches

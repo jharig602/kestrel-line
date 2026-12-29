@@ -62,17 +62,83 @@ if(uPatina>.5){
   vec2 p=vW.xz;
   float grain=texture2D(uDetail,p*.18).r;
   float rangeFade=1.-smoothstep(.055,.12,length(fwidth(p)));
+  // Finish after the swatches. A vehicle-width repair or a snowbank
+  // should still read at normal camera distance, even with mipmapping.
+  if(uStorey==0.&&(uRegionID==1.||uRegionID==5.)&&(base==1.||base==5.)){
+    bool winter=uRegionID==5.;
+    float path=base==1.?1.-verge:0.;
+    float laneWear=0., shoulder=0.;
+    if(!winter&&p.x>=106.&&p.x<234.){
+      // Match the lanePaint easing at both ends of the customs plaza.
+      float u=smoothstep(0.,1.,min((p.x-106.)/28.,(234.-p.x)/22.));
+      float spacing=mix(.85,4.,u);
+      float crossRoad=p.y-72.+3.5*u;
+      float edge=abs(crossRoad)-4.*spacing;
+      float falloff=smoothstep(106.,116.,p.x)*(1.-smoothstep(225.,234.,p.x));
+      float strip=1.-smoothstep(.25,1.62,edge+.59*(mid-.5)+.29*(grain-.5));
+      path=max(path,strip*falloff);
+      shoulder=falloff*(1.-smoothstep(.28,2.54,abs(edge-.32)));
+      float offset=abs(mod(crossRoad,spacing)-spacing*.5);
+      laneWear=(1.-smoothstep(.06,.57,abs(offset-.81)))*falloff*strip*u;
+    }
+    if(winter){
+      // Leave the ice, its painted rings and the tiled forecourt alone.
+      bool rink=p.x>45.&&p.x<76.&&p.y>90.&&p.y<107.;
+      // The existing line atlas carries the plough and tyre paths.
+      float chalk=max(ink.r,ink.g);
+      path=max(path,smoothstep(.17,.42,ink.a)*(1.-smoothstep(.08,.3,chalk))*float(ink.b<.11));
+      if(rink)path=0.;
+      laneWear=smoothstep(.34,.81,ink.a)*(1.-smoothstep(.04,.19,chalk));
+      shoulder=smoothstep(.12,.66,ink.a)*smoothstep(.03,.24,ink.b-ink.r);
+    }
+    if(path>.001){
+      vec2 wobble=vec2(mid,grain)-.5;
+      vec2 tear=vec2(texture2D(uCloud,p*.41).r,texture2D(uCloud,p.yx*.53).r);
+      vec2 buckled=p+driftUV*1.84+wobble*.43+.116*vec2(scuff,big)+.46*tear;
+      vec4 slab=fragments(buckled*vec2(.29,.39));
+      float mask=smoothstep(.46,.65,.48*mid+.35*grain+.17*tear.x);
+      float lip=(1.-smoothstep(.003,.058,slab.y))*mask;
+      float crack=(1.-smoothstep(.003,.018,slab.y))*mask;
+      float grit=uPatina>.5?swatch(44.,p*.48+driftUV*.29).a:grain;
+      float tar=(.046+.071*big+.069*grain+.081*(scuff-.5))*(.41+1.56*grit);
+      tar*=.94+.14*slab.z+.10*slab.w;
+      vec3 baseTar=tar*(winter?vec3(.44,.46,.49):vec3(.83,.81,.78));
+      vec3 finish=mix(baseTar,a.rgb,winter?.15:.278);
+      float pigment=smoothstep(.13,.58,max(marks.r,marks.g))*marks.a;
+      if(winter){
+        pigment*=1.-smoothstep(.01,.09,ink.b-ink.r);
+        finish*=.52+.54*grain+.41*scuff;
+      }
+      float scrape=clamp(.61+.57*grain-.39*lip-.31*scuff,0.,1.);
+      finish*=1.-(.19+.3*mask)*laneWear-.14*lip;
+      finish=mix(finish,marks.rgb*.94,min(1.,pigment*scrape*(.56+grit)));
+      finish*=1.-.89*crack;
+      float flecks=smoothstep(.47,.73,.68*grain+.32*scuff);
+      if(winter){
+        float slush=shoulder*smoothstep(.32,.65,.33*mid+.21*grain+.28*scuff+.18*grit);
+        slush+=.27*smoothstep(.59,.77,.4*grain+.6*scuff)*(1.-laneWear);
+        finish=mix(finish,vec3(.44,.49,.52),slush*.82);
+      }else{
+        vec2 cell=p*8.;
+        vec2 seed=gritSeed(floor(cell));
+        float debris=1.-smoothstep(.12,.41,length(fract(cell)-.25-.5*seed));
+        finish=mix(finish,vec3(.48,.246,.063)*(.56+seed.x),debris*step(.58,seed.y)*clamp(shoulder*.44+lip*flecks,0.,1.)*smoothstep(.36,.64,grain)*(.4+seed.x));
+      }
+      a.rgb=mix(a.rgb,finish,path*(1.-.81*kPool)*(1.-.33*uStorm.x));
+      kRough=mix(kRough,(winter?.53:.79)-.18*laneWear,path*(1.-uStorm.x));
+    }
+  }
   // Per-floor occlusion is packed into the cover map. It survives
   // roof cutaways and contains only permanent scenery.
   // Local wear follows the landing of the coach and the arc of the
   // articulated truck. Distances are expressed in metres, in map space.
   if(uStorey==0.&&uRegionID==1.&&p.x>108.&&p.x<133.&&p.y>48.&&p.y<69.){
-    vec2 nearCab=p-vec2(125.5,54.);
+    vec2 nearCab=p-vec2(122.5,54.5);
     float approach=nearCab.y-.64+.59*nearCab.x-.024*nearCab.x*nearCab.x;
     float tread=abs(abs(approach)-.81);
     float smear=(1.-smoothstep(.042,.176,tread))*smoothstep(-14.,-6.,nearCab.x)*(1.-smoothstep(-1.,1.,nearCab.x));
     a.rgb*=1.-smear*(.37+.41*grain);
-    float litter=length((nearCab+vec2(3.74,1.21))*vec2(.44,.85));
+    float litter=length((nearCab+vec2(1.74,1.21))*vec2(.44,.85));
     float margin=(1.-smoothstep(1.3,4.6,litter))*(.27+.73*grain);
     vec2 cell=p*9.;
     vec2 seed=gritSeed(floor(cell));

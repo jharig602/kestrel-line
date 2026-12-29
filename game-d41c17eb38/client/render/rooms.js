@@ -17,6 +17,57 @@ const ROUND = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
 const HOLDS = new Set([MAT.CONCRETE, MAT.BRICK, MAT.SHEET, MAT.PLYWOOD]);
 const SIDES = [[0, -1, 0], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2], [0, 1, Math.PI]];
 
+// A continuous run of shallow walnut cases between the north windows.
+// Only the spines need geometry, the books sit behind the face frame.
+function recordsBay(p,k,x){
+  const walnut='#713f27',edge='#995e36',brass='#d2a358',dark='#231611';
+  const spine=['#334847','#843925','#80553b','#a18861','#484633','#3b2b28','#bdac89','#752c20','#283337'];
+  const rand=i=>hash(k*100+7,i);
+  p(0,.02,.045,.998,1.69,.085,dark);
+  for(const s of [-1,1]){
+    p(s*.468,.035,.129,.062,1.68,.252,walnut);
+    p(s*.466,.067,.262,.032,1.55,.021,edge);
+    p(s*.213,.051,.131,.414,.332,.176,walnut);
+    p(s*.213,.091,.227,.35,.249,.027,edge);
+    p(s*.213,.192,.256,.122,.038,.033,brass);
+  }
+  for(let i=0;i<3;i++){
+    const y=.398+i*.404;
+    p(0,y,.138,.922,.051,.256,edge);
+    p(0,y+.005,.272,.917,.018,.013,walnut);
+    const seed=i*31;
+    const stacked=rand(seed)<.3;
+    let x=-.427;
+    if(stacked){
+      for(let j=0;j<4;j++){
+        const u=-.237+.023*Math.cos(j+k);
+        p(u,y+.05+j*.065,.14,.339,.057,.207,j%2?walnut:'#ceb997');
+        p(u,y+.102+j*.065,.14,.352,.012,.222,dark);
+      }
+      x=-.038;
+    }
+    const bindings=rand(seed+13)>.52;
+    for(let j=0;j<12;j++){
+      const q=rand(seed+j+1),w=.05+.067*q;
+      if(x+w>.435)break;
+      const h=bindings?.315:.204+.135*rand(seed+j+16);
+      const color=spine[Math.floor((bindings?rand(seed+22):q)*spine.length)];
+      const front=.203+.036*rand(seed+j+26);
+      p(x+w/2,y+.051,front-.074,w-.007,h,.148,color);
+      if(q>.12)p(x+w/2,y+.051+h*.63,front+.004,w*.78,bindings?.081:.022,.012,bindings?'#e7d1a2':brass);
+      x+=w+.004;
+    }
+  }
+  p(0,1.607,.143,.997,.078,.277,walnut);
+  p(0,1.667,.152,.998,.048,.304,edge);
+  p(0,1.706,.141,.998,.066,.285,walnut);
+  if(x%6===3){
+    p(0,1.166,.247,.149,.371,.074,brass);
+    p(0,1.246,.333,.156,.217,.134,new THREE.Color().setRGB(5,2.55,.77));
+    for(const y of [1.218,1.465])p(0,y,.335,.189,.033,.153,brass);
+  }
+}
+
 export function dress(map, z, b, { busy }) {
   const f = map.floors[z], W = f.w, H = f.h, dark = map.light === 'dark';
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? MAT.ROCK : f.walls.cells[y * W + x]);
@@ -36,6 +87,10 @@ export function dress(map, z, b, { busy }) {
       const s = Math.sin(a), c = Math.cos(a), h = hash(x * 2 + dx, y * 2 + dy), k = hash(y + dx * 3, x + dy * 5);
       /** x along the wall, y up, `out` how far the middle stands off it. */
       const p = (px, py, out, sx, sy, sz, col, shade = 0) => { const q = -0.5 + out; b.box(x + 0.5 + px * c + q * s, py, y + 0.5 - px * s + q * c, sx, sy, sz, col, a, shade); };
+      if(map.id==='resort'&&x>=67&&x<84&&z===0&&dy===-1&&y===19&&!low&&!busy.has(y*W+x)){
+        recordsBay(p,k,x);
+        continue;
+      }
       // Skirting, and the runs of pipe that follow a whole wall because they are chosen by its line.
       p(0, 0, 0.02, 1.02, 0.1, 0.04, place?.tone || (kind === 'wood' ? '#4b3625' : '#3c434a'));
       if(place && !low && !busy.has(y*W+x) && h<.46) {

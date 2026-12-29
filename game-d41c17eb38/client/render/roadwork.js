@@ -155,7 +155,7 @@ function prepare(land){
  return lines.map(l=>{
    const {points,r,kind}=l,paths=ribbon(l),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
    const sides=[-1,1].map(s=>({
-     edge:paths(s,-.73*s),gutter:paths(s,-.49*s),
+     bank:paths(s,-.13*s),edge:paths(s,-.73*s),gutter:paths(s,-.49*s),
      wheels:kind==='road'?[paths(.5*s,-.81),paths(.5*s,.81)]:[paths(0,.86*s)]
    }));
    return {...l,sides,axis:paths(0,0),box:[Math.min(...xs)-r-2,Math.min(...ys)-r-2,Math.max(...xs)+r+2,Math.max(...ys)+r+2]};
@@ -206,7 +206,26 @@ export function roadLines(g,map,bounds){
      }
    }
    const paved=kind==='road';
-   for(const {edge,gutter,wheels} of sides){
+   const ploughed=map.id==='resort'&&paved;
+   if(ploughed){
+     stroke(axis,2*r-.38,'#13171b59');
+     // The rink loop returns to its own approach. Mask the converging
+     // banks and edge stripes where the plough crosses that junction.
+     const [x,y]=l.points.at(-1);
+     if(l.points.slice(1,-1).some(([u,v])=>u===x&&v===y)){
+       const cut=new Path2D();
+       cut.rect(-2,-2,map.w+4,map.h+4);
+       cut.moveTo(x+r+.61,y);cut.arc(x,y,r+.61,0,Math.PI*2);
+       g.clip(cut,'evenodd');
+     }
+   }
+   for(const {bank,edge,gutter,wheels} of sides){
+     if(ploughed){
+       stroke(bank,1.65,'#aac6e485');
+       stroke(bank,.71,'#d7e9ff8f');
+       stroke(gutter,.74,'#8198ae69');
+       for(const p of wheels)stroke(p,.61,'#131615a2');
+     }
      for(const p of wheels){
        stroke(p,.36,paved?'#11192130':winter?'#34465c63':'#251d145d');
        stroke(p,.22,paved?'#11151b2b':'#281f1747',[.072,.063]);

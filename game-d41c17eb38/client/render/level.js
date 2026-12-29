@@ -364,6 +364,9 @@ function placeLanterns(map, z, exits) {
   // Only desks with a working lamp contribute a small baked pool.
   // Keep them out of the halo pass and out of game sight calculations.
   if(map.id==='resort'&&z<=1){
+    if(!z)for(let x=69;x<84;x+=6){
+      if(open(x,19))add(x+.5,19.41,[1,.555,.223],2.46,.94,{mark:true,up:1.44,shaded:true});
+    }
     const order=new Map();
     for(const item of map.fittings)if(item.z===z){
       const index=order.get(item.venue)||0;
@@ -793,6 +796,26 @@ function furnish(map, z, { props, glass, fence, wild }) {
       else pillar(props, cx, cy);
     } else if (m === MAT.GLASS) {
       const across = wallish(at(x - 1, y)) || wallish(at(x + 1, y));
+      if(map.id==='resort'&&z===0&&y===18&&x>=63&&x<=134&&across){
+        // Bright inner sash set into a stone reveal. The panes retain the
+        // glass pass and its alpha so actors remain visible through them.
+        const oak='#754d31',cream='#ead4a7',iron='#383333',front=y+.945;
+        props.box(cx,0,cy,1,.5,1,'#897764');
+        props.box(cx,.493,cy,1.055,.077,1.213,cream);
+        props.box(cx,.571,front,.998,.053,.139,oak);
+        for(const s of [-1,1]){
+          props.box(cx+s*.452,.55,front,.089,1.345,.142,oak);
+          props.box(cx+s*.398,.58,front+.034,.029,1.246,.105,cream);
+        }
+        props.box(cx,1.795,front,1,.104,.182,oak);
+        props.box(cx,.575,front,.042,1.235,.082,iron);
+        for(const y0 of [.984,1.403]){
+          props.box(cx,y0,front,.815,.059,.097,iron);
+          props.box(cx,y0+.042,front+.051,.821,.018,.028,cream);
+        }
+        glass.box(cx,.6,front-.044,.875,1.22,.028,new THREE.Color().setRGB(.85,1.48,2.18),0,0);
+        continue;
+      }
       const base = map.light === 'dark' ? '#3a4048' : '#8d8f94';
       props.box(cx, 0, cy, 1, 0.75, 1, base);
       props.box(cx, WALL_H - 0.12, cy, across ? 1 : 0.24, 0.12, across ? 0.24 : 1, '#3b424b');

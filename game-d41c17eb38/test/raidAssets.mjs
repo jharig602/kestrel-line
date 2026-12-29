@@ -1,3 +1,6 @@
+import {BODY} from '../shared/tuning.js';
+import {castRay,circleFits,lineOfSight,matAt} from '../shared/sim/grid.js';
+import {MAT} from '../shared/sim/materials.js';
 import {terrainInventory} from '../tools/terrainInventory.mjs';
 import {trafficPlan,household,allocate} from '../client/render/trafficPlan.js';
 // Exercise the live district paths, including props that use a dedicated
@@ -112,6 +115,27 @@ for(const id of mapIds()){
       dedicated++;continue;
     }
     const b=new Builder();b.profile=monument[mkr.kind];landmark(b,mkr,true);refit(b,0,b.profile);validate(b,id+'/'+mkr.kind);marks++;
+    if(mkr.kind==='lorry'){
+      const {x,y,w,h}=mkr;
+      assert.deepEqual([w,h],[11,3]);
+      for(let i=0;i<w;i++){
+        const u=x+i+.5;
+        for(let j=0;j<h;j++)assert.equal(matAt(m.grid,x+i,y+j),MAT.TALL);
+        assert.equal(castRay(m.grid,u,y+h+1,0,-1,2).dist,1);
+        assert.equal(lineOfSight(m.grid,u,y+h+.5,u,y-.5),false);
+        assert.ok(circleFits(m.grid,u,y+h+1,BODY.RADIUS));
+      }
+      for(const s of [-1,1]){
+        const u=s<0?x-.5:x+w+.5;
+        for(let j=0;j<h;j++){
+          assert.equal(castRay(m.grid,u,y+j+.5,-s,0,2).dist,.5);
+          assert.ok(circleFits(m.grid,u,y+j+.5,BODY.RADIUS));
+        }
+      }
+      for(let k=0;k<b.p.length;k+=3){
+        assert.ok(b.p[k]>=x&&b.p[k]<=x+w&&b.p[k+2]>=y&&b.p[k+2]<=y+h);
+      }
+    }
   }
 }
 for(const {model} of Object.values(styles).flat()){

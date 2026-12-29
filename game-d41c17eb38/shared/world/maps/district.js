@@ -268,6 +268,17 @@ export function buildDistrictGrid(meta){
   if(rand()<density*(edge<7?1.65:grove>0||scar?1.22:.46)&&a[y-1][x]!== 't'&&a[y][x-1]!=='t')a[y][x]='t';
 
  }
+ // Final landmark envelopes share the same dimensions in the renderer,
+ // path grid and ray tests. Keep the seeded district beyond them stable.
+ for(const m of marks)if(p.extensions?.[m.kind]){
+  const {x:x0,y:y0,w:width,h:height}=m;
+  Object.assign(m,p.extensions[m.kind]);
+  rect(m.x,m.y,m.w,m.h,(x,y)=>{
+   if(x>=x0&&x<x0+width&&y>=y0&&y<y0+height)return;
+   if(a[y][x]!=='.')throw Error('Occupied landmark extension: '+m.id);
+   a[y][x]='v';
+  });
+ }
  for(let i=0;i<w;i++)a[0][i]=a[h-1][i]='!';
  for(let j=0;j<h;j++)a[j][0]=a[j][w-1]='!';
  for(const q of zones){
