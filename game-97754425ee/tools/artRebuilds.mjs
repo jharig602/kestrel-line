@@ -238,3 +238,35 @@ rebuilds.set('pickup/mag-rifle-signal/weaponmesh', {
   "comparison": "Kestrel-Line-Drift-and-Kestrel.jpg",
   "camera": "Resort day 201 at 13:00 clear, 87.66 125.52 at 1x, 89.82 125.10 at 0.19. Armory yaw 0.38 pitch 0.32, operator angle 0.12. Loose at 0.48 pitch 0.21."
 });
+
+rebuilds.set('street-elevation/blackpine/outfit/architecture', {
+  "note": "Green timber cladding, wraparound corner glazing, cream reveals, hood braces, loft panes and crossed paddles",
+  "reference": "262f7c6",
+  "file": "blackpineOutfit.js",
+  "comparison": "Kestrel-Line-Blackpine-Canoe-Hire.jpg",
+  "camera": "Blackpine day 201 at 13:00 clear. Player 73.45 120.4 at 1x. Entrance 77.48 115.1 height 2.68 distance 12.32 tilt 0.333 azimuth 1.783."
+});
+
+rebuilds.set('roof/blackpine-11/roofs', {
+  "note": "Gambrel roof with a raised rack for two curved hulls fitted with contrasting keel strips, gunwales, webbing and buckles",
+  "reference": "262f7c6",
+  "file": "blackpineOutfit.js",
+  "comparison": "Kestrel-Line-Blackpine-Canoe-Hire.jpg",
+  "camera": "Blackpine day 201 at 13:00 clear. Player 73.45 120.4 at 1x. Roof 69.5 116.3 height 3.7 distance 16.8 tilt 0.923 azimuth -0.263."
+});
+
+rebuilds.set('street-elevation/blackpine/payroll/architecture', {
+  "note": "Staggered masonry, stone courses, fluted piers, arch keystone, bronze trim, high transoms and individual office sign",
+  "reference": "262f7c6",
+  "file": "blackpinePayroll.js",
+  "comparison": "Kestrel-Line-Blackpine-Mill-Payroll.jpg",
+  "camera": "Blackpine day 201 at 13:00 clear. Player 185.5 58.43 at 1x. Entrance 182.85 57.75 height 2.917 distance 13.7 tilt 0.311 azimuth 0.067."
+});
+
+rebuilds.set('roof/blackpine-5/roofs', {
+  "note": "Slate mansard with mitred caps, four copper eyebrow dormers, two chimney stacks and a round glazed roof lantern",
+  "reference": "262f7c6",
+  "file": "blackpinePayroll.js",
+  "comparison": "Kestrel-Line-Blackpine-Mill-Payroll.jpg",
+  "camera": "Blackpine day 201 at 13:00 clear. Player 185.5 58.43 at 1x. Roof 182.74 51.8 height 3.95 distance 19.55 tilt 0.895 azimuth 0.282."
+});
