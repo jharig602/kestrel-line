@@ -1299,3 +1299,9 @@ Three sets after #118 bring the reviewed total to 78 of 1,660. New original entr
 Run node tools/raidInventory.mjs --appearances from the current game for the additional inventory. 40 of 428 linked and standalone appearances are reviewed. This list may grow as more roles and objects need distinct art. Use --queue for the original IDs and --usage for the estimated order from 2,048 simulated raid openings and map counts. Confirm the latest gameplay on main before applying more work from #111. Keep game statistics, seasonal changes and the live year intact.
 
 Matched evidence includes Kestrel-Line-Contractor-Fit.jpg, Kestrel-Line-Line-Pack.jpg, Kestrel-Line-Drift-and-Kestrel.jpg, Kestrel-Line-Blackpine-Canoe-Hire.jpg, Kestrel-Line-Blackpine-Mill-Payroll.jpg and Kestrel-Line-Blackpine-Boathouse-and-Payroll-Seasons.jpg. See the release PR for verification.
+
+## v2.10 • Ranger House and Helitack Base • game-9a99e982c8
+
+Three sets after #119 bring the reviewed total to 90 of 1,660. Original IDs #1452, #854, #1446, #1199, #1233, #1467, #1229, #1215 and Blackpine #436, #577, #437 and #579. The equipped review count is 48 of 428. Neither the Pipit grip nor roof snow correction adds review credit. All 1,570 pending original entries and 380 additional appearances remain in scope, including unsampled items. Preserve the current main gameplay, calendar and traffic when applying further sets from #111. See node tools/raidInventory.mjs --queue, --appearances and --usage. Usage estimates are based on map counts and 2,048 simulated opening raids.
+
+See Kestrel-Line-Quartermaster-Kit.jpg, Kestrel-Line-Farm-Double.jpg, Kestrel-Line-Blackpine-Ranger.jpg, Kestrel-Line-Blackpine-Rescue.jpg, Kestrel-Line-Pipit-Grip.jpg and Kestrel-Line-Blackpine-Roof-Thaw.jpg. The seasonal detail correction uses the regional pack scale. The curved steel roof at Helitack replaces the original slate surface while retaining its original ID. Check the release PR for validation.
