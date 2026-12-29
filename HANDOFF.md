@@ -1291,3 +1291,11 @@ See Kestrel-Line-Blackpine-Cabin.jpg, Kestrel-Line-Blackpine-Lodge.jpg, Kestrel-
 Three sets after #117 bring the reviewed total to 66 of 1,660. The latest 12 original entries are Blackpine #432, #573, #433 and #583, the Linesman Vest #1449, Post Sling #864 and Breaker Helmet #975 and five fittings #1260, #1208, #1230, #1288 and #1259. The fitted versions are recorded separately. Retain all 1,594 pending entries, including the single-use and unsampled items. Check for current gameplay revisions on main before applying new sets from #111. Preserve prior assets, now including both v2.07 and v2.08.
 
 Matched evidence includes Kestrel-Line-Blackpine-Saw-Hall.jpg, Kestrel-Line-Blackpine-Tree-Nursery.jpg, Kestrel-Line-Blackpine-Seasonal-Roofs.jpg, Kestrel-Line-Service-Kit.jpg and Kestrel-Line-Survey-Fittings.jpg. Check the release PR for test results. No changes to combat statistics, the calendar or saved gear.
+
+## v2.09 • Canoe Hire and Mill Payroll • game-15b84448bb
+
+Three sets after #118 bring the reviewed total to 78 of 1,660. New original entries cover #859, #1445, #978, #1201, #1200, #1434, #1437, #1223 and Blackpine #434, #575, #435, #580. The role correction carries no credit. All 1,582 pending entries remain in scope, including single-use and unsampled items.
+
+Run node tools/raidInventory.mjs --appearances from the current game for the additional inventory. 40 of 428 linked and standalone appearances are reviewed. This list may grow as more roles and objects need distinct art. Use --queue for the original IDs and --usage for the estimated order from 2,048 simulated raid openings and map counts. Confirm the latest gameplay on main before applying more work from #111. Keep game statistics, seasonal changes and the live year intact.
+
+Matched evidence includes Kestrel-Line-Contractor-Fit.jpg, Kestrel-Line-Line-Pack.jpg, Kestrel-Line-Drift-and-Kestrel.jpg, Kestrel-Line-Blackpine-Canoe-Hire.jpg, Kestrel-Line-Blackpine-Mill-Payroll.jpg and Kestrel-Line-Blackpine-Boathouse-and-Payroll-Seasons.jpg. See the release PR for verification.
