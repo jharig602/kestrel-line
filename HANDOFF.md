@@ -28,6 +28,25 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.22 • Graphics • game-25b2536d02
+
+Base f044d5a, the v2.21 story release. Graphics changes cover 13 renderer files, five tests and two review tables. The version brings the total to 21 game files. Keep the five newest builds by rotating out game-1d0cba59e3 (v2.17). The shared data, item IDs, saves, server, maps, seasonal weather, lighting system, clock and UI files remain as shipped in v2.21. Leave draft #111 open as a historical handoff. Interface drafts #131 and #133 remain separate.
+
+The original list now has 255 of 1,660 reviewed models and 180 of 428 reviewed supplementary appearances in this build. Pass 2 positions 1–34 follow the completed first pass. The 52 keys and quest objects in the Additional section are separately tracked. They still use their existing treatments.
+
+- Yard and Bastion cover positions 1–11 and 12–22. Each has an individually reviewed loose and worn model. The matched views in Kestrel-Line-Yard-Kit.jpg compare against game-1d0cba59e3, then that build with Yard applied.
+- Torch covers positions 23–34. The comparison in Kestrel-Line-Torch-Armory.jpg starts from game-7a4fa26527 with Midnight and Ember applied. The three magazines use their existing compatibility and feed locations. Inspection evidence stays outside the game.
+
+Release checks and limitations
+
+- The first suite passed 236 of 237 scripts. lineEquipment expected a vertex more than 230 mm forward of the head origin. Both new Snowblind lenses use a recessed 226 mm centre and a 227 mm front ring. The revised test locates both centres and rings on the head bone, including their 84 mm separation. Removing the goggles or substituting a monocular fails the new check. No model dimensions changed.
+- In local Chromium, a test-only planner fixture supplied the Fjord 10 equipped with Hollow and Prism, the Freight Frame and Imre with a Stub Twelve. The two squad renders and portrait checks completed. Deploy to lineup took 167.6 and 77.3 seconds on software WebGL with other tests running. The longest observed main-thread task took 16.5 seconds. The reported PC freeze remains open pending hardware testing. Both runs used the first candidate, whose only game tree difference is the lineEquipment test. All runtime blobs match.
+- Both inventory exports for the original list, the usage breakdown and the appearance queue retain all prior entries. Traffic counts are unchanged. Evidence and comparison images remain outside the game. The smallest fittings are only a few pixels wide at play distance.
+- Git metadata supplies the unchanged recording sizes for the compactAudio test. Local browser checks omitted playback and returned 404 for missing lobby and deploy music. No recordings were added or changed.
+- Node 24.24.0 passed all 237 scripts on the corrected tree. Menu coverage includes 10 saves and 4,028 presses across 50 button types. The asset register uses Git blob IDs, including the unchanged audio inventory.
+- Desktop at 1440×900 and touch emulation at 844×390 both showed the correct version and opened the gear inspector. The footer crops the lower part of the Roughneck button on initial display at 844×390. Reported to Interface on #129.
+- Resort, clear day 201 at 13:00, shows all 34 loose items at 1× and in detail, with an equipped operator in each scene. The field fixture uses synchronous posing. Six renders returned WebGL error 0. The operator partly overlaps the nearby Marshal Six in the grouped test. The isolated views show it unobstructed. The rarity glow can show a straight cutoff where the sprite meets the terrain. A separate graphics correction is in preparation. No performance claims for physical devices.
+
 ### v2.20 • Graphics • game-1aeadb7db5
 
 Graphics based on main d0327a7 (#130), preserving the deployed v2.19 game at 0fbb8ac (#126). The change covers 28 game files including the version, keeps the latest handoff and rotates out game-4fa04a19f1 (v2.15). Viper and Roughneck names and the original IDs are unchanged. The UI team should retain the attachment routing in client/ui/fieldModels.js, including mod-fold. No gameplay, character save, loot, weather, clock, map layout or balance changes.
