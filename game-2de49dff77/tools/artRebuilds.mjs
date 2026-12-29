@@ -1,0 +1,93 @@
+// Work IDs stay stable across reordering. Record inspections by hand.
+// A sample from an older pass cannot populate this list.
+const cars=[
+  ['estate','Crowned cargo roof with twin glass panels and rails, squared liftgate, wraparound lamps and split spokes',204,56],
+  ['fastback','Low raked cabin, raised haunches, rear lip, continuous tail strip and ventilated bonnet',204,79],
+  ['hatchback','Shortened wheelbase, contrasting curved cap, rear spoiler, projector rings and four-spoke wheels',133,86],
+  ['minivan','Forward cab, pressed roof ribs, sliding-door tracks, partitioned quarter windows and rear corner lenses',193,63],
+  ['open-bed','Single cab, compact wheelbase, ribbed box liner, tie-downs, inner tubs and tailgate',183,71],
+  ['patrol-wagon','Fleet shell, push bumper, segmented light bar, spotlight, separate radio equipment and side markings',146,71],
+  ['suv','Raised belt, broad shoulders, high arches, rack crossbars, running boards and slotted grille',127,63]
+];
+export const rebuilds=new Map(cars.map(([name,note,x,y],i)=>[
+  'fixture/sedan/coachwork/'+name,{
+    note,reference:'bf3729b',file:'compactBodies.js',
+    camera:'Checkpoint '+x+' '+y+' at 1x. Day 201, 13:00 clear. Detail '+(i<3?'0.38':'0.35')+' view scale',
+    comparison:'Kestrel-Line-Road-'+(i<3?'Cars':'Utility')+'.jpg'
+  }
+]));
+
+const district=[
+  ['estate','Checkpoint',224,100,.49,'Long load roof with rounded clamshell box on transverse bars, inset backlight and wraparound rear lenses'],
+  ['fastback','Checkpoint',88,70,.38,'Low two-door coupe body with inset glass canopy, raised rear quarters, split alloys, spoiler and connected rear lamps'],
+  ['hatchback','Resort',97,88,.38,'Short wheels-to-bumper distances, folding fabric roof and tracks, upswept liftgate lamps and high rear spoiler'],
+  ['minivan','Freight Yard',167,141.92,.49,'High passenger compartment, sliding-door rails, tinted quarter glass, locked ladder with twin restraints and stepped grille'],
+  ['open-bed','Resort',120,65,.38,'Extended-cab pickup with recessed corrugated bed, shaped wheel tubs, cab guard, bumper step and cast work lights'],
+  ['patrol-wagon','Checkpoint',66,70,.38,'Lower police wagon with split light clusters, roof aerials, spotlight, reinforced nose and side insignia'],
+  ['suv','Checkpoint',134,36,.38,'High-clearance body, steel roof basket with driving lights, running boards, dual projector housings and flared arches']
+];
+for(const [i,[name,map,x,y,scale,note]] of district.entries()){
+  rebuilds.set('fixture/saloon/coachwork/'+name,{
+    note,reference:'8f1b876',file:'districtCars.js',
+    camera:map+' '+x+' '+y+' at 1x. Day 201, 13:00 clear. Detail '+scale+' view scale',
+    comparison:'Kestrel-Line-District-'+(i<3?'Cars':'Utility')+'.jpg'
+  });
+}
+
+const longBay=[
+  ['estate',134.5,65,'Long crowned load roof, twin glass panes with recessed cant rails, slim liftgate spoiler, curved rear lamps and split-spoke wheels'],
+  ['fastback',101.5,52,'Two-door glassback with flowing buttresses, wide shoulders, paired hood vents, integrated lip, continuous tail strip and quad outlets'],
+  ['hatchback',54.5,109,'Shorter overhangs, steep liftgate, contrasting cap, framed sunroof, aft aerial and upright combination lamps'],
+  ['minivan',118.5,106,'Three-row cab, sliding door tracks, high ribbed roof with front glass, rounded nose and tall tail lights'],
+  ['open-bed',61.5,104,'Full-size cab, lowered bed with wheel tubs, ribbed liner, stack of timber with two tie-downs, stepped tailgate and fitted corner lamps'],
+  ['suv',203.5,73,'High-clearance chassis, roof runners and crossbars, rear spare with separate hub, driving lamps, wide arches and running boards']
+];
+for(const [i,[name,x,y,note]] of longBay.entries()){
+  rebuilds.set('fixture/pickup/coachwork/'+name,{
+    note,reference:'588a335',file:'longBodies.js',
+    camera:'Blackpine '+x+' '+y+' at 1x. Day 201, 13:00 clear. Detail 0.414 view scale',
+    comparison:'Kestrel-Line-Blackpine-'+(i<3?'Cars':'Utility')+'.jpg'
+  });
+}
+
+const services=[
+  ['tow/coachwork/recovery',58.5,70,.424,'Wrecker cab, steel service bed, twin hydraulic rams, drum, cable, suspended hook and wheel lift'],
+  ['wreck/coachwork/estate',230,80,.493,'Roof crushed into the wagon, distorted rails, accordion bonnet, broken glazing and collapsed front tyre'],
+  ['wreck/coachwork/fastback',79,69,.38,'Burned two-door shell with raised double-skin bonnet, exposed engine block, scorched fenders and cracked front glass'],
+  ['wreck/coachwork/hatchback',48,66,.493,'Caved rear quarter, warped liftgate, hanging bumper, fractured rear pane and flattened rear tyre'],
+  ['van/crossingkit',168.5,23,.656,'Six- and seven-metre high-roof panel van, sliding door track, ribbed crown, deep windscreen and twin rear doors'],
+  ['semi/crossingkit',59,111,.733,'Cab-over tractor and refrigerated trailer with sculpted air fairing, separate frame, tanks, flexible lines, landing gear and roof fans']
+];
+for(const [i,[name,x,y,scale,note]] of services.entries()){
+  rebuilds.set('fixture/'+name,{
+    note,reference:'4abae1a',file:i<4?'salvage.js':'freightBody.js',
+    camera:(i!==4?'Checkpoint ':'Freight Yard ')+x+' '+y+' at 1x. Day 201, 13:00 clear. Detail '+scale+' view scale',
+    comparison:'Kestrel-Line-'+(i<4?'Recovery-Wrecks':'Freight-Vehicles')+'.jpg'
+  });
+}
+
+const motorPool=[
+  ['car','Resort',34.5,93.7,.41,'Long-roof tourer with rolled arches, strapped spare, roof basket, field case and shielded lamps'],
+  ['truck','Relay',172.5,69.7,.456,'Cab-over supply truck with curved glazing, sagging canvas over five hoops, laced sides, stowed cases and dual rear tyres'],
+  ['bus','Resort',90.5,122.7,.456,'Short resort shuttle with curbside folding doors, framed side windows, swept header, escape hatch and cooling unit'],
+  ['wagon','Tunnel Complex',108.5,42.66,.47,'Covered mine wagon with two discharge gates, rail-aligned wheelsets, three hinged hatch covers, walkways and brake wheel'],
+  ['snowcat','Relay',82.5,91.7,.456,'Tracked groomer with return arcs, cleats, hydraulic blade, cooling grilles, sloped cab, roof lights and beacons']
+];
+for(const [id,map,x,y,scale,note] of motorPool){
+  rebuilds.set('landscape/'+id+'/motorpool',{
+    note,reference:'5a69047',file:'motorPool.js',
+    camera:map+' '+x+' '+y+' at 1x. Day 201, 13:00 clear. Detail '+scale+' view scale'+(id==='wagon'?' with Platform Flood in both views':''),
+    comparison:'Kestrel-Line-'+(['car','truck','bus'].includes(id)?'Field-Transport':'Rail-and-Snow')+'.jpg'
+  });
+}
+
+for(const [part,note] of [
+  ['','Shaped walnut butt, narrow wrist, checkered grip, open guard, asymmetric blued receiver, split fore-end, stepped muzzle and sights'],
+  ['mag-','Short curved steel shell with pressed ribs, witness holes and an angled heel'],
+  ['long-','Longer polymer case with a curved spine, horizontal ribs and contrasting heel line'],
+  ['reserve-','Olive drum with feed tower, raised concentric lips, radial stiffeners and slotted centre']
+])rebuilds.set('pickup/'+part+'carbine-line/weaponmesh',{
+  note,reference:'5a69047',file:'lineCarbine.js',
+  camera:'Resort 88.5 125.7, ground at 90.5 125. Day 201, 13:00 clear, 1x and 0.19. Armory yaw 0.38, pitch 0.32',
+  comparison:'Kestrel-Line-Line-Carbine.jpg'
+});
