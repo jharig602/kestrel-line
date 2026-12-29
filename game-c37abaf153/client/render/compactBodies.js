@@ -298,12 +298,12 @@ function truckCab({roof,band,sheet,col,trace,box,line}){
   box(-.444,1.47,0,.061,.044,.396,red,lamp);
   // Floor above the compact chassis, rolled bed rails, exposed wheel
   // tubs, tie-down holes and a separate stamped tailgate.
-  box(-1.203,1.006,0,1.471,.027,1.54,'#25282a');
-  for(let i=-6;i<=6;i++)box(-1.183,1.032,i*.105,1.298,.022,.039,'#464b4b');
+  box(-1.203,1.006,0,1.471,.027,1.54,'#41454a',paint);
+  for(let i=-6;i<=6;i++)box(-1.183,1.032,i*.105,1.298,.031,.047,'#737a7c',5);
   for(const s of sides){
     box(-1.208,.878,s*.794,1.441,.274,.111,col,paint);
     box(-1.195,1.149,s*.795,1.481,.039,.119,black);
-    box(-1.222,1.022,s*.634,.632,.12,.186,'#383c40');
+    box(-1.222,1.022,s*.634,.632,.12,.186,'#555d62',paint);
     box(-1.21,.237,s*.893,.535,.121,.091,black);
     line([-.518,.318,s*.876],[-.51,.939,s*.874],.02,black);
     for(const x of [-1.796,-.593])box(x,1.191,s*.796,.092,.009,.039,bright,5);
