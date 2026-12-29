@@ -1400,3 +1400,23 @@ The art records in #111 at 3610a1d include five more original entries. Those are
 Review evidence in the owner's Library includes Kestrel-Line-Night-Lighting.pdf and Kestrel-Line-Graphics-Gallery.pdf. Night views cover all eight districts at the playing camera, plus detail views, rain and a Ranger House outage. Four field character overviews precede the final adjustment to the eyes. The close portraits reflect it. The figures still show polygonal edges at extreme zoom. Magazine changes are easiest to see at the bench. Bosses remain on their own review list.
 
 All 204 Node 24 tests passed, including 4,028 menu actions across ten saves. Reviewed 772 manifest entries. The score check used metadata for the unchanged audio tree. Local lobby requests returned 404 in the silent preview without music files. The release retains the existing audio tree. Desktop 1440×900 and emulated touch 844×390 passed the loader and equipped portrait checks. The squad inspection preview was also rendered from the right with all 16 sidearms individually. The Stub Twelve and Fjord 10 comparisons include lineup and four inspection views. Field renders at 1× and two detail distances returned zero GL errors. Physical phone performance remains unmeasured.
+
+## v2.14 • Looting under pressure • game-8f0ee3d0ef
+
+Gameplay branch based on v2.13 at 8f734aac. Preserves all 23 Graphics changes from #122, apart from the version bump. No changes to save fields, AI tuning, damage, accuracy, armor, health or loot tables.
+
+### Claude • Survivability check
+
+Compare against game-7c1340df8b with the same maps, seeds, party sizes and kits. Track time exposed while looting, injuries and deaths during transfers, time from cancelling to the first shot, and successful extractions. Include a single ground pickup, a six-item body search with an incomplete frisk, an almost full backpack, and two squadmates trying to take the same item. The server does not reserve anything. Confirm the loser keeps their gear. Check solo and duo contractors and a scav run. Compare pre-deploy ammunition and attachments separately so a better starting kit does not hide the cost of looting.
+
+The server times individual transfers at 0.25 seconds plus 0.05 seconds per additional external grid cell, capped at 0.75 seconds. Up to 12 outstanding transfers share a single queue. Shift-click and explicit moves involving shared loot, personal evidence, drops and loose pickups use the host clock. Movement, fire, reload, a hit or cancelling stops pending work. A stale source or a full destination stops the remaining queue. Manually combining rounds still has its own timer. Private grid rearrangement and home operations stay instant.
+
+The normal backpack swap checks both grids, preserves incoming contents and only moves the cargo at completion. The timer is 1.5 seconds plus 0.25 seconds per carried stack up to 7.5 seconds. A manual swap can leave contents behind. The fit search has a bounded fallback for fragmented grids. If no layout is found, the swap fails safely. Automatic consolidation preserves raid-find status.
+
+Private prepareKit replies cover compatible unlocked stash stacks, equipped weapons, matching spares, parts and saved builds. The public card contains fitted parts and counts of loaded and compatible loose rounds. Assembly rechecks the player and countdown, refreshes the waiting actor and saves successful actions. Keep purchases and range travel outside this bench.
+
+### Verification
+
+All 200 non-audio scripts on the gameplay base and the five additional v2.13 scripts passed under Node 24 across the integration runs. Pages exercised 4,028 menu presses on ten saves. The compact audio check used GitHub file names and sizes for the 20 unchanged recordings. Checked 775 asset entries against repository blob hashes. Includes 225 pack pairs, full and fragmented inventories, retained raid-find status, stale transfers, competing clients, interruptions, ammo, builds and countdown locking.
+
+Chromium checked queue order and a fixed cancel control at 1366×768, 844×390 and 640×360. The first phone inspection timed out with software rendering and passed with a longer wait. A first loading-screen harness supplied null for its floor array and was corrected. Desktop and phone emulation then passed Ammo, Gunsmith, scroll input, fitting, model refresh and countdown closure. No physical phones or remote human squad were used.
