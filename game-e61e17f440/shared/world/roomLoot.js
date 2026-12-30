@@ -107,6 +107,15 @@ export function arrangeRoomLoot(map) {
         if(!fixture&&!backed)continue;
         spots.push({i,x:x+.5,y:y+.5,z,score:rng.next()*2+Number(fixture)+Number(dx>1&&dy>1)});
       }
+      // The three cottages and the Dispensary share two perpendicular,
+      // two-metre lanes between opposing entrances, including dressed layouts.
+      if(signature){
+        const cx=Math.floor((q.x0+q.x1+1)/2),cy=Math.floor((q.y0+q.y1+1)/2);
+        for(let n=spots.length-1;n>=0;n--){
+          const {x,y}=spots[n];
+          if((x>=cx&&x<cx+2)||(y>=cy&&y<cy+2))spots.splice(n,1);
+        }
+      }
       const limits=rules.filter(r=>r.q.z===z&&r.q.x0>=q.x0&&r.q.x1<=q.x1&&r.q.y0>=q.y0&&r.q.y1<=q.y1);
       return {q,boxes,target,signature,limits,spots:spots.sort((a,b)=>b.score-a.score),role};
     });
