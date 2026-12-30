@@ -58,6 +58,7 @@ export async function reportDates(token){
   const dates=new Set();
   if(!token)return dates;
   for(const [at,row] of recent)if(row.token===token)dates.add(at);
+  if(typeof indexedDB==='undefined')return dates;
   try{
     const id=await owner(token);
     const range=IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER]);

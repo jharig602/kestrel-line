@@ -8,6 +8,7 @@ import { locked, shortages, labels } from '../../shared/data/logistics.js';
 import { objectivePlace } from '../../shared/world/floors.js';
 import { isInsured, insuranceMark } from './insurance.js';
 import { greeting } from '../../shared/data/dispatches.js';
+import { sectionEditor, showSections } from './stashSections.js';
 import { locker } from './locker.js';
 import { destinations, marketSwitch, menuBar, symbol } from './navigation.js';
 import { maintenance, kitMenu, contractMenu, teamSummary } from './operations.js';
@@ -334,9 +335,16 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     if(!r.err) note('Stash sorted · '+Math.max(0,before-p.stash.items.length)+' fewer loose stacks','good');
   }
   function stashControls(grid,filter,guide=false) {
+    const plan=p.logistics?.sections||[];
+    showSections(grid,plan);
+    const edit=()=>modal(sectionEditor(p,closeModal,async sections=>{
+      const reply=await want('stashSections',{sections},'good');
+      if(!reply.err)note(sections.length?'Sections saved · Use Tidy up to sort':'Sections cleared','good');
+      return reply.err;
+    }));
     return locker(p.inv,p.stash,grid,filter,guide?uid=>openBench(base,uid):null,base.insured,{
       total:mk([...everyItem({stash:p.stash})].reduce((n,it)=>n+valueOf(it),0)),
-      kit:()=>runStashAction(kitUp),tidy:()=>runStashAction(tidyStash),
+      edit,sectionCount:plan.length,kit:()=>runStashAction(kitUp),tidy:()=>runStashAction(tidyStash),
       desk:()=>desk('Stash'),busy:arranging
     });
   }

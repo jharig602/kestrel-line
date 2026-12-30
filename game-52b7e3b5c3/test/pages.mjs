@@ -88,17 +88,41 @@ async function play(name, dress, seed) {
     jump('stash');
     assert.equal(ui.querySelector('.stash-workspace').dataset.pane,'stash');
     assert(ui.querySelector('.locker-tools.expanded'));
+    ui.querySelector('.stash-sections').click();
+    assert(ui.querySelector('.section-board'));
+    ui.querySelector('.section-tools button')?.closest('.modal').querySelector('.x').click();
+    assert(!(await send('stashSections',{sections:[{kind:'med',x:0,y:1,w:3,h:2}]})).err);
+    assert(ui.querySelector('.grid .section-edge'));
     jump('loadout');
     assert.equal(ui.querySelector('.stash-workspace').dataset.pane,'kit');
     menu.go('traders');
     const layout=ui.querySelector('.trade-view');
     const original=layout.textContent;
-    layout.click();
+    const offer=ui.querySelectorAll('.goods').find(el=>!el.classes.includes('locked')&&!el.classes.includes('short'));
+    assert(offer);
+    offer.click();await beat();await beat();
+    assert(asked.has('buy'));
+    ui.querySelector('.trade-view').click();
+    // Exercise the exchange even if the random clicks prefer notifications.
+    assert(put(p,'l-tape'));
+    const tape=p.stash.items.at(-1).item;
+    const listing=await send('fleaList',{uid:tape.uid,price:100});
+    assert(!listing.err,listing.err);
     menu.go('flea');await beat();await beat();
     const exchange=ui.querySelector('.trade-view');
     assert.notEqual(exchange.textContent,original);
     exchange.click();
     assert.equal(exchange.textContent,original);
+    const takeDown=ui.querySelector('.quote-row.mine .quote-buy');
+    assert(takeDown&&!takeDown.disabled);
+    takeDown.click();await beat();await beat();
+    assert(asked.has('fleaBuy'));
+    menu.go('bivouac');
+    ui.querySelector('.camp-pin.can-build').click();
+    const build=ui.querySelector('.camp-build');
+    assert(build&&!build.disabled);
+    build.click();await beat();await beat();
+    assert(asked.has('upgrade'));
     menu.go('deploy');
   }
   // Exercise the individual collection paths before the general sweep can press Stash what fits.

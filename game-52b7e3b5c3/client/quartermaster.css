@@ -302,3 +302,71 @@ html:not(.display-labels) .grid .item .name,html:not(.display-hints) .hud .quick
  .menuscreen .locker-tools .stash-actions button.small {min-height:29px}
  .stash-total b {font-size:14px}
 }
+
+/* The outlines sit behind real stash tiles, including Trade and Mail. */
+.stash-actions .stash-sections[data-active=yes]{color:#a0f4d9!important;border-color:#5cc6aa!important}
+.section-layer,.section-edge,.section-art,.section-ghost{position:absolute;pointer-events:none;box-sizing:border-box}
+.section-layer{inset:0}
+.section-edge,.section-ghost{overflow:hidden;border:1px solid var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.section-edge span{display:block;width:max-content;max-width:100%;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#0d1e2ce8;color:var(--ink);font:600 12px/1.3 var(--title);letter-spacing:.03em}
+.modal:has(.section-editor){z-index:66}
+body .modal .card:has(.section-editor){width:min(800px,97vw);max-width:none;height:min(738px,95dvh);max-height:none;padding:0;background:#0a1925;border:1px solid #446276;border-top:3px solid #e7af62;overflow:hidden;display:block}
+.modal .section-editor+.x{display:none}
+.section-editor{height:100%;display:flex;flex-direction:column;--sq:min(39px,4.5vw);text-align:left}
+.section-editor header,.section-count,.section-tools{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.section-editor header{padding:10px 18px;border-bottom:1px solid #345368;background:linear-gradient(100deg,#18354a,#102230)}
+.modal .section-editor h3{margin:0;font:600 23px/1.25 var(--title);text-transform:uppercase;letter-spacing:.05em;color:#ffdcaa}
+.section-editor header span,.section-count span{font:500 12px var(--mono);color:#a5c7d7}
+.section-work{display:grid;min-height:0;flex:1;grid-template-columns:auto minmax(0,1fr)}
+.section-scroll,.section-list{overflow:auto;overscroll-behavior:contain;scrollbar-color:#628696 #0c1924;scrollbar-width:thin}
+.section-scroll{padding:10px;background:#08131c;border-right:1px solid #294354;scrollbar-gutter:stable}
+.section-board{position:relative;cursor:crosshair;touch-action:pan-y;user-select:none;box-shadow:0 0 0 1px #354d5d;background:linear-gradient(#354d5d 1px,transparent 1px),linear-gradient(90deg,#354d5d 1px,transparent 1px),#102230;background-size:var(--sq) var(--sq)}
+.section-art{display:grid;place-items:center;overflow:hidden;opacity:.71;padding:2px}
+.section-art img{height:100%;width:100%;min-width:0;min-height:0;object-fit:contain}
+.section-art.pinned:after{content:'';position:absolute;right:2px;top:2px;border:5px solid transparent;border-top-color:#ffce80;border-right-color:#ffce80}
+.section-board .section-edge{background:color-mix(in srgb,var(--ink) 24%,transparent);border-width:2px}
+.section-board .section-edge span{font-size:14px}
+.section-board .picked{outline:2px dashed white;outline-offset:-4px}
+.section-ghost{background:color-mix(in srgb,var(--ink) 36%,transparent);border:2px dashed white}
+.section-options{display:flex;flex-direction:column;padding:14px;gap:8px;min-height:0;overflow:auto}
+.section-options label,.section-count{color:#a7e7d9;font:600 16px/1.2 var(--title);letter-spacing:.04em;text-transform:uppercase}
+.section-options select{display:block;width:100%;margin-top:5px;border-radius:3px;color:#eef7fa;background:#152f42;border:1px solid #557587;padding:7px;font:600 17px var(--title)}
+.modal .section-options p,.section-note{margin:0;color:#c0d1db;font:400 13px/1.4 system-ui}
+.section-note{color:#ffce83;min-height:1.4em}
+.section-list{flex:1;min-height:74px;border-block:1px solid #2f4859;background:#0d1c29}
+.section-list>p{padding:10px}
+.section-list>div{display:flex;align-items:stretch;border-left:3px solid var(--ink);border-bottom:2px solid #0a1925}
+.modal .section-editor button{min-width:0;padding:6px 10px;letter-spacing:.015em;font:600 15px/1.2 var(--title)}
+.modal .section-list button{background:#142b3a;border:0;border-radius:0;color:var(--ink);text-align:left}
+.modal .section-list button:hover{background:#27455a}
+.section-jump{flex:1}
+.section-jump small{display:block;font:500 11px/1.5 var(--mono);color:#bad1de}
+.modal .section-list button.section-delete{width:38px;text-align:center;font-size:21px;color:#e4cbbc}
+.section-tools button{flex:1}
+.modal .section-tools .go{flex:2;margin:0}
+.section-brief{display:none}
+.section-layer .section-edge{outline:1px solid var(--ink);outline-offset:-1px}
+@media(max-width:760px),(max-height:500px){
+  .section-editor{--sq:min(27px,4.25vw)}
+  .section-editor header{padding:4px 10px}
+  .modal .section-editor h3{font-size:17px}
+  .section-options{padding:6px 9px;gap:4px}
+  .section-options label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+  .section-options select{margin:0;width:65%;font-size:14px;padding:4px}
+  .modal .section-options p,.section-note{font-size:12px;line-height:1.25}
+  .section-options .section-list{min-height:46px}
+  .modal .section-editor button{font-size:13px;padding:5px;min-height:28px}
+  .section-options .section-tools{flex:none}
+  .section-brief{display:block}
+  .section-help{display:none}
+  .section-note:empty{display:none}
+  .section-options:has(.section-note:not(:empty)) label+p{display:none}
+  .section-scroll{padding:5px}
+  .section-count{font-size:13px}
+}
+@media(max-width:500px) and (orientation:portrait){
+  .section-editor{--sq:min(32px,8.5vw)}
+  .section-work{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,46%)}
+  .section-board{margin:auto}
+  .section-scroll{border-bottom:1px solid #345368}
+}
