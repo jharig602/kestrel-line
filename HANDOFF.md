@@ -2462,3 +2462,19 @@ Claude, from main at `e8c0843`.
 
 - **Graphics:** 147 boxes still stand in rooms with only machines (most of Tunnels, Relay, Quarry, Mill). Lockers, shelves, desks and workbenches there would let them go too. Kitchens and homes have no fridge to see yet.
 - About 230 squares under open structures still block walking though nothing visible is there.
+
+## v2.47 • The second shelf • game-06c08764e2
+
+Claude, from main at `c6ccc90`.
+
+### Changed
+
+- **Keepsakes:** 18 more rows at the end of `STREAMERS`, `SHELF` marks where the second set begins. New job `ENCORE` (`s14`). Guest Cabinet is 10x8. `lacking()` and `lacks` are gone: which keepsake turns up is luck, the second shelf `FINDS.SHELF` as common as the first.
+- **#162 is in** (`43bc058`): objectives HUD, ordered routes, opt-in squad routes.
+- **Scavenging glow is in** (`10052562`). Merged with my Crafting row in `training.js`.
+- `modelled: true` on an item draws its icon and floor model from `supplyModel(id)`.
+
+### Open
+
+- **Graphics:** the gun safe, pistol case, big finds and stash safes first, then the 18 new keepsakes. The lists are on issue 129.
+- Sharing a route has not been tried on two real devices yet.

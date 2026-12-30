@@ -1,0 +1,147 @@
+import { makeRng } from '../shared/core/rng.js';
+import { stormPulse } from './storm.js';
+
+// The rain on the roof is one continuous excitation. Build a mono ring once
+// at speech bandwidth. Short, damped impacts wrap through the loop boundary.
+function roofBuffer(ac,noise){
+  const rate=12000, buffer=ac.createBuffer(1,rate*7,rate);
+  const white=noise.getChannelData(0);
+  const data=buffer.getChannelData(0), rng=makeRng(35711);
+  for(let start=0;start<data.length;start+=rng.int(24,506)){
+    const frequency=rng.range(340,1740);
+    const decay=Math.exp(-1/(rate*rng.range(.006,.021)));
+    const c=2*decay*Math.cos(2*Math.PI*frequency/rate);
+    let a=0,b=-Math.sin(2*Math.PI*frequency/rate), tail=rng.range(.054,.34);
+    let cursor=start, read=rng.int(0,white.length-1);
+    for(let i=0;tail>.001;i++){
+      const wave=c*a-decay*decay*b;
+      b=a;a=wave;
+      const attack=Math.min(1,i/24);
+      data[cursor++]+=attack*tail*(a+.66*white[read++]);
+      if(cursor===data.length)cursor=0;
+      if(read===white.length)read=0;
+      tail*=decay;
+    }
+  }
+  return buffer;
+}
+
+// A pressure front changes pitch and level together. Roof impacts become
+// clearer as the direct rain recedes. Only the low air bed reaches a cellar.
+export function weatherLevels(sky,inside,below){
+  const {gust,whiteout,downpour}=stormPulse(sky);
+  const speed=Math.min(1,(sky.wind||0)/13);
+  const rain=sky.rain||0, cloud=sky.cloud||0, snow=sky.snow||0;
+  const drift=Math.sin((sky.seconds||0)*.49+1.21*gust);
+  return {
+    air:below?.036:(inside?.38:1)*(.108+.159*speed+.164*gust+.074*snow),
+    airHz:below?145:(inside?.68:1)*(226+72*cloud+185*gust+61*drift),
+    whistle:below?0:(inside?.49:1)*(.046*gust+.18*whiteout)*(.67+.43*gust),
+    whistleHz:253+179*gust+82*whiteout+53*drift,
+    sweep:below?0:(inside?.18:1)*(.032*rain+.052*downpour+.034*whiteout),
+    sweepHz:inside?1240:3550+1680*downpour+970*gust,
+    roof:below?0:(inside?.32:.091)*(.35*rain+.65*downpour),
+    roofHz:inside?2080+1080*downpour:4160,
+    pace:.79+.21*downpour+.089*gust,
+    pan:.48*drift*(gust+whiteout*.55),
+    report:below?0:inside?.47:1,
+    reportHz:below?130:inside?420:4300
+  };
+}
+
+export function weatherAudio(ac,dest,noise,mobile){
+  const trim=mobile?.63:1;
+  function source(buffer){
+    const s=ac.createBufferSource();
+    s.buffer=buffer;s.loop=true;
+    return s;
+  }
+  function band(input,type,q,hz){
+    const filter=ac.createBiquadFilter(), gain=ac.createGain();
+    filter.type=type;filter.Q.value=q;filter.frequency.value=hz;
+    gain.gain.value=0;
+    input.connect(filter);filter.connect(gain);
+    return {output:gain,gain:gain.gain,hz:filter.frequency};
+  }
+  const air=source(noise),taps=source(roofBuffer(ac,noise));
+  const wind=band(air,'lowpass',.8,340), howl=band(air,'bandpass',5,320);
+  const rain=band(air,'lowpass',-.8,3400),roof=band(taps,'lowpass',-.5,2400);
+  const rumble=ac.createGain(),report=band(rumble,'lowpass',-.8,4300);
+  const pan=!mobile && ac.createStereoPanner?.();
+  for(const layer of [wind,rain,roof,report])layer.output.connect(dest);
+  howl.output.connect(pan||dest);
+  if(pan)pan.connect(dest);
+  air.start();taps.start();
+  let nextAir=0,lastRoll=null,active=null;
+  const move=(param,value,t,s=.29)=>param.setTargetAtTime(value,t,s);
+  function ambience(level){
+    const t=ac.currentTime;
+    nextAir=0;lastRoll=null;
+    move(wind.gain,level*(mobile?.55:1),t,1.2);
+    move(wind.hz,340,t,.65);
+    for(const layer of [rain,roof,howl,report])move(layer.gain,0,t,.105);
+    if(active)move(active.gain,0,t,.055);
+    active=null;
+  }
+
+  // The raid clock has already applied distance / speed of sound. Start
+  // only on the arrival event. The filter sweep removes the upper crack
+  // first, leaving staggered swells reflected from distant terrain.
+  function thunder(t,roll){
+    const far=Math.max(0,Math.min(1,(roll.range-630)/2390));
+    const rng=makeRng(roll.id+1979);
+    const group=ac.createGain();
+    group.gain.value=roll.strength;group.connect(rumble);
+    active=group;
+    let remaining=0;
+    function front(delay,hz,endHz,rate,contour){
+      const s=source(noise), start=t+delay;
+      s.playbackRate.value=rate;
+      const wave=band(s,'lowpass',1.3,hz);
+      wave.output.connect(group);
+      const end=start+contour.at(-1)[0];
+      wave.hz.setValueAtTime(hz,start);
+      wave.hz.exponentialRampToValueAtTime(endHz,end);
+      wave.gain.setValueAtTime(0,start);
+      for(const [time,gain] of contour)wave.gain.linearRampToValueAtTime(gain,start+time);
+      remaining++;
+      s.onended=()=>{
+        s.disconnect();wave.output.disconnect();
+        if(!--remaining){
+          group.disconnect();
+          if(active===group)active=null;
+        }
+      };
+      s.start(start,rng.range(0,noise.duration));s.stop(end+.02);
+    }
+    front(0,1070-786*far,86,1.03,[
+      [.026+.094*far,.47-.31*far],[.21,.19-.1*far],[.55,.059],[1.4,0]
+    ]);
+    const scatter=rng.range(.78,1.19);
+    front(.045,181-41*far,41,.82,[
+      [.18,.94],[.54,.42],[.93*scatter,.77],[1.47,.35],
+      [2.16*scatter,.45],[3.43,.13],[5.45,0]
+    ]);
+    if(!mobile)front(.37+.32*far,249,59,.68,[
+      [.37,.34],[.88,.13],[1.58*scatter,.36],[2.7,.15],[4,.09],[5.9,0]
+    ]);
+  }
+  function update(sky,inside,below){
+    const t=ac.currentTime;
+    if(t<nextAir)return;
+    nextAir=t+(mobile?.18:.12);
+    const mix=weatherLevels(sky,inside,below);
+    move(wind.gain,trim*mix.air,t,.42);move(wind.hz,mix.airHz,t,.43);
+    move(howl.gain,trim*mix.whistle,t,.38);move(howl.hz,mix.whistleHz,t,.37);
+    if(pan)move(pan.pan,mix.pan,t,.55);
+    move(rain.gain,trim*mix.sweep,t);move(rain.hz,mix.sweepHz,t);
+    move(roof.gain,trim*mix.roof,t);move(roof.hz,mix.roofHz,t);
+    move(taps.playbackRate,mix.pace,t,.69);
+    move(report.gain,trim*mix.report,t,.18);move(report.hz,mix.reportHz,t,.19);
+    const roll=sky.thunder;
+    if(!roll||roll.id===lastRoll)return;
+    lastRoll=roll.id;
+    if(!below&&!active)thunder(t,roll);
+  }
+  return {ambience,update};
+}
