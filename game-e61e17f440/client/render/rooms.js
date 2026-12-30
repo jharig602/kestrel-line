@@ -5,6 +5,7 @@
  * a hand and floor things no higher than a doormat. Anything you could hide behind belongs in the map.
  */
 
+import { faceInset } from "../../shared/world/wallProfiles.js";
 import { THREE, WALL_H, matrixAt } from './surface.js';
 import { MAT, isSolid } from '../../shared/sim/materials.js';
 import { venue, wallDisplay } from './venues.js';
@@ -86,7 +87,8 @@ export function dress(map, z, b, { busy }) {
       if (!HOLDS.has(at(x + dx, y + dy))) continue;
       const s = Math.sin(a), c = Math.cos(a), h = hash(x * 2 + dx, y * 2 + dy), k = hash(y + dx * 3, x + dy * 5);
       /** x along the wall, y up, `out` how far the middle stands off it. */
-      const p = (px, py, out, sx, sy, sz, col, shade = 0) => { const q = -0.5 + out; b.box(x + 0.5 + px * c + q * s, py, y + 0.5 - px * s + q * c, sx, sy, sz, col, a, shade); };
+      const inset=faceInset(f.walls,x+dx,y+dy,dx,dy);
+      const p = (px, py, out, sx, sy, sz, col, shade = 0) => { const q = -0.5 - inset + out; b.box(x + 0.5 + px * c + q * s, py, y + 0.5 - px * s + q * c, sx, sy, sz, col, a, shade); };
       if(map.id==='resort'&&x>=67&&x<84&&z===0&&dy===-1&&y===19&&!low&&!busy.has(y*W+x)){
         recordsBay(p,k,x);
         continue;

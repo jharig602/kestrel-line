@@ -37,12 +37,14 @@ assert(places > 20);
 // A squad finds them together. Strangers do not help, and do not spoil it.
 let seed = 1; while (!restockedAreas(createRaid('checkpoint', seed).map, seed).areas.some((z) => z.id === 'print')) seed++;
 const r = createRaid('checkpoint', seed), a = join(r, 1, 'amber'), b = join(r, 2, 'amber'), other = join(r, 3, 'blue'), print = [...restockedAreas(r.map, r.seed).boxes].filter(([, z]) => z === 'print').map(([id]) => id);
-assert.equal(print.length, 2, 'two of the three boxes on the ground floor of Print Works'); const have = (p) => notes(p).at(-1)?.supply.find((x) => x.id === 'print').have ?? 0;
+assert.equal(print.length,hello(a).find(x=>x.id==='print').n);
+assert(print.length>=2 && print.length<=3,'rotating report matches the available stores'); const have = (p) => notes(p).at(-1)?.supply.find((x) => x.id === 'print').have ?? 0;
 search(r, other, print[0]); r.containers.get(print[0]).grid.items.length = 0; assert.equal(have(a), 0); assert.equal(have(other), 1);
 search(r, a, print[0]); assert.equal(have(a), 1); assert.equal(have(b), 1);
 search(r, b, print[0]); assert.equal(have(b), 1, 'the same one twice is one'); const before = [a.stats.xp, b.stats.xp];
-search(r, b, print[1]); assert.equal(have(a), 2); assert(a.stats.xp - before[0] >= SUPPLY_REPORT.XP && b.stats.xp - before[1] >= SUPPLY_REPORT.XP, 'both are paid'); assert.equal(have(other), 1);
-const late = join(r, 4, 'amber'); assert.equal(hello(late).find((x) => x.id === 'print').have, 2, 'somebody who comes later sees what is done');
+for (const id of print.slice(1)) search(r,b,id);
+assert.equal(have(a),print.length); assert(a.stats.xp - before[0] >= SUPPLY_REPORT.XP && b.stats.xp - before[1] >= SUPPLY_REPORT.XP, 'both are paid'); assert.equal(have(other), 1);
+const late = join(r, 4, 'amber'); assert.equal(hello(late).find((x) => x.id === 'print').have, print.length, 'somebody who comes later sees what is done');
 
 // On the list: how many, then gone.
 const zone = r.map.zones.find((z) => z.id === 'print'), [row] = activityOrders([], null, [], [{ ...zone, have: 2, n: 3 }]);

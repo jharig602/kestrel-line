@@ -86,11 +86,22 @@ export function terrainChart(map,z,decal) {
     const x=i%f.w,y=Math.floor(i/f.w);
     if(m===MAT.TREE){forest.push([x+.5,y+.5,1.25+random()*.95]);continue;}
     const d=m===MAT.LOW?.22:m===MAT.FENCE?.17:.53;
-    fill('#0a131b70',x+d*.7,y+d,1,1);
+    const parts=f.walls.parts?.[i];
+    if(parts) for(const p of parts)fill('#0a131b70',p.x0+d*.4,p.y0+d*.45,p.x1-p.x0,p.y1-p.y0);
+    else fill('#0a131b70',x+d*.7,y+d,1,1);
   }
   for(let i=0;i<cells.length;i++){
     const m=cells[i];if(!m||m===MAT.TREE||f.deck[i]===DECK.NONE)continue;
     const x=i%f.w,y=Math.floor(i/f.w);
+    const parts=f.walls.parts?.[i];
+    if(parts){
+      for(const p of parts){
+        const width=p.x1-p.x0,height=p.y1-p.y0;
+        fill('#19252a',p.x0,p.y0,width,height);
+        fill(walls[m]||'#697172',p.x0+.025,p.y0+.025,width-.05,height-.05);
+      }
+      continue;
+    }
     if(m===MAT.FENCE){
       const vertical=cells[i-f.w]===m||cells[i+f.w]===m;
       fill('#272f32',x+(vertical?.29:0),y+(vertical?0:.29),vertical?.42:1,vertical?1:.42);

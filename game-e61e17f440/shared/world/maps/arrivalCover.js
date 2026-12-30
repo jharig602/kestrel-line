@@ -45,9 +45,9 @@ const arrivals={
   [50,68,2,3,'s','bucket','Mule Run Bucket'],
   [147,87,2,5,'s','axle','Hauler Axle']],
  relay:[
-  [15,9,2,3,'#','anchor','Turbine Footing'],
+  [15,10,2,3,'#','anchor','Turbine Footing'],
   [203,8,2,4,'R','granite','Telescope Shoulder'],
-  [204,140,2,5,'s','cat','Snow Tractor'],
+  [204,143,2,5,'s','cat','Snow Tractor'],
   [15,136,2,4,'w','shelter','Rescue Cache'],
   [73,102,2,3,'s','rescue','Emergency Kiosk'],
   [150,41,2,5,'s','van','Antenna Van']],

@@ -12,6 +12,7 @@ import { toss } from '../shared/sim/grenades.js';
 import { BTN } from '../shared/sim/commands.js';
 import { shoulderOf } from '../shared/sim/actor.js';
 import { visibilityOf, SEEN } from '../shared/sim/vision.js';
+import { makeRng } from '../shared/core/rng.js';
 import { BOT, SIM } from '../shared/tuning.js';
 
 const GREN = ['g-frag', 'g-smoke', 'g-flash'], W = 34, H = 18;
@@ -83,6 +84,9 @@ const t = (raid) => raid.world.tick * SIM.DT;
   let n = 0, lean = 0, out = 0;
   for (let seed = 1; seed <= 12; seed++) {
     const { raid, bot } = yard(seed, (x, y) => x > 9 && x < 12 && y > 5 && y < 12, { x: 8, y: 11, aim: 0 }, { x: 25, y: 9, aim: Math.PI }), threat = { x: 25, y: 9, z: 0 };
+    // Test the same corners when a district's container or spawn layout
+    // changes the number of draws during population of the discarded map.
+    raid.rng = makeRng(seed);
     bot.skill = { ...bot.skill, craft: 1.4 }; const c = coverFrom(raid, bot, threat, 6); if (!c?.peek) continue; n++;
     if (!c.peek.lean) continue; lean++;
     assert(!sees(raid, c.peek, threat), 'standing there, nothing shows');

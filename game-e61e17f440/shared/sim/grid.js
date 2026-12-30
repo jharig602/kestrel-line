@@ -1,3 +1,4 @@
+import { visitPanels } from './panelRay.js';
 import { bandAt } from '../world/border.js';
 /**
  * The tile grid: the one representation of map geometry.
@@ -45,7 +46,10 @@ export function matAt(g, tx, ty) {
 
 /** Material id at a world position. */
 export function matAtWorld(g, x, y) {
-  return matAt(g, Math.floor(x), Math.floor(y));
+  const u=Math.floor(x), v=Math.floor(y), mat=matAt(g,u,v);
+  const parts=g.parts?.[v*g.w+u];
+  if (parts && !parts.some(p=>x>=p.x0&&x<=p.x1&&y>=p.y0&&y<=p.y1)) return MAT.OPEN;
+  return mat;
 }
 
 export function solidAt(g, tx, ty) { return isSolid(matAt(g, tx, ty)); }
@@ -68,7 +72,7 @@ export function traverse(g, ox, oy, dx, dy, maxDist, visit) {
   let tx = Math.floor(ox);
   let ty = Math.floor(oy);
 
-  if (visit(tx, ty, matAt(g, tx, ty), 0, 0, 0) === false) return;
+
 
   const stepX = dx > 0 ? 1 : dx < 0 ? -1 : 0;
   const stepY = dy > 0 ? 1 : dy < 0 ? -1 : 0;
@@ -83,6 +87,13 @@ export function traverse(g, ox, oy, dx, dy, maxDist, visit) {
   let tMaxY = stepY === 0 ? Infinity
     : (stepY > 0 ? (ty + 1 - oy) : (oy - ty)) * tDeltaY;
 
+  const enter=(dist,nx,ny)=>{
+    const mat=matAt(g,tx,ty);
+    const parts=mat && g.parts?.[ty*g.w+tx];
+    if (!parts) return visit(tx,ty,mat,dist,nx,ny);
+    return visitPanels(parts,tx,ty,mat,ox,oy,dx,dy,dist,Math.min(tMaxX,tMaxY,maxDist),nx,ny,visit);
+  };
+  if (enter(0,0,0)===false) return;
   for (let i = 0; i < RAY.MAX_STEPS; i++) {
     let dist, nx = 0, ny = 0;
     if (tMaxX < tMaxY) {
@@ -91,7 +102,7 @@ export function traverse(g, ox, oy, dx, dy, maxDist, visit) {
       ty += stepY; dist = tMaxY; tMaxY += tDeltaY; ny = -stepY;
     }
     if (dist > maxDist) return;
-    if (visit(tx, ty, matAt(g, tx, ty), dist, nx, ny) === false) return;
+    if (enter(dist,nx,ny) === false) return;
   }
 }
 
@@ -161,30 +172,35 @@ export function resolveCircle(g, x, y, r, blocks = isSolid) {
           continue;
         }
 
-        // Closest point on the tile axis-aligned box to the circle centre.
-        const cx = x < tx ? tx : x > tx + 1 ? tx + 1 : x;
-        const cy = y < ty ? ty : y > ty + 1 ? ty + 1 : y;
-        const ddx = x - cx, ddy = y - cy;
-        const d2 = ddx * ddx + ddy * ddy;
+        const parts=g.parts?.[ty*g.w+tx];
+        for (let i=0;i<(parts?.length??1);i++) {
+          const p=parts?.[i];
+          const x0=p?p.x0:tx, x1=p?p.x1:tx+1, y0=p?p.y0:ty, y1=p?p.y1:ty+1;
+          // Closest point on this solid rectangle to the circle centre.
+          const cx = x < x0 ? x0 : x > x1 ? x1 : x;
+          const cy = y < y0 ? y0 : y > y1 ? y1 : y;
+          const ddx = x - cx, ddy = y - cy;
+          const d2 = ddx * ddx + ddy * ddy;
 
-        if (d2 > r * r) continue;
+          if (d2 > r * r) continue;
 
-        if (d2 > COLLIDE.EPSILON) {
-          const d = Math.sqrt(d2);
-          const push = r - d + COLLIDE.SKIN;
-          x += (ddx / d) * push;
-          y += (ddy / d) * push;
-        } else {
-          // Centre is exactly inside the tile - eject along the shallowest axis.
-          const left = x - tx, right = tx + 1 - x;
-          const up = y - ty, down = ty + 1 - y;
-          const m = Math.min(left, right, up, down);
-          if (m === left) x = tx - r - COLLIDE.SKIN;
-          else if (m === right) x = tx + 1 + r + COLLIDE.SKIN;
-          else if (m === up) y = ty - r - COLLIDE.SKIN;
-          else y = ty + 1 + r + COLLIDE.SKIN;
+          if (d2 > COLLIDE.EPSILON) {
+            const d = Math.sqrt(d2);
+            const push = r - d + COLLIDE.SKIN;
+            x += (ddx / d) * push;
+            y += (ddy / d) * push;
+          } else {
+            // Centre is exactly inside the tile - eject along the shallowest axis.
+            const left = x - x0, right = x1 - x;
+            const up = y - y0, down = y1 - y;
+            const m = Math.min(left, right, up, down);
+            if (m === left) x = x0 - r - COLLIDE.SKIN;
+            else if (m === right) x = x1 + r + COLLIDE.SKIN;
+            else if (m === up) y = y0 - r - COLLIDE.SKIN;
+            else y = y1 + r + COLLIDE.SKIN;
+          }
+          moved = true;
         }
-        moved = true;
       }
     }
     if (!moved) break;
