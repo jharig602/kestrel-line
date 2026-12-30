@@ -1,0 +1,107 @@
+/* Shared desk surfaces. Leave item positions, canvas dimensions and slot sizes to inventory. */
+.command .page :is(.letter,.list,.shop,.handler-stash,.camp-info,.stats,.stash-workspace>.col) {
+  color:var(--kl-type);background:linear-gradient(150deg,#172733ed,#0c1822ed 55%,#0a141ded);
+  border:1px solid var(--kl-line);border-radius:3px;scrollbar-gutter:stable
+}
+.command .page :is(.letter,.shop,.handler-stash,.list,.stats,.stash-workspace>.col) {padding:clamp(9px,1vw,22px)}
+.command .page :is(.lab,.letter h3,.camp-info h3,.stats h3,.log-options summary) {letter-spacing:.06em;font-family:var(--title);color:#f0f3ef}
+.command .page :is(.lab,.job-context,.quest-location,.camp-info p,.stats p,.locker-tools,.log-group summary) {line-height:1.4}
+.command .page :is(.letter,.camp-info,.stats,.handler-stash) :is(.hint,p.sub,.quote) {color:#c5d3db;font:14px/1.5 var(--kl-face)}
+.command .page .go:not(:disabled),.command .page .gs-open {background:linear-gradient(110deg,#ffce8a,#eda34e);color:#201507;border-color:#ffcb80;box-shadow:none;font-weight:600}
+.command .page .go:not(:disabled):hover {filter:brightness(1.09)}
+.command .page :is(.gs-open,.dump-open,.auto-equip,.rack-tools button,.log-tools button,.log-shortcuts button,.log-filters select,.locker-tools :is(select,input,button)) {min-height:32px}
+.command .camp .camp-view {position:relative}
+.command .station-index:not([hidden]) {
+  position:absolute;inset:0;z-index:9;display:grid;align-content:start;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,202px),1fr));gap:16px;
+  padding:clamp(12px,1.6vw,26px);overflow:auto;overscroll-behavior:contain;
+  background:linear-gradient(125deg,#152a38fa,#08131dfa);scrollbar-color:#608493 #101c25
+}
+.command .station-index h3 {margin:0 0 5px;padding:0 0 6px;color:var(--kl-accent);border-bottom:2px solid #e3a66578;font:600 16px var(--title);text-transform:uppercase;letter-spacing:.09em}
+.command .station-index button {display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;gap:4px;min-height:42px;margin:2px 0;background:#22354291;border:1px solid #7391a228;color:#e4edf1;font:550 14px/1.25 var(--kl-face)}
+.command .station-index button small {color:var(--kl-teal)}
+.command .station-index button:is(:hover,[aria-pressed=true]),.command .browse-base[aria-expanded=true] {background:#1b4844;border-color:#60b9a7;color:#c0fff1}
+.command .camp-info :is(.station-ledger,.recipes,.recipe) {line-height:1.4}
+.command .camp-info :is(.recipe,.station-ledger button) {border-color:var(--kl-line)}
+.command .camp-info .recipe-tabs button {min-height:32px}
+.command .records-intro {padding:clamp(14px,2vw,34px);display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(96deg,#0e1d29,#203446ce),url(./art/equipment.webp) center/cover;border-left:3px solid var(--kl-teal);margin-bottom:14px}
+.command .records-intro h2 {margin:0 0 6px;font-size:clamp(19px,2vw,31px)}
+.command .records-intro p {margin:0;color:#cfdae0}
+.command .records-intro .go {flex:none;width:auto;min-height:40px}
+.command .stats :is(td,th) {font-size:14px;line-height:1.45}
+.command .stats .raids button {min-height:40px}
+.command .stash-switch {display:none}
+.command .page .stash-workspace .lab {color:var(--kl-type);background:#101e29fa;gap:7px}
+.command .page .stash-workspace .lab button.small {color:var(--kl-teal);background:#122b2e;border-color:#60878091}
+.command .page .stash-workspace .lab span {letter-spacing:.01em}
+.command .page .locker-tools {background:#101d28;border-color:var(--kl-line)}
+.command .page .locker-tools :is(input,select,button) {font-size:13px}
+.command .page .trade .face.on {box-shadow:inset 3px 0 var(--kl-accent);background:linear-gradient(100deg,#57412a75,#222f38)}
+.command .page .trade .face em {font-size:13px;color:var(--kl-teal)}
+.command .page .trade .contact-line .quote {margin:3px 0}
+.command .page .trade :is(.counter,.loyalty-note) {font-size:13px;color:#c6d4de}
+.command .page .trade-browser .supply-tools {background:#101d28;box-shadow:0 5px 9px #060c123b}
+.command .page .trade-browser .supply-filters {gap:5px;grid-template-columns:minmax(0,1fr) minmax(80px,28%) auto}
+.command .page .trade-browser .extra-filters:not([hidden]) {display:flex;flex-wrap:wrap}
+.command .extra-filters[hidden] {display:none}
+.command .page .trade-browser .extra-filters select {flex:1 1 112px;width:0}
+.command .page .trade-browser .supply-tools :is(input,select,button.small) {min-height:33px;font-size:13px;letter-spacing:.01em}
+.command .page .trade-browser .supply-query {grid-column:auto}
+.command .page .trade-browser .quote-copy small {font-size:13px}
+.command .page .trade-browser .refine[aria-expanded=true],.command .page .trade-browser .supply-tools [aria-pressed=true] {color:#a9f0df;background:#173d39;border-color:#61a393}
+.command .trade-browser .catalog-more {grid-column:1/-1;min-height:42px;color:var(--kl-teal);background:#132d34;border:1px solid #487377}
+.command .page .journal .log-toolbar {background:#0d1922;border:1px solid var(--kl-line);padding:6px}
+.command .page .journal .log-options summary {cursor:pointer;padding:5px 7px;font-size:14px;color:var(--kl-teal)}
+.command .page .journal .log-tools {margin-top:2px}
+.command .page .journal .log-tools span {font-size:12px}
+.command .page .journal .log-group summary {background:#172936;border-color:#4e6a78;min-height:33px}
+.command .page .journal .tk {border:1px solid #65819242;background:#12212c;padding:10px}
+.command .page .journal button.tk:hover {background:#203644}
+.command .page .journal button.tk.on {background:linear-gradient(105deg,#2e494e,#18323b);box-shadow:inset 3px 0 var(--kl-teal);border-color:#73bcae99}
+.command .page .journal .tk b {font-size:17px}
+.command .page .journal .tk span {font-size:13px;line-height:1.4}
+.command .page .journal .letter .goals .goal {padding:10px;background:#182b37;border-color:#375363}
+.command .page .journal .letter .goal.met {background:#102f2c}
+.command .page .journal .letter .job-action button {min-height:40px;white-space:normal;line-height:1.25}
+.command .page .journal .letter .job-context {border-left:2px solid #dfad68;background:linear-gradient(95deg,#473523a8,transparent)}
+@media(min-width:961px) and (min-height:600px) {
+ .command .page .trade {gap:12px}
+ .command .page :is(.letter,.camp-info,.stats) {font-size:15px}
+ .command .page .journal .letter .quote {font-size:16px;max-width:75ch}
+ .command .page .stash-workspace .lab.dump-head {flex-wrap:wrap}
+}
+@media(max-height:520px),(max-width:850px) {
+ .command .page :is(.letter,.shop,.handler-stash,.list,.stats,.stash-workspace>.col) {padding:5px;scrollbar-gutter:auto}
+ .command .page .stash-workspace {display:flex;flex-direction:column;gap:4px;max-height:100%;height:100%;overflow:hidden}
+ .command .page .stash-switch {display:flex;flex:none;gap:4px}
+ .command .page .stash-switch button {flex:1;padding:4px 6px;min-height:32px;font:600 14px var(--title);background:#12222f;color:#d4e3e9;border:1px solid var(--kl-line)}
+ .command .page .stash-switch button[aria-pressed=true] {color:var(--kl-teal);background:#183c39;box-shadow:inset 0 -2px var(--kl-teal)}
+ .command .page .stash-workspace>.col.scroll {flex:1 1 0;min-height:0;max-height:none;height:auto;width:100%;overflow:auto}
+ .command .page .stash-workspace[data-pane=kit]>.col:last-child,.command .page .stash-workspace[data-pane=stash]>.col:nth-child(2) {display:none}
+ .command .page .stash-workspace .lab.dump-head {flex-wrap:wrap;row-gap:2px}
+ .command .page .stash-workspace .lab.dump-head .rack-tools {width:auto;flex:0 1 auto;margin:0}
+ .command .page .stash-workspace .lab.dump-head .rack-tools button {padding:5px 8px}
+ .command .page .trade .counter {min-height:24px;padding:2px}
+ .command .page .trade-browser .supply-tools {padding:2px 0}
+ .command .page .trade-browser .supply-tools :is(input,select,button.small) {padding:3px 6px;min-height:31px}
+ .command .page .trade .faces {padding-block:1px;gap:4px}
+ .command .page .trade .face {min-height:35px}
+ .command .page .journal .tk {padding:6px}
+ .command .page .journal .log-toolbar {padding:2px}
+ .command .page .journal .letter .quote {font-size:14px}
+ .command .page .journal .log-tools span {display:none}
+ .command .page .journal .log-tools button {flex:auto}
+ .command .page .journal .log-options summary {padding:5px}
+ .command .station-index:not([hidden]) {grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+ .command .station-index button {padding:5px;min-height:35px;font-size:12px}
+ .command .records-intro {padding:10px}
+ .command .records-intro p {font-size:13px}
+ .command .records-intro button.go {font-size:14px}
+}
+@media(max-height:380px) {
+ .command .page .trade .counter,.command .page .trade .loyalty-note {display:inline-block;line-height:16px;font-size:11px;margin:0 4px 0 0}
+ .command .page .trade .loyalty-note {max-width:62%}
+ .command .signal-home .ready-go .line-slip {font-size:12px;line-height:1.2;padding:2px 4px}
+ .command .signal-home .signal-route .route-kicker {display:none}
+ .command .signal-home .signal-route .route-actions,.command .signal-home .signal-route .route-objectives {margin-top:4px}
+}

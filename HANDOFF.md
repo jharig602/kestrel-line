@@ -2437,3 +2437,28 @@ Claude, from main at `7cb4f16`. Contains #159 through `5f9a07b9`, #160 through `
 
 - About 230 squares under open structures still block walking though nothing visible is there.
 
+## v2.46 • Worth carrying home • game-7cddc9a1e9
+
+Claude, from main at `e8c0843`.
+
+### Changed
+
+- **Raid log:** each raid's line has `way`, `spots` and `mates` now. `server/walks.js` notes a place every three seconds for players and their hires, `shared/data/trail.js` packs it. Numbers in `TRAIL`.
+- **Records page:** `client/ui/whereabouts.js` (heat, and the way through one raid) and a teammate table in `client/ui/stats.js`. The owner asked for this directly, so it touches Interface files: `stats.js`, `menu.js` (`savePicture`, `logText`) and one line of `style.css`.
+- **Export:** `passOn()` in `shared/data/raidlog.js` replaces teammates' names before a file or a copy leaves the game. Anything new that exports the log goes through it.
+- **Furniture opens:** `shared/world/furniture.js` makes something to search of every piece in `map.fittings`; `unbox(map)` puts what stood in 246 corner boxes into pieces that fit. Those boxes keep their id, kind and loot and have `host`; `containerStyles` has no entry for them. Use `handleOf(c, from)` for where hands reach, never `c.x, c.y`. A new fitting model needs a row in `MODELS` or `ROOMS` there to open.
+- **Where people go:** `shared/world/draws.js` names the place each map is known for and its quiet ones. Eight new jobs at the end of `districtJobs.js`. The deploy page has a line `.brief-known`.
+- Interface files touched for this: `hud.js`, `interactionFocus.js`, `briefing.js`, `courier.js`, `waybill.js`, `fixtureRoles.js`, `containerStyles.js`. Walls and buildings are unchanged.
+- **#161 is in** (`06a2b15`, the owner asked for it): steady satellite view, floor cutaways, squad objectives. All eight `-levels.webp` were taken again after the corner boxes moved.
+- **Crafting:** `minutesOf`, `making`, `skillFor` and `craftLevel` in `shared/data/workshop.js`; numbers in `CRAFT`. What is being made is a parcel in `p.returns` with `job`, so it shows in Mail as well. `putOnBench` and `unmake` in economy.js are the only ways on and off a bench. A new recipe must not be worth less than its parts (`test/crafting.mjs`) nor make money from shop parts (`test/moneyLoops.mjs`).
+- **Guns to find:** `shared/world/armsBoxes.js` marks existing corner boxes `arms: 'safe' | 'pistol'`; `server/armsLoot.js` fills them.
+- **Big finds:** `shared/items/bigFinds.js`, laid out by `server/bigFinds.js`, one or two a raid.
+- **Stash safes:** `server/lockers.js`, items `safe-arms-1..5` and `safe-armour-1..5`. They cannot be sold, sent or lost.
+- Interface files touched for this: `workshop.js`, `bivouac.js`, `dispatch.js`, `menu.js`, `fieldNotes.js`, `haul.js`, `basecamp.css`.
+
+### Open
+
+- **Graphics, first priority:** real models for the gun safe, the pistol case, 14 big finds and the two stash safes. `client/render/bigFindModels.js` and `containerStyles.js` hold my stand-ins.
+
+- **Graphics:** 147 boxes still stand in rooms with only machines (most of Tunnels, Relay, Quarry, Mill). Lockers, shelves, desks and workbenches there would let them go too. Kitchens and homes have no fridge to see yet.
+- About 230 squares under open structures still block walking though nothing visible is there.
