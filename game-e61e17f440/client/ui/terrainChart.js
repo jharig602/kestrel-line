@@ -105,6 +105,7 @@ export function terrainChart(map,z,decal) {
   }
   for(const q of map.fittings||[])if((q.z||0)===z){
     const {x,y,w,h,kind}=q;
+    if(q.openSpan)continue; // Keep the crane aisle visible.
     const wagon=kind==='wagon';
     fill('#18252a',x,y,w,h);
     fill(wagon?(x%3?'#b0613e':'#76898a'):kind==='machine'?'#799092':kind==='ward'?'#9bb2ab':'#a38a65',x+.12,y+.12,w-.24,h-.24);
@@ -123,10 +124,27 @@ export function terrainChart(map,z,decal) {
     dot('#172d27',x,y,.26);
   }
   for(const m of map.marks)if((m.z||0)===z){
+    if(m.openSpan)continue;
     fill('#2d271e',m.x,m.y,m.w,m.h);
     fill('#cb8d45',m.x+.13,m.y+.13,m.w-.26,m.h-.26);
     fill('#ffe0a6',m.x+.2,m.y+.15,m.w-.4,.25);
     dot('#694931',m.x+m.w/2,m.y+m.h/2,Math.min(m.w,m.h)*.28);
+  }
+  if(!z)for(const {x,y,r} of map.land?.brush||[]){
+    dot('#284c39',x,y,1.03);dot('#668650',x-.22,y-.17,.71);
+    dot('#4a7146',x+.51,y+.03,.45+r*.16);
+  }
+  if(!z)for(const {x,y,w,h,material,kind,start} of map.land?.cover||[]){
+    const vehicle=['tow','van','tram','medic','shuttle','cat','skidder','trailer'].includes(kind);
+    const c=kind==='medic'?'#ece9d7':vehicle?'#ad6842':walls[({R:MAT.ROCK,b:MAT.BRICK,s:MAT.SHEET,w:MAT.PLYWOOD})[material]]||'#b3aea1';
+    fill('#1d282b',x,y,w,h);
+    fill(c,x+.09,y+.09,w-.18,h-.18);
+    if(vehicle)fill('#28414b',x+.17,y+.38,w-.34,.49);
+    if(kind==='medic'){
+      fill('#c23824',x+.4,y+h/2-.14,w-.8,.28);
+      fill('#c23824',x+w/2-.14,y+h/2-.6,.28,1.2);
+    }
+    if(start>=0)fill('#f5ca74',x+.08,y+.09,.17,h-.18);
   }
   // Mask once, after painting. Clipping every tree, tie and fleck against
   // the whole district is expensive on software and phone GPUs.

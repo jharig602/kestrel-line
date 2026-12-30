@@ -24,6 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const asked = !!process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 const args = asked ? process.argv.slice(2) : [], flag = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; }, has = (n) => { const i = args.indexOf(n); return i >= 0 && !!args.splice(i, 1); };
+const seed = Number(flag('--seed') ?? 7);
 const root = resolve(flag('--root') || fileURLToPath(new URL('../', import.meta.url))), one = flag('--one'), json = flag('--json'), pictures = flag('--pictures'), long = has('--long'), fast = has('--fast'), every = has('--all');
 if (long) globalThis.location = { search: '?scale=long' };
 const im = (p) => import(pathToFileURL(resolve(root, p)));
@@ -35,7 +36,7 @@ if (asked && one) console.log(JSON.stringify(await inspect(one)));
 else if (asked) {
   const { mapIds } = await im('shared/world/maps/index.js'), maps = args[0] ? args[0].split(',') : mapIds(), got = {}, jobs = [...maps];
   const work = async () => { for (let id; (id = jobs.shift());) await new Promise((done) => {
-    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', id, '--root', root, ...(long ? ['--long'] : []), ...(fast ? ['--fast'] : []), ...(pictures ? ['--pictures', pictures] : [])], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', id, '--seed', String(seed), '--root', root, ...(long ? ['--long'] : []), ...(fast ? ['--fast'] : []), ...(pictures ? ['--pictures', pictures] : [])], { stdio: ['ignore', 'pipe', 'inherit'] });
     let out = ''; p.stdout.on('data', (d) => { out += d; }); p.on('close', () => { try { got[id] = JSON.parse(out.trim().split('\n').pop()); } catch { console.error(`${id}: the check itself failed`); process.exitCode = 2; } done(); });
   }); };
   await Promise.all(Array.from({ length: Math.max(2, Math.min(8, availableParallelism() >> 1)) }, work));
@@ -52,7 +53,7 @@ else if (asked) {
 }
 
 /** Everything there is to say about one map. `before` may spoil it first, `after` once the routes are worked out: that is how test/mapCheck.mjs knows this notices. */
-export async function inspect(one, { before = null, after = null } = {}) {
+export async function inspect(one, { before = null, after = null, raidSeed = seed } = {}) {
   const M = await im('shared/world/maps/index.js'), F = await im('shared/world/floors.js'), N = await im('shared/world/nav.js'), { MAT, isOpaque, isSolid } = await im('shared/sim/materials.js'), { DECK } = await im('shared/sim/deck.js'), { crossFloorSight } = await im('shared/sim/portal.js');
   const map = M.loadMap(one); before?.(map, MAT);
   const nav = N.navFor(map), { w, h, n, walk, main } = nav, total = walk.length, found = [];
@@ -75,7 +76,7 @@ export async function inspect(one, { before = null, after = null } = {}) {
   const doors = [];
   for (let i = 0; i < total; i++) if (mark[i] && door[i] < 0) {
     const id = doors.length, tiles = [i]; door[i] = id;
-    for (const j of tiles) { for (const d of steps) if (mark[j + d] && main[j + d] && door[j + d] < 0) { door[j + d] = id; tiles.push(j + d); } const up = nav.stair[j] && j + nav.stair[j] * n; if (up && main[up] && door[up] < 0) { door[up] = id; mark[up] = 2; tiles.push(up); } }
+    for (const j of tiles) { for (const d of steps) if (mark[j + d] && main[j + d] && door[j + d] < 0) { door[j + d] = id; tiles.push(j + d); } const up = nav.links.get(j); if (up !== undefined && main[up] && door[up] < 0) { door[up] = id; mark[up] = 2; tiles.push(up); } }
     doors.push({ tiles, stairs: tiles.some((j) => nav.stair[j]), to: new Set() });
   }
   const rooms = [];
@@ -118,7 +119,7 @@ export async function inspect(one, { before = null, after = null } = {}) {
   const reach = (p, r) => { let best = -1, bd = r; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { const i = N.indexOf(nav, p.x + x, p.y + y, p.z || 0), q = main[i] ? N.pointOf(nav, i) : null; if (q && gap(q, p) < bd) { bd = gap(q, p); best = i; } } return best; };
   for (const c of map.containers) if (reach(c, 1.6) < 0) report('blocked', c, `${c.name} cannot be reached: ${where(c)}`);
   for (const [what, l] of [['start', map.spawns], ['exit', map.extracts], ['guard post', map.posts]]) for (const p of l) if (reach(p, 2.3) < 0) report('blocked', p, `${what} ${p.name || p.id || ''} cannot be reached: ${where(p)}`);
-  for (let i = 0; i < total; i++) if (walk[i] && nav.stair[i] && !walk[i + nav.stair[i] * n]) report('blocked', at(i), `the stair ${nav.stair[i] > 0 ? 'up' : 'down'} ends in a wall: ${where(at(i))}`);
+  for (let i = 0; i < total; i++) if (walk[i] && nav.stair[i] && !walk[nav.links.get(i)]) report('blocked', at(i), `the stair ${nav.stair[i] > 0 ? 'up' : 'down'} ends in a wall: ${where(at(i))}`);
   for (const [z, f] of map.floors.entries()) if (z && f.deck.some((d) => d !== DECK.NONE) && !main.subarray(z * n, z * n + n).some(Boolean)) report('blocked', { x: 0, y: 0, z }, `nobody can get to floor ${z} at all`);
 
   // ---- buildings with no inside
@@ -161,7 +162,7 @@ export async function inspect(one, { before = null, after = null } = {}) {
   let walks = 0;
   if (!fast) {
     after?.(map, MAT, { doors, at, w });
-    const S = await im('server/raid.js'), raid = S.createRaid(one, 7, { populate: true }); S.tickRaid(raid);
+    const S = await im('server/raid.js'), raid = S.createRaid(one, raidSeed, { populate: true }); S.tickRaid(raid);
     const bot = raid.bots.find((b) => b.kind === 'contractor') || raid.bots[0], a = bot.actor, left = raid.world.ticksLeft;
     for (const o of [...raid.bots]) if (o !== bot) raid.world.actors.delete(o.actor.id);
     raid.bots.length = 0; raid.bots.push(bot); raid.ground.clear(); raid.nextWave = 0; raid.queue = raid.incident = null; Object.assign(bot, { section: null, leader: null, squad: null, home: null, leaving: null, leaveAt: Infinity }); raid.squads.clear?.();
@@ -169,13 +170,31 @@ export async function inspect(one, { before = null, after = null } = {}) {
     const try_ = (from, to) => {
       const p = N.pointOf(nav, from), q = N.pointOf(nav, to), path = N.findPath(nav, p, q); if (!path) return p;
       Object.assign(a, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, food: 100, water: 100 }); Object.assign(bot, { path, step: 0, goal: q, state: 'walk', stuck: 0, target: null, seen: null, errand: null, until: 1e9, job: null, looting: null, lastX: -9, lastY: -9 });
-      for (let k = path.length * 18 + 120; k > 0; k--) { raid.world.ticksLeft = left; S.tickRaid(raid); if (a.z === q.z && gap(a, q) < 0.9) return null; if (!bot.path) break; }
+      // A flight is a single graph edge but four metres of slow walking.
+      // Budget the actual run, keeping the same arrival and failure conditions.
+      let ticks = path.length * 18 + 120;
+      for (let i = 0; i < path.length; i++) {
+        const prev = i ? path[i - 1] : p;
+        if (path[i].z !== prev.z) ticks += Math.ceil(gap(prev, path[i]) * 36);
+      }
+      for (let k = ticks; k > 0; k--) { raid.world.ticksLeft = left; S.tickRaid(raid); if (a.z === q.z && gap(a, q) < 0.9) return null; if (!bot.path) break; }
       return { x: a.x, y: a.y, z: a.z };
     };
     const walked = (from, to, text) => { if (from === to || from < 0 || to < 0) return; walks++; const s = try_(from, to); if (!s || !try_(back(from, 1), to)) return; report('stuck', s, text); };
     for (const d of doors) {
       const sides = [...d.to].slice(0, 5).map((r) => { const j = d.tiles.find((q) => steps.some((s) => region[q + s] === r)); return back(j + steps.find((s) => region[j + s] === r), 3); });
       for (let k = 1; k < sides.length; k++) { const t = `${d.stairs ? 'the stairs' : 'the doorway'}: ${where(at(d.tiles[0]))}`; walked(sides[0], sides[k], t); walked(sides[k], sides[0], t); }
+    }
+    // Exact multi-storey regression trips. Door grouping can select
+    // different landings, so also probe these without the offset retry.
+    const trip = { relay:[111,61,'Broadcast Hall'], quarry:[165,31,'Crusher Head'] }[one];
+    if (trip && map.land?.entries) {
+      const [x,y,name]=trip, low=y*w+x, high=low+3*n;
+      for (const [from,to] of [[low,high],[high,low]]) {
+        walks++;
+        const stopped=try_(from,to);
+        if(stopped)report('stuck',stopped,'full stair route: '+name);
+      }
     }
     for (const c of map.containers) { const i = reach(c, 1.6); if (i >= 0) walked(back(i, 8), i, `on the way to a ${c.name}: ${where(c)}`); }
   }

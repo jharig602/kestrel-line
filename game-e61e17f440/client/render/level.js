@@ -1,3 +1,4 @@
+import {coverModel} from './arrivalCover.js';
 import {materialSteps} from './materials.js';
 import {fitDeposit} from './roofDeposits.js';
 import {industrial} from './construction.js';
@@ -172,6 +173,20 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       }
       if(!z&&boards[map.id])signage(props,mesh,skin,disposables,boards[map.id]);
       yield* furnish(map, z, { props, glass, fence, wild });
+      if(!z)for(const q of map.land?.cover||[])coverModel(props,q);
+      if(map.id==='blackpine'&&z===1&&map.land?.entries){
+        const bearing=kind=>{
+          const q=map.marks.find(m=>m.kind===kind);
+          const dir=Math.atan2(q.x+q.w/2-55.5,28.5-q.y-q.h/2);
+          return String(Math.round(dir*180/Math.PI+360)%360).padStart(3,'0')+'°';
+        };
+        signage(props,mesh,skin,disposables,[
+          [bearing('windfall')+'   WINDTHROW     /     '+bearing('hide')+'   DEER BLIND',55.5,1.03,24.94,5.6,.68,'#304535']
+        ]);
+      }
+      if(!z&&map.id==='tunnels'&&map.land?.entries)signage(props,mesh,skin,disposables,[
+        ['M 04   /   LOWER DRIFT',163,2.01,50.96,3.72,.65,'#21544e']
+      ]);
       yield 'Assembling streets';
       if(!z&&map.id==='checkpoint'){
         auditorium(props,mesh,skin,disposables);
@@ -639,6 +654,7 @@ export function deckGeometry(map, z) {
 function heightOf(map, z, x, y) {
   const f = map.floors[z];
   if (x < 0 || y < 0 || x >= f.w || y >= f.h) return 1.2;
+  if(!z&&map.land?.coverCells?.[y*f.w+x])return 0;
   const m = f.walls.cells[y * f.w + x];
   if (m === MAT.ROCK) return map.light === 'dark' ? 2.1 : y >= f.h - 2 ? 0.8 + hash(x, y) * 0.5 : 2.0 + hash(x, y) * 1.5;
   return WALLS.includes(m) ? WALL_H : 0;
@@ -661,7 +677,7 @@ function wallGeometry(map, z, id) {
     return [c.r * v, c.g * v, c.b * v];
   };
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
-    if (f.walls.cells[y * f.w + x] !== id || bandAt(f.walls,x,y)) continue;
+    if (f.walls.cells[y * f.w + x] !== id || (!z&&map.land?.coverCells?.[y*f.w+x]) || bandAt(f.walls,x,y)) continue;
     if (outdoors && id === MAT.ROCK) { crag(map, z, x, y, faces, caps, capOf(x, y)); continue; }
     const h = heightOf(map, z, x, y), cap = capOf(x, y);
     const lid = lidded(x, y);

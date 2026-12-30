@@ -146,7 +146,20 @@ export function resolveCircle(g, x, y, r, blocks = isSolid) {
 
     for (let ty = minY; ty <= maxY; ty++) {
       for (let tx = minX; tx <= maxX; tx++) {
-        if (!blocks(matAt(g, tx, ty))) continue;
+        const mat=matAt(g,tx,ty);
+        if (!blocks(mat)) continue;
+        if (mat===MAT.TREE && g.trunkRadius) {
+          // The foliage extends across the tile. Slide along the round
+          // trunk instead of catching on invisible square corners.
+          const dx=x-tx-.5, dy=y-ty-.5, limit=r+g.trunkRadius;
+          const square=dx*dx+dy*dy;
+          if (square>=limit*limit) continue;
+          const d=Math.sqrt(square), scale=(limit+COLLIDE.SKIN)/(d||1);
+          x=tx+.5+(d?dx*scale:scale);
+          y=ty+.5+dy*scale;
+          moved=true;
+          continue;
+        }
 
         // Closest point on the tile axis-aligned box to the circle centre.
         const cx = x < tx ? tx : x > tx + 1 ? tx + 1 : x;

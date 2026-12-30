@@ -1,3 +1,4 @@
+import {plantBrush,screenedPost} from './brush.js';
 import {MAT} from '../../sim/materials.js';
 import { installBorder } from '../border.js';
 import { clearDoors } from '../doorways.js';
@@ -50,6 +51,7 @@ export function loadMap(id){
     if(locker){locker.rations=true;locker.name='Provisions Locker'}
   }
   installBorder(map);
+  plantBrush(map);
   if(id==='blackpine'){
     // Place the rotating patrol on connected ground behind cover, away from insertions.
     const homes=[[30,67],[84,26],[154,40],[51,95],[185,67],[107,91],[42,121],[178,121],[71,54]];
@@ -58,10 +60,7 @@ export function loadMap(id){
       for(let j=0;j<seen.length;j++){
         if(!seen[j])continue;
         const x=j%map.w+.5,y=Math.floor(j/map.w)+.5,d=(x-tx)**2+(y-ty)**2;
-        if(d>=best||map.spawns.some(s=>{
-          const dx=s.x-x,dy=s.y-y,l=Math.hypot(dx,dy);
-          return l<29||l<75&&!castRay(f.walls,x,y,dx/l,dy/l,l).hit;
-        }))continue;
+        if(d>=best||!screenedPost(map,x,y))continue;
         best=d;point={x,y,z:0};
       }
       if(!point)throw Error('Blackpine patrol has no safe ground');

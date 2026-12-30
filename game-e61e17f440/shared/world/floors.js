@@ -126,6 +126,7 @@ export function compileMap(def) {
   });
   // A landmark goes into the one wall grid like everything else, so what is drawn is what stops you.
   for (const m of def.marks || []) {
+    if (m.openSpan) continue; // The authored floor separates the two crane bogies.
     const f = floors[m.z || 0];
     for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) f.walls.cells[y * f.w + x] = m.mat;
   }

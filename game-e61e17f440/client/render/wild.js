@@ -5,8 +5,8 @@ import {leaves,lindens} from './linden.js';
  * A handful of plants are modelled once, branch by branch, and then stood all over the map at
  * different sizes and angles. They are drawn in patches, so the far side of the map costs nothing.
  *
- * Only a TREE tile stops anybody. Undergrowth is kept below the knee on open ground, because a
- * bush that looked like cover and was not would be the picture telling a lie.
+ * Grass and dogwood are walk-through. Large shrubs use the same seasonal foliage
+ * as the small plants, with a dense evergreen centre and uneven outer shoots.
  */
 
 import { THREE, Builder, surface, matte, matrixAt } from './surface.js';
@@ -307,6 +307,16 @@ export class Wild {
  */
 export function undergrowth(map, wild) {
   const f = map.floors[0], at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? MAT.ROCK : f.walls.cells[y * f.w + x]);
+  for(const {x,y,r} of map.land?.brush||[]){
+    const a=r*6.283,dx=Math.cos(a),dy=Math.sin(a);
+    wild.add('juniper',x,y,0,{size:1.42+.24*r,tall:2.44+.33*r,r});
+    wild.add('thicket',x+.19*dy,y-.19*dx,0,{size:1.71,tall:2.22+.56*r});
+    for(const sign of [-1,1]){
+      const u=x+sign*.64*dx,v=y+sign*.64*dy;
+      wild.add(sign===1?'juniper':'thicket',u,v,0,{size:1.12,tall:1.62+.31*hash(u,v)});
+      wild.add('grass',u+.19*dy,v-.19*dx,0,{size:1.4});
+    }
+  }
   const clear = [...map.spawns, ...map.extracts, ...map.containers].filter((q) => !q.z);
   const reserved=new Uint8Array(f.w*f.h);
   for(const q of clear){
