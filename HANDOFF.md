@@ -2395,3 +2395,30 @@ Claude, from main at `697582a`.
 - The raid log has `from`: damage taken by kind of enemy. No new save fields and no map changes.
 - `tools/playtest.mjs --boss 1` measures boss fights. New tests: `test/deathStory.mjs`, `test/threeWay.mjs`.
 
+## v2.44 • More to do out there • game-498377ce1e
+
+Claude, from main at `5874c8c`. Contains `art/assay-wasp-finch-weather` through `c644f91` (models and the optional weather), #151, #152, #154, #155, #156, #157 and #158 (through `6da456c7`).
+
+### Changed
+
+- **Raids**: `minutes` in `shared/world/maps/places.js` is 25 everywhere. `server/stay.js` (strongbox, leads, Roughneck jobs), `server/hunters.js`, `server/lairs.js` with `client/score.js` (songs), `shared/world/busy.js` (events at busy places). `raid.late` brings Roughnecks in late. `DAY_RATE` and `EPOCH` make a day two real hours.
+- **Down**: `server/ai/floor.js` and `FLOOR` in `shared/tuning.js`. `hostile()` leaves the fallen alone until they fire. The client sets `me.fallen` and shows the aiming circle.
+- **Hires**: `server/ai/gearing.js` and `HIRE.GEAR`. They change what they wear and hold during a raid, so `looks` of a hire can change.
+- **Wounds**: `BODY_SIDES` makes the arms differ, `feltAs()` words it for `client/ui/fieldKit.js`. `mendLimb` in `server/ai/brain.js`.
+- **Missions**: `shared/data/missions.js`, `server/strange.js`. `manner()` in `server/raid.js` says how somebody was stopped. The contracts payload has `guns`.
+- **Shapes**: `shared/world/solids.js` is measured from the models. After changing a model or a map run `node tools/solids.mjs --write`.
+- **Walls**: thinner walls count for `THIN_WALL` times their thickness to a round and to an ear, so cover plays as before.
+- **Satellite pictures** in `client/recon/long/` were taken again with `tools/recon.js`, after the walls and interiors.
+- **Night**: `client/render/view.js` has goggles, visible beams and darker nights. Please keep `lowered` and the beam start at the muzzle.
+- **Places**: bosses take one of two rooms. A guarded room needs a clear ring round it, see CLAUDE.md.
+- **Bivouac**: five levels through `stationLevels`. Save fields added: `firsts`, `strange`.
+- Where #158 and this branch both touched a file: Interface's throw hint was kept, and the key list has goggles, light and exits.
+
+- **Weather** (`c644f91`): merged with goggles, beams and events. Its tests had moments picked for a three-hour day; they now use the two-hour one. `test/finchArmory.mjs` counts 52 mounts and 55 held, because the seven new guns take those fittings.
+
+- **Enemies look through the drawn weather:** `server/ai/murk.js` and `MURK` in `shared/tuning.js`. The forecast moved to `shared/world/weather.js` for that; `client/weather.js` passes it through. Later changes belong in the shared file, without browser code. `test/murk.mjs` checks that host and page agree.
+
+### Open
+
+- About 230 squares under open structures still block walking though nothing visible is there.
+

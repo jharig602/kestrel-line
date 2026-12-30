@@ -1,0 +1,50 @@
+import {harborHold} from './harborHold.js';
+import {harborLuggage} from './harborLuggage.js';
+import {harborNet} from './harborNet.js';
+import {harborInfirmary} from './harborInfirmary.js';
+import {harborMail} from './harborMail.js';
+import {basinDiesel} from './basinDiesel.js';
+import {basinDispatch} from './basinDispatch.js';
+import {basinSpirits} from './basinSpirits.js';
+import {basinHall} from './basinHall.js';
+import {basinMarine} from './basinMarine.js';
+import {basinFoundry} from './basinFoundry.js';
+import {engineShed} from './pierShed.js';
+import {wheelhouse} from './pierBridge.js';
+import {bondStore,railAid} from './pierService.js';
+import {fishMarket,hullLoft} from './pierWorks.js';
+import {quayParts} from './quayParts.js';
+import {quayPilot} from './quayPilot.js';
+import {quaySorting} from './quaySorting.js';
+import {quaySignal} from './quaySignal.js';
+import {quayChandlery} from './quayChandlery.js';
+import {quayCanteen} from './quayCanteen.js';
+import {cordonHouse} from './cordonArt.js';
+
+export function portBuilding(map,section){
+ if(section.q.id==='hold')return harborHold(map,section);
+ if(section.q.id==='luggage')return harborLuggage(map,section);
+ if(section.q.id==='net')return harborNet(map,section);
+ if(section.q.id==='netaid')return harborInfirmary(map,section);
+ if(section.q.id==='parcels')return harborMail(map,section);
+ if(section.q.id==='diesel')return basinDiesel(map,section);
+ if(section.q.id==='dispatch')return basinDispatch(map,section);
+ if(section.q.id==='distillery')return basinSpirits(map,section);
+ if(section.q.id==='dockers')return basinHall(map,section);
+ if(section.q.id==='engine')return basinMarine(map,section);
+ if(section.q.id==='foundry')return basinFoundry(map,section);
+ if(section.q.id==='depot')return engineShed(map,section);
+ if(section.q.id==='bridge')return wheelhouse(map,section);
+ if(section.q.id==='bond')return bondStore(map,section);
+ if(section.q.id==='clinic')return railAid(map,section);
+ if(section.q.id==='auction')return fishMarket(map,section);
+ if(section.q.id==='boatyard')return hullLoft(map,section);
+ if(section.q.id==='parts')return quayParts(map,section);
+ if(section.q.id==='pilot')return quayPilot(map,section);
+ if(section.q.id==='sorting')return quaySorting(map,section);
+ if(section.q.id==='switchman')return quaySignal(map,section);
+ if(section.q.id==='tackle')return quayChandlery(map,section);
+ if(section.q.id==='union')return quayCanteen(map,section);
+ // All 23 current port sites have individual shells.
+ return cordonHouse(map,section);
+}
