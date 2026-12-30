@@ -876,6 +876,40 @@ function pivot(turn, aim, dt) {
   return (feet[0] + feet[1]) * .5 - aim;
 }
 
+// Both downed actors and ordinary crawlers arrive as PRONE in a remote
+// snapshot. Drive the pull from interpolated displacement: a held snapshot
+// can still have velocity, and sliding along a wall can be much slower.
+const PULL = .34; // metres per support-arm pull, two pulls per knee cycle
+function crawlStep(c, a, dt, enabled) {
+  if (!enabled) { c.ready=false; c.amount=0; return; }
+  const dx=a.x-c.x, dy=a.y-c.y, d=Math.hypot(dx,dy);
+  const reset=!c.ready || c.floor!==a.z || dt>=.4 || d>Math.max(.075,dt*1.35);
+  c.ready=true; c.x=a.x; c.y=a.y; c.floor=a.z;
+  if (reset) {
+    c.phase=c.amount=c.lift=c.forward=c.side=0;
+    return;
+  }
+  const starting=c.amount<.01;
+  c.amount=damp(c.amount,d>1e-6?1:0,18,dt);
+  if(d<=1e-6)return;
+  const old=c.phase%1, next=old+d/PULL;
+  c.phase=(c.phase+d/PULL)%2;
+  const u=c.phase%1, recover=Math.max(0,(u-.62)/.38);
+  // Hold the palm over one spot for the pull. During recovery lift it
+  // and reach towards the next contact, even if travel reverses.
+  if(starting || next>=1) {
+    c.plantX=a.x+(.31-u)*PULL*dx/d;
+    c.plantY=a.y+(.31-u)*PULL*dy/d;
+  }
+  const mix=recover*recover*(3-2*recover);
+  const x=(c.plantX-a.x)*(1-mix)+(1.31-u)*PULL*dx/d*mix;
+  const y=(c.plantY-a.y)*(1-mix)+(1.31-u)*PULL*dy/d*mix;
+  const cos=Math.cos(a.aim), sin=Math.sin(a.aim);
+  c.forward=x*cos+y*sin;
+  c.side=y*cos-x*sin;
+  c.lift=Math.sin(Math.PI*recover);
+}
+
 export function makePerson(scene, look, { me = false, studio = null } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bones = BIND.map(() => new THREE.Bone());
   const turn = {feet:[0, 0], ready:false};
@@ -896,6 +930,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
   scene.add(root);
 
   const p = {
+    crawl:{ready:false,phase:0,amount:0},
     root, tools: [], look: null, tip: 0.8, walk: (look ? look[0] : 0) * 1.7, crouch: 0, prone: 0, fall: 0, kick: 0, legYaw: 0, lean: 0, z: -1, sensed: false, mesh: null, ghost: null, age: (look ? look[0] : 0) * 2.3,
     fallDir: (look && look[0] % 2 ? 1 : -1),
   };
@@ -954,6 +989,8 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
       if (p.ghost) p.ghost.visible = !sensed && a.alive !== false;
     }
 
+    const crawl=p.crawl;
+    crawlStep(crawl,a,dt,!studio && !climb && !sensed && a.alive!==false && a.stance===STANCE.PRONE);
     const speed = Math.hypot(a.vx || 0, a.vy || 0), go = Math.min(1, speed / 1.6);
     p.crouch = damp(p.crouch, a.stance === STANCE.STAND ? 0 : 1, 12, dt);
     p.prone = damp(p.prone, a.stance === STANCE.PRONE ? 1 : 0, 9, dt);
@@ -980,6 +1017,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     // onto the nearer tread while the actor holds the exact same position.
     p.plant=climb ? damp(p.plant||0,speed<.02?1:0,21,dt) : 0;
     if(climb)p.walk=climb.t*Math.PI;
+    else if(crawl.ready) p.walk=crawl.phase*Math.PI;
     else p.walk += speed * dt / (reach * SCALE * 1.32) * back;
     const bob = Math.cos(p.walk * 2) * 0.018 * go * (1 + run), hipY = HIP_Y - (climb?.098:.012) - low * 0.33 - go * 0.018 - run * 0.03 + bob;
     // Transfer weight onto the planted leg. The pelvis leads the shoulders
@@ -992,6 +1030,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     const stride = Math.cos(p.walk);
     hips.rotation.set(-shift * .038, -(p.legYaw + stride * go * .045 * back) * (1 - p.prone), 0);
     legs.forEach((leg, k) => {
+      leg[1].rotation.x=0;
       if (leg[2].rotation.y) leg[2].rotation.y = 0;
       if(climb && p.prone<.5){
         // One boot stays fixed at the tread centre. The other clears the
@@ -1078,16 +1117,20 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     body.rotation.set(0, 0, -p.prone * 1.42); body.position.set(-p.prone * 0.75, p.prone * 0.2, 0);
     if (p.prone > 0.02) {
       gun.rotation.z += p.prone * 1.36; gun.position.y += p.prone * 0.12; head.rotation.z += p.prone * 0.9;
+      hips.position.z += .031 * Math.sin(p.walk) * crawl.amount * p.prone;
       // Brace one boot while the other knee draws up and out. The
       // supporting leg stays long, even when crawling across the aim.
       legs.forEach(([thigh, shin, foot], k) => {
         const side = k ? -1 : 1;
-        const tuck = Math.max(0, side * Math.sin(p.walk)) * Math.min(1, speed / .6);
-        const bend = tuck * .21 + (k ? .034 : 0);
+        const tuck = Math.max(0, side * Math.sin(p.walk)) * crawl.amount;
+        const bend = tuck * .246 + (k ? .034 : 0);
         thigh.rotation.z += (.19 + bend - thigh.rotation.z) * p.prone;
-        shin.rotation.z += (-.16 - bend * 2.45 - shin.rotation.z) * p.prone;
+        shin.rotation.z += (-.16 - bend * 2.45 + .43 * tuck * tuck - shin.rotation.z) * p.prone;
         foot.rotation.z += (-.9 - foot.rotation.z) * p.prone;
-        thigh.rotation.x += (-side * (.095 + bend * .7) - thigh.rotation.x) * p.prone;
+        // Fold the shin back under the leg as the knee comes out.
+        // Without that opposite rotation the leg swings as one rigid rod.
+        thigh.rotation.x += (-side * (.095 + bend * .7 + tuck * .60) - thigh.rotation.x) * p.prone;
+        shin.rotation.x = side * tuck * 1.32 * p.prone;
         thigh.rotation.y *= 1 - p.prone;
       });
     }

@@ -150,6 +150,17 @@ export function makeHands(bones,layout) {
       head.rotation.z-=.23*mix;
     }
     for (const a of arms) a.goal.copy(a.grip).applyQuaternion(gun.quaternion).add(gun.position);
+    // Plant the support palm in the direction of travel, including lateral
+    // and reverse motion. Solve in chest space so breathing and the gun pose
+    // do not drag it along. The firing hand stays on the weapon.
+    const c=p.crawl;
+    if(!g && c?.amount>.001) {
+      const body=chest.parent;
+      point.set(.67+c.forward,.043+.12*c.lift,-.36+c.side)
+        .divide(p.root.scale).sub(body.position).applyQuaternion(inv.copy(body.quaternion).invert())
+        .sub(chest.position).applyQuaternion(inv.copy(chest.quaternion).invert());
+      L.lerp(point,c.amount*p.prone*(1-p.shoulder));
+    }
     if (k==='sling') {
       // Release the fore-end and reach over the shoulder for the back sling.
       L.lerp(point.set(-.16,.19,-.26),pulse(.18,.43,.56,.83,t));
