@@ -2422,3 +2422,18 @@ Claude, from main at `5874c8c`. Contains `art/assay-wasp-finch-weather` through 
 
 - About 230 squares under open structures still block walking though nothing visible is there.
 
+## v2.45 • Real art and quicker hands • game-f9d2452bc2
+
+Claude, from main at `7cb4f16`. Contains #159 through `5f9a07b9`, #160 through `693a906a` and `art/v244-equipment-bivouac` through `4d3fde3c`.
+
+### Changed
+
+- **Reaching:** `raidAsk` in `server/raid.js` puts off `search`, `help` and `operate` for `ACTION.CATCH_UP` seconds instead of answering "Too far away" at once, because the page is a few steps ahead of the server. Reach and cover are unchanged. `test/reaching.mjs`.
+- **#159:** the four overlaps kept both sides: Z with N and L, the picked prompt with the crosshair from the floor, and `p.ammoSpent` beside `openedFire`.
+- **#160:** `logistics.sections` as described there. Only the style sheet overlapped.
+- **Art:** taken whole, nothing overlapped. `const equipped=(draw)=>(t)=>` in `client/render/fieldArms.js` has brackets now, because `test/names.mjs` cannot read it without.
+
+### Open
+
+- About 230 squares under open structures still block walking though nothing visible is there.
+

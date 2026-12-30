@@ -1,0 +1,154 @@
+/* Visual language shared by the deployment team, overlays and field equipment.
+   The original models, sight lines, body colors and controller hit areas are retained. */
+.command .signal-home .muster .roll-call {background:linear-gradient(180deg,#07131cd9,#0d1c26a6 42%,#081622ed);border-top:2px solid var(--kl-teal)}
+.command .signal-home .muster .roll-call header {background:linear-gradient(105deg,#1a3040ca,transparent);color:var(--kl-type)}
+.command .muster .crew-person .crew-tag {background:linear-gradient(130deg,#1b303f,#0a1822);border-color:var(--kl-line);border-top-color:var(--member)}
+.command .muster .crew-person:hover .crew-tag {background:#213d4b;border-color:var(--member)}
+.command .muster .crew-band .crew-standing {overflow-clip-margin:0}
+.command .muster .crew-standing small {font:12px/1.2 var(--kl-face);top:50%;transform:translateY(-50%);color:#bbcbd6}
+.command .signal-home.with-squad .route-objectives {grid-area:1/2/3/3;margin:0;min-width:0}
+.command .signal-home.with-squad .route-actions {flex-wrap:wrap}
+.command .station-view .station-head {background:linear-gradient(102deg,#182a37,#0b141e);border-bottom:1px solid var(--kl-line)}
+.command .station-view .station-back {color:var(--kl-teal);border-color:#578e8d}
+.command .station-body .squad,.command .station-body .map-jobs {border:1px solid #7f9cad50;background:#0d1b27ed}
+.command .station-body .squad :is(.hint,.sq-share-note p) {color:#c3d2db;line-height:1.45}
+.command .station-body :is(.sq-choices,.sq-roles,.sq-start) button {min-height:36px}
+.command .station-body .sq-roles button[aria-pressed=true] {background:#143831;border-color:#58978a;color:var(--kl-teal)}
+.crew-inspector,.modal .card,.modal .mailbox,.gs-wrap .gs-card,.raid-pause .pause-card,.padpage .card {
+  color:var(--kl-type);border:1px solid #7694a65e;border-top:2px solid var(--kl-teal);
+  background:radial-gradient(ellipse at top left,#192e3d 0%,#0c1923 51%,#09141e);
+  box-shadow:0 15px 48px #01060bbb;border-radius:3px
+}
+body .modal,body .gs-wrap {background-color:#020911c9}
+body .modal .card>.x,.gs-card .gs-top button:not(.go),.modal .mailbox header button {min-height:34px;color:#f0f6f8;border:1px solid #607585;background:#1c2f3c;font:600 14px var(--title);letter-spacing:.035em;padding-inline:15px}
+body .modal .card :is(h3,h4),.crew-inspector h3,.gs-wrap .gs-card h3 {font-family:var(--title);letter-spacing:.045em}
+body .modal .card :is(p,.hint,.sub),.dispatch-body .dispatch-row small,.ops-list small,.crew-inspector p {color:#c2d1da;line-height:1.5}
+body .modal .card :is(.dispatch-tabs,.settings-tabs,.ops) button:not(.hot):not(.go),.modal .mailbox .mail-tabs button {min-height:33px;font:550 14px/1.2 var(--title);letter-spacing:.035em}
+body .modal :is(.dispatch-tabs,.settings-tabs,.mail-tabs) button:is(.on,[aria-pressed=true]),.gs-wrap .gs-card .gs-tabs button.on {
+ background:#153935;color:#adf4e7;border-color:#539587;box-shadow:inset 0 -2px var(--kl-teal)
+}
+.modal .card :is(.dispatch-row,.ops-card,.mix-line,.gift),.modal .mailbox .mail-inbox,.gs-wrap .gs-list .gs-row {background-color:#132431;border-color:var(--kl-line)}
+.modal .card .dispatch-row strong,.modal .card .ops-card>b {color:#f2f5f5;font-size:15px}
+.modal .card .dispatch-header,.modal .card .dispatch-header span {letter-spacing:.05em;font-family:var(--title)}
+.modal .card :is(.dispatch-row,.ops-list,.mix-line,.recipients) button {min-height:32px}
+.modal .card .mix-line {border-bottom:1px solid var(--kl-line);padding-block:7px}
+.modal .card .mix-line input {accent-color:var(--kl-teal)}
+.modal .mailbox .mail-body .mail-tools {background:#10202c;color:var(--kl-teal)}
+.modal .mailbox :is(.mail-guide,.mail-list,.mail-actions) {line-height:1.4}
+.modal .mailbox :is(.mail-inbox,.mail-stash,.mail-list) {scrollbar-color:#628594 #0a1720}
+body :is(.modal,.padpage,.gs-wrap,.bagscreen,.crew-inspector,.pause,.planning,.result,.menu) :is(button,summary,input,select):focus-visible {outline:2px solid #ffdc97;outline-offset:-2px}
+.gs-wrap .gs-card .gs-tabs {background:#0b161f;border-bottom:1px solid var(--kl-line)}
+.gs-wrap .gs-card .gs-meter,.gs-wrap .gs-card .gs-note {background-color:#102331}
+.gs-wrap .gs-card .gs-row {border-radius:2px}
+.gs-wrap .gs-card .gs-row:hover {border-color:#85b7b5}
+.gs-wrap .gs-desc {line-height:1.35}
+.gs-wrap .gs-card .gs-status {color:var(--kl-teal);letter-spacing:.025em}
+body .loading .ld-cols>div {border-color:#66879b5e;background-color:#091722dc}
+body .loading .ld-cols h2 {letter-spacing:.075em;color:var(--kl-teal)}
+body .loading .ld-item {border-color:var(--kl-line)}
+body .loading .ld-item b {color:var(--kl-type);line-height:1.3}
+body .loading .ld-stamp {color:var(--kl-accent)}
+body .hud,body .bagscreen {--pane:linear-gradient(120deg,#112432fa,#08131df5 80%);--rim:#a5bdce61;--paper:#f1f6f5;--sun:#ffc578;--sea:#94ecd6;--cold:#c0d3df}
+body .hud :is(.top,.bl,.br,.exits,.prompt) {box-shadow:0 3px 12px #02060c44}
+body .hud .exits .exit-heading {color:#cde4ec;letter-spacing:.07em}
+body .hud .top,body .hud .rounds,body .hud .raid-vitals,body .hud .exits {font-variant-numeric:tabular-nums}
+body .hud .prompt {background:linear-gradient(115deg,#172f3ef7,#07131ff7);border-left:3px solid var(--kl-accent)}
+body .bagscreen .kit-head {border-top:1px solid #7891a4a8;border-left:3px solid var(--kl-teal);background-color:#0d1a26}
+body .bagscreen .kit-links .kit-link:not(:disabled) {background:#1b2e3d;color:#dbe8eb;border-color:#476170}
+body .bagscreen .kit-links .kit-link:not(:disabled):is(:focus-visible,:hover) {background:#173b37;color:var(--kl-teal);border-color:#61b39f}
+body .bagscreen .gear-head {background:linear-gradient(90deg,#18313d,#101e29);border-bottom:1px solid var(--kl-line)}
+body .bagscreen .find-head {background:linear-gradient(110deg,#3e3020,#1c252c 76%);border-bottom:1px solid #a07f52}
+body .bagscreen .find-head span {color:#ffd79a}
+body .bagscreen .take-note {color:#c5d4de;line-height:1.4}
+body .bagscreen .search-note {border-left:2px solid var(--kl-accent);background:#172a37;color:#d6e1e5}
+body .bagscreen .finds button.take-all:enabled {background:linear-gradient(115deg,#ffce8b,#edab5d);color:#201406}
+body .raid-pause .pause-card {border-top-color:var(--kl-accent)}
+body .raid-pause .pause-do>.go {background:linear-gradient(110deg,#9aead9,#65c4b1);color:#051e20;border-color:#9fe1d4}
+body .raid-pause .pause-links button {background:#152936;color:#e7f1f5;border-color:#435f72}
+body .raid-pause .pause-links button:hover {background:#244456}
+body .raid-pause .pause-warning {color:#ffce8c}
+body .raid-pause .pause-quit {color:#ffab9f}
+body .planning :is(.atlas-tools,.order-sort) {color:#c2d4dd}
+body .planning .order-group {letter-spacing:.05em;color:var(--kl-accent)}
+body .report .report-actions {background-color:#0b1720}
+@media(min-width:961px) and (min-height:600px) {
+ .modal .card .mix-line {font-size:16px}
+ .modal .card :is(.dispatch-row,.ops-list,.mix-line,.recipients) button {min-height:37px}
+ .modal .card :is(.dispatch-row,.ops-list,.ops-card,.health-panel) {font-size:14px;line-height:1.42}
+ .gs-card .gs-row .gs-desc,.gs-card .gs-note {font-size:14px}
+ body .bagscreen .take-note {font-size:14px}
+ body .bagscreen .search-note {padding:10px 12px}
+ body .raid-pause .pause-links button {font-size:17px;min-height:42px}
+}
+@media(max-height:520px),(max-width:940px) {
+ .command .signal-home.with-squad .muster .crew-band .crew-person {flex:1 0 23%;min-width:69px;padding-inline:2px}
+ .command .signal-home.with-squad .crew-tag {display:block;min-width:0;padding:3px}
+ .command .muster .crew-ident strong {font-size:13px}
+ .command .muster .crew-ident small,.command .muster .crew-standing small {display:none}
+ .command .muster .crew-duty {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.5}
+ .command .signal-home.with-squad .signal-route .briefing h1 {font-size:clamp(17px,3vw,23px);line-height:1.15}
+ .command .signal-home.with-squad .route-actions button {min-height:31px}
+ .modal .card .mix-line {padding-block:4px}
+ .modal .card .dispatch-row strong {font-size:14px}
+ body .bagscreen .search-note {padding:6px;margin-block:4px}
+ body .bagscreen .finds .take-note {gap:4px;flex-wrap:wrap}
+}
+@media(max-height:380px) {
+ .command .page .trade .shop {display:block}
+ .command .page .trade .counter {border:none}
+ .command .page .trade .loyalty-note {width:auto;max-width:100%;font-size:10px}
+ .command .page .trade .loyalty-note,.command .page .trade .counter {white-space:normal;line-height:1.35;min-height:16px}
+ .command .page .trade .trade-browser .quote-day {margin:1px 0}
+ .command .page .trade .trade-browser .supply-tools {position:static}
+ .command .signal-home.with-squad .signal-route .route-actions button {font-size:11px;padding:3px 5px}
+ .command .signal-home.with-squad .briefing {min-height:0}
+}
+.command .signal-home.with-squad .muster {align-self:stretch}
+.command .camp .track-tabs {flex-wrap:wrap}
+.command .camp .track-tabs button {min-width:0;flex:1 1 66px;padding-inline:4px;font:600 13px var(--title);letter-spacing:.01em}
+.command .camp .camp-head {flex-wrap:wrap;row-gap:2px}
+.command .camp .camp-head button {white-space:normal;line-height:1.2}
+@media(max-width:760px) and (orientation:landscape) {
+ html body .menuscreen.command .page .camp {grid-template-columns:minmax(0,1fr) 43%}
+ .command .camp .camp-head>span {display:none}
+ .command .camp .camp-head button {font:600 12px var(--title);padding:3px 6px;min-height:30px}
+ .command .camp .camp-info {padding-inline:7px}
+ .command .camp .track-tabs button {font-size:12px}
+ .command .station-index:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .command .signal-home.with-squad .muster .crew-band .crew-person {min-width:0}
+}
+@media(max-height:380px) and (orientation:landscape) {
+ .command .signal-home.with-squad .muster {padding-top:4px}
+ .command .signal-home.with-squad .signal-route {padding-block:3px}
+ .command .signal-home.with-squad .signal-route .route-actions {flex-wrap:nowrap;gap:4px}
+ .command .signal-home.with-squad .crew-tag {padding-block:1px}
+ .command .signal-home.with-squad .roll-call header {padding:3px 6px}
+ .command .signal-home.with-squad .roll-call header b {font-size:13px}
+}
+/* Keep the operator and preparation controls side by side on landscape phones. */
+@media(orientation:landscape) and (min-width:540px) and (max-height:520px) {
+ body .crew-inspector {grid-template-columns:39% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ body .crew-inspector .crew-title {padding:5px 8px}
+ body .crew-inspector .crew-title strong {font-size:20px}
+ body .crew-inspector .crew-profile .crew-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+ body .crew-inspector .crew-profile .crew-stats b {font-size:14px}
+ body .crew-inspector .crew-profile .crew-stats small {font-size:11px}
+ body .crew-inspector .crew-turn {gap:3px;padding:3px 0}
+ body .crew-inspector .crew-turn button {font-size:13px;min-height:32px;padding:4px 6px}
+ body .crew-inspector .crew-inspect {padding:6px}
+ body .crew-inspector .crew-inspect .crew-gauges {gap:7px;padding:7px}
+ body .crew-inspector .crew-inspect .crew-gauges small {font-size:12px}
+ body .crew-inspector .crew-inspect .crew-gauges b {font-size:15px}
+ .command .signal-home.with-squad .ready-go:not(.raid-starts) {gap:2px}
+ .command .signal-home.with-squad .ready-go .carestrip.fine {padding:2px 6px}
+}
+@media(orientation:landscape) and (min-width:540px) {
+ .command .signal-home.with-squad .muster .crew-band:has(>.crew-person:nth-child(5)) {
+   display:grid;grid-auto-flow:column;grid-template-rows:minmax(0,1fr);grid-auto-columns:minmax(0,1fr);gap:0
+ }
+ .command .signal-home.with-squad .muster .crew-band:has(>.crew-person:nth-child(5)) button.crew-person {
+   width:100%;min-width:0;grid-template-columns:minmax(0,1fr);padding-inline:1px;overflow:hidden
+ }
+ .command .muster .crew-tag,.command .muster .crew-ident {min-width:0}
+ .command .muster .crew-ident strong {min-width:0}
+}
