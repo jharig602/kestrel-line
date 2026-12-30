@@ -1,3 +1,5 @@
+import {hasRoomDetails} from '../../shared/world/maps/roomPlans.js';
+import {basementFinish} from './basementFinish.js';
 import { makeRng } from '../../shared/core/rng.js';
 import { localWall } from './fittingsWall.js';
 import {design,roomFinish,lightFor} from './districts.js';
@@ -68,7 +70,7 @@ export function inlays(g,map,z,P,at,bounds) {
       }
     }
     g.clip();
-    roomFinish(g,profile,q,w,d);
+    if(!hasRoomDetails(map.id)||!map.floors?.[z]?.basement||!basementFinish(q.id))roomFinish(g,profile,q,w,d);
     g.strokeStyle='#07101147';g.lineWidth=2.05;g.strokeRect(0,0,w,d);
     g.restore();
   }

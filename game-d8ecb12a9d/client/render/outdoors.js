@@ -99,8 +99,13 @@ export function equipment(b,f){
 export function lanternRink(b){
  const x=60.5,z=98.5;
  function panel(a,c){
-  const [u,v]=a,[i,j]=c,wide=Math.hypot(i-u,j-v)+.016;
-  if(Math.abs((u+i)/2)<1.5&&Math.abs(v)>7)return;
+  let [u,v]=a,[i,j]=c;
+  if(v===j&&Math.abs(v)===8){
+    if(u>=-1&&i<=1)return;
+    if(i===-1)i=-1.5;
+    if(u===1)u=1.5;
+  }
+  const wide=Math.hypot(i-u,j-v)+.016;
   const angle=-Math.atan2(j-v,i-u);
   for(const [h,t,color] of [[0,.19,'#e2a324'],[.19,.81,white],[1,.12,'#a52a25']])
    b.box(x+(u+i)/2,h,z+(v+j)/2,wide,t,.124,color,angle);
@@ -119,6 +124,14 @@ export function lanternRink(b){
     b.box(X-k*.62*s,5.59,Z-t*.13,.47,.39,.17,glow);
    }
   }
+  // The only open cells are the centre three on each long side.
+  // Park the hinged leaves flush against the south boards.
+  const gate=x+s*1.62;
+  b.box(gate,0,z+8,.167,1.22,.186,black);
+  for(const h of [.18,.89])b.box(gate,h,z+8.092,.176,.198,.132,'#a7b1b3');
+  b.box(gate+s*.72,.08,z+8.162,1.428,.932,.099,'#244656');
+  for(const h of [.081,1.007])b.box(gate+s*.72,h,z+8.162,1.458,.079,.133,white);
+  for(let j=0;j<2;j++)b.limb([gate+s*(.37+j*.517),.31,z+8.22],[gate+s*(.66+j*.517),.81,z+8.22],.079,white);
   const X=x+11.55*s;
   for(const t of pair){
    b.box(X,0,z+1.21*t,.08,1.28,.08,red);

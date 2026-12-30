@@ -34,6 +34,24 @@ function portico({model,x,z,d}){
     });
     box(bits,x+k*3.743,2.283,A,.148,2.128,.193,oak);
   }
+  // A shallow canvas hood hangs below the entrance sign. Suspend it
+  // from the existing fascia rather than putting posts across the runner.
+  for(let i=-7;i<=7;i++){
+    const X=x+i*.49,col=i%2?'#782e29':'#a64432';
+    slope(bits,X,2.411,A+.64,.492,.071,1.51,-.198,col);
+    box(bits,X,2.145,A+1.375,.491,.145,.072,col);
+    box(bits,X,2.176,A+1.417,.491,.028,.035,'#e3c383');
+  }
+  for(const k of sides){
+    const X=x+k*3.646;
+    bits.limb([X,2.536,A],[X,2.256,A+1.43],.089,brass);
+    bits.limb([X,3.644,A+.115],[X,2.258,A+1.392],.052,brass);
+    for(let j=0;j<5;j++){
+      const U=x+k*(.842+j*.84),Y=plate+rise*(1-(.842+j*.84)/4.834);
+      box(bits,U,Y-.241,A+.067,.119,.236,.265,larch);
+      box(bits,U,Y-.111,A+.212,.132,.097,.058,brass);
+    }
+  }
   box(bits,x,4.279,A,9.443,.208,.252,oak);
   box(bits,x,2.548,A,8.052,1.307,.219,oak);
   for(const y of [2.556,3.749])box(bits,x,y,A+.107,8.106,.073,.092,brass);

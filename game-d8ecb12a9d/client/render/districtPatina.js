@@ -1,3 +1,4 @@
+import {clipRoads,roadLayout} from './roadLayout.js';
 // Baked once with the existing floor. Follow actual door cuts, long road
 // segments and room edges, including the upper and below-ground floors.
 const trim={
@@ -30,7 +31,8 @@ export function districtPatina(g,map,z,P,random){
     g.restore();
   }
   if(z){g.restore();return}
-  for(const {points,r,kind} of map.land.lines){
+  g.save();clipRoads(g,map);
+  for(const {points,r,kind} of roadLayout(map)){
     const gallery=kind==='gallery';
     if(!gallery&&!['road','trail','rail'].includes(kind))continue;
     for(let j=1;j<points.length;j++){
@@ -119,6 +121,7 @@ export function districtPatina(g,map,z,P,random){
       g.restore();
     }
   }
+  g.restore();
   for(const {x,y,k} of map.land.entries||[]){
     const q=map.zones.find(v=>v.id===k);
     if(!q)continue;
