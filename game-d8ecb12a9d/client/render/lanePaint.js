@@ -1,6 +1,8 @@
+import {clipRoads,roadLayout} from './roadLayout.js';
+import {MAT} from '../../shared/sim/materials.js';
 import {stops} from '../../shared/world/maps/cordon.js';
 export function lanePaint(g,map,P){
- g.save();g.scale(P,P);g.lineJoin='round';g.lineCap='butt';
+ g.save();g.scale(P,P);clipRoads(g,map);g.lineJoin='round';g.lineCap='butt';
  const chalk='#e6e5d6df',kerb='#d9d6bc',black='#282c32',sides=[-1,1];
  function line(points,c,width,d=[]){
    g.setLineDash(d);g.strokeStyle=c;g.lineWidth=width;g.beginPath();
@@ -10,7 +12,7 @@ export function lanePaint(g,map,P){
   g.save();g.translate(x,z);g.rotate(a);g.fillStyle=chalk;g.fillRect(-1.76,-.14,2.36,.28);
   g.beginPath();g.moveTo(.45,-.59);g.lineTo(1.92,0);g.lineTo(.45,.59);g.fill();g.restore();
  };
- for(const {kind,r,points} of map.land.lines){
+ for(const {kind,r,points} of roadLayout(map)){
    if(kind!=='road')continue;
    const path=points.map(([x,y])=>[x+.5,y+.5]);
    g.save();g.beginPath();g.rect(0,0,110,144);g.rect(110,0,130,51);g.rect(110,93,130,51);g.clip();
@@ -59,6 +61,39 @@ export function lanePaint(g,map,P){
     else line([[x+w/2+s*(w/2+.35),y-.4],[x+w/2+s*(w/2+.35),y+h+.49]],chalk,.12);
    }
  }
+ // The north weigh deck is outside the enclosed booth. The broken
+ // pedestrian strip ends at the south door, not inside the scale room.
+ for(const s of sides){
+   line([[131,92.95+s*1.49],[155,92.95+s*1.49]],kerb,.15);
+   line([[136,92.95+s*.93],[153,92.95+s*.93]],'#15191aa1',.29);
+   line([[136,92.95+s*.93],[153,92.95+s*.93]],'#acac99b5',.17,[.23,.14]);
+ }
+ for(const x of [134,154])line([[x,91.6],[x,94.37]],chalk,.26);
+ arrow(140,92.95);arrow(149,92.95);
+ for(let j=0;j<7;j++)line([[140+j*1.03,105.22],[140.51+j*1.03,105.91]],'#edc45e',.26);
+
+ // A planting well is centred on the actual cell, not a speculative
+ // landmark. Only the four trees near live lanes need a tapered island.
+ for(const [u,v,angle] of [[55,49],[62,49],[69,49],[75,49],[78,43],[54,43],
+   [5,81,1.76],[74,107,.57],[157,92,0],[181,93,0],[201,93,0]]){
+   if(map.floors[0].walls.cells[v*map.w+u]!==MAT.TREE)continue;
+   g.save();g.translate(u+.5,v+.5);
+   if(angle!=null){
+     g.rotate(angle);
+     const island=[[-2.42,0],[-1.03,-1.06],[1.03,-1.06],[2.42,0],[1.03,1.06],[-1.03,1.06],[-2.42,0]];
+     line(island,'#2d3029',.36);g.fillStyle='#787768';g.fill();
+     line(island,kerb,.18);
+     for(const s of sides)line([[s*1.36,-.58],[s*2.12,0],[s*1.36,.58]],'#edba53',.16);
+   }
+   for(const [r,c] of [[.99,'#30352c'],[.91,'#b9aa8d'],[.78,'#433827']]){
+     g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();
+   }
+   for(let j=0;j<12;j++){
+     const a=j*Math.PI/6,b=Math.cos(a),d=Math.sin(a);
+     line([[.45*b,.45*d],[.84*b,.84*d]],'#252925',.077);
+   }
+   g.restore();
+ }
  const rail=map.land.lines.find(l=>l.kind==='rail').points;
  line(rail,'#594f4382',3.64,[.84,.62,2.32,.24]);
  line(rail,black,3.16);line(rail,'#857869',2.96,[.34,.38]);
@@ -69,6 +104,17 @@ export function lanePaint(g,map,P){
    line(track,'#965738',.184);
    line(track,'#d2cab2',.079);
  }
- for(let j=0;j<33;j++)line([[127+j*.87,100.81],[127.43+j*.87,101.51]],'#edc45e',.28);
+ // Flangeways at the North Gate. Keep the rails visible either side
+ // of each timber infill panel. A car is stopped across this crossing.
+ g.save();g.translate(130.8,5+(130.8-117)/48);g.rotate(Math.atan2(1,48));
+ for(const v of [-1.52,0,1.52]){
+   const h=v?.87:1.22;
+   g.fillStyle='#635847';g.fillRect(-3.1,v-h/2,6.2,h);
+   for(let i=-3;i<=3;i+=.5)line([[i,v-h/2],[i,v+h/2]],'#2a2622',.05);
+ }
+ line([[-3,3.6],[3,3.6]],chalk,.34);
+ for(const s of sides)line([[s*2.7,3.5],[s*2.7,12]],kerb,.16);
+ line([[-1.05,5.5],[1.05,7.4]],chalk,.21);line([[1.05,5.5],[-1.05,7.4]],chalk,.21);
+ g.restore();
  g.restore();
 }

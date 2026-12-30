@@ -1,3 +1,4 @@
+import {roadLayout} from './roadLayout.js';
 // Desired pools along each approach. Coordinates lie on lane axes. The
 // footing is derived from that lane's surveyed radius and clear shoulder.
 // Prefer alternating sides. A corner or driveway can override that choice.
@@ -72,7 +73,7 @@ export function streetFixtures(map,blocked){
   const sites=routes[map.id],lights=[];
   if(!sites||!map.land?.lines)return lights;
   const segments=[],f=map.floors[0];
-  for(const {points,kind,r} of map.land.lines){
+  for(const {points,kind,r} of roadLayout(map)){
     if(!['road','trail','drive','rail'].includes(kind))continue;
     for(let j=1;j<points.length;j++){
       const a=points[j-1],b=points[j];

@@ -1,3 +1,4 @@
+import {bogiePose,poseVertices} from './stockAlignment.js';
 import {freightBody} from './freightBody.js';
 import {coachwork} from './coachwork.js';
 import {THREE,Builder,matrixAt} from './surface.js';
@@ -15,6 +16,12 @@ export function commercialPaint(f){
    return {livery:['#a02a19','#25607b','#c96614','#276050'][j],color:['red','blue','orange','green'][j]};
  }
  return {livery:enamel[i],color:['white','blue','beige','red','black','green','brown','silver','blue','red'][i]};
+}
+export function railcarPose(f){
+ const x=f.x+f.w/2,half=(Math.max(f.w,f.h)*.5-.09)*.655;
+ const pose=bogiePose(x,half,getRail);
+ if(f.rev)pose.angle+=Math.PI;
+ return pose;
 }
 export function vehicle(b,f){
  const {kind,x,y,w,h,rev}=f,X=x+w/2,Z=y+h/2,train=kind==='railcar',odd=kind==='semi',heavy=odd||kind==='van';
@@ -122,7 +129,7 @@ export function vehicle(b,f){
    if(args[6]===night||args[6]===paint)b.finish(start,args[6]===night?43:42);
  };
  const scale=Math.max(w,h),L=scale*.5-.09,W=Math.min(w,h)*.44;
- box(0,.27,0,L*1.95,.4,W*1.9,charcoal);
+ box(0,train?.51:.27,0,L*1.95,train?.16:.4,W*1.9,charcoal);
  if(train){
    const col=[red,'#744031','#49655a','#804034'][(x+y)%4];
    box(0,.66,0,L*2,2.26,2.43,col);
@@ -144,18 +151,35 @@ export function vehicle(b,f){
      box(2.084,1.596,s*1.232,.6,.549,.037,white);
      box(2.084,1.921,s*1.257,.496,.128,.023,red);
    }
-
+   // Two rigid bogies under the solebar, each with two through axles.
+   // The tread straddles the .85 m gauge line and the lip is inboard.
+   for(const a of signs){
+    const centre=a*L*.655;
+    for(const s of signs)box(centre,.302,s*1.09,1.61,.156,.126,steel);
+    for(const axle of signs){
+     const u=centre+.46*axle;
+     b.add(tyre,matrixAt(u,.337,0,.131,.131,2.23),charcoal);
+     for(const s of signs){
+      b.add(tyre,matrixAt(u,.337,s*.732,.673,.673,.062),steel);
+      b.add(tyre,matrixAt(u,.337,s*.866,.611,.611,.206),'#433b32');
+      b.add(tyre,matrixAt(u,.337,s*.978,.45,.45,.067),steel);
+      b.add(tyre,matrixAt(u,.337,s*1.122,.234,.234,.116),charcoal);
+     }
+    }
+   }
+   poseVertices(b,begin,0,0,railcarPose(f));
+   return;
  }
  for(const s of signs){
-  for(const q of signs)if(!train)box(s*L,.55,q*W*.71,.081,.2,.32,s>0?ice:red);
+  for(const q of signs)box(s*L,.55,q*W*.71,.081,.2,.32,s>0?ice:red);
   for(const d of [L*.655,-L*.655]){
-   const r=train?.79:.57;
+   const r=.57;
    b.add(tyre,matrixAt(d,r*.5,s*(W-.101),r,r,.27),'#161619');
    b.add(tyre,matrixAt(d,r*.5,s*(W+.043),r*.56,r*.56,.05),steel);
    b.add(tyre,matrixAt(d,r*.5,s*(W+.073),r*.32,r*.32,.022),charcoal);
   }
  }
- const a=(h>w?Math.PI/2:0)+(rev?Math.PI:0)+(train?-Math.atan((getRail(x+8)-getRail(x))/8):0),c=Math.cos(a),s=Math.sin(a);
+ const a=(h>w?Math.PI/2:0)+(rev?Math.PI:0),c=Math.cos(a),s=Math.sin(a);
  for(let i=begin;i<b.p.length;i+=3){
   const u=b.p[i],v=b.p[i+2],a=b.n[i],n=b.n[i+2];
   b.p[i]=X+c*u+s*v;b.p[i+2]=Z-s*u+c*v;b.n[i]=a*c+n*s;b.n[i+2]=n*c-a*s;

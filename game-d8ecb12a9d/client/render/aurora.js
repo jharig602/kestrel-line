@@ -64,6 +64,11 @@ export function auditorium(b,mesh,skin,disposables) {
   for(const x of [152,158])b.box(x,1.95,44.5,1.45,.14,.75,'#201b29');
   // A second band ties the curtain pelmet to the outer screen housing.
   b.box(155,1.9,28.63,11.95,.82,.79,'#311e25');
+  // Inset projection slots above the rear aisle, clear of both doors.
+  for(const x of [151.7,157.6]){
+    b.box(x,2.385,44.38,1.28,.291,.384,'#151924');
+    b.box(x,2.451,44.17,.96,.119,.055,'#75aab3');
+  }
   // Projection booth and the housings on either side of the door.
   for(const x of [151.7,157.6]) {
     b.box(x,1.91,44.46,.65,.47,.61,'#29252b');
@@ -84,15 +89,19 @@ export function auditorium(b,mesh,skin,disposables) {
 }
 
 export function cinemaSeats(b,{x,y,w}) {
+  const digits=[0x3f,6,0x5b,0x4f,0x66,0x6d,0x7d,7,0x7f,0x6f];
+  const lamps=new THREE.Color().setRGB(1.37,.43,.086);
   for(let j=0;j<w;j++){
     const u=x+j+.5,z=y+.5,r=(x+y+j)%7;
     b.box(u,0,z,.52,.4,.5,'#181820');
-    b.box(u,.38,z-.08,.83,.15,.69,r===1?'#8d2035':'#ae2939');
+    const folded=x===68&&y===36&&j===2;
+    if(folded)b.box(u,.38,z+.023,.72,.653,.146,'#812335');
+    else b.box(u,.38,z-.08,.83,.15,.69,r===1?'#8d2035':'#ae2939');
     b.box(u,.38,z+.32,.87,.69,.17,'#761d33');
     b.box(u,.94,z+.29,.79,.13,.21,'#bd414c');
     for(const sign of [-1,1])b.box(u+sign*.42,.45,z,.095,.22,.57,'#422b26');
     for(const sign of [-1,1]){
-      b.box(u+sign*.188,.532,z-.054,.343,.043,.56,r===1?'#922834':'#b14243');
+      if(!folded)b.box(u+sign*.188,.532,z-.054,.343,.043,.56,r===1?'#922834':'#b14243');
       b.box(u+sign*.419,.665,z-.04,.082,.038,.462,'#312721');
     }
     b.box(u,.49,z+.405,.714,.389,.044,'#552133');
@@ -109,8 +118,13 @@ export function cinemaSeats(b,{x,y,w}) {
       b.box(u+s*.323,.142,z+.31,.046,.406,.071,'#26252b');
       b.box(u+s*.316,.799,z+.433,.034,.031,.017,'#b7905b');
     }
-    for(let k=0;k<3;k++)if(((j%7+1)>>k)&1)
-      b.box(u+(k-1)*.043,.778,z+.459,.018,.052,.009,'#302629');
+    const number=(j+1+(x===68?5:0))%10;
+    for(let k=0;k<7;k++)if(digits[number]&(1<<k)){
+      const [dx,dy]=[[0,1],[1,.5],[1,-.5],[0,-1],[-1,-.5],[-1,.5],[0,0]][k];
+      b.box(u+.022*dx,.802+.036*dy-(dx?.018:.005),z+.459,dx?.01:.052,dx?.036:.01,.009,'#302629');
+    }
+    if(!number)b.box(u-.06,.767,z+.459,.01,.074,.009,'#302629');
+    if(j===0||j===w-1)b.box(u+(j===0?-.22:.22),.102,z-.255,.076,.065,.027,lamps);
     b.box(u+.408,.697,z-.201,.132,.031,.153,'#80594a');
     b.box(u+.408,.728,z-.201,.091,.008,.105,'#161b20');
   }

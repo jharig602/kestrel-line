@@ -1,6 +1,6 @@
 import {placeCover} from './arrivalCover.js';
 import {returnStairs} from './returnStairs.js';
-import {roomPlans} from './roomPlans.js';
+import {roomPlans,roomDetails} from './roomPlans.js';
 import {portGrid,shipping,shed} from './harbor.js';
 import {customsPaving,customsTraffic} from './cordon.js';
 import {grades} from './grades.js';
@@ -317,6 +317,7 @@ export function buildDistrictGrid(meta){
  placeCover(def,a,reserved);
  roomPlans(def,floors);
  returnStairs(def,floors,upperRooms[id]);
+ roomDetails(def,floors);
  def.floors=floors.map(g=>g.map(row=>row.join('')));
  grades(def,buildings,p);
  land.entries=doors;
