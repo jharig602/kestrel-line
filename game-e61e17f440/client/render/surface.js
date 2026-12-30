@@ -487,6 +487,23 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     // The uncut gallery roof falls into darkness beyond the lit rock face.
     a.rgb*=vec3(.25,.29,.35)*(.3+.7*(1.-smoothstep(.0,6.,vFaceUV.y)));
   #endif
+  #if COUNTRY == 1 || COUNTRY == 2
+    // Paving is the last dry layer, after regional shoreline colouring.
+    // The same aggregate and joints run through the playable port.
+    vec4 tar=swatch(0.,vW.xz*.155);
+    if(vFaceUV.y<0.){
+      float pave=smoothstep(.03,.89,-vFaceUV.y+.35*(mid-.5));
+      float port=smoothstep(1.02,1.25,-vFaceUV.y);
+      vec2 pad=abs(fract(vW.xz/vec2(4.75,5.4))-.5);
+      float join=smoothstep(.486,.499,max(pad.x,pad.y));
+      vec3 stone=mix(vec3(.063,.071,.077),vec3(.088,.094,.104),port);
+      stone=mix(stone,tar.rgb*vec3(.82,.88,.92),.67*uField);
+      stone*=(.55+.36*mid+.34*a.a+.16*big)*(1.-.26*join*port);
+      stone*=1.-.23*uClimate.x;
+      a.rgb=mix(a.rgb,stone,pave*(1.-.46*uYear.z));
+      kRough=mix(kRough,.76,pave);
+    }
+  #endif
   diffuseColor.rgb *= a.rgb;
 }
 #elif defined(ROOF) && !defined(GRIME)
