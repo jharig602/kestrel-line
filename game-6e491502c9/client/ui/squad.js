@@ -17,6 +17,7 @@ const dot = (n) => h('i.sq-dot', { style: `background:${colourOf(n)}` });
  * `sq` is what the server last said, or null. `act(what, args)` asks it for something. The code has buttons to
  * press it in with, because a television has no keyboard.
  */
+import { squadCheck } from './fieldNotes.js';
 export function squadBox(sq, { act, modal, close, late, solo, live, link, compose, now = Date.now }) {
   if (!sq) return h('div.squad', {}, h('div.lab', {}, 'Squad'), h('div.sq-start', {}, h('button', { onclick: () => act('make') }, 'Start a squad'), h('button', { onclick: () => keypad({ modal, title: 'Join a squad', signs: SIGNS, rest, hint: 'Paste a squad link or type the eight-character code.', enter: async (code, say, gone, invite) => { say('Connecting. This can take half a minute'); const r = await act('join', { code, gone, invite }); if (!r.err && !gone()) close(); return r.err; } }) }, 'Join with link or code')),
     solo && h('p.hint', {}, 'Whoever starts it runs the game for everybody, so they have to keep the page open. Your browsers talk to each other directly, which means you can each see the other\'s network address. Only play with people you know.'));
@@ -48,7 +49,7 @@ export function squadBox(sq, { act, modal, close, late, solo, live, link, compos
     : 'Share either with trusted friends. The link stays the same when the host uses the same character and browser.';
   const scav = sq.role === 'scav';
   const kit = m => {
-    if (!scav) return h('span', {}, `${rankOf(m.level)} · Lv ${m.level}${m.gun ? `, ${itemDef(m.gun).name}` : ', no weapon'}${m.revive ? ', can revive' : ''}${m.plan?.warnings?.length?' · ⚠ '+m.plan.warnings.join(' · '):''}`);
+    if (!scav) return h('span', {}, `${rankOf(m.level)} · Lv ${m.level}${m.gun ? `, ${itemDef(m.gun).name}` : ''}${m.revive ? ', can revive' : ''}${m.plan?.warnings?.length?' · ⚠ '+m.plan.warnings.join(' · '):''}`);
     const el = h('span.sq-wait'), lent = m.card?.gear?.find(g=>g.mods);
     el.tick = () => {
       const wait = Math.ceil((m.coatAt - now()) / 1000);
@@ -62,6 +63,10 @@ export function squadBox(sq, { act, modal, close, late, solo, live, link, compos
       disabled:!me.leader || sq.members.some(m=>m.raid), 'aria-pressed':String((sq.role || 'pmc')===role),
       onclick:()=>act('role',{role})},role==='scav'?'Roughnecks':'Vipers'))),
     scav && h('p.hint',{},'Each player gets a borrowed kit and keeps their own haul. Viper gear stays home.'),
+    squadCheck(sq.members,(m,flags) => h(`div.sq-who${m.here ? '' : '.away'}`, {}, dot(m.n), h('b', {}, m.name, m.you && h('small', {}, ' (you)')), kit(m),
+      h(`em${m.ready || m.leader ? '.yes' : ''}`, {}, !m.here ? 'Lost connection' : m.raid ? 'In a raid' : m.leader ? 'Leads' : m.ready ? 'Ready' : 'Not ready'),
+      me.leader && !m.you && h('button.small', { title: `Take ${m.name} out of the squad`, onclick: () => act('out', { n: m.n }) }, 'Remove'),
+      flags.length>0&&h('small.attention',{},flags.join(' · ')))),
     h('div.sq-share', {},
       h('div.sq-choices',{},
         share('Copy invite link',url,url,'link'),
@@ -71,9 +76,6 @@ export function squadBox(sq, { act, modal, close, late, solo, live, link, compos
           h('button.small',{onclick:()=>modal(h('div',{},h('h3',{},'Replace this invite?'),
             h('p',{},'The old link and code will stop working. Share the new link with friends you trust.'),
             h('button.go',{onclick:()=>{close();act('make',{replace:true});}},'Replace link')))},'Reset link'))),
-    sq.members.map((m) => h(`div.sq-who${m.here ? '' : '.away'}`, {}, dot(m.n), h('b', {}, m.name, m.you && h('small', {}, ' (you)')), kit(m),
-      h(`em${m.ready || m.leader ? '.yes' : ''}`, {}, !m.here ? 'Lost connection' : m.raid ? 'In a raid' : m.leader ? 'Leads' : m.ready ? 'Ready' : 'Not ready'),
-      me.leader && !m.you && h('button.small', { title: `Take ${m.name} out of the squad`, onclick: () => act('out', { n: m.n }) }, 'Remove'))),
     solo && sq.members.length>1 && !sq.going && !sq.members.some(m=>m.raid || !m.here) &&
       (sq.update ? h('p.hint',{},sq.update.stage==='check'?'Checking saves and update…':'Reloading squad…') : sq.refresh ? h('div.sq-update',{},
         h('p.hint',{},sq.refresh==='now'?'Refreshing…':('Refresh together · '+sq.members.filter(m=>m.agreed).length+'/'+sq.members.length+' agreed. Everybody will reload and rejoin.')),

@@ -20,7 +20,7 @@ const HELD = {
   KeyX: 'prone', AltLeft: 'walk', KeyR: 'reload',
 };
 const TAPPED = {
-  KeyF: 'interact', KeyE: 'interact', Tab: 'bag', KeyI: 'bag', KeyM: 'map', KeyO: 'exits', KeyH: 'heal', KeyB: 'mode', KeyV: 'mark', KeyT: 'crew', KeyY: 'crewFire',
+  KeyF: 'interact', KeyE: 'interact', KeyZ: 'nextTarget', Tab: 'bag', KeyI: 'bag', KeyM: 'map', KeyO: 'exits', KeyH: 'heal', KeyB: 'mode', KeyV: 'mark', KeyT: 'crew', KeyY: 'crewFire',
   Digit1: 'primary', Digit2: 'secondary', Digit3: 'sidearm', Escape: 'escape', KeyP: 'full', F1: 'debug',
 };
 

@@ -75,6 +75,7 @@ import { ui, audio, setVolume, inShelter } from '../audio.js';
 import { going, seats, crewFor } from '../../shared/data/crew.js';
 import { KIND_NAME } from '../kinds.js';
 import { readReport, reportDates } from './reportArchive.js';
+import { updates } from './fieldNotes.js';
 import { statsPage } from './stats.js';
 import { makeCare } from './care.js';
 import { loadingScreen } from './loading.js';
@@ -112,10 +113,15 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   }
 
   /** Ask, and say what went wrong. A successful ask redraws by itself: the server pushes. */
+  let crafts=[],rewards=[];
   const want = async (op, args, sound = 'move') => {
+    const token=p?.token;
     const r = await ask(op, args);
     if (r.err) { ui('bad'); note(r.err, 'bad'); draw(); } else if (sound) ui(sound);
-    if (!r.err && op==='craft') note(itemDef(args.id).name+' crafted · Sent to stash','good');
+    if (!r.err && op==='craft' && token===p?.token){
+      crafts=[args.id,...crafts].slice(0,8);
+      note(itemDef(args.id).name+' crafted · Sent to stash','good');
+    }
     return r;
   };
   // Receipts are private to this profile. Ignore slow answers after changing
@@ -444,6 +450,14 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     return h('button.mail-link'+(count?'.hot':''),{onclick:openMail,title:'Field mail','aria-label':'Mail · '+count},
       symbol('mail'),h('span',{},'Mail'),badge(count,'deliveries and unread messages'));
   };
+  function notifications(){
+    modal(updates(p,alerts,crafts,rewards,mailNow(),{
+      mail:()=>{closeModal();openMail();},
+      quest:(q,side,done=false)=>{closeModal();resetFilters(journal);st.finished=done;st.side=side;st.task=q.id;go('tasks');},
+      item:id=>{closeModal();findStock({id});},
+      trade:()=>desk('Trade')
+    }));
+  }
   function closeMail() {
     const returnToMail=inbox?.contains(document.activeElement);
     inbox?.remove(); inbox=null; state=null;
@@ -926,7 +940,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     },
 
     flea() {
-      setHost({ ...base, menu: (it, at) => (at?.root === 'stash' && it.fir ? [['List this...', () => { st.selling = it.uid; draw(); }, true]] : []), fills: false, quick: (uid) => { const it = locate({ stash: p.stash }, uid)?.item; if (it?.fir) { st.selling = uid; draw(); } else note('Only things found in a raid can be listed', 'bad'); } }, draw);
+      setHost({ ...base, menu: (it, at) => (at?.root === 'stash' && it.fir ? [['List this...', () => { st.selling = it.uid; draw(); }, true]] : []), fills: false, across:'List on exchange', quick: (uid) => { const it = locate({ stash: p.stash }, uid)?.item; if (it?.fir) { st.selling = uid; draw(); } else note('Only things found in a raid can be listed', 'bad'); } }, draw);
       const lvl = levelOf(p.xp);
       if (lvl < FLEA_LEVEL) return h('div.locked.market-gate', {},
         h('div.market-sign',{},h('div.route-kicker',{},'Access restricted'),h('h2', {}, 'Line Exchange'),
@@ -1014,7 +1028,9 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           }},'Review hand-in ↓'),
           s === 'new' && h('button.go', { onclick: () => want('accept', { id: q.id }, 'good') }, 'Take the job'), s === 'ready' && h('button.go.hot', { onclick: async () => {
             const reward = q.chapter && chapters === STORY.length - 1 && !p.wardrobe.owned.includes(POSTMASTER.id);
+            const token=p.token;
             const r = await want('finish', { id: q.id }, 'good');
+            if(!r.err&&token===p.token)rewards=[q,...rewards].slice(0,8);
             if (!r.err && reward) note('Postmaster Case unlocked · Find your next circuit in Contracts', 'good');
           } }, 'Report back'));
       return h('div.two.tasks.journal', {}, h('div.col.scroll.list', {}, sidePick(),
@@ -1117,6 +1133,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     alerts=notices(p);
     top.replaceChildren(...menuBar({
       tab:st.tab,panel:st.panel,money:p.money,alerts,badge,mail:mailButton(),find:findAction,
+      updates:h('button.updates-open',{onclick:notifications,title:'Notifications','aria-label':'Notifications','aria-haspopup':'dialog'},symbol('bell')),
       settings:openSettings,wallet:()=>{ui('click');moneyBox();},
       select:id=>{
         if(id==='tasks'&&alerts.tasks.size&&st.tab!=='tasks'){
@@ -1188,6 +1205,14 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   setInterval(checkMail, 1000);
 
   return {
+    rebuild(){
+      go('deploy');
+      const prepare=()=>modal(h('div.health-panel',{},
+        h('h3',{},'Prepare for deployment'),care.panel(),
+        h('button.go',{onclick:closeModal},'Review deployment')));
+      if(!p.lastKit)return prepare();
+      kitMenu({...ops(),rebuild:prepare});
+    },
     el: dom, st, draw, openDump, dumpHaul, closeGame(){closePreview();closeModal();},
     refreshFlea() {
       if (st.tab === 'flea' && dom.style.display !== 'none') loadFlea();
@@ -1196,6 +1221,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     profile(np, now) {
       const met = p && p.id === np.id && TRADERS.filter((t) => !knows(p, t.id) && knows(np, t.id))[0];
       const sewn = p && p.id === np.id && !knowsTailor(p) && knowsTailor(np);
+      if(p && p.token!==np.token){crafts=[];rewards=[];archived.clear();st.stats=null;statsRequest++;closeModal();}
       if(p && p.id!==np.id) {trail=[];Object.assign(journal,newJournal());retireLineup();st.showCheck=false;stashFilter={};closePreview();route=null;market=browse();exchange=browse();boardRequest++;statsRequest++;st.stats=null;st.statsError=st.boardError=null;st.flea=null;st.selling=null;st.quote=null;}
       if(market.history && st.tab==='traders') receipts();
       if(p && p.token===np.token) {
@@ -1240,7 +1266,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
 }
 
 /** The page after a raid. It has one job: you must be able to say what happened. */
-export function resultScreen(r, before, onDone, onWatch = null, onDump = null, openStudio = null, onPrepare = null, saved = false) {
+export function resultScreen(r, before, onDone, onWatch = null, onDump = null, openStudio = null, onPrepare = null, saved = false, onRebuild = null) {
   const out = r.how === 'extracted', d = r.detail, s = r.stats;
   const title = out ? 'YOU GOT OUT' : r.how === 'missing' ? 'LEFT BEHIND' : 'YOU DIED';
   let why = '';
@@ -1254,7 +1280,7 @@ export function resultScreen(r, before, onDone, onWatch = null, onDump = null, o
   else {
     const what = d.weapon ? itemDef(d.weapon).name : null, ammo = d.ammo ? itemDef(d.ammo).name : null;
     const thrown = d.weapon && itemDef(d.weapon).type === 'grenade';
-    why = d.by ? `${d.by.name}${d.by.kind === 'boss' ? '' : `, ${{ scav: 'a Roughneck', contractor: 'a Viper', guard: 'a guard', player: d.by.mate ? 'one of your own' : 'another player' }[d.by.kind] || 'somebody'},`} ${thrown ? 'caught you with a grenade' : `hit you in the ${partName(d.part || 'thorax').toLowerCase()}`} from ${d.metres} m${what && !thrown ? ` with a ${what}` : ''}${ammo ? `, firing ${ammo}` : ''}.${d.throughCover ? ' It came through the wall.' : ''}${d.bled ? ' You bled out.' : ''}` : 'You bled out.';
+    why = d.by ? `${d.by.name}${d.by.kind === 'boss' ? '' : `, ${{ scav: 'a Roughneck', contractor: 'a Viper', guard: 'a guard', player: d.by.mate ? 'one of your own' : 'another player' }[d.by.kind] || 'somebody'},`} ${thrown ? 'caught you with a grenade' : `hit you in the ${partName(d.part || 'thorax').toLowerCase()}`}${Number.isFinite(d.metres)?' from '+d.metres+' m':''}${what && !thrown ? ` with a ${what}` : ''}${ammo ? `, firing ${ammo}` : ''}.${d.throughCover ? ' It came through the wall.' : ''}${d.bled ? ' You bled out.' : ''}` : 'You bled out.';
   }
   const trained = Object.entries(r.training || {}).filter(([id,n])=>(SKILLS[id]||id.startsWith('model/')) && n>=1)
     .map(([id,n])=>skillName(id)+' +'+Math.floor(n));
@@ -1272,6 +1298,7 @@ export function resultScreen(r, before, onDone, onWatch = null, onDump = null, o
     !saved && out && r.role === 'scav' && h('p.sub', {}, 'Next, say what you want to keep. Maren at the canteen buys the rest.'),
     d.crew?.length > 0 && h('p.sub', {}, d.crew.map((q) => q.name + (q.home ? ' got home' : ` was left behind and misses ${q.out} raid${q.out === 1 ? '' : 's'}`)).join('. ') + '.'),
   ],saved?[h('button.go.link-back',{onclick:onDone},'‹  Back to Stats')]:[
+    onRebuild && h('button.rebuild-kit',{onclick:onRebuild},'Rebuild kit'),
     out && onDump && h('button.dump-result',{onclick:onDump},r.role==='scav'?'Move haul to stash':'Choose gear to stash'),
     onWatch && h('button.watch', { onclick: onWatch }, 'Watch your squad'),
     onPrepare && !(out && r.role==='scav')

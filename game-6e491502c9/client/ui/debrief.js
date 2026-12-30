@@ -5,6 +5,24 @@ import { mapDef } from '../../shared/world/maps/index.js';
 import { storyQuest,questTone } from './questSignals.js';
 import { series } from './missionIndex.js';
 
+export function raidNet({start,kept,cash,fee}) {
+  return kept+cash-start-fee;
+}
+
+function balance(r,stat){
+  const l=r.ledger,net=raidNet(l),lost=l.lost.reduce((sum,it)=>sum+it.worth,0);
+  return h('section.report-log.raid-balance',{},
+    h('h3',{},'Estimated kit & cash change'),
+    h('strong.net',{className:'net '+(net<0?'loss':'gain')},(net>0?'+':'')+mk(net)),
+    h('div.report-numbers',{},stat('Kit in',mk(l.start)),stat('Kit kept',mk(l.kept)),
+      stat('Cash banked',mk(l.cash)),stat('Exit fee',mk(l.fee)),
+      stat('Rounds fired · '+r.stats.shots,mk(l.ammo)),stat('Loot picked up',mk(r.stats.looted))),
+    h('p.sub',{},'Kit kept + cash banked − kit in − exit fee. Includes secure items. Ammo, wear and finds are already reflected. Excludes quest rewards and pending insurance.'),
+    r.role==='scav'?h('p.sub',{},'Borrowed gear costs nothing. Kept value includes gear sent to Mail.'):
+    h('div',{},h('h3',{},'Equipped gear left behind · '+mk(lost)),
+      l.lost.length?l.lost.map(it=>h('div.cost-line',{},itemDef(it.id).name,h('b',{},mk(it.worth)))):'No equipped gear lost.'));
+}
+
 export function debrief(r,changes,title,why,goalLine,notes,actions,ended=null){
   const s=r.stats,d=r.detail,out=r.how==='extracted';
   const rows=Array.isArray(changes)?changes:[];
@@ -32,11 +50,12 @@ export function debrief(r,changes,title,why,goalLine,notes,actions,ended=null){
     h('div.report-items',{},s.loot?.map(l=>h('div',{},h('img',{src:icon(l.id),alt:''}),h('span',{},itemDef(l.id).name,Number.isFinite(l.worth)&&h('small',{},mk(l.worth))),
       h('strong',{},'×'+(l.n||1))))));
   const tabs=h('div.report-tabs',{role:'group','aria-label':'Raid report'}),panes=ended?[ended,log,loot]:[log,loot];
+  if(r.ledger)panes.push(balance(r,stat));
   function show(i){
     panes.forEach((p,k)=>{p.hidden=i!==k;tabs.children[k].setAttribute('aria-pressed',String(k===i));});
     panes[i].scrollTop=0;
   }
-  tabs.append(...[...(ended?['What happened','Debrief & stats']:['Debrief']),'Loot · '+(s.loot?.length||0)].map((label,i)=>h('button.small',{onclick:()=>show(i)},label)));
+  tabs.append(...[...(ended?['What happened','Debrief & stats']:['Debrief']),'Loot · '+(s.loot?.length||0),...(r.ledger?['Balance']:[])].map((label,i)=>h('button.small',{onclick:()=>show(i)},label)));
   show(0);
   const page=h('div.result.report.'+(out?'out':'dead'),{},h('div.card',{},
     h('header',{},h('small',{},'KL 217   /   '+(mapDef(r.map)?.name||'Raid')+'   /   '+(r.role==='scav'?'Roughneck':'Viper')),

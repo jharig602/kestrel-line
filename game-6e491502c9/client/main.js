@@ -52,6 +52,7 @@ import { remotePanel } from './ui/drones.js';
 import { throwControls } from './ui/grenades.js';
 import { throwView } from '../shared/sim/grenades.js';
 import { NOISE } from '../shared/sim/sound.js';
+import { interactionFocus,shownTarget } from './ui/interactionFocus.js';
 import { makeInput, buildCommand } from './input.js';
 import { watchSteamPads } from './steampad.js';
 import { makeGamepad } from './gamepad.js';
@@ -386,7 +387,7 @@ const net = connect({
       if (m.a?.kind==='switch' || game.action?.kind==='switch') pred.me.busy=!!m.a;
       if(m.a?.kind==='craft')recipesOpen=false;
       game.action = m.a ? { ...m.a, until: performance.now() + m.a.left * 1000 } : null;
-      touch?.near(nearest); if (game.bagOpen) drawBag();
+      touch?.near(shownTarget(nearest,game.buttons&BTN.ADS)); if (game.bagOpen) drawBag();
     },
     [S2C.RESULT]: (m) => {
       if (m.objective) sound.objective();
@@ -394,6 +395,7 @@ const net = connect({
       sound.musicScene(m.r.how);
       const ran = pace.stop(machine()); if (ran) net.ask('ran', { ran });
       const fieldChanges=fieldLog(game.journalStart,menu.p,game.reached,m.r);
+      if(m.ledger)m.r.ledger=m.ledger;
       void archiveReport(menu.p?.token,m.recordAt,m.r,fieldChanges,goalLine);
       game.result = m.r; game.dead = m.r.how !== 'extracted';
       input.active = false; input.release(); closeBag(true); pause.replaceChildren(); paper.replaceChildren(); touch?.sync();
@@ -407,10 +409,13 @@ const net = connect({
           await net.ask('leave');
           if(dump && m.r.role==='scav')await menu.dumpHaul(m.haulIds||[]);
           if(dump && m.r.role!=='scav')menu.openDump();
-          setMode('menu');menu.go(next);
+          setMode('menu');
+          if(next==='rebuild')menu.rebuild();
+          else menu.go(next);
         };
         showOver(resultScreen(m.r,fieldChanges,()=>done(),
-          friends().some(q=>q.how===0||q.how===3)?()=>net.ask('watch'):null,()=>done(true),shelter.inspect,()=>done(false,'deploy')));
+          friends().some(q=>q.how===0||q.how===3)?()=>net.ask('watch'):null,()=>done(true),shelter.inspect,()=>done(false,'deploy'),false,
+          game.dead && m.r.role!=='scav' ? ()=>done(false,'rebuild') : null));
       }, game.dead ? 2600 : 500);
     },
   }, { [S2C.GROUND]: 'things', [S2C.LOOKS]: 'things' }),
@@ -536,7 +541,7 @@ function startPractice(index,mode) {
   adoptSelf(pred,sim.actor.id,sim.actor.x,sim.actor.y);
   pred.me=sim.actor; pred.health=sim.actor.health.parts;
   pred.awaitingFirstFix=false; pred.ticksLeft=0;
-  trackReload(null); wasTrigger=false; others=[]; nearest=null;
+  trackReload(null); wasTrigger=false; others=[]; nearest=null;targets.reset();
   // A change of target or gun doesn't require rebuilding the terrain.
   if(view.level?.map.id==='practice') view.fx.setMap(view.level);
   else view.load(game.map,[]);
@@ -605,7 +610,7 @@ function enterRaid(m) {
   if (loading?.prepared!==base) view.load(base, game.extracts);
   view.level.map=game.map;
   setMode('raid');
-  nearest = null; touch?.near(null);
+  nearest = null; targets.reset(); touch?.near(null);
   if (input.pad) input.pad.aim = pred.me.aim;
   gamepad.face(pred.me.aim);
   game.joined = true;
@@ -656,6 +661,14 @@ function tap(what, down) {
   if (what === 'debug') { if (down) game.showDebug = !game.showDebug; return; }
   if (training) { if (down) practiceTap(what); return; }
   if (game.watching) return;                   // the bar has all there is to press
+  if(what==='nextTarget'){
+    if(down&&game.mode==='raid'&&input.active&&nearest?.count>1&&!game.action&&!game.bagOpen&&!(game.buttons&BTN.ADS)){
+      targets.cycle(pred.me.aim);
+      nearest=findNearest();
+      touch?.near(nearest);
+    }
+    return;
+  }
   if (what === 'interact') {
     if (!down) { input.down.delete('use'); return; }
     if (game.mode !== 'raid' || !input.active) return;
@@ -718,7 +731,7 @@ function watching(m) {
   if (m.id === null) { toast('Nobody is left out there'); leave(); return; }
   sound.musicScene(game.map.id);
   game.watching = { id: m.id, name: m.name, from: null, to: null, now: null, at: 0 }; game.result = null; game.box = null;
-  adoptSelf(pred, m.id, 0, 0); trackReload(null); nearest = null; hud.show(true); touch?.sync();
+  adoptSelf(pred, m.id, 0, 0); trackReload(null); nearest = null; targets.reset(); hud.show(true); touch?.sync();
   showOver(watchBar(m, { next: () => net.ask('watch'), leave }));
 }
 
@@ -859,16 +872,16 @@ function drawBag() {
 // --- what is around you --------------------------------------------------------------------------
 
 let nearest = null;
+const targets=interactionFocus();
+const nextTarget=()=>tap('nextTarget',true);
 
 function findNearest() {
-  const me = pred.me; let best = null, score = Infinity;
-  const consider = (id, x, y, z, name, verb, wants, footprint) => {
+  const me=pred.me,choices=[];
+  const consider = (id, x, y, z, name, verb, wants, footprint, extra) => {
     if (z !== me.z) return;
     const d = Math.hypot(x - me.x, y - me.y);
     if (!inSector(me.sector,{x,y}) || d > ACTION.REACH || !canTouch(game.map, me, { x, y, z }, ACTION.REACH)) return;
-    // Of two things in reach, the one you are facing is the one you mean.
-    const s = d - Math.cos(Math.atan2(y - me.y, x - me.x) - me.aim) * 0.6;
-    if (s < score) { score = s; best = { id, x, y, z, name, verb, wants, footprint }; }
+    choices.push({id,x,y,z,name,verb,wants,footprint,loot:true,...extra});
   };
   const styles = containerStyles(game.map);
   for (const c of game.map.containers) {
@@ -882,7 +895,7 @@ function findNearest() {
     consider(c.id,c.x,c.y,c.z,job?job.name+' · '+name:name,job?.stage===1?'Transmit · 6s':game.searched.has(c.id)?'Open':'Search');
   }
   for (const [id, l] of view.loose) { const d = l.userData, def = itemDef(d.item); consider(id, d.x, d.y, d.z, def.stack > 1 ? `${def.name} x${d.n}` : def.name, 'Take', game.wants({ id: d.item, fir: true }), def); }
-  for (const [id, c] of view.corpses) if (c.owner !== pred.youId) consider(id, c.at.x, c.at.y, c.at.z, 'the body', game.searched.has(id) ? 'Open' : 'Search');
+  for (const [id, c] of view.corpses) if (c.owner !== pred.youId) consider(id, c.at.x, c.at.y, c.at.z, 'the body', game.searched.has(id) ? 'Open' : 'Search',null,null,{body:true});
   if (game.map.fixtures) for (const d of game.map.fixtures.byId.values()) {
     const handle=handleAt(d,me);
     if (!handle) continue;
@@ -892,15 +905,29 @@ function findNearest() {
     const restart=game.map.outage===d.id;
     const name=restart?'Generator · 4s':door?'Steel door':'Local power';
     const verb=restart?'Restart':door?(doorSeconds(game.map,d)>.4?(active?'Crank shut':'Crank open'):(active?'Close':'Open')):(active?'Cut':'Restore');
-    consider(d.id,handle.x,handle.y,handle.z,name,verb);
-    if (best?.id===d.id) { best.control=true; best.active=active; best.restart=restart; }
+    consider(d.id,handle.x,handle.y,handle.z,name,verb,null,null,
+      {loot:false,control:true,door,active,restart});
   }
-  // A friend on the ground comes before anything. One who is only hurt comes after what you might be reaching for.
-  if (!training) for (const m of game.mates) if (m.how === 3 || !m.how && m.need) { const o = others.find((q) => q.id === m.id) || m, d = Math.hypot(o.x - me.x, o.y - me.y); if (m.z !== me.z || d > ACTION.REACH || !canTouch(game.map, me, { x: o.x, y: o.y, z: m.z }, ACTION.REACH)) continue;
-    const s = d - Math.cos(Math.atan2(o.y - me.y, o.x - me.x) - me.aim) * 0.6 + (m.how === 3 ? -9 : 0.4); if (s < score) { score = s; best = { mate: m.id, x: o.x, y: o.y, z: m.z, name: m.name, verb: m.how === 3 ? 'Revive' : 'Patch up' }; } }
-  const s = !game.map.land?.entries && stairNear(game.map, me.x, me.y, me.z);
-  if (s) { const d = Math.hypot(s.x - me.x, s.y - me.y); if ((d < 0.5 ? -1 : d - Math.cos(Math.atan2(s.y - me.y, s.x - me.x) - me.aim) * 0.6) < score) best = { stair: s.dir, x: s.x, y: s.y, z: me.z, name: s.dir > 0 ? 'upstairs' : 'downstairs', verb: 'Go' }; }
-  return best;
+  if(!training)for(const m of game.mates){
+    if(m.how!==3&&(m.how||!m.need))continue;
+    const o=others.find(q=>q.id===m.id)||m;
+    if(m.z!==me.z||!canTouch(game.map,me,{x:o.x,y:o.y,z:m.z},ACTION.REACH))continue;
+    choices.push({mate:m.id,x:o.x,y:o.y,z:m.z,name:m.name,downed:m.how===3,
+      verb:m.how===3?'Revive':'Patch up'});
+  }
+  const stair=!game.map.land?.entries&&stairNear(game.map,me.x,me.y,me.z);
+  if(stair)choices.push({stair:stair.dir,x:stair.x,y:stair.y,z:me.z,name:stair.dir>0?'upstairs':'downstairs',verb:'Go'});
+  // A teammate can be indicated at the feet or at the torso. Screen-space
+  // tests are for the mouse only. A stick has direction but no pointer.
+  const distance=t=>{
+    const height=t.mate!=null?(t.downed ? .5 : 1.65):t.control?1.1:styles.get(t.id)?.height??.4;
+    const [x,y]=view.project(t.x,t.y,t.z,.08);
+    const [tx,ty]=view.project(t.x,t.y,t.z,height);
+    const dx=tx-x,dy=ty-y,px=input.cursorX-x,py=input.cursorY-y;
+    const u=Math.max(0,Math.min(1,(px*dx+py*dy)/(dx*dx+dy*dy||1)));
+    return Math.hypot(px-u*dx,py-u*dy);
+  };
+  return targets.pick(choices,me,input.hands()?null:distance);
 }
 
 function exitsNow() {
@@ -1135,14 +1162,16 @@ function renderOnce(now) {
     if (scale > 0) { cursor.x = x + dx*scale; cursor.y = y + dy*scale; }
   }
 
-  nearest = game.action || game.dead || game.down || eyes ? null : findNearest();
+  if(game.action||game.dead||game.down||eyes){nearest=null;targets.reset();}
+  else nearest=findNearest();
   if (game.box && nearest?.id === game.box.id) nearest = null;
-  touch?.near(nearest); touch?.squad(!training && game.mates.length > 0, friends().length ? 'Mark' : hiredHands().some((m) => m.hired.hold) ? 'Follow' : 'Stay');
+  const prompt=shownTarget(nearest,game.buttons&BTN.ADS);
+  touch?.near(prompt); touch?.squad(!training && game.mates.length > 0, friends().length ? 'Mark' : hiredHands().some((m) => m.hired.hold) ? 'Follow' : 'Stay');
   touch?.equipment(w, me.reserve);
   const exits = exitsNow();
   paper.firstChild?.refreshExits?.(exits,pred.me,game.mates,now); pause.firstChild?.tick?.(now);
   const state = {
-    view, pred, me, others, mates: training ? [] : game.mates || [], throws, grenades, devices, map: game.map, cursor, now, buttons: game.buttons, near: nearest, wants: game.wants, key: keyOf, action: game.action, kg: game.kg, fx: view.fx,
+    view, pred, me, others, mates: training ? [] : game.mates || [], throws, grenades, devices, map: game.map, cursor, now, buttons: game.buttons, near: prompt, nextTarget, wants: game.wants, key: keyOf, action: game.action, kg: game.kg, fx: view.fx,
     inv: game.inv, role: game.role,
     gunInsured: !training && !eyes && bagHost.insured(w),
     waybill:training?null:game.waybill, tracked:training?null:game.tracked,courier:training?null:game.courier,

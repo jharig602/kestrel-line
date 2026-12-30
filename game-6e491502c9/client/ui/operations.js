@@ -13,7 +13,7 @@ const panel=(title,...rows)=>h('div.ops',{},h('h3',{},title),...rows);
 const item=id=>itemDef(id).name;
 export function kitMenu(ctx) {
   const {p,ask,want,modal,close,note}=ctx;
-  const back=()=>kitMenu(ctx);
+  const back=()=>kitMenu({...ctx,rebuild:null});
   function write(slot,set) {
     const name=h('input',{maxLength:22,value:set?.name||'Kit '+(slot+1),'aria-label':'Preset name'});
     modal(panel(set?'Replace preset':'New preset',name,
@@ -24,7 +24,11 @@ export function kitMenu(ctx) {
       },'go'),button('Back',back)));
   }
   async function review(slot,set,budget=false) {
+    const loading=h('p',{role:'status'},'Checking stash and handler prices…');
+    modal(panel('Loadout review',loading));
     const r=await ask('kitQuote',{slot,budget});
+    if(loading.isConnected===false)return;
+    close();
     if(r.err)return note(r.err,'bad');
     const q=r.data;
     modal(panel(set.name,h('small',{},'Your balance · '+mk(p.money)),
@@ -39,12 +43,16 @@ export function kitMenu(ctx) {
       q.alternatives?.map(v=>h('p',{},'Alternative to '+item(v.insteadOf)+' · '+item(v.id)+' at '+trader(v.offer.from).name+' for '+mk(v.offer.cost))),
       q.error?h('p.ops-error',{},q.error):button(q.total?'Buy & equip · '+mk(q.total):'Equip from stash',async e=>{
         e.currentTarget.disabled=true;
+        const source=e.currentTarget;
         const reply=await want('applyKit',{slot,budget,quote:q});
+        if(source.isConnected===false)return;
         if(reply.err)return review(slot,set,budget);
-        close();note('Loadout equipped');
+        close();note('Loadout equipped');ctx.rebuild?.();
       },'go'),
-      button(budget?'Use saved ammo':'Check budget ammo',()=>review(slot,set,!budget)),button('Back',back)));
+      button(budget?'Use saved ammo':'Check budget ammo',()=>review(slot,set,!budget)),ctx.rebuild&&button('Skip to treatment',ctx.rebuild),
+      button(ctx.rebuild?'Other presets':'Back',back)));
   }
+  if(ctx.rebuild&&p.lastKit)return review('last',p.lastKit);
   modal(panel('Loadout presets',h('p',{},'Review your gear and the exact cost before equipping.'),
     ['last',0,1,2,3].map(slot=>{
       const set=slot==='last'?p.lastKit:p.loadouts?.[slot];
