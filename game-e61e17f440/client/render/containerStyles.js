@@ -43,6 +43,12 @@ for (const [kind, list] of Object.entries(styles)) {
 // Prefer appropriate props in a few distinctive rooms. Avoid the same model
 // twice in a cluster, even in rooms containing several of the same loot type.
 const rooms = {
+  orchard:{crate:"cooler",locker:"wardrobe"}, weaver:{locker:"single",crate:"trunk"},
+  linden:{crate:"pack",locker:"wardrobe"}, chemist:{medbox:"cold",ammobox:"magazines"},
+  flats:{locker:"wardrobe",crate:"trunk"}, cottages:{locker:"wardrobe",crate:"duffel"},
+  ranger:{locker:"single",crate:"pack"}, lodge:{locker:"wardrobe",crate:"pack"},
+  canteen:{crate:"cooler"}, kitchen:{crate:"cooler"}, dorm:{locker:"single"},
+  engine:{crate:"drum",toolbox:"pail"}, workshop:{crate:"pallet",toolbox:"pail"},
   watch: { crate:'duffel', ammobox:'tube', locker:'single', cabinet:'mail' },
   luggage: { crate:'trunk', locker:'wardrobe' },
   clinic: { medbox:'trauma', crate:'cooler' },
