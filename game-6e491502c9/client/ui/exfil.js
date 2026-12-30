@@ -3,6 +3,14 @@ import {flightAt} from '../../shared/world/flights.js';
 import { h, mk } from './dom.js';
 
 export const exitDistance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+// Use the same estimates for labels and ranking. A tie keeps map order.
+// Navigation and the actual extraction radius always use the original metres.
+export const exitBand = metres => 25*Math.round(metres/25);
+export function routeRange(target,metres) {
+  if(target.task && !target.exitId)return Math.round(metres)+' m';
+  const band=exitBand(metres);
+  return band?'~'+band+' m':'Nearby';
+}
 export const status = e => e.blocked || (e.cost ? mk(e.cost) : 'Free');
 export const tint = e => e.blocked ? '#ffd078' : e.cost ? '#9edfff' : '#84efbe';
 
@@ -49,7 +57,7 @@ export function drawWalk(g,route,z,k,scale) {
 
 export function routeCard(e,i,me,onPick) {
   const label = h('span',{},h('strong',{},e.name),h('small',{},e.approach||e.kind||''));
-  const range = me ? Math.round(e.walk??exitDistance(me,e))+' m' : '';
+  const range = me ? routeRange(e,e.walk??exitDistance(me,e)) : '';
   return h('button.exit-choice',{type:'button',style:'--signal:'+tint(e),onclick:()=>onPick(e)},
     h('i',{},String(i+1)),label,h('span',{},range,h('small',{},status(e))));
 }
@@ -58,7 +66,7 @@ export function exitRow(e,i,me,route,compact=false) {
   const a=route?.target||e;
   const degrees = Math.atan2(a.y-me.y,a.x-me.x)*180/Math.PI+90;
   const label = route?.turn || e.name;
-  const detail = (compact && e.wait ? e.blocked?.replace('Opens in ','Opens ') : e.blocked) || Math.round(route?.metres??exitDistance(me,e))+' m';
+  const detail = (compact && e.wait ? e.blocked?.replace('Opens in ','Opens ') : e.blocked) || routeRange(e,route?.metres??exitDistance(me,e));
   return h('div.exit-row'+(e.pinned?'.pinned':''),{style:'--signal:'+tint(e)},
     h('i',{style:'transform:rotate('+degrees+'deg)'},'↑'),
     h('span',{},e.task?(e.kind==='quest'?'◆ ':'● ')+label:(i+1)+' · '+label),h('em',{},detail));

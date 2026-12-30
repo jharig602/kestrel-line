@@ -1,13 +1,13 @@
 import { cap } from './padGlyph.js';
 import { style } from '../padmap.js';
-import { healthBars } from './healthBars.js';
+import { healthBars, gauge, foodWater } from './healthBars.js';
 import { conditions, injuryRows, updateWarnings } from './injuryStatus.js';
 import {drawSupply} from './deployed.js';
 import { insuranceMark } from './insurance.js';
 import { containerStyles } from '../render/containerStyles.js';
 import { bandAt,MINES } from '../../shared/world/border.js';
 import { countCarried } from '../../shared/items/inventory.js';
-import { exitBriefing, heading, exitDistance, drawWalk, drawExit, exitRow } from './exfil.js';
+import { exitBriefing, heading, exitBand, exitDistance, drawWalk, drawExit, exitRow } from './exfil.js';
 import { timeText, phase } from '../../shared/world/day.js';
 /**
  * What you see over the world while you are in it.
@@ -107,17 +107,6 @@ export function figure() {
   };
 }
 
-const GLYPH = {
-  heart: 'M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z',
-  food: 'M5 7a7 2.600 0 0 1 14 0v11a7 2.600 0 0 1-14 0zM5 10.500c3 2 11 2 14 0v1.600c-3 2-11 2-14 0z',
-  water: 'M12 2c4 5.500 6.500 9 6.500 12.500a6.500 6.500 0 0 1-13 0C5.500 11 8 7.500 12 2z',
-};
-/** A small picture and what goes beside it. */
-function gauge(kind, title, ...beside) {
-  const s = document.createElementNS(SVG, 'svg'), d = document.createElementNS(SVG, 'path'); s.setAttribute('viewBox', '0 0 24 24'); d.setAttribute('d', GLYPH[kind]); d.setAttribute('fill-rule', 'evenodd'); s.append(d);
-  return h(`span.${kind}`, { title }, s, ...beside);
-}
-
 export function makeHud(root, fieldKit) {
   const canvas = h('canvas.overlay'), g = canvas.getContext('2d');
   const body = figure(), meters=healthBars();
@@ -133,9 +122,9 @@ export function makeHud(root, fieldKit) {
     local: h('time.local-time'), clock: h('b'), zone: h('span'), exits: h('div.exits'), mates: h('div.mates'), fallen: h('div.fallen', {}, h('b'), h('strong'), h('span')), stam: h('u'), status: h('div.status'), gun: h('div.gunname'), gaugeMag: h('div.mag-strip',{'aria-hidden':'true'},h('i')), mag: h('b.mag'), capacity:h('span.loaded-max'), res: h('span.res'), mode: h('span.mode'), pic: h('div.gunpic'),
     prompt: h('div.prompt'), act: h('div.act', {}, h('span'), h('i', {}, h('u'))), out: h('div.extract', {}, h('span'), h('b')), feed: h('div.feed'), net: h('pre.netdbg'), quick: h('div.quick'), kg: h('span'),
   };
-  const beat = h('b'), fed = h('b'), wet = h('b');
-  const needs = { heart: gauge('heart', 'Heart rate', beat), food: gauge('food', 'Food', fed), water: gauge('water', 'Water', wet) };
-  el.needs = h('div.needs', {}, needs.heart, needs.food, needs.water);
+  const beat = h('b'), heart = gauge('heart', 'Heart rate', beat);
+  const needs = foodWater();
+  el.needs = h('div.needs', {}, heart, needs.food, needs.water);
   alerts.append(el.status,el.wounds);
   const dom = h('div.hud', {}, canvas,
     h('div.top', {}, el.local, el.clock, el.zone, compass), h('div.raid-navigation',{},grenade,el.exits), el.mates, el.fallen,
@@ -178,6 +167,7 @@ export function makeHud(root, fieldKit) {
 
       if (s.now - lastSlow < 90) return;
       lastSlow = s.now;
+      dom.classList.toggle('borrowed',s.role==='scav');
       const ticket = s.waybill?.(s) || '';
       el.waybill.hidden = !ticket;
       if (el.waybill.lastChild.textContent !== ticket) el.waybill.lastChild.textContent = ticket;
@@ -208,7 +198,7 @@ export function makeHud(root, fieldKit) {
       const blood=s.practice?null:s.vitals?.[1];
       meters.update(pred.health,blood);
       if (fieldKit && fieldKit.el.style.display !== 'none') {
-        fieldKit.update(pred.health, treating, el.clock.textContent, left < 180, blood);
+        fieldKit.update(pred.health, treating, el.clock.textContent, left < 180, blood, s.practice ? null : me);
       } else body.update(pred.health, treating);
       const hl = pred.health, tags = [];
       if(!s.practice&&s.vitals){
@@ -239,8 +229,8 @@ export function makeHud(root, fieldKit) {
       if (thirsty(me)) tags.push([me.water > 0 ? 'Thirsty' : 'Parched', me.water > 0 ? 'warn' : 'bad']);
       if (hungry(me)) tags.push([me.food > 0 ? 'Hungry' : 'Starving', me.food > 0 ? 'warn' : 'bad']);
       el.needs.style.display = s.practice ? 'none' : '';
-      beat.textContent = bpmOf(me); needs.heart.className = `heart${tense > 0.6 ? ' bad' : tense > 0 ? ' warn' : ''}`;
-      for (const [k, value] of [['food', fed], ['water', wet]]) { value.textContent = Math.ceil(me[k] ?? 100) + '%'; needs[k].className = `${k}${me[k] <= 0 ? ' bad' : me[k] < NEEDS.LOW ? ' warn' : ''}`; }
+      beat.textContent = bpmOf(me); heart.className = `heart${tense > 0.6 ? ' bad' : tense > 0 ? ' warn' : ''}`;
+      needs.update(me);
       if (me.pain > 0) tags.push([`Painkillers ${Math.ceil(me.pain)}s`, 'good']);
       if (me.stim > 0) tags.push([`Cold Start ${Math.ceil(me.stim)}s`, 'good']);
       const hurt = wounds.length>0;
@@ -341,7 +331,7 @@ export function makeHud(root, fieldKit) {
             bearing.dataset.label=title+key+style();
             bearing.replaceChildren(h('strong',{},title),...(key?[cap(key),'Map']:[h('kbd',{},'O'),showExits?'Hide':'Exits']));
           }
-          const first=pinned || s.exits.filter(e=>!e.blocked&&!e.cost).sort((a,b)=>exitDistance(me,a)-exitDistance(me,b))[0] || s.exits[0];
+          const first=pinned || s.exits.filter(e=>!e.blocked&&!e.cost).sort((a,b)=>exitBand(exitDistance(me,a))-exitBand(exitDistance(me,b)))[0] || s.exits[0];
           const list=showExits?[first,...s.exits.filter(e=>e!==first)]:[pinned];
           rows.push(bearing,...list.map(e=>exitRow(e,s.exits.indexOf(e),me,e.pinned?s.route:null,touchLayout)));
         }
@@ -362,7 +352,7 @@ export function makeHud(root, fieldKit) {
       if (el.quick.dataset.says !== saysKeys) el.quick.dataset.says = saysKeys, el.quick.replaceChildren(...keys.map(([k, t, drawn]) => h('span', {}, drawn ? cap(k) : h('kbd', {}, k), t)));
     },
     progress(s) {
-      needs.heart.firstChild.style.transform = `scale(${(1 + 0.3 * Math.exp(-(s.me.beat || 0) * 9)).toFixed(3)})`;
+      heart.firstChild.style.transform = `scale(${(1 + 0.3 * Math.exp(-(s.me.beat || 0) * 9)).toFixed(3)})`;
       const a = s.action;
       el.act.style.display = a ? '' : 'none';
       if (a) { el.act.firstChild.textContent = a.kind==='switch' ? a.label+' · '+Math.max(0,(a.until-s.now)/1000).toFixed(1)+' s' : a.label; el.act.lastChild.firstChild.style.width = `${Math.min(100, (1 - (a.until - s.now) / 1000 / a.time) * 100)}%`; }

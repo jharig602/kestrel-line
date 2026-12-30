@@ -6,7 +6,7 @@ import { focusFor } from './raidOrders.js';
 import { orderPanel } from './orderPanel.js';
 import { h } from './dom.js';
 import { colourOf } from './squad.js';
-import { guide, drawWalk, routeCard, status, tint } from './exfil.js';
+import { guide, drawWalk, routeCard, routeRange, status, tint } from './exfil.js';
 import { terrainChart,chartStairs } from './terrainChart.js';
 import { threatText } from '../../shared/data/threat.js';
 
@@ -332,17 +332,17 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     cards.forEach((card,i)=>{
       const e=exits[i],range=card.lastElementChild;
       card.setAttribute('aria-pressed',String(e===picked));
-      if(e.walk!=null&&range.firstChild)range.firstChild.data=Math.round(e.walk)+' m';
+      if(me&&range.firstChild)range.firstChild.data=routeRange(e,e.walk??distance(me,e));
       range.lastElementChild.textContent=status(e);
       card.style.setProperty('--signal',tint(e));
     });
     if(picked?.watch){note.textContent='Choose an exit to replace the tracked objective';return;}
     if(picked?.task){
       const route=paths.get(picked);
-      note.textContent=picked.name+' · '+(route?Math.round(route.metres)+' m'+(route.turn?' · '+route.turn:''):'See marker');
+      note.textContent=picked.name+' · '+(route?routeRange(picked,route.metres)+(route.turn?' · '+route.turn:''):'See marker');
       return;
     }
-    note.textContent=picked?(picked.walk!=null?Math.round(picked.walk)+' m · ':'')+picked.name+' · '+status(picked):'Select an exit to track it';
+    note.textContent=picked?(picked.walk!=null?routeRange(picked,picked.walk)+' · ':'')+picked.name+' · '+status(picked):'Select an exit to track it';
   }
   function choose(e,reveal=false){
     picked=picked===e&&!reveal?null:e;

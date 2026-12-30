@@ -75,7 +75,8 @@ import { isInsured } from './ui/insurance.js';
 import { raidMenu } from './ui/raidMenu.js';
 import { fullButton, toggleFull } from './ui/full.js';
 import { closeBench, refreshBench } from './ui/gunsmith.js';
-import { makeMenu, resultScreen } from './ui/menu.js';
+import { archiveReport } from './ui/reportArchive.js';
+import { makeMenu, resultScreen, goalLine } from './ui/menu.js';
 import { labels, shortages } from '../shared/data/logistics.js';
 import { whenOpened, setHost, isDragging, closeMenu, refreshMenu, hideTip } from './ui/inv.js';
 import { h, clock } from './ui/dom.js';
@@ -393,6 +394,7 @@ const net = connect({
       sound.musicScene(m.r.how);
       const ran = pace.stop(machine()); if (ran) net.ask('ran', { ran });
       const fieldChanges=fieldLog(game.journalStart,menu.p,game.reached,m.r);
+      void archiveReport(menu.p?.token,m.recordAt,m.r,fieldChanges,goalLine);
       game.result = m.r; game.dead = m.r.how !== 'extracted';
       input.active = false; input.release(); closeBag(true); pause.replaceChildren(); paper.replaceChildren(); touch?.sync();
       setTimeout(() => {
@@ -1141,7 +1143,7 @@ function renderOnce(now) {
   paper.firstChild?.refreshExits?.(exits,pred.me,game.mates,now); pause.firstChild?.tick?.(now);
   const state = {
     view, pred, me, others, mates: training ? [] : game.mates || [], throws, grenades, devices, map: game.map, cursor, now, buttons: game.buttons, near: nearest, wants: game.wants, key: keyOf, action: game.action, kg: game.kg, fx: view.fx,
-    inv: game.inv,
+    inv: game.inv, role: game.role,
     gunInsured: !training && !eyes && bagHost.insured(w),
     waybill:training?null:game.waybill, tracked:training?null:game.tracked,courier:training?null:game.courier,
     total:game.total,tools:!eyes&&!training&&game.tools,vitals:game.vitals,incident:game.incident,practice:training?.sim, exits, searched: game.searched, bagOpen: game.bagOpen || !!paper.firstChild || !!pause.firstChild, dead: game.dead && !eyes, down: training ? null : game.down, watching: eyes, marks: training ? [] : game.marks, friend: !training && !eyes && game.mates.length > 0 && friendAhead(me, game.mates, others),

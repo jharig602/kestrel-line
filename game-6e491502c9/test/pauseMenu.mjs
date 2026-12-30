@@ -32,6 +32,23 @@ assert.deepEqual(jobs.map((q) => q.name), ['c', 'a', 'b']); assert.equal(jobs[2]
 const me = { x: 10, y: 10, z: 0 }, exits = [{ name: 'shut', x: 11, y: 10, z: 0, blocked: 'Opens in 2:00' }, { name: 'far', x: 60, y: 10, z: 0 }, { name: 'near', x: 10, y: 30, z: 0 }, { name: 'down', x: 90, y: 10, z: 3, pinned: true }];
 const ways = waysOut(exits, me, 3); assert.deepEqual(ways.map((e) => e.name), ['down', 'near', 'far', 'shut']); assert.equal(ways[0].floor, -1, 'the last floor of a map with a basement is under the others'); assert.equal(ways[2].way, 90, 'east is to the right');
 
+// An exit 95 m away must not be preferred over one 102 m away. A route
+// ending at an exit uses the same estimate, even when selected via a quest.
+const { exitRow, routeCard, routeRange } = await import('../client/ui/exfil.js');
+const gate={x:112,y:10,z:0,name:'Gate'},yard={...gate,x:105,name:'Yard'};
+assert.deepEqual(waysOut([gate,yard],me,3).map(e=>e.name),['Gate','Yard']);
+for(const e of [gate,yard]){
+  assert.match(exitRow(e,0,me).textContent,/~100 m/);
+  assert.match(routeCard(e,0,me,()=>{}).textContent,/~100 m/);
+}
+assert.match(exitRow(gate,0,me,{metres:128}).textContent,/~125 m/);
+assert.match(exitRow({...gate,blocked:'Opens in 2:00'},0,me).textContent,/Opens in 2:00/);
+assert.equal(routeRange({task:true,exitId:'gate'},102),'~100 m');
+assert.equal(routeRange({task:true},102),'102 m');
+assert.equal(routeRange(gate,0),'Nearby');
+assert.equal(routeRange(gate,12.49),'Nearby');
+assert.equal(routeRange(gate,12.5),'~25 m');
+
 // The page itself.
 const health = Object.fromEntries(PARTS.map((p) => [p, { hp: 30, max: 30, bleed: 0 }])), map = loadMap('checkpoint'), did = [];
 let state = { map, place: 'Yard', left: 3000, total: 6000, me: { ...me, food: 80, water: 20 }, health, blood: 100, exits, tasks: [step('a', { next: true })], mates: [], inv, insured: [gun.uid], hitAt: -Infinity };

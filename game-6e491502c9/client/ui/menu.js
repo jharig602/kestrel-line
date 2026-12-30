@@ -74,6 +74,7 @@ import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
 import { ui, audio, setVolume, inShelter } from '../audio.js';
 import { going, seats, crewFor } from '../../shared/data/crew.js';
 import { KIND_NAME } from '../kinds.js';
+import { readReport, reportDates } from './reportArchive.js';
 import { statsPage } from './stats.js';
 import { makeCare } from './care.js';
 import { loadingScreen } from './loading.js';
@@ -411,7 +412,10 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     box.querySelector('.dispatch')?.dispose?.();
     box.querySelector('.kit-view')?.dispose();
     box.querySelector('.arcade-box')?.stop();
+    const source=box.reportSource;
+    box.dispose?.();
     box.remove();box=null;
+    source?.focus({preventScroll:true});
     inbox?.focus?.({preventScroll:true});
   }
   function playCabinet() {
@@ -601,14 +605,37 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         roll.available ? `${roll.treated<roll.missing?'Partial repair':'Armourer Roll'} · Use ${roll.spend} pts · ${Math.round(roll.after)} / ${Math.round(roll.max)} condition` : 'Armourer Roll · None available')));
   }
 
-  let statsRequest=0;
+  let statsRequest=0, archived=new Set();
+  async function reviewRaid(row,source){
+    const token=p.token, entry=await readReport(token,row);
+    if(!source.isConnected||token!==p.token||st.tab!=='stats'||box)return;
+    try{
+      if(entry){
+        const report=resultScreen(entry.result,entry.changes,closeModal,null,null,shelter?.inspect,null,true);
+        report.classList.add('modal','saved-report');
+        report.setAttribute('role','dialog');
+        report.setAttribute('aria-label','Saved raid report');
+        report.setAttribute('aria-modal','true');
+        report.reportSource=source;
+        report.onkeydown=e=>{if(dismissKey(e))closeModal();};
+        box=report;
+        dom.append(report);
+        report.querySelector('footer button').focus({preventScroll:true});
+        return;
+      }
+    }catch{ /* Even a retired item or map must leave the summary usable. */ }
+    archived.delete(row.at);
+    st.look.open=row.at;
+    draw();
+    note('Full report unavailable. Showing the raid summary.','bad');
+  }
   async function loadStats() {
     const request=++statsRequest;
     st.statsError=null;
-    const r=await ask('report');
+    const [r,dates]=await Promise.all([ask('report'),reportDates(p.token)]);
     if(request!==statsRequest)return;
     if(r.err){st.statsError=r.err;if(st.stats && st.tab==='stats')note(r.err,'bad');}
-    else st.stats=r.data;
+    else {st.stats=r.data;archived=dates;}
     if(st.tab==='stats')draw();
   }
   /** The raid log, to keep or to send to whoever is tuning the difficulty. */
@@ -1019,7 +1046,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     stats() {
       setHost(base,draw);
       if(!st.stats && st.statsError)return retry(st.statsError,()=>go('stats'));
-      return statsPage(st.stats,st.look,{redraw:()=>{ui('click');draw();},save:saveLog,copy:copyLog,prepare:()=>go('deploy')});
+      return statsPage(st.stats,st.look,{archived,reviewRaid,redraw:()=>{ui('click');draw();},save:saveLog,copy:copyLog,prepare:()=>go('deploy')});
     },
 
     bivouac() {
@@ -1213,7 +1240,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
 }
 
 /** The page after a raid. It has one job: you must be able to say what happened. */
-export function resultScreen(r, before, onDone, onWatch = null, onDump = null, openStudio = null, onPrepare = null) {
+export function resultScreen(r, before, onDone, onWatch = null, onDump = null, openStudio = null, onPrepare = null, saved = false) {
   const out = r.how === 'extracted', d = r.detail, s = r.stats;
   const title = out ? 'YOU GOT OUT' : r.how === 'missing' ? 'LEFT BEHIND' : 'YOU DIED';
   let why = '';
@@ -1242,9 +1269,9 @@ export function resultScreen(r, before, onDone, onWatch = null, onDump = null, o
     r.levelUp > 0 && h('p.lvl', {}, `${r.role === 'scav' ? 'Roughneck' : 'Viper'} level ${r.levelUp} · ${rankOf(r.levelUp)}`),
     !!r.rep && h('p.sub', {}, r.rep > 0 ? `Your reputation with the others went up by ${r.rep}.` : `Your reputation with the others went down by ${-r.rep}. You killed one of them.`),
     !out && r.role !== 'scav' && h('p.sub', {}, `Everything you wore is on the ground out there. Your secure items lost the raid-find stamp${d.insured ? `, and ${d.insured} insured item${d.insured > 1 ? 's' : ''} may come back. Insure returned gear again before deploying` : ''}.`),
-    out && r.role === 'scav' && h('p.sub', {}, 'Next, say what you want to keep. Maren at the canteen buys the rest.'),
+    !saved && out && r.role === 'scav' && h('p.sub', {}, 'Next, say what you want to keep. Maren at the canteen buys the rest.'),
     d.crew?.length > 0 && h('p.sub', {}, d.crew.map((q) => q.name + (q.home ? ' got home' : ` was left behind and misses ${q.out} raid${q.out === 1 ? '' : 's'}`)).join('. ') + '.'),
-  ],[
+  ],saved?[h('button.go.link-back',{onclick:onDone},'‹  Back to Stats')]:[
     out && onDump && h('button.dump-result',{onclick:onDump},r.role==='scav'?'Move haul to stash':'Choose gear to stash'),
     onWatch && h('button.watch', { onclick: onWatch }, 'Watch your squad'),
     onPrepare && !(out && r.role==='scav')

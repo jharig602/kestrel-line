@@ -5,7 +5,8 @@
 .bar{height:58px;background:#0b0e11;padding:0 2vw;gap:2vw;border-color:#535452}
 .brand,.money,.bar nav button,.map b,.start b,.loadout>.lab,.risk,.hud .gunname,.hud .top,.hud .exits .lab{font-family:var(--title);font-weight:600}
 .brand{display:flex;align-items:center;gap:12px;font-size:21px;letter-spacing:.16em}
-.brand:before{content:'';width:40px;height:28px;background:var(--ink);clip-path:polygon(0 0,35% 23%,49% 44%,55% 25%,64% 28%,60% 34%,100% 0,90% 30%,67% 46%,87% 38%,76% 55%,58% 63%,67% 95%,50% 84%,33% 95%,42% 63%,24% 55%,13% 38%,33% 46%,10% 30%)}
+:root{--viper-mark:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2036%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M2%205%2011%201%2020%204%2029%201%2038%205%2036%2016%2030%2022%2028%2030%2024%2035%2024%2024%2020%2026%2016%2024%2016%2035%2012%2030%2010%2022%204%2016Z%20M5%208%2016%2013%2017%2017%2010%2015Z%20M35%208%2024%2013%2023%2017%2030%2015Z%20M15%2019%2018%2020%2018%2023Z%20M25%2019%2022%2020%2022%2023Z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.brand:before{content:'';width:40px;height:28px;background:var(--ink);-webkit-mask:var(--viper-mark);mask:var(--viper-mark)}
 .bar nav{overflow:auto;scrollbar-width:thin}
 .bar nav button{white-space:nowrap;font-size:clamp(14px,1.15vw,19px);padding:0 1.4vw;color:#dbd8cf;letter-spacing:.025em}
 .bar nav button.on,.bar nav button.on:hover:not(:disabled){color:var(--amber);border-bottom:3px solid}

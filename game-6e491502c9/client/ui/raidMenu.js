@@ -4,6 +4,7 @@ import { h, clock, mk } from './dom.js';
 import { healthTotals } from './healthBars.js';
 import { injuryBadge, injuryGroups, injuryRows } from './injuryStatus.js';
 import { cap } from './padGlyph.js';
+import { routeRange } from './exfil.js';
 import { atRisk, jobsHere, waysOut } from './pauseFacts.js';
 import { settings } from './settings.js';
 import { squadList } from './squad.js';
@@ -70,7 +71,7 @@ export function raidMenu({ local, resume, leave, aimSetting, editControls, pads,
     const ways = waysOut(s.exits, s.me, s.map.basement), open = ways.filter((e) => !e.blocked).length;
     out.replaceChildren(h('h3', {}, 'Exits', h('small', {}, `${open} of ${ways.length} open`)), ...ways.slice(0, EXITS).map((e) => h(`div.pause-exit${e.blocked ? '.shut' : ''}`, {},
       h('i', { style: `transform:rotate(${e.way}deg)` }, '↑'), h('b', {}, e.name, e.pinned && h('small', {}, ' tracked')),
-      h('span', {}, `${e.metres} m${e.floor > 0 ? ', upstairs' : e.floor < 0 ? ', below' : ''}`), h('em', {}, e.blocked || (e.cost ? mk(e.cost) : 'Free')))));
+      h('span', {}, `${routeRange(e,e.metres)}${e.floor > 0 ? ', upstairs' : e.floor < 0 ? ', below' : ''}`), h('em', {}, e.blocked || (e.cost ? mk(e.cost) : 'Free')))));
 
     const list = jobsHere(s.tasks);
     jobs.replaceChildren(h('h3', {}, 'Quests here', list.length > 0 && h('small', {}, `${list.filter((q) => q.met).length} of ${list.length} done`)),

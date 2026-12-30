@@ -677,7 +677,10 @@ html:not(.touch) body:not(.training) .hud .top {
 }
 html:not(.touch) body:not(.training) .hud .top:before {
   content:'';grid-area:1/1/3/2;width:36px;height:26px;background:linear-gradient(#ffdb93,#ed922e);
-  clip-path:polygon(0 0,35% 23%,49% 44%,55% 25%,64% 28%,60% 34%,100% 0,90% 30%,67% 46%,87% 38%,76% 55%,58% 63%,67% 95%,50% 84%,33% 95%,42% 63%,24% 55%,13% 38%,33% 46%,10% 30%)
+  -webkit-mask:var(--viper-mark);mask:var(--viper-mark)
+}
+html:not(.touch) body:not(.training) .hud.borrowed .top:before {
+  -webkit-mask:none;mask:none;background:var(--sea);clip-path:polygon(10% 6%,50% 38%,90% 6%,90% 32%,50% 65%,10% 32%)
 }
 html:not(.touch) body:not(.training) .hud .top b {grid-column:2;padding-right:13px;font-size:34px}
 html:not(.touch) body:not(.training) .hud .top span {font-size:17px}
@@ -750,4 +753,20 @@ html:not(.touch) body:not(.training) .hud .top:has(.raid-compass:not([hidden])):
   .touch .touch-controls .tc-exits,.touch .touch-controls .tc-point {width:42px}
   .touch .touch-controls .tc-use {left:calc(var(--action) * 3 + 6px)}
   .touch .touch-controls .tc-fire {right:calc(99% - 8px)}
+}
+
+/* Personal supplies stay with the raid clock, outside all three scroll panes. */
+.kit-head .kit-needs {flex:none;width:auto;gap:14px;margin:0;padding:5px 10px;background:#071722e6;border:1px solid var(--rim);font:600 14px var(--mono)}
+.kit-head .kit-needs[hidden] {display:none}
+.kit-needs svg {width:16px;height:16px}
+.kit-needs small {font:600 13px var(--title);letter-spacing:.05em;text-transform:uppercase}
+.kit-needs b {text-align:right;font-variant-numeric:tabular-nums}
+.kit-needs .warn {color:#ffbe62}
+.kit-needs .bad {color:#ff8470}
+.kit-head .kit-clock,.kit-head .kit-links,.kit-head .kit-close {flex:none}
+@media(max-width:1099px){
+  .kit-head .kit-needs {font-size:12px;padding:4px 6px;gap:8px}
+  .kit-head .kit-needs svg {width:13px;height:13px}
+  .kit-head .kit-needs span {gap:2px}
+  .kit-head .kit-needs small {display:none}
 }

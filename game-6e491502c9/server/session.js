@@ -487,7 +487,7 @@ function ended(player, r) {
   try { record.ended(p, player, r); } catch (e) { console.error('[record]', e); }
   // Send the guest their updated save before they can leave the results screen.
   player.conn.flushSave?.();
-  player.conn.send({ t: S2C.RESULT, objective, r: story ? { ...p.last, story } : p.last, haulIds });
+  player.conn.send({ t: S2C.RESULT, recordAt: player.recordAt, objective, r: story ? { ...p.last, story } : p.last, haulIds });
 }
 
 /** Take off the delivery whatever is no longer on the body: somebody else is wearing it. */
