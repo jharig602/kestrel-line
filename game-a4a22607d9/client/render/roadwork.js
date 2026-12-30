@@ -1,4 +1,5 @@
 import {hasRoomDetails} from '../../shared/world/maps/roomPlans.js';
+import {quarryShoulders,wheelWear} from './shoulders.js';
 import {laneWear} from './laneWear.js';
 import {clipRoads,roadLayout,roadKnots} from './roadLayout.js';
 import {trailFinish} from './trailFinish.js';
@@ -117,6 +118,12 @@ export function roadPaint(g,map,P,chart=false){
  // A translucent full-width road painted on top flattens all three.
  if(!chart){
    laneWear(g,roadLayout(map),map.id);
+   if(map.id==='quarry'&&map.floors)quarryShoulders(g,map);
+   if(map.floors&&(map.id==='mill'||map.id==='blackpine')){
+     for(const line of roadLayout(map))if(line.kind==='road'||line.kind==='trail'){
+       wheelWear(g,line,ribbon(line,true));
+     }
+   }
    for(const {path,r,kind} of lanes)if(kind==='gallery'){
      stroke(path,2*r-.18,'#14232838');
      stroke(path,2*r-.61,'#8c9c9921');

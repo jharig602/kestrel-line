@@ -1,13 +1,33 @@
 import {freshPowder} from './freshPowder.js';
 import {snowFinish} from './groundFinish.js';
+// Broad windward ridges and damp pockets, shared by blades and the soil
+// they grow on. Wavelengths of 5–20 metres, independent of texture repeats.
+export const soilColour=/* glsl */`
+float dryField(vec2 p){
+  vec2 bend=p+1.9*sin(p.yx*vec2(.32,.41)+uRegionID);
+  vec2 n=sin(vec2(dot(bend,vec2(.37,.19)),dot(bend,vec2(-.26,.64))));
+  return smoothstep(-.77,.82,dot(n,vec2(.67,.43))+.25*sin(dot(p,vec2(.98,.74)))-.31*uClimate.x);
+}
+vec3 meadowTint(float dry){
+  vec3 living=mix(vec3(.061,.124,.035),vec3(.189,.218,.073),uYear.w);
+  vec3 hay=mix(vec3(.191,.119,.052),vec3(.275,.221,.091),uYear.x);
+  return mix(mix(vec3(.108,.076,.041),living,uYear.x),hay,dry);
+}
+`;
+
 // The same world-space fields are sampled by the terrain and its borders.
 // The pack is a persistent depth, independent of falling snow and camera motion.
 export const seasonGround=/* glsl */`
-#if COUNTRY != 2
+#if COUNTRY != 3
 if(uClimate.w>.5 && (base==0.||base==1.||base==5.)){
   float outside=1.;
   #ifdef GROUND
     outside=(1.-texture2D(uLamp,vW.xz/uSize).a)*float(uStorey==0.);
+  #endif
+  #if COUNTRY == 2
+    // The river mesh also holds every dry bank, island and distant hill.
+    // Only fade the seasonal pack on the way into the actual water.
+    outside=1.-smoothstep(.015,.39,vFaceUV.x);
   #endif
   vec2 p=vW.xz;
   vec4 grass=texture(uMat,vec3(p*.32+driftUV*.19,11.));
@@ -19,6 +39,14 @@ if(uClimate.w>.5 && (base==0.||base==1.||base==5.)){
   vec3 field=mix(straw,fresh,uYear.x);
   field*=.4+.62*grain+.55*grass.a+.8*(seed-.5);
   field+=.23*grass.rgb;
+  float dry=dryField(p);
+  float summer=float(uRegionID==3.||uRegionID==4.)*(1.-uYear.z);
+  vec3 meadow=meadowTint(dry);
+  if(uRegionID==4.){
+    // Shaded moss gives way to dry bronze needles on higher ground.
+    meadow=mix(meadow,mix(vec3(.058,.079,.031),vec3(.198,.113,.046),dry),.54);
+  }
+  field=mix(field,meadow*(.48+.68*grain+.32*grass.a+.39*(seed-.5)),.73*summer);
   float petals=smoothstep(.64,.81,seed)*smoothstep(.46,.71,mid);
   field+=uYear.w*petals*vec3(.41,.36,.22);
   field=mix(field,vec3(.45,.128,.024),uYear.y*smoothstep(.52,.77,seed)*.7);
@@ -26,6 +54,8 @@ if(uClimate.w>.5 && (base==0.||base==1.||base==5.)){
   float pigment=marks.a;
   if(uTerrain<.5) pigment*=1.-smoothstep(.27,.63,marks.b)*(1.-uYear.z);
   vec3 under=mix(a.rgb,mix(field,marks.rgb,pigment),turf*growth);
+  float bareRoad=summer*(1.-turf)*(1.-marks.a)*float(base==1.||base==5.);
+  under*=mix(vec3(1.),mix(vec3(.73,.79,.84),vec3(1.31,1.19,1.08),dry),bareRoad);
   under*=1.-.19*uClimate.x;
   float crusted=smoothstep(.33,.74,uYear.z*.97+.96*(grain-.5)+.15*turf);
   float lane=0.;
@@ -96,6 +126,16 @@ if(uClimate.w>.5) {
     #endif
     float lum=.34+min(2.2,lightness*4.9);
     vec3 green=leaf*lum*(.63+.76*scatter);
+    #ifdef UNDERSTORY
+      // Keep stems and seed heads distinct from the background but follow
+      // the same dry swales. Retain the wood and snow blends below.
+      vec3 bed=meadowTint(dryField(vW.xz));
+      #ifdef BLADE
+        green=mix(green,bed*(.94+.51*scatter)*lum,.74);
+      #else
+        green=mix(green,bed*(.85+.41*scatter)*lum,.38*(1.-uYear.y));
+      #endif
+    #endif
     vec3 rime=vec3(.61,.73,.84)*(.25+.32*lum+.43*scatter);
     vec3 bark=diffuseColor.rgb;
     #if defined(DECIDUOUS) && !defined(LINDEN)

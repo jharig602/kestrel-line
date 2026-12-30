@@ -1,9 +1,10 @@
 import {exposedMaterials} from './exposedMaterials.js';
 import {fillBasins,puddleReflection,soakHollows} from './puddles.js';
 import {stormAir,windSway} from './stormAir.js';
+import {skyWeight,skyReturn,groundShadows} from './daylight.js';
 import {groundWeather} from './wetWeather.js';
 import {groundFinish} from './groundFinish.js';
-import {seasonGround,seasonObjects} from './yearSurface.js';
+import {seasonGround,seasonObjects,soilColour} from './yearSurface.js';
 import {propStudy,reflectedSky,powder} from './surfaceStudy.js';
 import {patinaReady,fieldLoaded,fieldShader,deckShader,waterShader} from './surfaceDetail.js';
 import { hardwareUV, hardwareFinish } from './hardwareFinish.js';
@@ -93,6 +94,8 @@ uniform float uHasPool; uniform sampler2D uPool,uLines; uniform vec4 uRegion; un
 const float ROUGH[11] = float[11](${list(ROUGH)}); const float RELIEF[11] = float[11](${list(RELIEF)});
 vec3 kN = vec3(0., 1., 0.); vec2 kSlope = vec2(0.); float kRough = .8; float kWater=0.; float kPool = 0.; float kLip = 0.; float kGlaze=0.; float kCoat=0.; float kTrim=0.; vec3 kFace;
 ${fieldShader}
+${skyWeight}
+${soilColour}
 // What you can see of a place. Past the edge of the map, whatever you can see of the edge.
 vec2 sight(vec2 p) { return texture2D(uVis, (clamp(p, vec2(2.6), uSize - 2.6)-uWindow.xy)/uWindow.zw).rg; }
 // The baked lamp atlas stops at the grid. Clamping its last texel would
@@ -458,7 +461,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     if((uRegionID==1.||uRegionID==2.)){
       float edge=smoothstep(.1,2.9,vFaceUV.y);
       stream=mix(vec3(.037,.077,.038),vec3(.009,.047,.052),edge)*(.51+.7*mid+.34*r);
-      a.rgb=mix(vec3(.042,.076,.013),vec3(.257,.251,.074),smoothstep(.25,.77,.66*big+.34*mid))*(.55+.96*mid);
+      if(uClimate.w<.5)a.rgb=mix(vec3(.042,.076,.013),vec3(.257,.251,.074),smoothstep(.25,.77,.66*big+.34*mid))*(.55+.96*mid);
     }
     if(uRegionID==2.)stream=mix(vec3(.008,.066,.078),vec3(.004,.033,.041),smoothstep(.1,3.1,vFaceUV.y))*(.6+.64*mid+.43*r);
     if(uRegionID==6.)stream=mix(vec3(.016,.26,.21),vec3(.003,.097,.106),smoothstep(.31,2.4,depth));
@@ -1022,6 +1025,7 @@ const LIGHT = /* glsl */`
   lamp.rgb *= seen.g;                                       // a light behind a wall is not news you have
   #endif
   float sky = step(.001, uHaze.w - .5), open = (1. - lamp.a) * sky;   // 1 under the sky, 0 under a roof
+  ${skyReturn}
   // Cloud going over, and a roof keeping the day out.
   outgoingLight *= (1. - open * (.105+.26*uSky.x) * smoothstep(.44, .62, drift(vW.xz, .009))) * mix(1., .72, lamp.a * sky);
   // Water collecting on exposed faces darkens porous surfaces.
@@ -1401,6 +1405,7 @@ export function surface(mat, { lamp, fogged = true, ground = null, country = 0, 
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(kRough, .08);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mat3(viewMatrix) * kN);')
       .replace('#include <opaque_fragment>', `${LIGHT}\n#include <opaque_fragment>\n${FOG}`);
+    if(ground)s.fragmentShader=groundShadows(s.fragmentShader,THREE.ShaderChunk.lights_fragment_begin);
   };
   mat.customProgramCacheKey = () => `k${fogged}${!!ground}${country}${layer >= 0}${veil}${glint}${sway}${bank}${grime}${rim}${roof}`;
   return mat;

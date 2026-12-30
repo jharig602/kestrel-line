@@ -36,7 +36,7 @@ function patch(g,kind,n){
       g.restore();
     }
     // Little fans of litter in pockets rather than a uniform grain.
-    for(let k=0;k<9;k++){
+    for(let k=0;k<(kind===0?17:9);k++){
       const u=x+(r()-.5)*17,v=y+(r()-.5)*16;
       const turn=a+(r()-.5)*2.8,reach=1.7+r()*3.6;
       const dx=Math.cos(turn)*reach,dy=Math.sin(turn)*reach;
@@ -45,6 +45,20 @@ function patch(g,kind,n){
       g.strokeStyle=ash?(k%3?'#322b25ac':'#a6a19682'):winter?(k%3?'#78695281':'#edf7fc99'):
         brush?(k%3?'#747e30ab':'#c7b865a1'):(k%3?'#93602a96':'#ddb576ac');
       g.beginPath();g.moveTo(u,v);g.lineTo(u+dx,v+dy);g.stroke();
+    }
+  }
+  // Small shaded crescents of needle duff with a windward copper edge.
+  // Baked once per dry conifer stamp, even in the densest stand.
+  if(kind===0){
+    for(let j=0;j<7;j++){
+      const a=angle+(r()-.5)*3.9,d=12+r()*15;
+      const x=d*Math.cos(a),y=d*Math.sin(a);
+      wash(x,y,7+r()*5,j%2?'#7a4b24ad':'#53351688');
+      for(let n=0;n<12;n++){
+        const u=x+10*(r()-.5),v=y+10*(r()-.5),turn=a+.74*(r()-.5);
+        g.lineWidth=1.22;g.strokeStyle=n%3?'#412915c4':'#d09a53dd';
+        g.beginPath();g.moveTo(u,v);g.lineTo(u+6*Math.cos(turn),v+6*Math.sin(turn));g.stroke();
+      }
     }
   }
   wash(0,0,10,'#151819c0');

@@ -88,6 +88,26 @@ export function shoreline(map,land,wild,props,hash,shorelineWater) {
         };
       };
       if(map.id==='quarry'&&x>54&&x<150&&y>44&&y<116){
+        // Shared corner offsets roll each grid step into its neighbours.
+        // The exposed lip overhangs by at most 18 cm. Its dusty shoulder
+        // rests on the playable side and leaves the true drop readable.
+        const shoulder=s=>{
+          const {crest,rim,normal}=corner(s);
+          const run=.29+.42*hash(crest[0]+39,crest[2]);
+          const lip=[crest[0]+normal[0]*run,.013+.046*run,crest[2]+normal[2]*run];
+          return {crest,rim,lip};
+        };
+        const a=shoulder(-.5),b=shoulder(.5);
+        land.quad(a.lip,b.lip,b.rim,a.rim,[0,1,0],coords,
+          [.27+.08*k,.18+.08*k,.103],[.16,.13+.045*k,.074]);
+        const down=[-dx,0,-dy];
+        land.quad([a.crest[0],-.011,a.crest[2]],[b.crest[0],-.011,b.crest[2]],b.lip,a.lip,
+          down,coords,[.14,.09,.051],[.22,.14,.086]);
+        const [u,,v]=point((k-.5)*.87,-.11-.36*hash(x+3,y),0);
+        if(k<.74)wild.add('stone',u,v,.009,{size:.54+.87*k,tall:.53+.32*k});
+        if(k>.63&&walls.cells[nx+w*ny]===MAT.OPEN){
+          wild.add('grass',u,v,.004,{size:.72+.56*k,tall:.47+.28*k});
+        }
         // Leave the submerged toe darker than the two dry spoil benches.
         quarryCut(land,point(-.5,0,0),point(.5,0,0),(j,p,q)=>{
           const grain=hash(x+j,y-j);

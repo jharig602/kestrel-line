@@ -2,7 +2,7 @@
 // snowline. The relief uses the same world-space fields on both sides of
 // the playable boundary, excluding the water mesh and underground gallery.
 export const freshPowder=/* glsl */`
-#if (defined(GROUND) && COUNTRY == 0) || COUNTRY == 1
+#if (defined(GROUND) && COUNTRY == 0) || COUNTRY == 1 || COUNTRY == 2
 if(uSettled.y>0. && outside>0.){
   bool skating=uRegionID==5. && p.x>45. && p.x<76. && p.y>90. && p.y<107.;
   // Dark road fills share the markings atlas with the bright crossings.

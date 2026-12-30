@@ -442,6 +442,8 @@ export class Wild {
       if(kind==='thicket')flags.DOGWOOD=1;
       if(kind==='fir'||kind==='juniper')flags.PINE=1;
       if(kind==='stone')flags.STONE=1;
+      if(kind==='thicket'||kind==='grass'||kind==='juniper')flags.UNDERSTORY=1;
+      if(kind==='grass')flags.BLADE=1;
       const m = new THREE.InstancedMesh(geo, mats[kind], at.length);
       at.forEach(([where,v,warm],i)=>{
         m.setMatrixAt(i,where);
@@ -504,22 +506,33 @@ export function undergrowth(map, wild) {
     // between them. Alpine slopes are more exposed than the woods.
     const shelter=.5+.5*roll(x*.63+41,y*.71);
     const alpine=map.id==='relay'||map.id==='resort';
+    const swale=.5+.5*roll(x*1.54+19,y*1.31-67);
+    const cluster=Math.max(.12,Math.min(1.72,3.4*swale-.79));
     const p = by.length ? .42+thick*(tree?.45:.32)
-      : (.045+.55*thick)*Math.min(1.55,shelter*(alpine?1.36:1.91));
+      : (.055+.5*thick)*Math.min(1.55,shelter*(alpine?1.36:1.91))*(alpine?1:cluster);
     const r = hash(x + 211, y + 97);
     if (r > p) continue;
-    const [ox, oy] = by[0] || [0, 0], px = x + 0.5 + ox * 0.26 + (hash(x, y + 5) - 0.5) * 0.4, py = y + 0.5 + oy * 0.26 + (hash(x + 5, y) - 0.5) * 0.4, k = hash(x + 61, y + 43), s = 0.8 + hash(x + 8, y + 71) * 0.45;
+    const [ox, oy] = by[0] || [0, 0], px = x + 0.5 + ox * 0.26 + (hash(x, y + 5) - 0.5) * 0.4, py = y + 0.5 + oy * 0.26 + (hash(x + 5, y) - 0.5) * 0.4, k = hash(x + 61, y + 43);
+    const vigour=hash(x+8,y+71);
+    const s=alpine?.8+.45*vigour:.52+.54*vigour+.39*swale;
+    const height=alpine?s:Math.min(1.28,s*(.68+.56*hash(y+17,x)));
     if(!by.length&&k<.47&&shelter>.61){
       // Fine fans in irregular groups, all below the knee.
       const angle=6.283*hash(y+37,x),u=Math.cos(angle),v=Math.sin(angle);
-      wild.add('grass',px,py,0,{size:s,tall:s*.84});
-      wild.add('grass',px+u*.32,py+v*.32,0,{size:s*.69,tall:s*.54});
+      wild.add('grass',px,py,0,{size:s,tall:height*.84});
+      wild.add('grass',px+u*.32,py+v*.32,0,{size:s*.69,tall:height*.54});
       if(!alpine)wild.add('grass',px-v*.24,py+u*.24,0,{size:s*.55});
     }
-    else if (by.length && k < 0.42) wild.add('juniper', px, py, 0, { size: s, tall: s * 0.85 });
-    else if (k < (by.length ? 0.66 : 0.3)) wild.add('thicket', px, py, 0, { size: s, tall: by.length ? s : s * 0.75 });
-    else if (k < 0.92) { wild.add('grass', px, py, 0, { size: s }); if (k < 0.8) wild.add('grass', px + 0.34, py + 0.22 * (k - 0.5) * 4, 0, { size: s * 0.8 }); }
-    else wild.add('stone', px, py, 0, { size: s * 0.9 });
+    else if (by.length && k < 0.42) wild.add('juniper', px, py, 0, { size: s, tall: height * 0.85 });
+    else if (k < (by.length ? 0.66 : 0.3)) wild.add('thicket', px, py, 0, { size: s, tall: by.length ? height : height * 0.75 });
+    else if (k < 0.92) {
+      wild.add('grass', px, py, 0, { size: s, tall:height });
+      if (k < 0.8) {
+        const angle=hash(y+21,x)*6.283;
+        const x2=px+.31*Math.cos(angle),y2=py+.31*Math.sin(angle);
+        if(Math.floor(x2)===x&&Math.floor(y2)===y)wild.add('grass',x2,y2,0,{size:s*.79,tall:height*.67});
+      }
+    } else wild.add('stone', px, py, 0, { size: s * 0.9 });
   }
 }
 
