@@ -58,7 +58,33 @@ function mill(b,m){
  }
  for(const z of [120,125])b.limb([53.3-(z-120)*.4,.21,z],[58-(z-120)*.4,.21,z],.12,dark);
 }
+// The trail spans a buried twin culvert. Its exposed ends land on the
+// two existing wet shelves. Do not lay water or rail across the trail.
+export function streamCulvert(b){
+ const barrel=new THREE.CylinderGeometry(.59,.59,.08,16).rotateX(Math.PI/2);
+ for(const [x,z,s] of [[60,83.5,-1],[66.5,92.62,1]]){
+   b.box(x,-.79,z-s*.84,2.73,1.14,1.01,'#766950');
+   b.box(x,.337,z-s*.18,3.64,.203,.68,'#938875');
+   b.box(x,.54,z-s*.16,3.82,.083,.75,'#b6ae99');
+   for(const t of [-1,0,1])b.box(x+t*1.46,-.81,z-s*.18,.255,1.19,.64,'#726e61');
+   for(const t of sides){
+     const X=x+t*.73;
+     b.add(barrel,new THREE.Matrix4().setPosition(X,-.24,z),'#142325');
+     // Curved steel liner, rusted collar and projecting wing wall.
+     for(let j=0;j<10;j++){
+       const arc=(i,d)=>[X+.615*Math.cos(i*Math.PI/10),-.24+.615*Math.sin(i*Math.PI/10),z+s*d];
+       b.limb(arc(j,.082),arc(j+1,.082),.12,'#555852',.38);
+       b.limb(arc(j,.278),arc(j+1,.278),.084,'#995c32');
+     }
+     b.limb([x+t*1.52,.015,z],[x+t*1.87,-.127,z+s*.91],.29,'#777062',.68);
+     b.box(x+t*1.48,.593,z,.116,.19,.098,dark);
+     b.box(x+t*1.48,.685,z,.141,.07,.115,amber);
+   }
+   for(let i=-5;i<=5;i++)b.box(x+.24*i,.564,z,.046,.067,.6,steel);
+ }
+}
 function forest(b){
+ streamCulvert(b);
  // Recessed mooring cleats, worn edge runners and tyre fenders.
  const ring=new THREE.TorusGeometry(.264,.084,8,24);
  for(const s of sides){

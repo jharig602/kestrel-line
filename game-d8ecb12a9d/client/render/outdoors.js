@@ -49,13 +49,13 @@ function spoil(b,f){
    }
  }
 }
-export function equipment(b,f){
+export function equipment(b,f,id){
  if(f.kind==='pickup'||f.kind==='saloon')return coachwork(b,f);
  const begin=b.p.length,{kind,turn,rev}=f,w=turn?f.h:f.w,h=turn?f.w:f.h;
  if(kind==='stone'){
   graniteLedge(b,f);
  }else if(kind==='deadfall'||kind==='snowdrift'){
-  terrainProp(b,f);
+  terrainProp(b,f,id);
  }else if(kind==='blocks'||kind==='jacks'){
   quarryWorks(b,f,w,h);
  }else if(kind==='battery'){

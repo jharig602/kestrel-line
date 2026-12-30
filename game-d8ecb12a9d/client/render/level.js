@@ -1,3 +1,4 @@
+import {roadSurface} from './roadLayout.js';
 import {exitFurniture} from './exitFurniture.js';
 import { personalSites, buildPersonal } from './personalSites.js';
 import { dispatchRadio } from './dispatchRadio.js';
@@ -463,15 +464,15 @@ export function placeLanterns(map, z, exits) {
 
 /** What each tile is made of, and how much snow is on it. Under snow it is the frozen ground. */
 export function groundCells(map,z) {
-  const f = map.floors[z], n = f.w * f.h, base = new Uint8Array(n), snow = new Uint8Array(n);
+  const f = map.floors[z], surface = roadSurface(map,z), n = f.w * f.h, base = new Uint8Array(n), snow = new Uint8Array(n);
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
-    const i = y * f.w + x, s = SURFACES[f.surface[i]];
+    const i = y * f.w + x, s = SURFACES[surface[i]];
     let k = s;
-    if (s === 'snow') { snow[i] = 255; k = 'rock'; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const q = f.surface[(y + dy) * f.w + x + dx]; if (x + dx >= 0 && x + dx < f.w && SURFACES[q] === 'road') k = 'road'; } }
+    if (s === 'snow') { snow[i] = 255; k = 'rock'; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const q = surface[(y + dy) * f.w + x + dx]; if (x + dx >= 0 && x + dx < f.w && SURFACES[q] === 'road') k = 'road'; } }
     // Thin breaks in the paving collect grit and weeds. Keep full
     // coverage for broad verges and untouched snow beyond the lane.
     if(s==='snow' && k==='road'){
-      const road=i=>f.surface[i]===LAYER.road;
+      const road=i=>surface[i]===LAYER.road;
       const gap=(x>0&&x+1<f.w&&road(i-1)&&road(i+1))||(road(i-f.w)&&road(i+f.w));
       snow[i]=gap?99:223;
     }
@@ -870,7 +871,7 @@ function* furnish(map, z, { props, glass, fence, wild }) {
     order.set(item.venue,index+1);
     const begin=props.p.length;
     props.profile=furniture[item.kind];
-    if(item.roadside&&map.id==='checkpoint')streetFurniture(props,item);else if(item.motor)vehicle(props,item);else if(item.roadside)equipment(props,item);
+    if(item.roadside&&map.id==='checkpoint')streetFurniture(props,item);else if(item.motor)vehicle(props,item);else if(item.roadside)equipment(props,item,map.id);
     else if(map.id==='freight'&&!item.venue) cargo(props,item);
     else if(item.venue==='cinema') cinemaSeats(props,item);
     else fitting(props,item,map.id,index);

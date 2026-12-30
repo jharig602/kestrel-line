@@ -74,7 +74,10 @@ function cutEnd(b,start,side,radius){
 
 // Three irregular, tapered stems. The bark strips, pale sapwood at
 // broken limbs and end grain are oriented to each stem before rotation.
-function fallen(b,r){
+function fallen(b,r,vary){
+  // A felled trunk can roll clear of the other two. Keep its bearing
+  // on the lower pair while varying the exposed end and cross angle.
+  const split=vary?r():0,direction=vary&&r()<.5?-1:1;
   const limb=(a,q,t,c,k)=>{
     const A=new T.Vector3(...a),d=new T.Vector3(...q).sub(A),l=d.length();
     const axis=new T.Quaternion().setFromUnitVectors(up,d.clone().normalize());
@@ -115,8 +118,8 @@ function fallen(b,r){
       limb(joint,tip,.043,'#dbaa6b',36);
       if(i%3===0)limb(joint,[x+.51,y*reach+.175,z*reach+.073],.032,'#694634',56);
     }
-    const angle=[.032,-.106,.19][j],c=Math.cos(angle),s=Math.sin(angle);
-    const offX=[-.055,.123,-.176][j],offZ=[-.39,.34,.058][j];
+    const angle=vary?direction*[.018+.026*split,-.055-.058*split,.075+.228*split][j]:[.032,-.106,.19][j],c=Math.cos(angle),s=Math.sin(angle);
+    const offX=vary?[-.055,.071+.15*split,.51*(split-.5)][j]:[-.055,.123,-.176][j],offZ=vary?direction*[-.39,.34,.091*(1-split)][j]:[-.39,.34,.058][j];
     let floor=0;
     for(let i=start+1;i<b.p.length;i+=3)floor=Math.min(floor,b.p[i]);
     for(let i=start;i<b.p.length;i+=3){
@@ -179,11 +182,11 @@ function bank(b,r){
   mesh.dispose();
 }
 
-export function terrainProp(b,f){
+export function terrainProp(b,f,id){
   const start=b.p.length;
   const r=makeRng(17+f.x*12347+f.y*787).next;
   if(f.kind==='stone')outcrop(b,r);
-  else if(f.kind==='deadfall')fallen(b,r);
+  else if(f.kind==='deadfall')fallen(b,r,id==='blackpine');
   else bank(b,r);
   for(let j=start+1;j<b.p.length;j+=3)b.p[j]=Math.max(0,b.p[j]);
 }

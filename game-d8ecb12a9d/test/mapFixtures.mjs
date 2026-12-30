@@ -1,3 +1,4 @@
+import {roadLayout} from '../client/render/roadLayout.js';
 import assert from 'node:assert/strict';
 import {practice,rangeGuns} from '../shared/sim/practice.js';
 import {newProfile} from '../server/profiles.js';
@@ -15,7 +16,7 @@ const kinds=['street','porch','interior','ambient'];
 const models=new Set();
 const d=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
 
-// Independent clearance check against every original road/rail segment,
+// Independent clearance check against every rendered road/rail segment,
 // including lanes crossing the one served by this particular head.
 function street(map,l){
   const x=l.baseX,y=l.baseY;
@@ -29,7 +30,7 @@ function street(map,l){
     assert(!map.land.overWater?.[i]);
   }
   let nearest=Infinity;
-  for(const {kind,r,points} of map.land.lines){
+  for(const {kind,r,points} of roadLayout(map)){
     if(!['road','trail','rail','drive'].includes(kind))continue;
     const radius=kind==='rail'?2.5:kind==='trail'?Math.max(r,2.5):r;
     for(let i=1;i<points.length;i++){
