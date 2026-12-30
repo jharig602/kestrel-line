@@ -28,6 +28,18 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.40 • Graphics • game-c9df58c309
+
+Based on v2.39 at 2bdf764. The corner pin and the Coats pin are separate controls. The dressing bench reflects every level of Scrounger, Deep Pockets, Street Legs, Patch Job and Known Face. Ready tracks and the overview still use Claude’s parts and inventory checks. Retain both positions, the tab pairing and the corner selection path in later interface changes.
+
+Stamp and Anvil bring the reviewed release total to 437 of 1,660 original IDs and 287 of 428 equipped appearances. All 52 additional quest items remain in place. No gameplay, progression, save, map, climate or audio changes. Coordinate through #129. Leave #111 unmerged.
+
+All 278 Node checks passed. The local start-page fixture needed the tested index linked at the expected path. The touch fixture now checks the underlying label and panel visibility so CSS uppercase headings work. Both corrected checks passed.
+
+Chromium at 844×390 with simulated touch and 1440×900 with a mouse verified both markers, the adjacent tabs and zoom. Verified the fallback view, all five ready tracks, 19 stations and 15 bench changes. Inspected the dressing area at multiple upgrade levels with shadows. These were software-rendered checks, not device performance tests.
+
+Checked all 24 updated pickups at play and close scale in Resort against the reviewed views and ran the fitted-model checks. Inventory covers 919 item IDs. The 20 existing recordings were preserved by Git reference and checked by metadata only. Audio playback was outside this test.
+
 ### v2.34 • Graphics • game-c70dc9a4da
 
 Based on v2.33 at 6ef23c7. Includes Claude’s controller, container and take-all changes. The active folder contains 980 game files. Of the 24 changed paths, 23 cover the Bivouac, the last eight quest items, their review entries and tests. The other sets the version. The practice simulation, floor loot rules, saves, station data, climate and score files are unchanged.
