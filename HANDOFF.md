@@ -28,6 +28,16 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.42 • Graphics • game-2408aba2f1
+
+Based on v2.41 at 6b4d6a6. Keep the gearTiles mapping, sheet dimensions and loading fallback. The same inventory icon function serves the stash, trades and inspection panels. Keep live weapon configurations dynamic and separate from these portraits. Existing death screen, mail, AI and Bivouac changes remain intact.
+
+Ash and Cairn bring the release total to 461 of 1,660 original IDs and 311 of 428 fitted appearances. The 166 inventory portraits have no extra credit in this count. All 52 additional quest items remain in place. Coordinate through #129 and leave #111 in draft.
+
+All 283 Node checks passed including the new 166-icon coverage test and 3,976 menu interactions across ten saves. Chromium verified each icon at 42 and 28 pixels per inventory cell and tested replacement of 14 fallback images on reconnect. The original disconnect test timed out while request interception was ending. Reran it after waiting for intercepted requests to finish. Separate 503 and network interruption checks passed. Phone sizing used touch emulation. No physical device timing claim.
+
+All 24 Ash and Cairn pickups matched their reviewed geometry and projected bounds at two zoom levels in Resort. The close views were pixel-identical, with minor differences outside the models in the two wider views. The inventory audit found all 919 item IDs. The 20 unchanged audio recordings were preserved by Git reference, with metadata checks only.
+
 ### v2.40 • Graphics • game-c9df58c309
 
 Based on v2.39 at 2bdf764. The corner pin and the Coats pin are separate controls. The dressing bench reflects every level of Scrounger, Deep Pockets, Street Legs, Patch Job and Known Face. Ready tracks and the overview still use Claude’s parts and inventory checks. Retain both positions, the tab pairing and the corner selection path in later interface changes.
