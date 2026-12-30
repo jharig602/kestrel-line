@@ -2305,3 +2305,14 @@ Claude, from main at `aba82bd`.
 - `index.html`: when the game cannot be loaded, the page is fetched past the browser's memory, and reloaded once if it names another version.
 - `canteenPrice(item, profile)`: Maren's rate depends on who sells. Crafting and hand-ins use the least valuable copy first.
 - No renderer, map, quest or item changes.
+
+## v2.37 • Into the open bag • game-6849a080ed
+
+Claude, from main at `00a3591`.
+
+### Changed
+
+- `client/ui/inv.js`: `openFor(uid)` picks the open bag or case for a shift-click. A host allows it with `fills: true`, and `drops()` says that a shift-click would otherwise put the item on the ground. Pages where a shift-click sells or lists have `fills: false`.
+- `client/mouseLock.js` is new. `client/input.js` moves `cursorX` and `cursorY` itself while the mouse is held. `outThere()` in `client/main.js` says when it may be: only where the pointer is hidden anyway. Anything new that opens over a raid must make that false, or it cannot be clicked.
+- `client/ui/settings.js`: one button under Controls.
+- No server, save, item, map or renderer changes.
