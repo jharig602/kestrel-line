@@ -75,14 +75,17 @@ function lane({box,bar,round,tube,lit,shine},level){
   const z=z0+side*3.12;
   for(let x=-4.28;x<end-.27;x+=.876)box(x,ground,z,.481,.021,.067,'#bc6624');
   // Snow fencing beyond the edge lines. Lower on the near side for visibility.
-  const h=side<0?.95:.42;
-  for(let j=0;j<3;j++)box(3.37,-.43+h*j/3,z+side*.34,17.06,h*.31,.14,j===2?'#88705b':'#58473c');
+  // The near fence ends at the bridge. Leave a real gate to the firing mat.
+  const h=side<0?.95:.42,begin=side<0?-5.16:-2.91;
+  const center=(begin+11.9)/2,width=11.9-begin;
+  for(let j=0;j<3;j++)box(center,-.43+h*j/3,z+side*.34,width,h*.31,.14,j===2?'#88705b':'#58473c');
   for(let j=0;j<10;j++){
-   const x=-5.06+1.86*j;
+   if(side>0&&!j)continue;
+   const x=side>0&&j===1?-2.88:-5.06+1.86*j;
    box(x,-.46,z+side*.32,.131,h+.08,.196,cedar);
    box(x,h-.4,z+side*.32,.16,.047,.212,frost);
   }
-  box(3.37,h-.44,z+side*.34,17.06,.062,.153,frost);
+  box(center,h-.44,z+side*.34,width,.062,.153,frost);
  }
  // Keep the rear backstop perpendicular to the direction of fire.
  for(let j=0;j<10;j++)box(end,-.46+j*.195,z0,.27,.189,6.68,j%2?'#60402c':'#76503a');

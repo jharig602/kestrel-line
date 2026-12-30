@@ -41,7 +41,7 @@ export function makePointer({ back, close, cell, take = () => false, all = () =>
   function drop(cancel) { if (!held) return; const h = held; held = null; if (h.tile) send(cancel ? 'pointercancel' : 'pointerup', h.chart || window); }
 
   function press() {
-    const e = at(), t = thing(e); held = { el: t, chart:t?.tagName==='CANVAS' && t.closest('.planning') ? t : null, x: me.x, y: me.y, tile: !!t && !PRESSABLE.test(t.tagName), far: false };
+    const e = at(), t = thing(e); held = { el: t, chart:t?.classList.contains('walk-camp') || t?.tagName==='CANVAS' && t.closest('.planning') ? t : null, x: me.x, y: me.y, tile: !!t && !PRESSABLE.test(t.tagName), far: false };
     send('pointerdown', t || e || document.documentElement);
   }
   function about(own) { home = { x: me.x, y: me.y }; own?.oncontextmenu?.({ pad: true, clientX: me.x + 12, clientY: me.y + 8, preventDefault() {}, stopPropagation() {} }); }
@@ -153,6 +153,14 @@ export function makePointer({ back, close, cell, take = () => false, all = () =>
       // The press that wakes it only wakes it: nobody can have meant what they could not see it was on.
       if (!shown) { shown = true; el.hidden = false; moved(); arrive(); hover(); again = PAD.REPEAT[0]; return; }
       if (!held) arrive(dt);
+      // In the lodge the left stick walks and the right stick can still
+      // reach every menu button. A modal or the station desk owns both.
+      const walk=was?.top?.dataset?.section==='bivouac' && was.top.querySelector('.roaming .walk-camp');
+      if(walk?.walkWithPad && !held){
+        walk.walkWithPad(Math.hypot(...l)>PAD.DEAD?l:[0,0],edge('quick'));
+        l=r;r=[0,0];
+        if(edge('quick'))return;
+      }
       const far = Math.hypot(...l);
       if (far > PAD.DEAD) { mine++; arriving = 0; const v = ((far - PAD.DEAD) / (1 - PAD.DEAD)) ** 1.7 * PAD.POINTER * Math.min(1, innerWidth / 1280 + 0.25) * (over && !held ? PAD.POINTER_OVER : 1) * dt / far; me.x += l[0] * v; me.y += l[1] * v; moved(); }
       if (Math.hypot(...r) > PAD.DEAD) scroll(Math.abs(r[0]) > 0.5 ? r[0] * PAD.SCROLL * dt : 0, Math.abs(r[1]) > PAD.DEAD ? r[1] * PAD.SCROLL * dt : 0);

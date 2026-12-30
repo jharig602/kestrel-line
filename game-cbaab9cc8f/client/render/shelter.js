@@ -4,7 +4,6 @@ import {approach} from './shelterSnow.js';
 import {oakBoards,develop} from './shelterLight.js';
 import {joinery} from './shelterJoinery.js';
 import {workFinish} from './shelterFinish.js';
-import {visibleWear} from '../../shared/items/lineSupply.js';
 import { games, visiblePrize } from '../../shared/data/diversions.js';
 /** A single picture from the raid renderer. The shelter never owns a second
  * WebGL context and never changes the raid camera, visibility map or uniforms. */
@@ -12,8 +11,6 @@ import { THREE as T, Builder, matrixAt } from './surface.js';
 import { materialArray, LAYER } from './materials.js';
 import { Wild } from './wild.js';
 import {prizes} from './shelterPrizes.js';
-import { shape } from './people.js';
-import { wornLook } from '../../shared/data/clothing.js';
 import { makeRng } from '../../shared/core/rng.js';
 import { stations } from './shelterKit.js';
 
@@ -29,7 +26,7 @@ const tile = (layer, repeat) => {
   return tex;
 };
 
-function build(scene,levels,look,keep,halos) {
+function build(scene,levels,keep,halos) {
   const rng=makeRng(711), main=new Builder(), glow=new Builder();
   const cylinder=keep(new T.CylinderGeometry(1,1,1,16));
   const sphere=keep(new T.SphereGeometry(1,14,9));
@@ -49,7 +46,6 @@ function build(scene,levels,look,keep,halos) {
     const m=new T.Mesh(keep(geo),keep(mat)); scene.add(m);
     m.receiveShadow=true; m.castShadow=cast; return m;
   }
-  const shade=keep(new T.MeshStandardMaterial({vertexColors:true,roughness:.74}));
   const ambient=new T.HemisphereLight(0xc8def8,0x8a7164,.78);
   const sun=new T.DirectionalLight(0xb8d7ff,1.14);
   sun.position.set(-9,14,-7);sun.castShadow=true;
@@ -246,17 +242,11 @@ function build(scene,levels,look,keep,halos) {
   };
   const neon=(a,b,w,c)=>glow.limb([a[0],a[1],a[2]+.042],[b[0],b[1],b[2]+.042],w,c);
   prizes({box,bar,tube,round,lit,shine,flag,neon},levels.display);
-  // The same Viper model and equipment as the raid.
-  const {arrays}=shape(look,true),body=new T.BufferGeometry();
-  for(const key of ['position','normal','color'])body.setAttribute(key,new T.BufferAttribute(arrays[key],3));
-  body.setIndex(new T.BufferAttribute(arrays.index,1));
-  const actor=mesh(body,shade);
-  actor.position.set(-1.85,.015,2.72);actor.rotation.y=.4;
   mesh(main.build(),workFinish(keep));
   mesh(glow.build(),new T.MeshBasicMaterial({vertexColors:true}),false);
 }
 
-async function picture(gl,levels,look,w) {
+async function picture(gl,levels,w) {
   const h=Math.round(w*760/1100);
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-frame/2,frame/2,high/2,-high/2,.5,70);
   cam.position.set(1.94,22.1,18.15);cam.lookAt(0,.1,-2.85);cam.updateMatrixWorld();
@@ -268,7 +258,7 @@ async function picture(gl,levels,look,w) {
   const result=document.createElement('canvas');result.width=w;result.height=h;
   const g=result.getContext('2d');
   try {
-    build(scene,levels,look,keep,halos);
+    build(scene,levels,keep,halos);
     const rt=keep(new T.WebGLRenderTarget(w,h,{samples:2,colorSpace:T.SRGBColorSpace}));
     rt.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
     const data=g.createImageData(w,h);
@@ -307,9 +297,17 @@ async function picture(gl,levels,look,w) {
   }
   plume(-1.88,3.4,-4.01,2.4,17,'187,199,214');
   if(levels.tub) plume(-8.86,.99,-10.84,1.3,27,'184,225,240');
+  // The close camera exposes the whole floor, including both front corners.
+  // Mask the projected walls instead of scattering flakes through the lodge.
+  const cabin=new Path2D();
+  cabin.moveTo(...project(-12.2,2.64,-4.7));
+  cabin.lineTo(...project(12.2,2.64,-4.7));
+  cabin.lineTo(...project(12.2,0,7.85));
+  cabin.lineTo(...project(-12.2,0,7.85));
+  cabin.closePath();
   for(let i=0;i<690;i++){
     const u=weather.next()*w,v=weather.next()*h;
-    if(u>w*.22 && u<w*.81 && v>h*.16 && v<h*.74) continue;
+    if(g.isPointInPath(cabin,u,v)) continue;
     g.fillStyle='rgba(198,226,255,'+weather.range(.12,.6)+')';
     g.beginPath();g.arc(u,v,weather.range(.00032,.00135)*w,0,Math.PI*2);g.fill();
   }
@@ -320,22 +318,21 @@ async function picture(gl,levels,look,w) {
   const points=Object.fromEntries(Object.entries(anchors).map(([id,a])=>{
     const [x,y]=project(...a);return [id,[100*x/w,100*y/h]];
   }));
-  return {result,points};
+  // Preserve the actual camera basis, including the small eastward yaw.
+  const origin=project(0,0,0), axis=(...p)=>project(...p).map((v,i)=>v-origin[i]);
+  return {result,points,projection:{origin,east:axis(1,0,0),south:axis(0,0,1),up:axis(0,1,0),frame,rotation:cam.quaternion.clone()}};
 }
 
 export function shelterRenderer(gl) {
   let cache;
-  const render = async (canvas,p)=>{
-    const {primary,secondary,sidearm,helmet,body,backpack}=p.inv.equip,gun=primary||secondary||sidearm;
-    const look=[1,'contractor',gun?.id,helmet?.id,body?.id,backpack?.id,null,1,
-      Object.values(gun?.mods||{}).filter(Boolean).map(m=>m.id),0,wornLook(p),null,visibleWear(p.inv.equip)];
+  const render = async (canvas,p,onReady)=>{
     const display=games.filter(g=>visiblePrize(p,g.id)).map(g=>g.id);
-    const w=innerWidth<900?1210:1870, key=JSON.stringify([w,p.stations,look,display]);
+    const w=innerWidth<900?1210:1870, key=JSON.stringify([w,p.stations,display]);
     if(cache?.key!==key) {
       const levels={...p.stations,display}, previous=cache?.ready;
       const job=cache={key};
       job.ready=Promise.resolve(previous).catch(()=>{}).then(()=>new Promise(resolve=>setTimeout(resolve,0)))
-        .then(()=>cache===job ? picture(gl,levels,look,w) : null);
+        .then(()=>cache===job ? picture(gl,levels,w) : null);
     }
     const job=cache;
     let frame;
@@ -348,9 +345,11 @@ export function shelterRenderer(gl) {
     const {result,points}=frame;
     canvas.width=result.width;canvas.height=result.height;
     canvas.getContext('2d').drawImage(result,0,0);
+    onReady?.(frame.projection);
     return points;
   };
   // The loadout viewer borrows the same context only while open.
+  render.walkers = async projection => (await import('./campWalkers.js')).campWalkers(gl,projection);
   render.inspect = async p => (await import('./studio.js')).studio(gl,p);
   return render;
 }

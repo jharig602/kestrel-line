@@ -181,6 +181,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       resetFilters(journal);st.side=row.side;st.task=row.target;st.finished=false;
     },()=>page.querySelector('[data-goal="'+row.index+'"]'));
     visit('bivouac',()=>{
+      st.campDesk=true;
       if(row.kind==='recipe'){
         st.station='craft';st.recipeGroup=row.group;st.craftReady=false;
       }else st.station=row.target;
@@ -232,7 +233,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     }else{
       if(id==='craft')st.craftReady=false;
       if(id==='build')st.stationFilter=null;
-      st.station=id;go('bivouac');
+      st.station=id;st.campDesk=true;go('bivouac');
     }
     for(const pane of page.querySelectorAll('.scroll'))pane.scrollTop=0;
     (page.querySelector('.station-back') || top.querySelector('nav .on'))?.focus({preventScroll:true});
@@ -821,7 +822,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           :sq?.members.length>2?'Crew stays home with three or more players'
           :scavSquad&&p.scav.rep<0?'Roughneck crew needs rep 0'
           :crewFor(p,scavSquad).some(q=>q.out)?'Your crew is recovering':'Your crew stays home';
-        return h('button.crew-line',{onclick:()=>{ui('click');st.station='crew';go('bivouac');}},status);
+        return h('button.crew-line',{onclick:()=>{ui('click');st.station='crew';st.campDesk=true;go('bivouac');}},status);
       };
       const seeCoat=()=>shelter?.inspect && p.coat && h('button.next-coat',{onclick:()=>modal(nextCoat(p,shelter.inspect,closeModal))},'See your next Roughneck kit');
       const inspect=()=>shelter?.inspect && h('button.inspect-kit',{onclick:()=>modal(inspectKit(p,shelter.inspect,closeModal))},'Inspect');
@@ -868,7 +869,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         inspect:inspect(), gunsmith:()=>openBench(base,gun.uid),
         links:[
           h('button',{onclick:tend},symbol('aid'),'Health'),
-          h('button',{onclick:()=>{st.station='crew';go('bivouac');}},symbol('shield'),'Hires'),
+          h('button',{onclick:()=>{st.station='crew';st.campDesk=true;go('bivouac');}},symbol('shield'),'Hires'),
           kits(),gameButton(),!touchLayout && h('button',{onclick:()=>panel('keys')},'Controls')],
         openTask:entry=>{
           resetFilters(journal);st.finished=false;st.side=entry.side;st.task=entry.q.id;go('tasks');
@@ -1099,7 +1100,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           !scav && h('h3', {}, 'Skills'), !scav && Object.entries(SKILLS).map(([id, k]) => { const l = skillLevel(p.skills[id] || 0, id); return h('div.skill', {}, h('span', {}, k.name), h('i', {}, h('u', { style: `width:${l * 10}%` })), h('em', {}, l)); }),
           h('h3', {}, 'Record, both together'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
           h('h3', {}, 'Name'), nameBox(), gameButton(), solo && h('button.small',{onclick:backups},'Backup / Restore'), solo && copies(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } }));
-      return bivouac(p,st,want,record,base.range,gun && (()=>openBench(base,gun.uid)),care.panel,()=>Date.now()+clockSkew,shelter,playCabinet,service,()=>desk('Workshop'),findStock);
+      return bivouac(p,st,want,record,base.range,gun && (()=>openBench(base,gun.uid)),care.panel,()=>Date.now()+clockSkew,shelter,playCabinet,service,()=>desk('Workshop'),findStock,
+        {ask,sq,blocked:()=>!!(box||inbox||preview||dom.style.display==='none')});
     },
   };
   /** The next person you have not met whose go-between you have. */
@@ -1152,6 +1154,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       updates:h('button.updates-open',{onclick:notifications,title:'Notifications','aria-label':'Notifications','aria-haspopup':'dialog'},symbol('bell')),
       settings:openSettings,wallet:()=>{ui('click');moneyBox();},
       select:id=>{
+        if(id==='bivouac')st.campDesk=false;
         if(id==='tasks'&&alerts.tasks.size&&st.tab!=='tasks'){
           if(!alerts.sides[st.side])st.side=st.side==='scav'?'contractor':'scav';
           resetFilters(journal);st.finished=false;st.task=null;

@@ -4,7 +4,7 @@ import { WEAPONS } from '../../shared/items/weapons.js';
 import { h, clock } from './dom.js';
 import { modelKey,modelLevel,skillName, SKILLS, skillLevel, classes, exercises, gymXP, restLeft, restMinutes, classOf } from '../../shared/data/training.js';
 
-const badges={maintenance:'bench',strength:'gym',endurance:'infirmary',speed:'skills',stealth:'rack',medic:'infirmary',scavenge:'shelves',marksman:'range',reload:'press'};
+const badges={craft:'bench',maintenance:'bench',strength:'gym',endurance:'infirmary',speed:'skills',stealth:'rack',medic:'infirmary',scavenge:'shelves',marksman:'range',reload:'press'};
 function badge(p,id) {
   if(id.startsWith('model/'))return h('img.skill-specimen',{src:icon(id.slice(6)),alt:''});
   if(badges[id])return h('i.skill-badge',{'data-skill':id,'data-station':badges[id],'aria-hidden':'true'});

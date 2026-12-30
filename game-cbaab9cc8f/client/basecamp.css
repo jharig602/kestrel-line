@@ -148,3 +148,58 @@
 .camp .craft-skill {display:grid;grid-template-columns:auto minmax(60px,1fr);gap:4px 12px;align-items:center;margin:6px 0 10px}
 .camp .craft-skill strong {font:600 17px var(--title);color:#ffcf89}
 .camp .craft-skill small {grid-column:1/-1;font:12px/1.35 system-ui;color:#bfccd2}
+
+/* Walkable lodge. Keep the directory and station panels as the compact
+   management view. The field has its own camera, never a second GL context. */
+.camp.roaming {position:relative;isolation:isolate}
+.camp.roaming > :is(.camp-overview,.camp-info) {display:none}
+.camp .walk-camp {position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;background:#09131e;cursor:crosshair}
+.camp .walk-camp [hidden],.camp .walk-camp[hidden] {display:none}
+.walk-map,.walk-map>canvas,.walk-trail {position:absolute;top:0;left:0}
+.walk-map>canvas {width:100%;height:100%;pointer-events:none;filter:saturate(1.06) contrast(1.04)}
+.walk-map {will-change:transform}
+.walk-camp::after {content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#05101b80,transparent 15%,transparent 81%,#05101bc9);z-index:2000}
+.walk-controls,.walk-guide,.walk-hint,.camp .walk-camp>button {position:absolute;z-index:2001}
+.walk-controls,.walk-guide {top:14px;display:flex;gap:6px;align-items:center}
+.walk-controls,.camp .walk-range {right:16px}
+.walk-guide,.walk-hint {left:16px;pointer-events:none}
+.walk-guide {background:#07151fe6;padding:10px 13px;gap:14px;border-left:3px solid #ecb457}
+.walk-guide strong {color:#fff0d7;font:600 17px var(--title);text-transform:uppercase;letter-spacing:.06em}
+.walk-count {color:#8ce4ce;font:12px var(--mono)}
+.walk-hint {bottom:21px;color:#f9ecd8;font:14px var(--title);text-shadow:0 2px 4px black}
+.camp .walk-camp button,.camp .camp-head .walk-return {padding:10px 14px;min-height:40px;letter-spacing:.025em;color:#eaf3f4;background:#0b202cf2;border:1px solid #97b8bd85;font:600 15px var(--title);cursor:pointer;box-shadow:0 3px 12px #02111a55}
+.camp .walk-camp>button {bottom:14px}
+.camp .walk-camp .walk-range,.camp .walk-camp .walk-use {background:#efb35e;color:#1f201c;border-color:#f7cf91}
+.camp .walk-camp .walk-range.en-route {color:#ffddaf;background:#19212a}
+.camp .walk-camp .walk-use {left:50%;transform:translateX(-50%);background:#0c242af2;border-color:#86eacb;color:#b1ffe5}
+.camp .walk-camp button:is(:hover,:focus-visible) {filter:brightness(1.2)}
+.camp .walk-map .walk-pin {position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:32px;height:32px;min-height:0;padding:0;background:none;box-shadow:none;border:none;z-index:12}
+.walk-pin i {width:9px;height:9px;box-sizing:border-box;border:1px solid #ffd396;background:#282219ba;box-shadow:0 1px 3px #000;transform:rotate(45deg)}
+.walk-pin:is(.marked,:hover,:focus-visible) i,.walk-pin[data-walk=range] i {background:#f7ba64;box-shadow:0 0 8px #ffbf69}
+.walk-map .walk-pin span,.walk-person span {position:absolute;white-space:nowrap;left:50%;transform:translateX(-50%);padding:3px 7px;background:#08121bee;color:#ffdda5;font:600 13px var(--title);text-transform:none;pointer-events:none}
+.walk-map .walk-pin span {bottom:82%;display:none}
+.walk-map .walk-pin:is(.marked,:hover,:focus-visible,[data-walk=range]) span {display:block}
+.walk-map .walk-pin.crowded span {display:none}
+.walk-map .walk-person {position:absolute;inset:0 auto auto 0;pointer-events:none}
+.walk-person canvas {position:absolute;width:calc(var(--unit)*var(--span));height:calc(var(--unit)*var(--span));transform:translate(-50%,-50%);max-width:none;filter:drop-shadow(1px 2px 2px #0005)}
+.walk-person span {bottom:calc(var(--unit)*1.41);color:#97ffe2;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.walk-person.local span {color:#ffe0a5}
+.walk-person::before {content:'';position:absolute;transform:translate(-50%,-50%);width:calc(var(--unit)*.99);height:calc(var(--unit)*.56);border:1.5px solid #7bdfcbad;background:radial-gradient(ellipse,#100d09b8,transparent 70%);border-radius:50%}
+.walk-person.local::before {border-color:#ffcd78}
+.walk-trail i {position:absolute;width:6px;height:6px;background:#ffd087;border-radius:50%;box-shadow:0 1px 3px #17140f;transform:translate(-50%,-50%)}
+@media(max-height:530px),(max-width:780px){
+  .walk-guide,.walk-controls {top:6px}
+  .walk-guide,.walk-hint {left:7px}
+  .walk-controls,.camp .walk-range {right:7px}
+  .walk-guide {padding:7px;gap:8px}
+  .walk-guide strong {font-size:14px}
+  .camp .walk-camp button,.camp .camp-head .walk-return {padding:6px 9px;font-size:13px;min-height:34px}
+  .camp .walk-camp>button {bottom:7px}
+  .walk-hint {bottom:13px;font-size:12px}
+  .walk-map .walk-pin {width:24px;height:24px}
+  .walk-map .walk-pin span,.walk-person span {font-size:11px}
+}
+@media(max-width:510px){
+  .walk-count,.walk-hint {display:none}
+  .camp .walk-camp .walk-use {left:6px;transform:none}
+}

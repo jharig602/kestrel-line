@@ -237,6 +237,7 @@ export function ask(conn, m) {
   const answer = (err, data) => conn.send({ t: S2C.ANSWER, i: m.i, err: err || undefined, data });
   if (!p || typeof m.op !== 'string') return answer('Not signed in');
 
+  if (m.op === 'campWalk') return answer(null,squads.campWalk(conn,m));
   if (m.op === 'here') {
     const me = conn.raid?.players.get(conn.id);
     record.here(p, me && !me.over ? (conn.raid.world.tick - me.startTick) / SIM.HZ : 0);

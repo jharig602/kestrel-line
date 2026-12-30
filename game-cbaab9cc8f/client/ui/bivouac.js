@@ -52,7 +52,7 @@ const nextStep = {
 /** I to V, lit as far as it has come. The last one is gold: nothing more to do here. */
 export const numerals=(k,n)=>h('span.camp-progress.numerals',{'aria-label':'Level '+n+' of '+k.cost.length},k.cost.map((_,i)=>h('i.numeral'+(i<n?'.on':'')+(i===TOP-1?'.top':''),{},ROMAN[i+1])));
 
-export function bivouac(p, state, want, record, onRange, gunsmith, care, now, shelter, playCabinet, careGuns, desk, find) {
+export function bivouac(p, state, want, record, onRange, gunsmith, care, now, shelter, playCabinet, careGuns, desk, find, walk) {
   const canvas=h('canvas',{'aria-label':'Cutaway of your winter shelter'});
   const stage=h('div.camp-stage',{},canvas);
   let illustrated=!shelter;
@@ -146,6 +146,8 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
     for(const [key,pin] of pins) pin.hidden=!!(state.hidePins||state.closeup||unplaced.has(key));
   }
   function select(id) {
+    // A station chosen during the first bake must stay open when it finishes.
+    if(stage.isConnected && stage.hasAttribute('aria-busy'))state.campDesk=true;
     if(!directory.hidden)toggleIndex(false);
     if(inCorner(id)){state.corner=id;id='corner';}
     state.station=id;
@@ -298,7 +300,8 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
       illustrated=true;
       cabin(canvas,levels,state.station,p);
     },0);
-    shelter(canvas,p).then(points=>{
+    let projection;
+    shelter(canvas,p,basis=>{projection=basis;}).then(async points=>{
       if(!points) return;
       clearTimeout(fallback);
       illustrated=false;
@@ -313,6 +316,13 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
         pin.style.left=x+'%';pin.style.top=y+'%';
       }
       stage.classList.add('camp-3d');focusStation();
+      if(walk&&projection&&shelter.walkers){
+        const {campWalk}=await import('./campWalk.js');
+        if(!root.isConnected)return;
+        const rigs=await shelter.walkers(projection);
+        if(!root.isConnected){rigs.dispose();return;}
+        campWalk({...walk,root,canvas,stage,projection,rigs,p,state,points,select,onRange});
+      }
     }).catch(error=>console.warn('Shelter view unavailable',error))
       .finally(()=>stage.removeAttribute('aria-busy'));
   }

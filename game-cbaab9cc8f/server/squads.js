@@ -1,3 +1,4 @@
+import { walkable } from '../shared/camp.js';
 import { inspection } from './roster.js';
 import { coatShown } from './coat.js';
 import { clearTrade, tradeView, swap } from './swap.js';
@@ -75,6 +76,25 @@ export function teammate(id, code, seat) {
   const q = s.members.find(m => m.seat === seat && m.id !== id);
   return q && reach(q.id);
 }
+// This short-lived pose is private to the current squad. The connection
+// supplies the identity, the roster supplies the seat. No profile writes,
+// roster redraws or raid state pass through this channel.
+export function campWalk(conn,{code,x,y,aim,out}) {
+  const id=conn.profile.id,s=of(id);
+  if(!s || s.code!==code || reach(id)!==conn)return null;
+  const me=s.members.find(q=>q.id===id);
+  if(out || conn.raid){delete me.camp;return null;}
+  if(!walkable(x,y)||!Number.isFinite(aim)||Math.abs(aim)>Math.PI)return null;
+  const now=performance.now();
+  me.camp={x,y,aim,at:now};
+  const others=[];
+  for(const q of s.members){
+    const c=q.camp;
+    if(q===me || !c || now-c.at>1800 || !reach(q.id) || inRaid(q.id))continue;
+    others.push([q.seat,c.x,c.y,c.aim]);
+  }
+  return others;
+}
 export const inSquad = (id) => !!of(id);
 /** Something about them changed: their name, their gun, whether they are here. */
 export function changed(id) { const s = of(id); if (s) tell(s); }
@@ -103,7 +123,8 @@ export function away(id) {
   if (s.going?.who.has(id) && (!s.raid || s.raid.assembly)) cancelLaunch(s);
   if (s.update?.stage==='check') s.update=null;
   s.refresh = null;
-  s.members.find((q) => q.id === id).ready = false; tell(s);
+  const q=s.members.find(q=>q.id===id);
+  q.ready=false;delete q.camp;tell(s);
   setTimeout(() => { if (!reach(id)) leave(id); }, SQUAD.AWAY * 1000).unref?.();
 }
 /** Here, or here again: they need telling what they are in. */
