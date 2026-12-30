@@ -624,7 +624,11 @@ export function shutOut(raid, bot, d) {
   for (let k = 0; k < 12; k++) {
     const p = randomPoint(nav, raid.rng, { near, range: 6 });
     if (!p || p.z !== a.z || gap(p, door) < 3 || !sees(raid, p, near) || !clearWalk(nav, a, p)) continue;
-    if (!go(raid, bot, p, 'camp')) break;
+    // The fallback route must obey the same closed-door constraint as the
+    // detour. Static navigation deliberately leaves operable doors open.
+    const path=findPath(nav,a,p,roughGround(raid,bot));
+    if (!path || path.some(q=>bot.barred.some(o=>overlaps(o,q,.1)))) continue;
+    if (!go(raid, bot, p, 'camp',path)) break;
     bot.watch = door; bot.lieLow = raid.rng.range(12, 25); return;
   }
   wait(raid, bot, raid.rng.range(5, 9), 'listen'); bot.look = Math.atan2(door.y - a.y, door.x - a.x);
