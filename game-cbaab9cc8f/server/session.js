@@ -292,7 +292,21 @@ export function ask(conn, m) {
   if (m.op === 'teamMail') return answer(teamMail(conn, m));
   if (conn.raid) return answer(raidAsk(conn.raid, conn, m));
   if (m.op==='rangeStart' || m.op==='rangeInputs') {
-    return answer(rangeRequest(conn,m,()=>{saveProfile(p);conn.flushSave?.();push(conn);}));
+    // A full profile push rebuilds the lodge and interrupts both shooters.
+    const line=m.op==='rangeInputs' && conn.drill?.line;
+    let changed=false;
+    const err=rangeRequest(conn,m,()=>{
+      changed=true;
+      if(line)line.dirty=true;
+      else{saveProfile(p);conn.flushSave?.();push(conn);}
+    });
+    // Automatic bursts can earn credit several times a second. Checkpoint
+    // during fire and always flush outstanding gains on the final batch.
+    if(line?.dirty && !err && (m.end || Date.now()>=(line.saveAt||0))){
+      saveProfile(p);conn.flushSave?.();
+      line.dirty=false;line.saveAt=Date.now()+1500;
+    }
+    return answer(err,line && changed ? p.skills : undefined);
   }
   if (Object.hasOwn(VIEWS, m.op)) {
     const before = p.mail.length + p.returns.length, data = VIEWS[m.op](p, m);

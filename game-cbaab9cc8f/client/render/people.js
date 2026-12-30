@@ -1070,7 +1070,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     // Let the stock settle with the shoulder between steps. Never
     // turn the barrel away from the aim heading or offset the camera.
     gun.rotation.x += shift * (.042 + run * .044) * (1 - p.shoulder);
-    if (studio && p.look[2]) {
+    if (studio && p.look[2] && !extra.ads) {
       gun.rotation.set(.07, .32, -.58);
       gun.position.set(-.04, .23, .024);
     }

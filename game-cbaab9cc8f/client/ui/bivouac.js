@@ -203,7 +203,7 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
         h('p',{},'Land hits to train Marksmanship. Finish reloads to train Reloading. Both improve the gun class you used. Practice ammo is free.'),
         h('button.recipe-link',{onclick:()=>{state.skillsTab='arms';select('skills');}},'Weapon skills  ›'),
         h('button.recipe-link',{onclick:()=>select('coach')},'Coaching · '+100*rangeBonus(p)+'% XP  ›')),
-      id==='range' && h('button.camp-enter',{onclick:()=>onRange()},'Enter range  ›'),
+      id==='range' && h('button.camp-enter',{onclick:()=>onRange()},'Solo drills  ›'),
       id==='range' && h('div.challenges',{},prize(games[0]),prize(games[1]),
         h('button.recipe-link',{onclick:()=>select('arcade')},'Arcade cabinet ›')),
       (k.group || ['rack','bench','stove','infirmary'].includes(id)) && h('button.recipe-link',{onclick:()=>{
@@ -321,7 +321,7 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
         if(!root.isConnected)return;
         const rigs=await shelter.walkers(projection);
         if(!root.isConnected){rigs.dispose();return;}
-        campWalk({...walk,root,canvas,stage,projection,rigs,p,state,points,select,onRange});
+        campWalk({...walk,root,canvas,stage,projection,rigs,p,state,points,select});
       }
     }).catch(error=>console.warn('Shelter view unavailable',error))
       .finally(()=>stage.removeAttribute('aria-busy'));

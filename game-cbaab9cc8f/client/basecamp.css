@@ -203,3 +203,22 @@
   .walk-count,.walk-hint {display:none}
   .camp .walk-camp .walk-use {left:6px;transform:none}
 }
+
+/* Practice remains in the walkable view. Keep the controls clear of the lanes. */
+.line-panel {position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:2002;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;width:max-content;max-width:98%;padding:5px;background:#08141eee;border:1px solid #769ba357}
+.line-score {font:600 14px var(--title);padding:0 9px;color:#bcf4e8;font-variant-numeric:tabular-nums}
+.line-score:empty {display:none}
+.camp .walk-camp .line-start {background:#f1b763;border-color:#fdd196;color:#191c1c}
+.camp .walk-camp .line-drill:disabled {opacity:.56;cursor:default}
+.camp .walk-map .line-plate {position:absolute;z-index:1550;transform:translate(-50%,-50%);width:clamp(29px,calc(var(--unit)*.98),74px);height:clamp(27px,calc(var(--unit)*.78),56px);min-height:0;background:transparent;border:0;padding:0;box-shadow:none;cursor:crosshair;touch-action:none}
+.line-plate.aimed::after {content:'';position:absolute;inset:4%;border:1.5px solid #ffda86;border-radius:50%;box-shadow:0 0 4px #090b0e}
+.walk-person.shooting span {border-bottom:2px solid currentColor}
+.line-hit,.line-flash {pointer-events:none;position:absolute;z-index:1600;transform:translate(-50%,-50%);width:calc(var(--unit)*1.24);aspect-ratio:1;background:radial-gradient(#fff 3%,#fff4be 10%,#ffaf38b5 23%,transparent 65%);animation:line-flash .16s ease-out forwards}
+.line-flash.quiet {width:calc(var(--unit)*.52)}
+.line-hit {border-radius:50%;border:2px solid #ffdd9e;animation:line-impact .33s ease-out forwards}
+@keyframes line-flash {0%{opacity:1}100%{opacity:0;scale:.83}}
+@keyframes line-impact {0%{opacity:1;transform:translate(-50%,-50%) scale(.25)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.18)}}
+@media(max-width:620px),(max-height:530px){
+  .line-panel {bottom:5px;padding:3px;gap:3px}
+  .line-score {font-size:12px;padding:2px 4px}
+}
