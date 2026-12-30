@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>KESTREL LINE</title>
-<link rel="stylesheet" href="./game-45fede912c/client/style.css">
-<link rel="stylesheet" href="./game-45fede912c/client/winter.css">
-<link rel="stylesheet" href="./game-45fede912c/client/touch.css">
-<link rel="stylesheet" href="./game-45fede912c/client/signal.css">
+<link rel="stylesheet" href="./game-c9df58c309/client/style.css">
+<link rel="stylesheet" href="./game-c9df58c309/client/winter.css">
+<link rel="stylesheet" href="./game-c9df58c309/client/touch.css">
+<link rel="stylesheet" href="./game-c9df58c309/client/signal.css">
 <link rel="icon" href="data:,">
 </head>
 <body>
@@ -21,7 +21,7 @@
   <script type="module">
     // A browser may show a page it remembered from an earlier version, whose files are gone. Fetch the page again, past its memory,
     // and if there is another version start that one. Once: the second time it says so instead.
-    const main = './game-45fede912c/client/main.js', game = (text) => text.match(/main = '([^']+)'/)?.[1];
+    const main = './game-c9df58c309/client/main.js', game = (text) => text.match(/main = '([^']+)'/)?.[1];
     async function recover() {
       let page;
       try { const r = await fetch(location.href.split('#')[0], { cache: 'reload' }); if (!r.ok) throw 0; page = game(await r.text()); }
