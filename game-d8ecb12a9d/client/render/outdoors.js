@@ -52,6 +52,7 @@ function spoil(b,f){
 export function equipment(b,f){
  if(f.kind==='pickup'||f.kind==='saloon')return coachwork(b,f);
  const begin=b.p.length,{kind,turn,rev}=f,w=turn?f.h:f.w,h=turn?f.w:f.h;
+ const breaker=kind==='excavator'&&(f.x+f.y)%2===1;
  if(kind==='stone'){
   graniteLedge(b,f);
  }else if(kind==='deadfall'||kind==='snowdrift'){
@@ -70,8 +71,8 @@ export function equipment(b,f){
    b.add(cylinder,matrixAt(.44*s,.46,0,.76,.92,.76),s<0?'#a94b28':'#33737a');
    for(const a of [.12,.58,.9])b.add(cylinder,matrixAt(.44*s,a,0,.79,.053,.79),'#474747');
   }
- }else site(b,{kind,x:-w/2,y:-h/2,w,h});
- yardDetails(b,kind,f);
+ }else site(b,{kind,x:-w/2,y:-h/2,w,h,breaker});
+ yardDetails(b,kind,f,breaker);
  serviceSites(b,kind);
  // A portable mixer only occupies the middle of a four-metre work bay.
  // Fill each reserved end with wrapped bags of aggregate and pallet slats.

@@ -118,3 +118,34 @@ function guestFloor(put){
  put('bed',65,18,3,2);put('guestDesk',62,21,3,1,9);put('chair',70,17);
  put('bath',51,24,3);put('partition',50,23,4);
 }
+
+// Apply after the return flights are fixed. Entries are relative to the
+// northwest wall. An '=' replaces a stock fixture at its original anchor.
+import quarry from './rooms/quarry.js';
+const details={quarry};
+export const hasRoomDetails=id=>Object.hasOwn(details,id);
+const high=new Set('pigeon bottles diagram drum'.split(' '));
+export function roomDetails(def,floors){
+ const plans=details[def.id];
+ if(!plans)return;
+ for(const f of def.fittings)if(f.model)f.refined=true;
+ for(const q of def.zones){
+  const z=q.z,g=floors[z];
+  for(const [name,u,v,width,height] of plans[q.id]||[]){
+   const replace=name.startsWith('='),model=replace?name.slice(1):name;
+   const x=q.x0+u,y=q.y0+v,wall=surface[model];
+   const prior=replace&&def.fittings.find(f=>f.venue===q.id&&f.z===z&&f.x===x&&f.y===y);
+   if(replace&&!prior)throw Error('Missing fixture in '+q.id+' at '+x+','+y);
+   const w=prior.w||width,h=prior.h||height;
+   for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){
+    if(!(replace?'ov':'.').includes(g[j][i])||i>=q.x1||j>=q.y1)
+     throw Error(q.id+' '+model+' overlaps '+g[j][i]+' at '+i+','+j);
+    g[j][i]=wall||((tall.has(model)||high.has(model))?'v':'o');
+   }
+   if(wall)continue;
+   const spec={kind:'interior',standalone:!replace,model,x,y,w,h,z,venue:q.id};
+   if(replace)Object.assign(prior,spec);
+   else def.fittings.push(spec);
+  }
+ }
+}

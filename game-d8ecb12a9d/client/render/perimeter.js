@@ -1,3 +1,4 @@
+import {quarryCut} from './quarryCut.js';
 import {approach} from './outlands.js';
 import { hasRiver } from './country.js';
 import { dangerRim } from './horizon.js';
@@ -87,17 +88,15 @@ export function shoreline(map,land,wild,props,hash,shorelineWater) {
         };
       };
       if(map.id==='quarry'&&x>54&&x<150&&y>44&&y<116){
-        // Continuous rock face, broken by benches, talus and seams of dark shale.
-        const tint=['#aa9073','#866952','#967e66','#6c5b50','#69594c','#544943'];
-        for(let i=0;i<6;i++){
-          const h=-2.28*(i+1),depth=.56+i*.46;
-          const [u,,v]=point(0,depth/2,0);
-          land.box(u,h,v,dx?depth:1.02,2.31,dy?depth:1.02,tint[i]);
-          const [a,,c]=point(.28-k*.51,depth,0);
-          const size=.61+.51*hash(x+i,y-i);
-          outcrop(land,matrixAt(a,h+.8+size*.37,c,size,1.24+k,size+.24,k*6.28),tint[(i+(k>.72?1:0))%6],.48);
-          if(i%2===0)land.box(u,h+.28,v,dx?depth+.22:1.06,.17,dy?depth+.22:1.06,'#54483b');
-        }
+        // Leave the submerged toe darker than the two dry spoil benches.
+        quarryCut(land,point(-.5,0,0),point(.5,0,0),(j,p,q)=>{
+          const grain=hash(x+j,y-j);
+          if(grain<(j===14?.57:.36))return;
+          const size=.2+.56*grain;
+          const [u,h,v]=p.map((a,i)=>(a+q[i])*.5);
+          outcrop(land,matrixAt(u,h-.12,v,size,size*(j===14?1.23:.67),size*.69,k*6.28),
+            j===14?'#504942':k>.58?'#84614e':'#ae8b69',.48);
+        });
         continue;
       }
       const left=corner(-.5),right=corner(.5);

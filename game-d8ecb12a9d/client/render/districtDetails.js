@@ -167,6 +167,31 @@ function hotel(b){
  }
 }
 function quarry(b){
+ // Enclosed transfer at Crusher Head. A cantilever lands on the jaw
+ // crusher rails. Keep the entire walking route open below the span.
+ const belt=(t,h,s=0)=>[147.5+t*10+s*.41,3.61+t*2.7+h,39.5-t*4.5+s*.912];
+ b.box(157.5,5.42,35.17,2.97,2.04,.62,dark);
+ b.box(157.5,7.45,35.3,3.27,.17,.92,red);
+ for(const s of sides){
+   b.box(147.5,3,39.5+s*1.09,.38,.88,.26,steel);
+   for(const h of [0,.82])b.limb(belt(0,h,s),belt(1,h,s),.14,red);
+   b.limb(belt(0,.91,s),belt(1,.91,s),.068,amber);
+   for(let j=0;j<12;j++){
+     b.limb(belt(j/12,j%2*.82,s),belt((j+1)/12,(1-j%2)*.82,s),.094,steel);
+   }
+ }
+ const a=belt(0,.18,-.87),c=belt(1,.18,-.87),d=belt(1,.18,.87),e=belt(0,.18,.87);
+ const uv=[[0,0],[1,0],[1,1],[0,1]],colour=[.055,.043,.035];
+ b.quad(a,e,d,c,[-.21,.97,.09],uv,colour);
+ b.quad(a,c,d,e,[.21,-.97,-.09],uv,colour);
+ for(let j=0;j<=12;j++){
+   const t=j/12;
+   b.limb(belt(t,0,-1),belt(t,0,1),.128,steel);
+   if(j===12)continue;
+   const [x,h,z]=belt((j+.5)/12,.16,.37*Math.sin(j*3.6));
+   b.box(x,h,z,.52,.32+.13*Math.sin(j*5),.49,j%2?'#997d66':'#806450',j*.92);
+ }
+
  // Pressure lines drop from below the haul road to the submerged intake.
  for(const x of [98,102,106]){
   line(b,[x,-.82,114],[x,-.82,108],1.24,turquoise);

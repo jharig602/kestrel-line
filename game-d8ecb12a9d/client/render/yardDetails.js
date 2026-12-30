@@ -10,7 +10,7 @@ const band=rim.clone().rotateY(Math.PI/2);
 const wheel=new THREE.TorusGeometry(.45,.05,5,12).rotateX(Math.PI/2);
 
 // Local coordinates, before the equipment batch is turned and fitted.
-export function yardDetails(b,kind,f){
+export function yardDetails(b,kind,f,breaker=false){
  const solid=(geo,x,y,z,w,h,d,c)=>b.add(geo,matrixAt(x,y,z,w,h,d),c,.27);
  const label=(x,y,z)=>{
    b.box(x,y,z,.234,.012,.275,paper);
@@ -95,14 +95,15 @@ export function yardDetails(b,kind,f){
    }
    b.box(-.737,2.953,-.592,.776,.049,.598,dark);
    for(let j=-2;j<=2;j++)b.box(-.737,3.002,-.592+j*.104,.7,.022,.049,steel);
-   for(const [x,y] of [[-.934,1.629],[.597,2.967],[2.202,2.282],[2.565,.597]]){
+   for(const [x,y] of [[-.934,1.629],[.597,2.967],breaker?[2.30,2.92]:[2.202,2.282],[2.565,breaker?1.31:.597]]){
      solid(end,x,y,.447,.311,.311,.485,dark);
      solid(end,x,y,.447,.173,.173,.52,steel);
    }
    for(const s of pair){
      b.limb([-.71,1.753,.447+s*.208],[.633,3.123,.447+s*.208],.044,rubber);
-     b.limb([.633,3.123,.447+s*.208],[2.24,2.393,.447+s*.208],.044,rubber);
-     b.limb([2.24,2.393,.447+s*.208],[2.531,.811,.447+s*.208],.044,rubber);
+     const pivot=[2.24,breaker?3.06:2.393,.447+s*.208];
+     b.limb([.633,3.123,.447+s*.208],pivot,.044,rubber);
+     b.limb(pivot,[2.531,breaker?1.49:.811,.447+s*.208],.044,rubber);
    }
    for(const s of pair){
      b.box(-1.333,1.103,1.137*s,1.486,.372,.043,dark);
