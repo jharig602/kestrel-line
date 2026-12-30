@@ -1,0 +1,269 @@
+import { h } from './dom.js';
+import { STATIONS } from '../../shared/data/traders.js';
+import { spawn, stops, onMat, moveCamp, walkable } from '../../shared/camp.js';
+import { rosterLook } from '../render/rosterLook.js';
+import { operatorLook } from '../operatorLook.js';
+import { routeTo, follow } from './campPath.js';
+
+const names={...Object.fromEntries(STATIONS.map(k=>[k.id,k.name])),range:'Shooting range',build:'Briefing table',arcade:'Night Shift',corner:'Roughneck Corner'};
+const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+const height=(x,y)=>y>=-4.7?0:x<=-5.84?-.11:x<-4?-.2:-.39;
+const distance=(p,[x,y])=>Math.hypot(x-p.x,y-p.y);
+
+export function campWalk({root,canvas,stage,projection,rigs,p,state,points,select,onRange,ask,sq,blocked}){
+  const {origin,east,south,up,frame}=projection;
+  function project(x,y,z=height(x,y)){
+    return [0,1].map(i=>origin[i]+x*east[i]+y*south[i]+z*up[i]);
+  }
+  const self=sq?.members.find(m=>m.you), seat=self?.seat||1;
+  const session=sq?.code+'-'+seat;
+  if(state.campSession!==session){
+    state.campSession=session;state.campPosition=spawn(seat);
+  }
+  const pos=state.campPosition;
+  const map=h('div.walk-map'), status=h('span.walk-count'), zone=h('strong');
+  const hint=h('span.walk-hint',{},'WASD to move  ·  Tap to walk');
+  const guide=h('div.walk-guide',{},zone,status);
+  const pathLayer=h('div.walk-trail');
+  const back=h('button.walk-return',{onclick:()=>mode(true)},'‹ Walk around');
+  const info=h('button.walk-info',{onclick:()=>mode(false)},'All stations');
+  const wide=h('button.walk-wide',{onclick:()=>{state.wideCamp=!state.wideCamp;resize();}},'Map');
+  const range=h('button.walk-range',{onclick:()=>destination==='range'?cancel():go(...stops.range,'range')},'Walk to range');
+  const action=h('button.walk-use',{hidden:true,onclick:()=>use(nearby)});
+  const wrap=h('div.walk-camp',{},map,guide,h('div.walk-controls',{},wide,info),hint,range,action);
+  root.append(wrap);root.querySelector('.camp-head').prepend(back);
+  map.append(pathLayer);
+  const keys=new Set(), crew=new Map(), pins=[];
+  let alive=true,active=false,inFlight=false,sent=false,lastSeen=0,nextSend=0;
+  let route=[],destination,nearby,pathDots=[],scale=1,left=0,top=0,W=0,H=0,stick=null;
+  let lastPose=-Infinity,previous=performance.now();
+  function actor(id,look,name,at){
+    look[0]=id;
+    const image=h('canvas',{width:rigs.tile,height:rigs.tile});
+    const el=h('div.walk-person'+(id===seat?'.local':''),{},image,h('span',{},name));
+    map.append(el);
+    const a={...at,seat:id,look,el,canvas:image,vx:0,vy:0};
+    crew.set(id,a);return a;
+  }
+  const e=p.inv.equip;
+  const me=actor(seat,self?.card?.gear?rosterLook(self.card):operatorLook(seat,'pmc',p,e,e.primary||e.secondary||e.sidearm),'You',pos);
+  for(const [id,stop] of Object.entries(stops)){
+    const mark=id==='build'?project(.2,2.52,.83):id==='range'?project(...stop):points[id]?.map((v,i)=>v*(i?canvas.height:canvas.width)/100);
+    if(!mark)continue;
+    const pin=h('button.walk-pin',{'data-walk':id,title:'Walk to '+names[id],'aria-label':'Walk to '+names[id],onclick:()=>go(...stop,id)},h('i'),h('span',{},names[id]));
+    pins.push({id,mark,pin});map.append(pin);
+  }
+  function resize(){
+    W=wrap.clientWidth;H=wrap.clientHeight;
+    if(!W||!H)return;
+    const zoom=state.wideCamp?Math.min(W/canvas.width,H/canvas.height):
+      Math.max(W/canvas.width,H/canvas.height,Math.min(W/16,H/8.6)*frame/canvas.width);
+    scale=zoom;wide.textContent=state.wideCamp?'Follow':'Map';
+    wide.setAttribute('aria-pressed',String(!!state.wideCamp));
+    wrap.classList.toggle('wide-map',!!state.wideCamp);
+    map.style.width=canvas.width*scale+'px';map.style.height=canvas.height*scale+'px';
+    map.style.setProperty('--unit',scale*canvas.width/frame+'px');
+    map.style.setProperty('--span',rigs.span);
+    for(const {pin,mark} of pins)place(pin,mark);
+    trail();
+  }
+  function place(el,[x,y]){
+    el.style.left=scale*x+'px';el.style.top=scale*y+'px';
+  }
+  function cancel(){
+    route=[];destination=null;pathLayer.replaceChildren();pathDots=[];
+    range.textContent='Walk to range';range.classList.remove('en-route');
+  }
+  function trail(){
+    pathLayer.replaceChildren();pathDots=[];
+    let from=me;
+    for(const q of route){
+      const steps=Math.ceil(Math.hypot(q.x-from.x,q.y-from.y)/.46);
+      for(let j=1;j<=steps;j++){
+        const dot=h('i'),x=from.x+(q.x-from.x)*j/steps,y=from.y+(q.y-from.y)*j/steps;
+        place(dot,project(x,y));pathLayer.append(dot);pathDots.push({dot,q,x,y});
+      }
+      from=q;
+    }
+  }
+  function go(x,y,id){
+    cancel();route=routeTo(me,x,y);destination=id;
+    if(id==='range'){range.textContent='Cancel walk';range.classList.add('en-route');}
+    trail();
+    if(!route.length){cancel();if(id&&distance(me,stops[id])<.2)use(id);}
+  }
+  let pad=null;
+  wrap.walkWithPad=([dx,dy],useStation)=>{
+    if(!roaming())return;
+    pad={dx,dy,until:performance.now()+130};
+    if(useStation)use(nearby);
+  };
+  function release(){keys.clear();stick=null;pad=null;cancel();}
+  function mode(walk){
+    release();state.campDesk=!walk;active=walk;
+    root.classList.toggle('roaming',walk);wrap.hidden=!walk;
+    if(walk){map.prepend(canvas);resize();}
+    else stage.prepend(canvas);
+  }
+  function use(id){
+    if(!id||!active)return;
+    release();
+    if(id==='range'){
+      // Return to the approach, facing the targets. Never re-enter on exit.
+      Object.assign(pos,{x:-3.81,y:-9.86,aim:-Math.PI/2});
+      Object.assign(me,pos);onRange();return;
+    }
+    mode(false);select(id);
+  }
+  const roaming=()=>active&&root.isConnected&&!document.hidden&&!!root.getClientRects().length&&!blocked();
+  const directions=['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+  const down=ev=>{
+    if(ev.altKey||ev.metaKey||ev.ctrlKey||ev.target?.closest?.('input,textarea,select,[contenteditable]')||!roaming())return;
+    if(directions.includes(ev.code)){ev.preventDefault();keys.add(ev.code);}
+    if(!ev.repeat && (ev.code==='KeyF'||ev.code==='KeyE'))use(nearby);
+    if(ev.code==='Escape'&&route.length){ev.stopImmediatePropagation();cancel();}
+  };
+  const upKey=ev=>keys.delete(ev.code);
+  window.addEventListener('keydown',down,true);window.addEventListener('keyup',upKey);
+  window.addEventListener('blur',release);
+  wrap.onpointerdown=ev=>{
+    if(ev.target.closest('button')||ev.button!==0||stick||!roaming())return;
+    ev.preventDefault();
+    if(ev.isTrusted)wrap.setPointerCapture(ev.pointerId);
+    stick={id:ev.pointerId,x:ev.clientX,y:ev.clientY,dx:0,dy:0};
+  };
+  wrap.onpointermove=ev=>{
+    if(stick?.id!==ev.pointerId)return;
+    stick.dx=ev.clientX-stick.x;stick.dy=ev.clientY-stick.y;
+    if(Math.hypot(stick.dx,stick.dy)>8)stick.drag=true;
+  };
+  wrap.onpointercancel=()=>{stick=null;};
+  wrap.onpointerup=ev=>{
+    if(stick?.id!==ev.pointerId)return;
+    const tap=!stick.drag;stick=null;if(!tap||!roaming())return;
+    const rect=map.getBoundingClientRect();
+    const a=(ev.clientX-rect.left)/scale-origin[0],b=(ev.clientY-rect.top)/scale-origin[1];
+    const det=east[0]*south[1]-east[1]*south[0];
+    const x=(a*south[1]-b*south[0])/det,y=(b*east[0]-a*east[1])/det;
+    go(x,y-height(x,y)*up[1]/south[1]);
+  };
+  function move(dt){
+    const x=me.x,y=me.y;
+    const held=(a,b)=>+(keys.has(a)||keys.has(b));
+    let dx=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),dy=held('KeyS','ArrowDown')-held('KeyW','ArrowUp');
+    if(pad?.until>performance.now()&&!dx&&!dy){dx=pad.dx;dy=pad.dy;}
+    if(stick?.drag){dx=stick.dx/42;dy=stick.dy/42;}
+    const budget=dt*2.95;
+    if(dx||dy){
+      if(route.length)cancel();
+      const f=budget/Math.max(1,Math.hypot(dx,dy));
+      moveCamp(me,dx*f,dy*f);
+    }else if(!follow(me,route,budget))cancel();
+    for(const point of pathDots){
+      if(!point.dot.hidden&&(!route.includes(point.q)||distance(me,[point.x,point.y])<.28))point.dot.hidden=true;
+    }
+    me.vx=(me.x-x)/dt;me.vy=(me.y-y)/dt;
+    if(me.vx||me.vy)me.aim=Math.atan2(me.vy,me.vx);
+    Object.assign(pos,{x:me.x,y:me.y,aim:me.aim});
+    if(onMat(me.x,me.y)&&!onMat(x,y))return use('range');
+    if(!route.length&&destination){
+      const id=destination;cancel();
+      if(distance(me,stops[id])<.2)use(id);
+    }
+  }
+  function forget(a){a.el.remove();crew.delete(a.seat);}
+  // Polling the existing request channel works on both hosted and peer
+  // games. At most one request in flight. No network traffic when solo.
+  function sync(now){
+    if(!sq||sq.members.length<2)return;
+    if(now-lastSeen>1850)for(const a of crew.values())if(a!==me)forget(a);
+    if(inFlight||now<nextSend)return;
+    nextSend=now+115;inFlight=sent=true;
+    ask('campWalk',{code:sq.code,...pos}).then(({data})=>{
+      if(!alive||!Array.isArray(data))return;
+      lastSeen=performance.now();
+      const seen=new Set([seat]);
+      for(const [id,x,y,aim] of data){
+        const m=sq.members.find(m=>m.seat===id&&m.here&&!m.raid&&!m.you);
+        if(!m?.card?.gear)continue;
+        const a=crew.get(id)||actor(id,rosterLook(m.card),m.name,{x,y,aim});
+        a.target={x,y,aim};seen.add(id);
+      }
+      for(const a of crew.values())if(!seen.has(a.seat))forget(a);
+    }).finally(()=>{inFlight=false;});
+  }
+  function leave(){
+    if(sent)ask('campWalk',{code:sq.code,out:true});
+    sent=false;
+  }
+  function position(dt){
+    const center=project(me.x,me.y,height(me.x,me.y)+.92);
+    const pan=(size,full,v)=>full<size?(size-full)/2:clamp(size/2-v*scale,size-full,0);
+    left=pan(W,canvas.width*scale,center[0]);top=pan(H,canvas.height*scale,center[1]);
+    map.style.transform='translate3d('+left+'px,'+top+'px,0)';
+    for(const a of crew.values()){
+      if(a!==me){
+        const {x,y,aim}=a.target, k=1-Math.exp(-dt*15);
+        const u=a.x+(x-a.x)*k,v=a.y+(y-a.y)*k;
+        const snap=Math.hypot(x-a.x,y-a.y)>2||!walkable(u,v);
+        a.vx=snap?0:(u-a.x)/dt;a.vy=snap?0:(v-a.y)/dt;
+        a.x=snap?x:u;a.y=snap?y:v;a.aim=aim;
+      }
+      const foot=project(a.x,a.y);
+      a.el.style.transform='translate3d('+foot[0]*scale+'px,'+foot[1]*scale+'px,0)';
+      a.el.style.zIndex=String(100+Math.round(foot[1]));
+      a.canvas.style.left=up[0]*scale*.92+'px';a.canvas.style.top=up[1]*scale*.92+'px';
+    }
+    const area=me.y<-4.66?(me.x<-5.85?'Cedar deck':'Firing line'):me.x<-5.86?(me.y<-.2?'Gym':me.y<4.23?'Quarters':'Coat room'):me.x>5.86?'Workshop':me.y<.1?(me.x<-.2?'Kitchen':'Signals'):'Great room';
+    if(zone.textContent!==area)zone.textContent=area;
+    const count=crew.size+' in camp';
+    if(status.textContent!==count)status.textContent=count;
+    let best=1.02;nearby=null;
+    for(const {id} of pins){
+      const d=distance(me,stops[id]);if(d<best){best=d;nearby=id;}
+    }
+    for(const {id,mark,pin} of pins){
+      pin.classList.toggle('marked',id===(destination||nearby));
+      // A station label must not obscure a player name or their silhouette.
+      pin.classList.toggle('crowded',Math.abs(mark[0]-center[0])*scale<60 &&
+        Math.abs((mark[1]-center[1])*scale-16)<canvas.width/frame*scale*.85+15);
+    }
+    action.hidden=!nearby||!!route.length;
+    const controller=pad?.until>performance.now();
+    const label=nearby?(controller?'X':navigator.maxTouchPoints?'Use':'F')+'  ·  '+names[nearby]:'';
+    const help=controller?'Left stick to walk  ·  Right stick to point':navigator.maxTouchPoints?'Tap to walk  ·  Drag to steer':'WASD to move  ·  Tap to walk';
+    if(hint.textContent!==help)hint.textContent=help;
+    if(action.textContent!==label)action.textContent=label;
+    hint.hidden=!action.hidden||!!route.length;
+  }
+  function dispose(){
+    alive=false;leave();rigs.dispose();observer.disconnect();
+    window.removeEventListener('keydown',down,true);window.removeEventListener('keyup',upKey);
+    window.removeEventListener('blur',release);
+  }
+  function tick(now){
+    if(!alive)return;
+    if(!root.isConnected||!root.getClientRects().length){dispose();return;}
+    const dt=clamp((now-previous)/1000,.001,.1);previous=now;
+    if(document.hidden){leave();release();}
+    else {
+      if(roaming())move(dt);else if(keys.size||stick||route.length)release();
+      if(!root.isConnected||!root.getClientRects().length){dispose();return;}
+      sync(now);
+      if(active){
+        position(dt);
+        const moving=[...crew.values()].some(a=>Math.hypot(a.vx,a.vy)>.025);
+        if(now-lastPose>=(moving?30:160)){
+          const elapsed=Math.min(.18,(now-lastPose)/1000);lastPose=now;
+          rigs.draw([...crew.values()],moving?Math.min(elapsed,.07):elapsed).catch(error=>{
+            console.warn('Bivouac operators unavailable',error);mode(false);back.remove();dispose();
+          });
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  const observer=new ResizeObserver(resize);observer.observe(wrap);
+  mode(!state.campDesk);
+  requestAnimationFrame(tick);
+}

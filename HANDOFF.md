@@ -2526,3 +2526,19 @@ Claude, from main at `e92bf3a`.
 
 - `a65891f` (downed crawl) is not in this release. It waits for a two-client crawl and revive check, then v2.51.
 - The ground past the edge of the map stays green in winter.
+
+## v2.51 • Walk around the Bivouac • game-a4a22607d9
+
+Claude, from main at `05d56f4`.
+
+### Changed
+
+- Graphics' `dd38010` (walkable squad Bivouac) and `a65891f` (downed crawl), joined on the v2.50 source.
+- Fixed while joining: walking to a point could hang the page for good. The step is `follow(p,route,budget)` in `client/ui/campPath.js`, and `test/campWalk.mjs` walks every pair of stations a frame at a time.
+- New request `campWalk`: a short-lived place for each squad member, sent to that squad only and never saved. An older host answers it as unknown, and the camp still works alone.
+- No change to difficulty, loot or saves.
+
+### Open
+
+- First load of the camp on a real phone, and two real devices with a phone as the host.
+- The ground past the edge of the map stays green in winter.
