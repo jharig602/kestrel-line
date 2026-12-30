@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {stops,spawn,walkable,moveCamp,onMat} from '../shared/camp.js';
+import {BTN} from '../shared/sim/commands.js';
+import {lineReport} from '../shared/sim/lineEffects.js';
+import {stops,rangeSpot,spawn,walkable,moveCamp,onMat} from '../shared/camp.js';
 import {routeTo,follow} from '../client/ui/campPath.js';
 import {hello,ask,goodbye} from '../server/session.js';
 import {useStore} from '../server/profiles.js';
@@ -35,9 +37,17 @@ for(const from of Object.values(stops))for(const [id,end] of Object.entries(stop
   assert(Math.hypot(p.x-end[0],p.y-end[1])<.1,id);walked++;
 }
 assert(walked>400);
+const lanes=new Set();
+for(let i=0;i<SQUAD.MOST;i++){
+  const end=rangeSpot(i),p=spawn(i+1);
+  for(const q of routeTo(p,...end))moveCamp(p,q.x-p.x,q.y-p.y);
+  assert(onMat(p.x,p.y)&&Math.hypot(p.x-end[0],p.y-end[1])<.001);
+  lanes.add(end[1]);
+}
+assert.equal(lanes.size,SQUAD.MOST);
 const wall=spawn(1);moveCamp(wall,0,-17);
 assert(wall.y>3.5,'briefing table stops a long frame');
-assert(!onMat(-3.81,-9.86));
+assert(!onMat(-4.51,-9.86));
 const files=new Map();
 useStore({read:k=>files.get(k)??null,write:(k,v)=>files.set(k,v)});
 function login(name){
@@ -69,6 +79,33 @@ assert.deepEqual(walk(a),[]);
 walk(b);
 b.raid={};assert.deepEqual(walk(a),[]);assert.equal(walk(b),null);b.raid=null;
 assert.deepEqual(walk(a),[]);
+const inv=structuredClone(b.profile.inv),skills=structuredClone(b.profile.skills);
+walk(b,{x:-3.54,y:-11.15});
+assert.equal(walk(a)[0].length,4,'walking onto the line does not start practice');
+const seed=2,uid=inv.equip.primary.uid;
+request(b,'rangeStart',{camp:true,code,mode:'Paper',uid,seed});
+const fire=[0,0,0,BTN.ADS|BTN.FIRE],rest=[0,0,0,BTN.ADS];
+ask(b,{op:'rangeInputs',seq:0,seed,inputs:[['throw','frag',0,1]]});
+assert(b.answer.err);
+const xp=request(b,'rangeInputs',{seed,seq:0,inputs:[fire,...Array(6).fill(rest)]});
+const report=walk(a)[0][4];
+assert.equal(report.kit[0],inv.equip.primary.id);
+assert(!JSON.stringify(report).includes(uid));
+assert.equal(report.events.filter(e=>e.tag!=null).length,1);
+assert(report.events.some(e=>e.distance===10 && e.offset===0));
+assert.deepEqual(walk(a)[0][4].events,report.events);
+const at=b.drill.line.events[0].at;
+assert.deepEqual(lineReport(b.drill,at+750).events,report.events);
+assert.deepEqual(lineReport(b.drill,at+1200).events,[]);
+assert.deepEqual(xp,b.profile.skills);assert.notDeepEqual(xp,skills);
+assert.deepEqual(b.profile.inv,inv);
+assert.equal(walk(other),null);
+walk(b);assert.equal(walk(a)[0].length,4);
+walk(b,{x:-3.54,y:-11.15});
+request(b,'rangeInputs',{seq:1,seed,inputs:[[0,0,0,BTN.RELOAD]]});
+assert.equal(walk(a)[0][4].reload.kind,'reload');
+request(b,'rangeInputs',{seq:2,seed,inputs:[],end:true});
+assert.equal(walk(a)[0].length,4);
 walk(b);goodbye(b);
 assert.deepEqual(walk(a),[]);
 assert.equal(JSON.stringify(a.profile),before);

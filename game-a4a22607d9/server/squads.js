@@ -1,4 +1,5 @@
-import { walkable } from '../shared/camp.js';
+import { lineReport } from '../shared/sim/lineEffects.js';
+import { walkable, onMat } from '../shared/camp.js';
 import { inspection } from './roster.js';
 import { coatShown } from './coat.js';
 import { clearTrade, tradeView, swap } from './swap.js';
@@ -91,7 +92,9 @@ export function campWalk(conn,{code,x,y,aim,out}) {
   for(const q of s.members){
     const c=q.camp;
     if(q===me || !c || now-c.at>1800 || !reach(q.id) || inRaid(q.id))continue;
-    others.push([q.seat,c.x,c.y,c.aim]);
+    const pose=[q.seat,c.x,c.y,c.aim],drill=reach(q.id).drill;
+    if(onMat(c.x,c.y) && drill?.line?.code===s.code)pose.push(lineReport(drill,Date.now()));
+    others.push(pose);
   }
   return others;
 }

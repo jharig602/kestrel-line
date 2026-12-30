@@ -21,7 +21,7 @@ import { onFire, onSegment, onProjectileEvent } from '../sim/shots.js';
 const start = { x:8.5, y:14.5 };
 export const targetModes = level => ['Paper', 'Deadeye', 'Switchback', ...(level ? ['Steel'] : []), ...(level >= 2 ? ['Moving','20 s drill'] : []), ...(level >= 3 ? ['Fast movers'] : []), ...(level >= 4 ? ['60 s drill'] : []), ...(level >= 5 ? ['Lit movers'] : [])];
 
-function yard(level) {
+export function yard(level) {
   const w=level ? 65 : 40, h=29;
   const rows=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>
     x===0 || y===0 || x===w-1 || y===h-1 ? 'R' : '.'));

@@ -41,7 +41,8 @@ export function walkable(x,y){
   const lane=x>=-5.53 && x<=-3.34 && y>=-13.6 && y<=-7.44;
   return (floor||door||deck||bridge||lane) && !blocks.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);
 }
-export const onMat=(x,y)=>x>=-4.05 && y<=-10.53 && y>=-11.95;
+export const onMat=(x,y)=>x>=-4.05 && x<=-3.34 && y<=-9.14 && y>=-13.16;
+export const rangeSpot=i=>[-3.5,[-10,-12.25,-11.5,-9.25,-13,-10.75][i%6]];
 
 // Substep even a slow frame. Axis separation lets a shoulder slide along a wall.
 export function moveCamp(p,dx,dy){

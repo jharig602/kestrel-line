@@ -36,7 +36,13 @@ export function campWalkers(gl,{rotation}){
           person=makePerson(scene,p.look,{studio:material,me:true});
           cast.set(p.seat,person);
         }
-        person.update({...p,x:0,y:0,z:0,stance:STANCE.STAND,alive:true},dt);
+        if(person.look!==p.look){
+          person.mesh.geometry.dispose();person.dress(p.look);
+        }
+        if(p.kick){person.kick=1.65;p.kick=false;}
+        person.update({...p,x:0,y:0,z:0,stance:STANCE.STAND,alive:true},dt,{ads:p.shooting});
+        person.root.position.set(0,0,0);
+        if(p.shooting)p.tip=person.muzzle();
         person.root.position.copy(right).multiplyScalar((i+.5-SQUAD.MOST/2)*span);
       });
       const old=gl.getRenderTarget(),face=gl.getActiveCubeFace(),mip=gl.getActiveMipmapLevel();
