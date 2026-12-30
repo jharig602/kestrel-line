@@ -557,6 +557,7 @@ export function makeView(canvas) {
     view.me.dress(view.looks.get(me.id) || view.me.look);
     view.me.update({ ...me, climb, alive: !me.dead, perception: 2 }, dt, me);
     view.me.root.position.y+=heightAt(map,me.x,me.y);
+    view.fx.poseFlame(view.me,!me.dead&&!me.gone);
     const seen = new Set();
     const buried = new Set([...view.corpses.values()].map((c) => c.owner));
     const sameSide = z => (z===map.basement)===(me.z===map.basement);
@@ -567,11 +568,15 @@ export function makeView(canvas) {
       if (!p) { p = makePerson(scene, view.looks.get(o.id)); view.people.set(o.id, p); }
       if (o.perception === 2) p.dress(view.looks.get(o.id) || p.look);
       p.update({ ...o, climb:stairPose(map,o) }, dt); p.root.position.y+=heightAt(map,o.x,o.y);tread(p, o, map);
+      view.fx.poseFlame(p,o.perception===2&&o.alive!==false);
     }
     if (!me.dead) tread(view.me, me, map);
     for (const [id, p] of view.people) if (!seen.has(id)) { p.remove(); view.people.delete(id); }
     // What you left in the next room is still there. You just cannot see it from here.
     const inSight = (x, y, z) => sameSide(z) && z <= me.z && (Math.hypot(x - me.x, y - me.y) < 1.2 || bodyVisible(grid, eye.x, eye.y, x, y));
+    // Even at arm's length a wall should block the flame. Its storey
+    // and full actor perception were checked separately.
+    view.fx.resolveFlames(now,(x,y)=>bodyVisible(grid,eye.x,eye.y,x,y));
     for (const c of view.corpses.values()) { c.update(c.at, dt); c.root.position.y+=heightAt(map,c.at.x,c.at.y); c.root.visible = inSight(c.at.x, c.at.y, c.at.z); }
     for (const l of view.loose.values()) { l.position.y=l.userData.z*FLOOR_H+.01+heightAt(map,l.position.x,l.position.z);l.visible = inSight(l.userData.x, l.userData.y, l.userData.z); if(l.visible){
         if(l.userData.glow)l.userData.glow.material.opacity=.19+.047*Math.sin(now/630+l.position.x*3);

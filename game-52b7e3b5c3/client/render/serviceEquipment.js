@@ -157,7 +157,7 @@ function postSling({loft,oval,box,stud,cord,b},armoured,floor) {
   }
 }
 
-function breaker({loft,cord,box,stud,oval},armoured,floor){
+function breaker({loft,cord,box,stud,oval},armoured,floor,clearOptics){
   const plate='#39434f',trim='#171f25',raised='#52616b',edge='#686f70';
   // Full cut ceramic shell, extended at the back to shield the neck.
   // The chin guard has its own lower profile and separate side pivots.
@@ -183,18 +183,20 @@ function breaker({loft,cord,box,stud,oval},armoured,floor){
   }
   // Wraparound smoked shield. The low roughness finish uses the same
   // lamps as the rest of the scene, with no painted reflection.
-  const lens=(u,t,k=0)=>{
-    const a=u*1.39;
-    return [6+(153+k)*Math.cos(a),1529+88*t+(t*6+6)*u*u,(132+k)*Math.sin(a)];
-  };
-  const row=(t,k=0)=>span(30,f=>lens(f*2-1,t,k));
-  loft([row(-.08,-6),row(.21,-6),row(1.10,-6)],trim,rubber,false);
-  loft(span(9,t=>row(.03+t*.95,1+7*Math.sin(Math.PI*t))),'#3f6072',glass,false);
-  for(const t of [0,1]){
-    cord(row(t),7,trim,rubber);
-    cord(row(t,4),3,edge,metal);
+  if(!clearOptics){
+    const lens=(u,t,k=0)=>{
+      const a=u*1.39;
+      return [6+(153+k)*Math.cos(a),1529+88*t+(t*6+6)*u*u,(132+k)*Math.sin(a)];
+    };
+    const row=(t,k=0)=>span(30,f=>lens(f*2-1,t,k));
+    loft([row(-.08,-6),row(.21,-6),row(1.10,-6)],trim,rubber,false);
+    loft(span(9,t=>row(.03+t*.95,1+7*Math.sin(Math.PI*t))),'#3f6072',glass,false);
+    for(const t of [0,1]){
+      cord(row(t),7,trim,rubber);
+      cord(row(t,4),3,edge,metal);
+    }
+    loft([row(.97,-3),row(1.05,5),row(1.16,-1),row(1.23,-21)],plate,shell,false);
   }
-  loft([row(.97,-3),row(1.05,5),row(1.16,-1),row(1.23,-21)],plate,shell,false);
   // Curved lower guard with rubber rim and recessed ventilation grille.
   const guard=(y,k,bow)=>span(24,u=>{
     const a=2*u-1;

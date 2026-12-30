@@ -1,10 +1,19 @@
+import {frontierGun,magazineHost} from '../render/frontierKit.js';
+import {cartridgeCase} from '../render/cartridgeCases.js';
 import {supplyModel,supplyView} from '../render/supplyModels.js';
 import { equipmentModel, equipmentView } from '../render/equipment.js';
 import { drawModel } from './armory.js';
-import { fieldModel, partModel } from './fieldModels.js';
+import { fieldModel, partModel, magazineModel } from './fieldModels.js';
 
 export function drawThumbnail(canvas,id,item,d){
-  if(d.lineSupply)drawModel(canvas,supplyModel(id),...supplyView(d),true);
+  const host=d.type==='magazine'&&(d.gunId||magazineHost(id));
+  if(host&&frontierGun(host)){
+    drawModel(canvas,magazineModel({...d,id,gunId:host}),.46,.23,true);
+    return true;
+  }
+  const ammo=d.type==='ammo'&&cartridgeCase(id);
+  if(ammo)drawModel(canvas,ammo,.29,.32,true);
+  else if(d.lineSupply)drawModel(canvas,supplyModel(id),...supplyView(d),true);
   else {
     const gear=equipmentModel(id);
     if(gear)drawModel(canvas,gear,...equipmentView(id),true);

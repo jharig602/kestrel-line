@@ -1,3 +1,4 @@
+import {hasInfrared,paintInfrared} from './infraredArt.js';
 import { gearSheets, gearTiles } from './gearIcons.js';
 // Each legacy WebP has five rows of five isolated 120px tiles.
 // The list doubles as a manifest for the item-art coverage test.
@@ -112,6 +113,7 @@ if (globalThis.Image?.prototype?.decode) {
 }
 // Inventory only. The world renderer still gets the original pickup art.
 export function paintGear(g,id,w,h) {
+  if(hasInfrared(id))return paintInfrared(g,id,w,h);
   const tile=gearTiles.get(id), sheet=tile && loaded.get(tile.file);
   if(!sheet)return false;
   const size=144*.91*Math.min(w/tile.w,h/tile.h);
@@ -120,7 +122,7 @@ export function paintGear(g,id,w,h) {
   return true;
 }
 export function gearReady(id) {
-  return loaded.has(gearTiles.get(id)?.file);
+  return hasInfrared(id)||loaded.has(gearTiles.get(id)?.file);
 }
 export function painted(id) {
   const tile=artwork.get(id);

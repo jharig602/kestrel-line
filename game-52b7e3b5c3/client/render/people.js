@@ -3,6 +3,7 @@ import {fieldCoat,fieldSleeve,fieldLeg} from './fieldClothing.js';
 import {fieldHead} from './fieldFaces.js';
 import { wearPatrol, fieldEquipment, wearParcelGlove } from './patrolKit.js';
 import {issueJacket, issueSleeve, issueTrousers, issueBoot} from './operatorClothing.js';
+import {opticPivot} from './bastionOptics.js';
 import {operatorHead} from './operatorHead.js';
 import {wearFinish,headwear} from './wearFinish.js';
 import { COATS, TROUSERS, baseCloth } from '../../shared/data/fabric.js';
@@ -116,7 +117,7 @@ const lengths = {
 // Entries give the local handguard centre, trigger wrist and support height.
 // Each height meets the lower face of the corresponding fitted fore-end.
 const foreEndCenters={
-  'smg-wasp':[218,98,1.136],
+  'smg-stoker':[228,98,1.142], 'smg-wasp':[218,98,1.136],
   'smg-tug':[224,98,1.133], 'smg-shrew':[210,98,1.136],
   'smg-cutter':[223,98,1.137], 'smg-rattle':[221,98,1.137], 'smg-pipit':[213,98,1.137],
   'smg-kite':[220,98,1.133], 'smg-dart':[206,98,1.136], 'carbine-rook':[282,152,1.140]
@@ -175,7 +176,7 @@ export function shape(look, me) {
   const shell = wear && materials(coatId), pockets = wear && materials(legId), sole = wear && materials(bootId);
   const jacket = shell?.cut ? 'coat-'+shell.cut : coatId;
   const trousers = pockets?.cut ? 'legs-'+pockets.cut : legId;
-  const fittedFoot=fieldEquipment(foot?.id);
+  const fittedFoot=foot?.recovered||fieldEquipment(foot?.id);
   const boots = fittedFoot ? null : sole?.cut ? 'feet-'+sole.cut : bootId;
   const uniform = wear ? [dyed, dyedLegs, shade(dyed, 0.68), shade(dyed, 1.24)] : baseCloth(kind,boss,r);
   const coat = uniform[0], legs = uniform[1];
@@ -392,7 +393,7 @@ export function shape(look, me) {
     a.ball(mid[0], mid[1], mid[2], 0.05 + fat, 0.05 + fat, 0.05 + fat, bare ? glove : shade(sleeve, 0.74), SEWN); a.tube(mid, H, 0.034, 0.036, glove, held);
     }
     const cradled=s<0 && foreEndCenters[gun];
-    const fittedGlove=fieldEquipment(hand?.id);
+    const fittedGlove=hand?.recovered||fieldEquipment(hand?.id);
     if(cradled)shortGrip(b,H,glove,held);
     else if(!fittedGlove){
       a.slab(H[0] + 0.02, H[1] + 0.005, H[2], 0.09, 0.068, 0.062, 0.028, glove, held);
@@ -508,16 +509,20 @@ export function shape(look, me) {
     l.tube([0, HIP_Y - 0.01, z0], [0.012, kn, z0], 0.09 + baggy, 0.064 + baggy, legs, SOFT); l.ball(-0.02, HIP_Y - 0.03, z0, 0.105, 0.1, 0.09, legs, SOFT); l.tube([0.012, kn, z0], [-0.008, 0.16, z0], 0.063 + baggy, 0.05 + baggy, legs, { k: 0.04 }); l.ball(-0.022, kn - 0.13, z0, 0.058, 0.11, 0.055, legs, SOFT);
     l.ball(0, 0.2, z0, 0.066 + baggy, 0.04, 0.064 + baggy, legs, STUFF);                                                                               // cloth bunched over the boot
     }
-    // Tuck the gathered trouser hem inside the tall felt collar. The
+    // Tuck the gathered trouser hem inside the tall boot collar. The
     // existing knee, foot joints and gaiter above the collar stay put.
-    if(foot?.id==='wear-felt-patrol-boots')for(let p=trouserStart;p<b.p.length;p+=3){
-      const y=b.p[p+1];
-      if(y>=.248)continue;
-      const k=.72+.28*Math.max(0,(y-.231)/.017);
-      b.p[p]*=k;b.p[p+2]=z0+(b.p[p+2]-z0)*k;
-      const nx=b.n[p]/k,ny=b.n[p+1],nz=b.n[p+2]/k,len=Math.hypot(nx,ny,nz)||1;
-      b.n[p]=nx/len;b.n[p+1]=ny/len;b.n[p+2]=nz/len;
+    function tuck(start,top){
+      for(let p=start;p<b.p.length;p+=3){
+        const y=b.p[p+1];
+        if(y>=top)continue;
+        const k=.72+.28*Math.max(0,(y-top+.017)/.017);
+        b.p[p]*=k;b.p[p+2]=z0+(b.p[p+2]-z0)*k;
+        const nx=b.n[p]/k,ny=b.n[p+1],nz=b.n[p+2]/k,len=Math.hypot(nx,ny,nz)||1;
+        b.n[p]=nx/len;b.n[p+1]=ny/len;b.n[p+2]=nz/len;
+      }
     }
+    if(foot?.id==='wear-felt-patrol-boots')tuck(trouserStart,.248);
+    if(foot?.id==='st-boots')tuck(trouserStart,.284);
     if (fittedFoot) wearPatrol(b,foot.id,B+2,false,z0+s*.005);
     else if (!cast && fittedBoots) issueBoot(b, B, z0, s, sole);
     else if (!cast) {
@@ -631,9 +636,11 @@ export function shape(look, me) {
       b.bone=B+1;
       b.box(0,.127+.035*foot.i,z0,.135,.018,.132,shade(foot.a,.6));
     }
+    const tailoredStart=b.p.length;
     if (l.lumps.length) l.into(b, (x, Y) => (Y > 0.3 ? [B, B + 1, 1 - ease(kn - 0.06, kn + 0.06, Y)] : [B + 1, B + 2, 1 - ease(0.07, 0.14, Y)]));
+    if(foot?.id==='st-boots')tuck(tailoredStart,.284);
   }
-  return { arrays: b.arrays(), tip, tall, wide, mounts: b.mounts || {} };
+  return { arrays: b.arrays(), tip, tall, wide, visor:b.visor, mounts: b.mounts || {} };
 }
 
 function fitEquipment(body,id,bone,armoured=false){
@@ -772,7 +779,12 @@ function headInto(t, b, { cast,ear,mask,eye,r, me, fittedCoat, local, soldier, b
 }
 
 const cache = new Map();
-const ready = (s) => ({ body: solid(s.arrays), tip: s.tip, tall: s.tall, wide: s.wide, mounts: s.mounts || {} });
+const ready = (s) => {
+  // Only models with flip-up optics need the optional joint. The worker
+  // still sends the ordinary head pose for static previews and callers.
+  if(s.visor)for(let i=s.visor[0];i<s.visor[1];i++)s.arrays.skinIndex[4*i]=BONE_COUNT;
+  return {body:solid(s.arrays),tip:s.tip,tall:s.tall,wide:s.wide,visor:s.visor,mounts:s.mounts || {}};
+};
 
 /**
  * Bodies are made by sculptor.js, on another thread: making one here stopped the picture for 50 ms on a fast
@@ -837,7 +849,16 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
   root.add(body); body.add(hips, chest); chest.add(head, gun, ...bones.slice(10,14)); gun.add(bones[14]);
   head.position.set(0.01, 0.45, 0); gun.position.set(0, 0.2, 0);
   legs.forEach(([thigh, shin, foot], k) => { thigh.position.z = k ? -HIP_Z : HIP_Z; hips.add(thigh); thigh.add(shin); shin.add(foot); shin.position.set(0, -THIGH, 0); foot.position.set(0, -SHIN, 0); });
-  const skeleton = new THREE.Skeleton(bones, BIND.map(([x, y, z]) => new THREE.Matrix4().makeTranslation(-x, -y, -z)));
+  let visor, skeleton = new THREE.Skeleton(bones, BIND.map(([x, y, z]) => new THREE.Matrix4().makeTranslation(-x, -y, -z)));
+  function hinge(){
+    visor=new THREE.Bone();
+    const [x,y]=opticPivot.map(mm=>mm*.001);
+    visor.position.set(x-BIND[HEAD][0],y-BIND[HEAD][1],0);
+    head.add(visor);
+    const inverses=[...skeleton.boneInverses,new THREE.Matrix4().makeTranslation(-x,-y,0)];
+    skeleton.dispose();
+    skeleton=new THREE.Skeleton([...bones,visor],inverses);
+  }
   scene.add(root);
 
   const p = {
@@ -855,6 +876,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     if (p.mesh) root.remove(p.mesh);
     if (p.ghost) root.remove(p.ghost);
     const id=(p.waiting ? STAND_IN[shownKind(l || PLAIN)] || STAND_IN.guard : l)?.[2];
+    if(g.visor&&!visor)hinge();
     p.armBind=fittedArmLayout(id);
     p.animate=makeHands(bones,p.armBind);
     p.tip = g.tip; p.mounts = g.mounts || {};
@@ -876,6 +898,17 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
   /** Pose for this frame. a = { x, y, z, aim, vx, vy, stance, alive, perception } */
   p.update = (a, dt, extra = {}) => {
     if (p.waiting) p.dress(p.look);
+    // Keep the last commanded position across partial snapshots. Studios
+    // and older hosts without a switch initially show the lowered pose.
+    if(visor){
+      const state=visor.userData;
+      if(a.nvg!=null)state.raised=!a.nvg;
+      const target=state.raised?1:0;
+      // Quarter-turn over 240 ms with eased end stops. Keep the travel
+      // fraction per actor so a reversal stays continuous at any frame rate.
+      state.travel=state.travel==null?target:state.travel+THREE.MathUtils.clamp(target-state.travel,-dt/.24,dt/.24);
+      visor.rotation.z=Math.PI*.5*THREE.MathUtils.smoothstep(state.travel,0,1);
+    }
     const climb=a.climb;
     root.position.set(a.x, a.z * FLOOR_H+(climb?.offset||0), a.y);
     root.rotation.y = -a.aim;

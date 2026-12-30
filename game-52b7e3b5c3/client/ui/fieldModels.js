@@ -1,3 +1,4 @@
+import {frontierProfiles,frontierGun,frontierMagazine} from '../render/frontierKit.js';
 import { finch } from '../render/finchArmory.js';
 import { summitCheek,waspMods } from '../render/waspArmory.js';
 import { cairnMods } from '../render/cairnFittings.js';
@@ -65,12 +66,14 @@ export const finishes = {
   'shotgun-drover': [476,0x805535,0x6f7e8a,0,'pump'],
   'shotgun-bell': [529,0x743529,0xd7a65b,0,'pump'],
 };
+// Do not advertise a gun before its gameplay definition arrives.
+for(const [id,profile] of Object.entries(frontierProfiles))if(ITEMS[id])finishes[id]=profile;
 const dark=0x222a30, black=0x10171c, edge=0xbcc5c6, brass=0xd4a460, blue=0x455764;
 export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   if(ITEMS[item.id]?.lineSupply)return supplyModel(item.id);
   const {id,mods={}}=item;
   const drone=id.startsWith('d-');
-  const [length,baseStock,baseMetal,depth,kind]=drone?[]:(finishes[id] || profiles[id]);
+  const [length,baseStock,baseMetal,depth,kind]=drone?[]:(frontierProfiles[id] || finishes[id] || profiles[id]);
   const faces=[];
   const {key,timber,satin}=treatment(id);
   const finish=series[key]||sideSeries[key];
@@ -176,6 +179,20 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   const wire=attach('stock')==='mod-fold'||attach('stock')==='mod-wire'||(!attach('stock')&&kind==='wire');
   const synthetic=attach('stock')?['mod-cheek','mod-stock'].includes(attach('stock')):kind==='rail'||kind==='compact';
   const width=wheel?94:sawed?103:pistol?end:122;
+  const heavy=['anvil','sleet','hail'].includes(key);
+  if(frontierGun(id)&&!partOnly){
+    const kit={faces,...tools,studio,floor,attach};
+    if(item.magazine!==null){
+      const mag=item.magazine;
+      frontierMagazine(kit,id,{id:mag?.id,drum:mag?.drum??ITEMS[mag?.id]?.drum});
+      markMag(0);
+    }
+    if(loose)return faces;
+    if(attach('stock'))faces.push(...fieldModel({id,mods:{stock:mods.stock}},true,floor,studio));
+    fieldArms[id](kit);
+    mountParts();
+    return faces;
+  }
   const standard=!partOnly&&item.magazine!==null&&
     (xl?(item.magazine.id===ITEMS[id]?.extendedId||item.magazine.id===ITEMS[id]?.reserveId)&&extendedFittings[item.magazine.id]:issueFittings[id]);
   if(standard){
@@ -191,7 +208,6 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
     }
     if(loose)return faces;
   }
-  const heavy=['anvil','sleet','hail'].includes(key);
   if(partOnly&&!attach('stock')){
     mount(Object.values(mods)[0].id,0,0);
     return faces;
@@ -657,13 +673,13 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
     // Mounts use the actual top bridge and fore-end. Grip rails wrap a
     // pump's deeper fore-end. Lamps and pointers occupy opposite flanks.
     if(attach('optic')){
-      const top=wheel?21:kind==='pistol'?Math.max(14,sideSeries[key][1]+4):heavy||kind==='rail'||compact?17:14;
+      const top=wheel?21:kind==='pistol'?Math.max(14,(sideSeries[key]?.[1]??12)+4):heavy||kind==='rail'||compact?17:14;
       box(x+28,9,56,top-8,19,dark);
       for(let j=0;j<6;j++)box(x+29+j*9,top-2,6,3,22,metal);
       mount(attach('optic'),x+56,top+1);
     }
     if(attach('grip')){
-      const u=front+(kind==='pump'?47:10),v=kind==='pump'?-35:shotgun?-27:-21;
+      const u=front+(kind==='pump'?47:id==='shotgun-thresher'?16:10),v=kind==='pump'?-35:shotgun?-27:-21;
       box(u-2,v,41,-v-14,20,dark);
       mount(attach('grip'),gripShoe(id,attach('grip'),u,v,box),v-1);
     }
@@ -679,7 +695,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
 }
 
 export function magazineModel(d){
-  return fieldModel({id:d.gunId,magazine:{id:d.id},looseMagazine:true},false,true,true);
+  return fieldModel({id:d.gunId,magazine:{id:d.id,drum:d.drum},looseMagazine:true},false,true,true);
 }
 
 export function partModel(id,studio=false) {

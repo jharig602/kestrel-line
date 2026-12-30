@@ -267,9 +267,36 @@ function miniature(d,c,a){
         boxy(x,0,37,25+i*5,iron,4,17,9);boxy(x,0,32,19+i*5,[glass,0x233341,0x956438,0x4b7e86][i],13,5,7);
         line(x-11,-6,x+2,8,3,silver,16);boxy(38*s,3,6,11,a,10);
       }break;
-    case 'night':
-      handle(0,0,37,27,c);boxy(0,12,54+i*12,12,iron,0,24);
-      for(const x of [[0],[-17,17],[-27,0,27]][i]){boxy(x,0,26,33,c,5,33,6);lens(x,-5,14,24);}break;
+    case 'night': {
+      // The unaided inventory preview must agree with both the count on
+      // the wearable and the number of optical paths in the sight.
+      const count=d.tubes||[1,2,4][i],r=count===4?11:15;
+      const coating=[0x53a77c,0x44a8b7,0x8cc8b3][i];
+      const width=count===1?36:count*2*r;
+      handle(0,3,28,21,black,-8);
+      boxy(0,13,width,9,c,0,19);
+      boxy(0,19,23,11,iron,1,17);
+      rib(-6,20,3,6,5,a,10);
+      if(count===1){
+        line(-9,12,7,2,8,iron);
+        boxy(-13,-3,13,25,c,0,28,5);
+        rim(-13,-2,6,black,15);
+      }
+      for(let k=0;k<count;k++){
+        const outer=count===4&&(k===0||k===3);
+        const x=count===1?8:(k-(count-1)/2)*(2*r+1),y=outer?0:-4;
+        const z=outer?11:16;
+        circle(x,y,r,black,-12,8);
+        circle(x,y,r*.92,c,0,24);
+        circle(x,y,r,iron,z,9);
+        circle(x,y,r*.91,a,z+4,3);
+        circle(x,y,r*.82,black,z+6,3);
+        circle(x,y,r*.65,coating,z+8,3);
+        faces.at(-1).material='glass';
+        circle(x-r*.23,y+r*.23,r*.12,ivory,z+10,1,8);
+      }
+      break;
+    }
     case 'hands':
       for(const s of sides){const x=s*13,y=-s*4,z=16*s;
         boxy(x,y,34,36,c,z,15,8);line(x+s*10,y-9,x+s*24,y+14,11,c,z);

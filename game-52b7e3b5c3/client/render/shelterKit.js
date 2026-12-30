@@ -1,3 +1,4 @@
+import {originalLevels,expansion} from './shelterExpansion.js';
 import {outdoorKit} from './shelterOutdoor.js';
 import {workshopKit} from './shelterWorkshop.js';
 import {livingKit} from './shelterLiving.js';
@@ -7,13 +8,15 @@ const iron='#282e33', steel='#929997', gold='#d49845', timber='#946640',
   canvas='#67745b', ink='#10191e', linen='#e4d6b9', pair=[-1,1];
 
 import {offset} from './shelterPlan.js';
-import {tiers} from './shelterTiers.js';
-export function stations(tools,levels) {
+export function stations(tools,orders) {
+  // Several original props use exact level checks. Keep those props in place
+  // and dress the higher work orders separately in the same geometry batch.
+  const levels=originalLevels(orders);
   utilities(tools,levels);
   livingKit(tools,levels);
   workshopKit(tools,levels);
   outdoorKit(tools,levels);
-  tiers(tools,levels);
+  expansion(tools,orders);
   briefing(offset(tools,0,0,2.12));
 }
 function briefing({box,bar,tube,lit,round,shine}) {

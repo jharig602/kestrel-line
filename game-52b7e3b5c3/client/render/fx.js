@@ -1,3 +1,4 @@
+import {actorFlames} from './actorFlames.js';
 import {heightAt} from '../../shared/world/maps/grades.js';
 import { precipitation } from './precipitation.js';
 /**
@@ -54,6 +55,7 @@ export function makeFx(scene,mobile=false) {
   }));
   cloud.frustumCulled = false; cloud.renderOrder = 5; scene.add(cloud);
   const parts = [];
+  const burning=actorFlames(pos,col,siz,mobile,scene);
   /** alpha of 2 means a hard little chip; anything under 1 is smoke. */
   const spark = (x, y, z, vx, vy, vz, life, size, c, alpha, { g = 9, drag = 0.4, grow = 0, floor = 0 } = {}) => {
     if (parts.length >= MAX_P) parts.shift();
@@ -95,6 +97,8 @@ export function makeFx(scene,mobile=false) {
     shake: 0, hurt: 0, hurtDirs: [], hitMark: 0, marker: null, freshMark: false,
     confirm(marker) { fx.marker = marker; fx.hitMark = 1; fx.freshMark = true; },
 
+    poseFlame:burning.pose,
+    resolveFlames(now,inSight){burning.resolve(now,fx.storey,inSight);},
     clearWeather(){shower.clear();},
     weather(level) {
       terrain=level.map;
@@ -103,7 +107,7 @@ export function makeFx(scene,mobile=false) {
         .map(m=>[m.x+m.w*.5+.96,m.y+m.h*.5]);
       vents = level.mood.snow > 0 ? level.vents : [];
     },
-    setMap(level) { fx.weather(level); blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
+    setMap(level) { burning.clear();fx.weather(level); blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
       flashes.forEach((f, i) => { f.t = f.s.material.opacity = U.uFlash.value[i].z = 0; f.fresh = false; });
     },
 
@@ -147,8 +151,7 @@ export function makeFx(scene,mobile=false) {
         for (let i = 0; i < n; i++) { const a = away + r(0.8, -0.8), s = r(3.8, 0.6); spark(e.x, y, e.y, Math.cos(a) * s, r(2.2, -0.2), Math.sin(a) * s, r(0.55, 0.25), r(0.075, 0.03), [0.5, 0.04, 0.03], 2, { floor: y0 }); }
         for (let i = 0; i < 2 + e.damage / 18; i++) { const d = r(1.3); stamp(blood, e.x + Math.cos(away) * d + r(0.3, -0.3), y0, e.y + Math.sin(away) * d + r(0.3, -0.3), r(0.6, 0.18)); }
       } else if (e.kind === EVENT.BURN) {
-        for (let i = 0; i < 7; i++) spark(e.x + r(.26, -.26), y0 + r(1.45, .35), e.y + r(.26, -.26), r(.5, -.5), r(2, .8), r(.5, -.5), r(.5, .22), r(.3, .13), [2.4, r(1.4, .55), .14], .7, { g: -.7, drag: .5, grow: -.3 });
-        spark(e.x, y0 + 1.5, e.y, r(.4, -.4), r(1.2, .6), r(.4, -.4), 1.2, .32, [.16, .14, .12], .24, { g: -.2, drag: .5, grow: .7 });
+        burning.pulse(e,now);
       } else if (e.kind === EVENT.DEATH) {
         for (let i = 0; i < 4; i++) stamp(blood, e.x + r(0.5, -0.5), y0, e.y + r(0.5, -0.5), r(1.3, 0.6));
       }
@@ -193,6 +196,7 @@ export function makeFx(scene,mobile=false) {
         if (p.alpha > 1.5 && p.y < p.floor + 0.03) { p.y = p.floor + 0.03; p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; }
       }
       for (const p of parts) { pos[n * 3] = p.x; pos[n * 3 + 1] = p.y; pos[n * 3 + 2] = p.z; col[n * 4] = p.c[0]; col[n * 4 + 1] = p.c[1]; col[n * 4 + 2] = p.c[2]; col[n * 4 + 3] = p.alpha > 1.5 ? 2 : p.alpha * p.life / p.max; siz[n] = p.size; n++; }
+      n=burning.write(n,fx.storey);
       geo.setDrawRange(0, n); for (const k of ['position', 'tint', 'size']) geo.attributes[k].needsUpdate = true;
 
       let c = 0;

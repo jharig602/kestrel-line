@@ -122,7 +122,8 @@ export function foundry(t,loaded,floor){
   cord(roll.map(row=>row[18]),4,hem,fabric);
 }
 
-export function brakeman(t,loaded,floor){
+export function brakeman(t,armoured,floor,clearOptics){
+  const start=t.b.p.length;
   const {loft,cord,box,stud}=t;
   const cotton='#865038',rust='#985a3c',binding='#462f29',gold='#deae63';
   // Soft six-panel peaked work cap with a shallow crease at each seam.
@@ -154,6 +155,11 @@ export function brakeman(t,loaded,floor){
     stud(-12,1657,s*104,6,6,4,brass);
   }
   box(-127,1621,0,11,17,55,binding);box(-133,1621,13,4,18,16,brass,metal);
+  // Reverse the cap when the wearer has a flip-up night assembly.
+  if(clearOptics)for(let j=start;j<t.b.p.length;j+=3){
+    t.b.p[j]*=-1;t.b.p[j+2]*=-1;
+    t.b.n[j]*=-1;t.b.n[j+2]*=-1;
+  }
 }
 
 export function rivet(t,loaded,floor){

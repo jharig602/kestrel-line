@@ -1,3 +1,7 @@
+import {thresher} from './thresherArt.js';
+import {sluice,plover} from './marshArms.js';
+import {needle,stoker} from './forgeArms.js';
+import {bearing,lantern} from './ridgeArms.js';
 import { breakwater } from './finchArmory.js';
 import { wasp } from './waspArmory.js';
 import { cairn } from './cairnArms.js';
@@ -15,7 +19,13 @@ import { legend } from './metalwork.js';
 
 // The issued designs have different silhouettes. Only workshop operations
 // are shared. All surfaces use local space for the existing lighting and rig.
+// The small raid silhouettes use eight sides. Inspection retains the curved shoulders.
+const equipped=draw=>t=>draw(t,workshop(t.floor?{...t,studio:false,sides:8}:t));
 export const fieldArms={
+  'shotgun-sluice':equipped(sluice), 'shotgun-thresher':equipped(thresher),
+  'shotgun-plover':equipped(plover), 'pistol-needle':equipped(needle),
+  'smg-stoker':equipped(stoker), 'carbine-bearing':equipped(bearing),
+  'rifle-lantern':equipped(lantern),
   'rifle-breakwater':t=>breakwater(t,workshop(t.floor?{...t,studio:false}:t)),
   'smg-wasp':t=>wasp(t,workshop(t.floor?{...t,studio:false}:t)),
   'shotgun-cairn':t=>cairn(t,workshop(t)),
@@ -36,11 +46,11 @@ export const fieldArms={
 };
 const ink=0x151a1d, black=0x25282a, blue=0x39444d, gunmetal=0x535d62;
 const nickel=0x8a9190, alloy=0xa9afab, oil=0x78422b, amber=0xbb8b56;
-function workshop({faces,box,panel,stud,tube,studio,attach}){
+function workshop({faces,box,panel,stud,tube,studio,attach,sides}){
   // Cross sections are [distance, crown, toe, half width]. Power controls
   // the radius of the shoulders, from rounded sheet to a tightly folded lip.
   function loft(stations,color,material='satin',power=.52){
-    const n=studio?20:12,grain=material==='wood';
+    const n=sides??(studio?20:12),grain=material==='wood';
     const arc=v=>Math.abs(v)<1e-9?0:Math.sign(v)*Math.abs(v)**power;
     const face=pts=>faces.push({pts,material,grain,color});
     let previous;

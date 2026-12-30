@@ -1,3 +1,4 @@
+import {cartridgeCase,cartridgeSpans} from './cartridgeCases.js';
 import {jobModel} from './jobArt.js';
 import { patrolFinish } from './surfacePatrol.js';
 import { patrolDrop, fieldEquipment } from './patrolKit.js';
@@ -19,11 +20,12 @@ export function hardware(d,parts=[],shape){
   if(fieldEquipment(d.id))return patrolDrop(d.id);
   const gear=equipmentModel(d.id);
   const proof=d.evidence && jobModel(d.id);
-  const faces=proof || supplyModel(d.id) || gear || (d.type==='magazine'?magazineModel(d):d.type==='weapon'?fieldModel(appearance(d.id,parts,shape),false,true,true):partModel(d.id,true));
+  const ammo=cartridgeCase(d.id);
+  const faces=ammo || proof || supplyModel(d.id) || gear || (d.type==='magazine'?magazineModel(d):d.type==='weapon'?fieldModel(appearance(d.id,parts,shape),false,true,true):partModel(d.id,true));
   if(!faces.length)return null;
   const b=new Builder();
   // Proofs have their own rims. A second bevel would bury small raised markings.
-  meshFaces(b,faces,(x,y,z)=>[x,z,-y],false,3,d.id,!proof);
+  meshFaces(b,faces,(x,y,z)=>[x,z,-y],false,3,d.id,!proof&&!ammo);
   const geo=b.build();
   geo.center();geo.computeBoundingBox();
   const size=geo.boundingBox.getSize(new THREE.Vector3());
@@ -38,6 +40,7 @@ export function hardware(d,parts=[],shape){
   let span=dropSpan(Math.max(d.w,d.h || 1));
   // A single scale preserves proportions and all apertures. Tiny keys and coins
   // still need enough screen space to be identifiable beside full-size gear.
+  if(ammo)span=cartridgeSpans[d.id];
   if(proof){
     const key=d.type==='key'||d.id==='proof-masterkey';
     span=Math.max(key ? .29 : .27,Math.min(key ? .33 : .37,Math.max(size.x,size.z)*(key ? .0034 : .0022)));
@@ -160,7 +163,7 @@ export function droppedItem(d,lamp,angle,parts=[],shape) {
   const key=[d.id,shape||'',...parts.slice().sort()].join('/');
   let model=models.get(key);
   if(!model) {
-    if((d.evidence&&jobModel(d.id))||d.lineSupply||hasEquipment(d.id)||fieldEquipment(d.id)||['weapon','drone','mod','magazine'].includes(d.type)) {
+    if(Object.hasOwn(cartridgeSpans,d.id)||(d.evidence&&jobModel(d.id))||d.lineSupply||hasEquipment(d.id)||fieldEquipment(d.id)||['weapon','drone','mod','magazine'].includes(d.type)) {
       const geo=hardware(d,parts,shape);
       if(!geo)return null;
       model={geo};

@@ -1,3 +1,4 @@
+import {recoveredModels} from './recoveredWear.js';
 import {bastionBuilders,bastionItem,bastionBounds} from './bastionEquipment.js';
 import {yardBuilders,yardItem,yardBounds} from './yardEquipment.js';
 import {driftBuilders,driftItem,driftBounds} from './driftEquipment.js';
@@ -273,10 +274,10 @@ const wornCache=new Map();
 export const patrolItem=id=>Object.hasOwn(kitBuilders,id);
 export const fieldEquipment=id=>patrolItem(id)||serviceItem(id)||lineItem(id)||quarterItem(id)||gantryItem(id)||quiverItem(id)||skyItem(id)||porcelainItem(id)||driftItem(id)||yardItem(id)||bastionItem(id);
 
-function build(id,armoured,floor) {
+function build(id,armoured,floor,clearOptics=false) {
   const model=bench();
-  const assemble=kitBuilders[id]||serviceBuilders[id]||lineBuilders[id]||quarterBuilders[id]||gantryBuilders[id]||quiverBuilders[id]||skyBuilders[id]||porcelainBuilders[id]||driftBuilders[id]||yardBuilders[id]||bastionBuilders[id];
-  assemble(model,armoured,floor);
+  const assemble=(!floor&&recoveredModels[id])||kitBuilders[id]||serviceBuilders[id]||lineBuilders[id]||quarterBuilders[id]||gantryBuilders[id]||quiverBuilders[id]||skyBuilders[id]||porcelainBuilders[id]||driftBuilders[id]||yardBuilders[id]||bastionBuilders[id];
+  assemble(model,armoured,floor,clearOptics);
   const b=model.b;
   // Move the pack back to clear the plate. The front harness remains
   // on the shoulders. A dropped carrier collapses at the open sides.
@@ -300,9 +301,13 @@ function build(id,armoured,floor) {
 }
 
 export function wearPatrol(body,id,bone,armoured=false,legZ=0) {
-  const key=id+(armoured?'_plates':'');
-  if(!wornCache.has(key))wornCache.set(key,build(id,armoured,false));
+  // Helmets are fitted after the eye slot. Keep the peak and shield
+  // adaptations separate from both the normal fit and the plate option.
+  const clearOptics=!!body.visor&&(id==='helm-brakeman'||id==='helm-breaker');
+  const key=id+(armoured?'_plates':'')+(clearOptics?'_night':'');
+  if(!wornCache.has(key))wornCache.set(key,build(id,armoured,false,clearOptics));
   const src=wornCache.get(key),base=body.p.length/3;
+  if(src.visorStart!==undefined)body.visor=[base+src.visorStart,base+src.p.length/3];
   for(let j=0;j<src.p.length;j++) {
     body.p.push(src.p[j]+(legZ&&j%3===2?legZ:0));body.n.push(src.n[j]);body.c.push(src.c[j]);
   }

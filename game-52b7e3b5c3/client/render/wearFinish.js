@@ -1,3 +1,4 @@
+import {recoveredFinish} from './recoveredWear.js';
 import {fieldEquipment,wearPatrol} from './patrolKit.js';
 import {supplyPaint} from './supplyModels.js';
 import {paintIndex} from './supplyPaint.js';
@@ -5,6 +6,9 @@ import {foundWear} from '../../shared/items/foundWear.js';
 import {lineById} from '../../shared/items/lineSupply.js';
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 export function wearFinish(id){
+ // Use the recovered object itself when a fitted version is available.
+ const recovered=recoveredFinish(id);
+ if(recovered)return recovered;
  id=foundWear[id]?.[4]||id;
  if(lineById[id]?.type!=='wearable')return null;
  const [c,a]=supplyPaint(id).map(hex);
@@ -16,7 +20,7 @@ export function headwear(b,y,ear,eye,mask,helm){
  // Fitted pieces provide their own hardware. Suppress the old boxes
  // only in the occupied slot, keeping other equipped layers untouched.
  function legacy(part){
-   if(!part||!fieldEquipment(part.id))return part;
+   if(!part||(!part.recovered&&!fieldEquipment(part.id)))return part;
    wearPatrol(b,part.id,b.bone,!!helm);
    return null;
  }
