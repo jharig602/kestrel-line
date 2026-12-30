@@ -668,6 +668,9 @@ function tap(what, down) {
   switch (what) {
     case 'bag': if (game.bagOpen) closeBag(); else openBag(); break;
     case 'map': if(paper.firstChild)paper.replaceChildren();else {closeBag();openChart();} break;
+    case 'exits':
+      if (!game.bagOpen && !paper.firstChild && !pause.firstChild && !game.dead && !game.down) hud.toggleExits();
+      break;
     case 'heal': doing('heal'); break;
     // Alone with your crew there is nobody to point things out to, and a controller has no button to spare.
     case 'mark': if (friends().length) pointOut(); else tellCrew(); break;
@@ -1138,6 +1141,7 @@ function renderOnce(now) {
   paper.firstChild?.refreshExits?.(exits,pred.me,game.mates,now); pause.firstChild?.tick?.(now);
   const state = {
     view, pred, me, others, mates: training ? [] : game.mates || [], throws, grenades, devices, map: game.map, cursor, now, buttons: game.buttons, near: nearest, wants: game.wants, key: keyOf, action: game.action, kg: game.kg, fx: view.fx,
+    inv: game.inv,
     gunInsured: !training && !eyes && bagHost.insured(w),
     waybill:training?null:game.waybill, tracked:training?null:game.tracked,courier:training?null:game.courier,
     total:game.total,tools:!eyes&&!training&&game.tools,vitals:game.vitals,incident:game.incident,practice:training?.sim, exits, searched: game.searched, bagOpen: game.bagOpen || !!paper.firstChild || !!pause.firstChild, dead: game.dead && !eyes, down: training ? null : game.down, watching: eyes, marks: training ? [] : game.marks, friend: !training && !eyes && game.mates.length > 0 && friendAhead(me, game.mates, others),

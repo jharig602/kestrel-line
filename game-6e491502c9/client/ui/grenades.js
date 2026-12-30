@@ -72,8 +72,11 @@ export function throwControls(button,game,input,pred,view,ready,send,say) {
   window.addEventListener('blur',cancel);
   document.addEventListener('visibilitychange',cancel);
   return { cancel, active:()=>!!held, padBegin, pad, padEnd, cycle,
-    draw(g,s) {
-    if(s.bagOpen || s.dead || !ready()) { cancel(); return; }
+    draw(g,s,hint) {
+    if(s.bagOpen || s.dead || !ready()) {
+      if(hint)hint.hidden=true;
+      cancel(); return;
+    }
     if(!held) pick();
     const n=count(kind), spec=GRENADES[kind], text=n?spec.name+' '+(n===Infinity?'∞':n):'Nades 0';
     if(button) {
@@ -81,10 +84,20 @@ export function throwControls(button,game,input,pred,view,ready,send,say) {
         button.textContent=text;
         button.style.setProperty('--stripe',n?spec.colour:'#788996');
       }
-    } else if(n) {
-      g.save(); g.fillStyle='#0a141ee6'; g.fillRect(s.view.w-172,137,156,28);
-      g.fillStyle=spec.colour; g.font='bold 13px system-ui'; g.textAlign='center';
-      g.fillText((s.key?.('nadeKind') || 'Q')+'  ‹ '+text+' ›   '+(s.key?.('nade') || 'G')+'  Throw',s.view.w-94,156); g.restore();
+    } else if(hint) {
+      // Keep this in the same layout as the exits instead of painting under them.
+      hint.hidden=!n;
+      if(n){
+        const cycle=s.key?.('nadeKind')||'Q', toss=s.key?.('nade')||'G';
+        const label=cycle+' '+text+' '+toss;
+        if(hint.dataset.label!==label){
+          hint.dataset.label=label;
+          hint.style.setProperty('--stripe',spec.colour);
+          hint.children[0].textContent=cycle;
+          hint.children[1].textContent=text;
+          hint.children[2].textContent=toss;
+        }
+      }
     }
     const args=aim();
     if(!args) return;

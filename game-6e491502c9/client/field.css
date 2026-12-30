@@ -708,3 +708,46 @@ html:not(.touch) body:not(.training) .hud .top span {font-size:17px}
 .touch .hud .bl .raid-alerts:not(:has(.wound-tag,.status>span:not(.key))) {display:none}
 .touch .hud .bl .raid-alerts .status:not(:has(span:not(.key))) {display:none}
 .touch .hud:has(.bl .raid-alerts :is(.wound-tag,.status>span:not(.key))) .mates {top:calc(var(--head) + 166px)}
+
+/* The throw hint and route list share a column. No canvas coordinates to
+   synchronize when changing fonts, controllers or the number of exits. */
+html:not(.touch) .hud .raid-navigation {
+  position:absolute;right:14px;top:16px;display:flex;align-items:flex-end;
+  flex-direction:column;gap:6px
+}
+html:not(.touch) .raid-navigation .exits {position:static}
+.hud .grenade-hint:not([hidden]) {
+  display:flex;align-items:center;gap:6px;padding:6px 9px;
+  background:#081722ed;border-right:3px solid var(--stripe);
+  font:600 13px var(--title);text-transform:uppercase;color:#dbe8ee
+}
+.grenade-hint strong {font:600 15px var(--title);color:var(--stripe);margin:0 6px}
+.hud .grenade-hint kbd {margin:0;padding:2px 4px;min-width:21px;text-align:center;color:#fff}
+.hud .raid-compass {
+  grid-area:1/1/3/2;white-space:pre;font:700 16px/1.3 var(--mono);
+  color:#ffda89;text-align:center;min-width:7ch
+}
+html:not(.touch) body:not(.training) .hud .top:has(.raid-compass:not([hidden])):before {display:none}
+@media(max-width:940px){
+  html:not(.touch) .hud .raid-navigation {top:74px}
+}
+.touch .hud .raid-compass:not([hidden]) {display:inline-block;font-size:12px;margin-left:6px}
+.touch .hud .top:has(.raid-compass:not([hidden])) .local-time {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.touch .touch-controls .tc-exits {
+  position:absolute;right:calc(50% + 40px);bottom:clamp(50px,15dvh,64px);
+  width:52px;height:42px
+}
+.touch .touch-controls button.tc-exits:before {content:'↗';background:none;mask:none;font:700 16px/1 var(--mono);color:#85e5cd}
+.training .tc-exits {visibility:hidden}
+/* Leave the lower right clear for the aim stick on short screens. */
+.touch .hud .raid-navigation .exits:not([hidden]) {width:min(31vw,255px)}
+.touch .hud .raid-navigation .exit-row em {grid-area:1/3;white-space:nowrap}
+.touch .hud .raid-navigation .exit-row span {grid-area:1/2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:360px),(max-width:620px) {
+  .touch .hud .raid-navigation .exits:not([hidden]) {padding:2px 4px;top:calc(var(--head) + 72px)}
+  .touch .hud .raid-navigation .exits .exit-row {min-height:17px;padding:0;grid-template-columns:12px minmax(0,1fr) auto;gap:3px;font-size:12px}
+  .touch .hud .raid-navigation .exits .exit-row em {font:600 12px var(--title)}
+  .touch .touch-controls .tc-exits,.touch .touch-controls .tc-point {width:42px}
+  .touch .touch-controls .tc-use {left:calc(var(--action) * 3 + 6px)}
+  .touch .touch-controls .tc-fire {right:calc(99% - 8px)}
+}
