@@ -90,8 +90,8 @@ export const GUNS = {
   'pistol-union': {mix:[0.76, 1.23, 0.49, 0.94, 0.44],bore:[900,1206,1.2],burn:0.81,snap:0.41,push:0.46,grit:.55,drive:1.15,level:0.79,act:[.56,.81,.04]},
   'pistol-fjord': {mix:[0.46, 0.62, 1.28, 1.24, 0.48],bore:[1170,1567,1.2],burn:0.91,snap:0.46,push:0.52,grit:.55,drive:1.15,level:0.81,act:[.56,.81,.04]},
   'pistol-gilt': {mix:[1.26, 1.18, 0.54, 0.47, 0.96],bore:[590,790,1.2],burn:1.35,snap:0.68,push:0.77,grit:.55,drive:1.15,level:0.94,act:[.56,.81,.04]},
-  'shotgun-stub': {mix:[1.29, 0.81, 1.06, 0.36, 0.89],bore:[425,569,1.2],burn:1.06,snap:0.53,push:0.6,grit:.55,drive:1.15,level:0.86,act:[.56,.81,.04]},
-  'shotgun-twin': {mix:[1.44, 0.68, 0.42, 0.98, 0.82],bore:[492,659,1.2],burn:1.21,snap:0.6,push:0.69,grit:.55,drive:1.15,level:0.9,act:[.56,.81,.04]},
+  'shotgun-stub': {mix:[1.29, 0.81, 1.06, 0.36, 0.89],bore:[425,569,1.2],burn:1.06,snap:0.53,push:0.6,grit:.55,drive:1.15,level:0.86,act:[0,1,0]},
+  'shotgun-twin': {mix:[1.44, 0.68, 0.42, 0.98, 0.82],bore:[492,659,1.2],burn:1.21,snap:0.6,push:0.69,grit:.55,drive:1.15,level:0.9,act:[0,1,0]},
   'pistol-zarya': {mix:[0.22, 0.36, 0.87, 1.43, 1.05],bore:[2180,2840,1.34],burn:0.68,snap:0.34,push:0.39,grit:.55,drive:1.15,level:0.75,act:[.56,.81,.04]},
   'pistol-volna': {mix:[0.39, 0.55, 1.21, 0.66, 0.69],bore:[1410,1889,1.2],burn:0.59,snap:0.29,push:0.34,grit:.55,drive:1.15,level:0.73,act:[.56,.81,.04]},
   'pistol-jade': {mix:[0.12, 0.89, 0.38, 1.03, 1.45],bore:[1860,2492,1.2],burn:0.72,snap:0.36,push:0.41,grit:.55,drive:1.15,level:0.76,act:[.56,.81,.04]},
@@ -182,7 +182,8 @@ export function hushed(R, rng, id) {
     for (let i = 0; i < n; i++) { const t = i / R; out[i] += x[i] * even * g * 0.5 * Math.min(1, t / 0.003) * (Math.exp(-t / (tau * (0.6 + 0.4 * s.burn))) + 0.1 * Math.exp(-t / 0.07)); }
   }
   for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * 1.6 + wave(i / R, .0015 + .0013*s.burn) * .49 * s.push);
-  const [g, size, at] = s.act; mixIn(out, clack(R, rng, { size }), (at || 0.02) * R, 0.24 + 0.2 * g); mixIn(out, clack(R, rng, { size: size * 1.2 }), ((at || 0.02) + 0.036) * R, 0.2);
+  const [g, size, at] = s.act;
+  if (g) { mixIn(out, clack(R, rng, { size }), (at || 0.02) * R, 0.24 + 0.2 * g); mixIn(out, clack(R, rng, { size: size * 1.2 }), ((at || 0.02) + 0.036) * R, 0.2); }
   return finish(out, R, 0.19);
 }
 

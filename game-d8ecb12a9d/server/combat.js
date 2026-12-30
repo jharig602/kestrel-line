@@ -34,7 +34,12 @@ import { stress } from '../shared/sim/strain.js';
 export function onFire(raid, actor, cmd) {
   const player = playerFor(raid, actor);
   const rewind = player ? rewindTicksFor(player.conn) : 0;
-  fire(raid, actor, cmd, aimedFloor(raid, actor, cmd.pitch), rewind ? p => catchUp(raid,p,rewind) : null);
+  // Share one audio identity across pellets, independent of skill credits.
+  const passListeners = new Set();
+  fire(raid, actor, cmd, aimedFloor(raid, actor, cmd.pitch), p => {
+    p.passListeners = passListeners;
+    if (rewind) catchUp(raid,p,rewind);
+  });
 }
 
 export function onSegment(raid) { return segment(raid, passing); }
@@ -43,7 +48,13 @@ export function onSegment(raid) { return segment(raid, passing); }
  * Whoever a round goes past without hitting notices it, once for each round. A player's rattles a bot;
  * anybody's sets a player's heart going.
  */
-function passing(raid, p) {
+function passing(raid, p, event) {
+  // Server-only metadata. packEvent sends just the visible trace.
+  event.passListeners = p.passListeners;
+  if (p.height != null) {
+    event.slope = p.slope;
+    event.endHeight = p.height + p.slope * p.travelled;
+  }
   const shooter = raid.world.actors.get(p.ownerId);
   const dx = p.x - p.fromX, dy = p.y - p.fromY, l = dx * dx + dy * dy;
   if (!l) return;
@@ -99,6 +110,8 @@ function resolveAgainst(raid, target, projectile, x, y) {
 }
 
 export function recordHit(raid, target, projectile, x, y, wasAlive, record) {
+  // Contacts take precedence over nearby pellets of the same discharge.
+  projectile.passListeners?.add(target.id);
 
   const dir = Math.atan2(-projectile.dy, -projectile.dx);
   raid.events.push({

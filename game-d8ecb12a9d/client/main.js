@@ -43,6 +43,7 @@ import { canTouch } from '../shared/sim/vision.js';
 import { tension, bpmOf } from '../shared/sim/strain.js';
 import { BTN } from '../shared/sim/commands.js';
 import { hasBeam, idlePart, nightSight } from '../shared/sim/beams.js';
+import { AMMO } from '../shared/items/ammo.js';
 import { playerWeapon, weapon, gunTag, modEffects } from '../shared/items/weapons.js';
 import { itemDef } from '../shared/items/registry.js';
 import { locate, everyItem, cashOn, WEAPON_SLOTS } from '../shared/items/inventory.js';
@@ -1098,7 +1099,9 @@ function hands(me, cmd) {
     view.fx.flash(p, quiet ? 0.35 : w.mods?.muzzle ? itemDef(w.mods.muzzle.id).flare || 1 : 1, me.aim); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.pellets > 1);
     view.fx.shake = Math.min(1, view.fx.shake + (0.16 + def.recoilPerShot * 4) * (touch?.shakeScale() ?? 1)); view.me.kick = 1;
     gamepad.rumble(Math.min(1, 0.12 + def.recoilPerShot * 9), 0.35, 60);
-    pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, quiet), game.map, pred.me));
+    const load = AMMO[w.firedAmmo || w.ammoId]?.loud || 1;
+    const hushed = load === 1 ? quiet : modEffects(w, itemDef).loud * load < .6;
+    pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, hushed), game.map, pred.me));
   }
   const trigger = !!(cmd.buttons & BTN.FIRE), re = w.reloading > 0, def = weapon(w.id);
   if (trigger && !wasTrigger && w.mag === 0 && !re && !w.justFired) sound.own.dry();

@@ -25,7 +25,7 @@ export function onFire(raid, actor, cmd, other = null, advance = null) {
   const loud = modEffects(w, itemDef).loud * (round.loud || 1);
   world.sounds.push(Object.assign(
     makeSound(NOISE.GUNSHOT, mx, my, actor.z, gunshotLoudness(def.calibre) * loud, actor.id, world.tick),
-    { tag: gunTag(def.id, loud < 0.6) },
+    { tag: gunTag(def.id, loud < 0.6), aim: actor.aim },
   ));
 
   actor.firedAt = world.tick;
@@ -73,12 +73,13 @@ export function onFire(raid, actor, cmd, other = null, advance = null) {
 /** One tick of a round's flight. The raid clips this to what each player can see. */
 export function onSegment(raid, passing = null) {
   return (p) => {
-    raid.events.push({
+    const event = {
       kind: EVENT.SHOT, x: p.fromX, y: p.fromY, z: p.fromZ, x2: p.x, y2: p.y,
       tracer: ammo(p.ammoId).tracer, shooterId: p.ownerId, first: !p.drawn,
-    });
+    };
+    raid.events.push(event);
     p.drawn = true;
-    passing?.(raid, p);
+    passing?.(raid, p, event);
   };
 }
 

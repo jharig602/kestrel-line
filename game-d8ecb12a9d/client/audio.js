@@ -19,6 +19,7 @@ import { HUSHED, WEAPONS } from '../shared/items/weapons.js';
 import * as synth from './synth.js';
 import { acoustics } from './acoustics.js';
 
+import { reportSpace, wallReturns } from './gunSpace.js';
 import { reportMix } from './reports.js';
 import { phoneMix, reflections } from './raidMix.js';
 
@@ -195,9 +196,10 @@ function place(pan, gain, muffle, echo = 0.2) {
 /** How much each place sends back. A corridor is louder than the gun is; a valley only answers. */
 const ANSWER = { room: 1.0, hall: 0.85, tunnel: 1.05, yard: 0.42, valley: 0.36 };
 
-let reports, take = 0;
-function layer(dest, start, length, rate, gain, fade) {
-  const src = ac.createBufferSource(), env = ac.createGain(), t = ac.currentTime;
+let reports;
+const reportTakes = new Map();
+function layer(dest, start, length, rate, gain, fade, offset = 0) {
+  const src = ac.createBufferSource(), env = ac.createGain(), t = ac.currentTime + offset;
   src.buffer = reports;
   src.playbackRate.value = rate;
   env.gain.setValueAtTime(gain, t);
@@ -222,37 +224,39 @@ function share(t) { ringing = ringing * Math.exp((rangAt - t) / 0.6) + 1; rangAt
  * fired in takes everything but the thump.
  */
 function gunshot(tag, map, at, ear, pan, near, behind = 1) {
-  const id = GUN_LIST[tag % HUSHED] || 'carbine-line', quiet = tag >= HUSHED, spot = map ? acoustics(map, at.x, at.y, at.z) : { yard:.85, valley:.44 }, mine = at === ear ? spot : acoustics(map, ear.x, ear.y, ear.z);
-  const shutIn = near < 0.999 && (spot.inside !== mine.inside || at.z !== ear.z), t = ac.currentTime;
+  const id = GUN_LIST[tag % HUSHED] || 'carbine-line', quiet = tag >= HUSHED, spot = map ? acoustics(map, at.x, at.y, at.z, ear) : { yard:.85, valley:.44 }, mine = at === ear ? spot : acoustics(map, ear.x, ear.y, ear.z);
+  const space = reportSpace(at,ear,spot,mine,near,behind,mobile);
+  const shutIn = space.blocked, t = ac.currentTime + space.delay, overlap = share(ac.currentTime);
   const p = ac.createStereoPanner(), air = ac.createBiquadFilter(), dry = ac.createGain(), send = ac.createGain();
   p.pan.value = Math.max(-0.9, Math.min(0.9, pan));
-  air.type = 'lowpass'; air.Q.value = 0.3; air.frequency.value = Math.min(20000, (700 + 19000 * near ** 1.7) * behind * (shutIn ? 0.3 : 1));
-  dry.gain.value = (0.03 + 0.97 * near ** 1.5) * (quiet ? 1.3 : 1); send.gain.value = (0.05 + 0.8 * near ** 1.1) * (quiet ? 0.3 : 1) * share(t);
+  air.type = 'lowpass'; air.Q.value = 0.3; air.frequency.value = space.cutoff;
+  dry.gain.value = (0.03 + 0.97 * near ** 1.5) * (quiet ? 1.3 : 1) * space.direct;
+  send.gain.value = (0.05 + 0.8 * near ** 1.1) * (quiet ? 0.3 : 1) * overlap * space.wet;
   // Your own next round cuts the last one short.
   if (at === ear) { if (mineLast && t - mineLast.t < 0.3) mineLast.dry.gain.setTargetAtTime(mineLast.g * 0.3, t, 0.025); mineLast = { dry, t, g: dry.gain.value }; }
-  setTimeout(() => { dry.disconnect(); send.disconnect(); p.disconnect(); }, 1500);
+  setTimeout(() => { air.disconnect(); dry.disconnect(); send.disconnect(); p.disconnect(); }, 1600+space.delay*1000);
   air.connect(dry); air.connect(send); dry.connect(p); p.connect(out);
+  wallReturns(ac, air, out, spot.early, mobile, dry.gain.value*overlap*(quiet?.55:1));
   for (const name of Object.keys(rooms)) if (spot[name] > 0.02) { const g = ac.createGain(); g.gain.value = spot[name] * ANSWER[name] * (shutIn && spot.inside ? 0.5 : 1); send.connect(g); g.connect(rooms[name].into); }
   // However far indoors it was, anything that gets out goes round the valley.
   if (spot.inside && !mine.inside && map.light !== 'dark') { const g = ac.createGain(); g.gain.value = 0.35; send.connect(g); g.connect(rooms.valley.into); }
   const spec = synth.GUNS[id];
   // Keep the muzzle onset immediate. The delayed mechanical return stays
   // on the same bus so a distant or obstructed action can't sound close.
-  play(quiet ? `quiet ${id}` : id, air, { g: quiet || !reports ? .95 : .78, wobble: .029 });
+  play(quiet ? `quiet ${id}` : id, air, { at:space.delay, g: quiet || !reports ? .95 : .78, wobble: .029 });
   if (!quiet && reports) {
-    const mix = reportMix(WEAPONS[id], spec.burn, take++, near, spot.inside);
-    layer(air, mix.start, .65, mix.rate * (.96 + Math.random()*.08), mix.gain, mix.fade);
+    const take = reportTakes.get(id) || 0;
+    reportTakes.set(id,take^1);
+    const mix = reportMix(WEAPONS[id], spec.burn, take, near, spot.inside);
+    layer(air, mix.start, .65, mix.rate * (.96 + Math.random()*.08), mix.gain, mix.fade, space.delay);
   }
   if (quiet) {
     // A soft pressure pulse behind the escaping gas, with no full-power crack.
-    play('deep', air, { g:.15*spec.push, rate:1.27-.18*spec.burn, wobble:.05 });
+    play('deep', air, { at:space.delay, g:.15*spec.push, rate:1.27-.18*spec.burn, wobble:.05 });
     hiss(t, .105+.064*spec.burn, {type:'bandpass',f:1130,f2:330,q:.8,g:.16,a:.006}, air);
   }
-  if (near > .7 && !WEAPONS[id].cylinder) {
-    const [,size,delay] = spec.act;
-    play('bolt', air, { at:(delay || .035)+.024, g:(quiet ? .095 : .16)*near, rate:1.1/Math.sqrt(size), wobble:.07 });
-  }
-  if (!quiet) { const dip = 1 - 0.75 * near; soft.gain.cancelAndHoldAtTime ? soft.gain.cancelAndHoldAtTime(t) : soft.gain.cancelScheduledValues(t); soft.gain.setTargetAtTime(dip, t, 0.004); soft.gain.setTargetAtTime(1, t + 0.12, 0.35); }   // the ear shuts, then opens
+  // The procedural voice already includes its weapon-specific action.
+  if (!quiet && !space.delay) { const dip = 1 - 0.75 * near; soft.gain.cancelAndHoldAtTime ? soft.gain.cancelAndHoldAtTime(t) : soft.gain.cancelScheduledValues(t); soft.gain.setTargetAtTime(dip, t, 0.004); soft.gain.setTargetAtTime(1, t + 0.12, 0.35); }   // the ear shuts, then opens
 }
 
 const STEP = { grass: [620, .1, 'lowpass', .53], gravel: [1800, .085, 'bandpass', .55], snow: [900, 0.13, 'lowpass', 0.5], road: [1700, 0.06, 'lowpass', 0.4], wood: [420, 0.09, 'lowpass', 0.8], tile: [2300, 0.05, 'bandpass', 0.5], metal: [1300, 0.13, 'bandpass', 0.9], rock: [1400, 0.07, 'lowpass', 0.4] };
@@ -323,7 +327,8 @@ export function hearWorld(ev, me, map, climate) {
   const dx = ev.x - me.x, dy = ev.y - me.y, d = Math.hypot(dx, dy);
   const pan = Math.max(-1, Math.min(1, dx / Math.max(6, d))), s = ev.strength;
   // Behind you is duller than in front, which is how a real head does it.
-  const behind = Math.abs(angleDelta(me.aim, Math.atan2(dy, dx))) > 1.9 ? 0.72 : 1;
+  const bearing = angleDelta(me.aim, Math.atan2(dy, dx));
+  const behind = ev.kind === NOISE.GUNSHOT ? .86+.14*Math.cos(bearing) : Math.abs(bearing)>1.9 ? .72 : 1;
   const muffle = (500 + 15000 * s * s) * behind;
   const t = ac.currentTime;
   switch (ev.kind) {
@@ -352,7 +357,15 @@ export function hearWorld(ev, me, map, climate) {
       break;
     }
     case NOISE.VOICE: voice(ev.tag, place(pan, 0.2 + s * 0.5, muffle * 0.8, 0.16)); break;
-    case NOISE.CRACK: play('crack', place(pan, 0.7, 18000, 0.06)); break;
+    case NOISE.CRACK: {
+      // A short pressure edge followed by a softer falling rush. The pass
+      // point is local, so keep this separate from the delayed muzzle sound.
+      const k = Math.min(1, Math.max(0, s ?? .9));
+      const pass = place(Math.max(-.88,Math.min(.88,dx*.64)), .18+.58*k, 6600+11400*k, .06);
+      play('crack', pass, {g:.57+.43*k, rate:.90+.15*k});
+      hiss(t+.003,.084+.05*(1-k),{type:'bandpass',f:4200+1300*k,f2:790,q:2.4,g:.34,a:.007},pass);
+      break;
+    }
     default: break;
   }
 }

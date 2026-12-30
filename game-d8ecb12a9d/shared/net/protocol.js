@@ -14,7 +14,11 @@ import { decodePose } from '../sim/gestures.js';
  * it would rewind and replay its whole input history, every frame, forever.
  */
 
+import { NOISE } from '../sim/sound.js';
 import { PARTS } from '../items/armour.js';
+
+// Optional seventh gunshot field. Older clients use the same six-field prefix.
+const directional = (kind, dir) => kind === NOISE.GUNSHOT && (dir === 1 || dir === 0 || dir === -1);
 
 /** Client to server. */
 export const C2S = {
@@ -156,9 +160,11 @@ export function makeSnapshot(world, viewer, perception, sounds = [], events = []
   };
   if (events && events.length) msg.v = events.map(packEvent);
   if (sounds.length) {
-    msg.n = sounds.map((s) => [
-      qi(s.x, POS_SCALE), qi(s.y, POS_SCALE), s.kind, Math.round(s.strength * 255), s.z || 0, s.tag || 0,
-    ]);
+    msg.n = sounds.map((s) => {
+      const row = [qi(s.x, POS_SCALE), qi(s.y, POS_SCALE), s.kind, Math.round(s.strength * 255), s.z || 0, s.tag || 0];
+      if (directional(s.kind, s.direction)) row.push(s.direction);
+      return row;
+    });
   }
 
   // YOUR OWN body and gun, in full. Nobody else's - what another player has left in their
@@ -253,6 +259,7 @@ export function readSnapshot(msg) {
     sounds: (msg.n || []).map((s) => ({
       x: uq(s[0], POS_SCALE), y: uq(s[1], POS_SCALE), kind: s[2], strength: s[3] / 255,
       z: s[4] || 0, tag: s[5] || 0,
+      ...(directional(s[2], s[6]) ? {direction: s[6]} : {}),
     })),
     health: msg.h ? unpackHealth(msg.h) : null,
     weapon: msg.w ? unpackWeapon(msg.w) : null,

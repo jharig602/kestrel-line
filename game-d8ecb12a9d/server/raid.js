@@ -1,3 +1,5 @@
+import { shotDirection } from './shotDirection.js';
+import { hearPass } from './shotPass.js';
 import {deployTool,toolReadout} from './tools.js';
 import { reserveAt, unlockReserve } from './reserves.js';
 import { visibleWear, wearSlots, wearEffect } from '../shared/items/lineSupply.js';
@@ -2078,12 +2080,6 @@ function eventFor(raid, player, e) {
 
   const dx = e.x2 - e.x, dy = e.y2 - e.y, d = Math.hypot(dx, dy);
   if (d < 0.01) return null;
-  // A round that passes close is heard cracking past, wherever it came from.
-  const t = Math.max(0, Math.min(1, ((me.x - e.x) * dx + (me.y - e.y) * dy) / (d * d)));
-  const cx = e.x + dx * t, cy = e.y + dy * t;
-  if (e.z === me.z && t > 0 && Math.hypot(cx - me.x, cy - me.y) < SOUND.CRACK_RADIUS && player.heard.length < SOUND.MARKER_MAX) {
-    player.heard.push({ kind: NOISE.CRACK, x: cx, y: cy, z: e.z, strength: 0.9, tag: 0 });
-  }
   let a = -1, b = -1;
   for (let k = 0, n = Math.ceil(d / 1.5); k <= n; k++) {
     if (!visibleAt(raid, me, e.x + dx * k / n, e.y + dy * k / n, e.z)) continue;
@@ -2298,6 +2294,8 @@ export function tickRaid(raid) {
   if (raid.events.length) {
     for (const p of raid.players.values()) {
       if (p.awayAt || p.over && !p.watching && p.snapshotHeld) continue;
+      // Audio survives visual clipping and the independent tracer budget.
+      if (!p.over) for (const e of raid.events) if (e.kind === EVENT.SHOT) hearPass(raid.map,p,e);
       for (const e of raid.events) {
         const full = p.seen.length >= EVENTS_PER_SNAPSHOT; if (full && !p.snapshotHeld) break;
         const ev = eventFor(raid, p, e);
@@ -2312,11 +2310,18 @@ export function tickRaid(raid) {
   // only when a snapshot goes out would silently discard half of them.
   if (world.sounds.length) {
     const sounds = world.sounds.slice();
+    const byId = new Map(sounds.map((s) => [s.id, s]));
     for (const p of raid.players.values()) {
       if (p.awayAt || p.over) continue;
-      for (const s of soundsFor(raid.map, p.actor, sounds)) if (p.heard.length < SOUND.MARKER_MAX) p.heard.push(s);
+      for (const s of soundsFor(raid.map, p.actor, sounds)) {
+        if (p.heard.length >= SOUND.MARKER_MAX) break;
+        if (s.kind === NOISE.GUNSHOT) {
+          const direction = shotDirection(byId.get(s.id), p.actor);
+          if (direction != null) s.direction = direction;
+        }
+        p.heard.push(s);
+      }
     }
-    const byId = new Map(sounds.map((s) => [s.id, s]));
     for (const b of raid.bots) {
       for (const s of soundsFor(raid.map, b.actor, sounds)) hear(raid, b, s, world.actors.get(byId.get(s.id).sourceId));
     }
