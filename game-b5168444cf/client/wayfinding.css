@@ -92,3 +92,10 @@
 @media(max-height:520px) and (orientation:landscape) {
  .menuscreen .signal-home .route-summary small {text-transform:none;white-space:normal}
 }
+/* A portrait floated beside a name left about four letters per line in the tailor sidebar. */
+@media(min-width:701px) and (max-width:1120px) {
+ .menuscreen .trade.sewing .faces .face {text-align:center}
+ .menuscreen .trade.sewing .faces .face .contact-art {display:block;float:none;--portrait:42px;margin:0 auto 4px}
+ .menuscreen .trade.sewing .faces .face b {font-size:15px;line-height:1.25;overflow-wrap:normal}
+ .menuscreen .trade.sewing .faces .face :is(span,em) {font-size:11px;line-height:1.25}
+}
