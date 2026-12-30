@@ -2,6 +2,8 @@ import { healthBars, foodWater } from './healthBars.js';
 /** Raid panels. Only the server-supplied, already searched part of a body is visible. */
 import { h, mk } from './dom.js';
 import { cap, capFor } from './padGlyph.js';
+import {showFinds,findMount,mountLayer} from './findMounts.js';
+import {CELL} from './icons.js';
 import { kitEl, gridEl, bodyEl } from './inv.js';
 import { itemDef } from '../../shared/items/registry.js';
 import { everyItem, sizeOf, unpacked } from '../../shared/items/inventory.js';
@@ -60,18 +62,27 @@ function searchSteps(box) {
   }));
 }
 
-function source(box, take, touch, toggle, {all,key}={}) {
+function source(box, take, touch, toggle, {all,key}={}, display) {
   if (!box) return [ground()];
   const isBody = !!box.grid.parts;
   const it = box.evidence?.items[0]?.item;
-  const evidence = it && h('div.quest-pickup', {}, gridEl(box.evidence, 'evidence'),
-    h('div', {}, h('small', {}, 'Personal quest item'), h('b', {}, itemDef(it.id).name)),
-    h('button.small', { onclick: () => take(it.uid) }, 'Take'));
+  const slot=it && gridEl(box.evidence, 'evidence');
+  if(it){
+    display.quest=findMount(it.id);
+    if(display.quest)showFinds(box.evidence,slot,new Map(),CELL);
+  }
+  const evidence = it ? h('div.quest-pickup', {}, slot,
+    h('div', {}, h('small', {}, box.fixture?'Personal request':'Personal quest item'), h('b', {}, itemDef(it.id).name)),
+    h('button.small', { onclick: () => take(it.uid) }, 'Take'))
+    : display.quest && h('div.quest-pickup', {},
+       h('span',{'aria-hidden':'true',style:'flex:none;width:'+CELL+'px;height:'+CELL+'px;opacity:.72;background:'+mountLayer(display.quest.base)}),
+       h('div',{},h('small',{},display.quest.name),h('b',{},'Hand removed')));
   const n = isBody ? null : box.grid.items.length + Number(!!it);
   const status = isBody ? (box.search ? 'Searching · '+searchAreas[box.search.at] : 'Searched') : n ? n+(n===1?' item':' items') : 'Empty';
-  const caption = h('div.find-head',{}, h('small',{},isBody?'Body search':'Container'),
+  const caption = h('div.find-head',{}, h('small',{},isBody?'Body search':box.fixture?'Inspection':'Container'),
     h('b',{},box.name), h('span',{role:'status'},status));
   const items=isBody ? bodyEl(box) : gridEl(box.grid,'loot');
+  if(!isBody&&!box.holder)showFinds(box.grid,items,display.seen,CELL);
   const pending=isBody && !!box.search && !items.querySelector('.slots .item,.bags .grid');
   return [caption, isBody && searchSteps(box), evidence,
     all && h('button.take-all',{disabled:!(isBody?[...everyItem({loot:box.grid})].length:n),onclick:all},key&&cap(key('next')),'Take all'),
@@ -137,7 +148,7 @@ export function makeFieldKit(figure, close, touch) {
     el.classList.toggle('narrow-kit',narrow);
   }
   compact.addEventListener('change',arrange);
-  let lastBox, lastHealth;
+  let lastBox, lastHealth, display={seen:new Map()};
   return {
     el,
     update(health,treating,clock,late,blood,me) {
@@ -171,6 +182,7 @@ export function makeFieldKit(figure, close, touch) {
       const moving=cancel&&['transfer','backpack'].includes(action?.kind);
       transfer.replaceChildren(...(moving?[cancel]:[]));
       const reset=lastBox!==box?.id;
+      if(reset)display={seen:new Map()};
       lastBox=box?.id;
       const y=left.scrollTop, x=left.scrollLeft, top=right.scrollTop, scroll=right.scrollLeft;
       const sy=storage.scrollTop, sx=storage.scrollLeft;
@@ -186,7 +198,7 @@ export function makeFieldKit(figure, close, touch) {
       right.classList.toggle('on-ground',!box);
       right.classList.toggle('on-body',!!box?.grid.parts);
       if(reset)showEmpty(true);
-      right.replaceChildren(...source(box,take,touch,emptySlots,ways).filter(Boolean));
+      right.replaceChildren(...source(box,take,touch,emptySlots,ways,display).filter(Boolean));
       loot.disabled=!right.querySelector('.their .bags .grid');
       arrange();
       storage.scrollTop=sy; storage.scrollLeft=sx;

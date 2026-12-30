@@ -408,6 +408,22 @@ function places(g, s) {
     }
     g.restore();
   }
+  // Only the assigned radio gets a signal marker. Use the same visibility
+  // rules as a power switch and hand off to the normal reticle at arm's reach.
+  const radio=s.courier;
+  if(radio?.stage===1 && radio.id && !radio.closed && radio.z===me.z && s.near?.id!==radio.id &&
+      !me.dazzled && Math.hypot(me.x-radio.x,me.y-radio.y)<7 && !obscured(me,radio,clouds) &&
+      bodyVisible(wallsOf(map,me.z),me.x,me.y,radio.x,radio.y,0)){
+    const [x,y]=view.project(radio.x,radio.y,radio.z,2.35);
+    g.save();g.translate(x,y);g.fillStyle='#07191ded';g.strokeStyle='#85f6d6';g.lineWidth=1.5;
+    g.beginPath();g.arc(0,0,10,0,Math.PI*2);g.fill();g.stroke();
+    g.fillStyle=g.strokeStyle;
+    g.beginPath();g.arc(0,0,1.7,0,Math.PI*2);g.fill();
+    for(const r of [4,7])for(const a of [0,Math.PI]){
+      g.beginPath();g.arc(0,0,r,a-.79,a+.79);g.stroke();
+    }
+    g.restore();
+  }
   // A service cabinet is easy to miss in an unlit room. Show its pilot
   // light only at close range with an unobstructed view of the panel.
   if (map.fixtures && !me.dazzled) for (const p of map.fixtures.panels) {
@@ -440,7 +456,7 @@ function places(g, s) {
     if (c.z !== me.z) continue;
     const by = handleOf(c, me), d = Math.hypot(by.x - me.x, by.y - me.y);
     if (d > 6.5 || s.near?.id === c.id || obscured(me,by,clouds) || !bodyVisible(wallsOf(map, me.z), me.x, me.y, by.x, by.y)) continue;
-    const [x, y] = view.project(c.x, c.y, c.z, (c.goods ? c.tall ? 1.6 : .8 : containerStyles(map).get(c.id)?.height ?? .8) + .3), a = (1 - d / 6.5) * 0.8;
+    const [x, y] = view.project(c.x, c.y, c.z, (view.level?.personal?.has(c.id) ? 1.3 : c.goods ? c.tall ? 1.6 : .8 : containerStyles(map).get(c.id)?.height ?? .8) + .3), a = (1 - d / 6.5) * 0.8;
     const searched = s.searched.has(c.id);
     g.save(); g.translate(x,y); g.globalAlpha = Math.min(1,a*1.5);
     g.lineWidth=1.5; g.lineJoin='round';

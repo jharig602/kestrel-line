@@ -13,6 +13,7 @@ import { aimFromShoulder } from '../shared/sim/actor.js';
 import { actionPose, reloadPose } from '../shared/sim/gestures.js';
 import { activeSlot } from './careers.js';
 import { shareCount } from '../shared/items/aid.js';
+import { personalSites } from './render/personalSites.js';
 import { courierTask } from './ui/courier.js';
 import { waybill } from './ui/waybill.js';
 import { guide } from './ui/exfil.js';
@@ -337,7 +338,13 @@ const net = connect({
     [S2C.OPENED]: (m) => {
       if (m.id === null) { game.box = null; if (game.bagOpen) drawBag(); return; }
       const style = game.map && containerStyles(game.map).get(m.id);
-      if (style) m.name = style.name;
+      const site=game.map && personalSites(game.map).get(m.id);
+      if(site){
+        m.name=site.name;
+        m.fixture=true;
+        const piece=view.level?.personal?.get(m.id);
+        if(piece && m.claimed)piece.visible=false;
+      }else if (style) m.name = style.name;
       m.at = performance.now(); if (game.box?.id !== m.id) lead.opened(); game.box = m; if (!m.search) game.searched.add(m.id);
       if (!game.bagOpen) openBag(); else drawBag();
     },
@@ -394,6 +401,7 @@ const net = connect({
       else if(text)toast(text);
     },
     act: (m) => {
+      if(m.a?.kind==='relay' && game.action?.kind!=='relay')sound.ui('dispatch');
       if (m.a?.kind==='switch' && pred.me.weapon) pred.me.weapon.reloading=0;
       if (m.a?.kind==='switch' || game.action?.kind==='switch') pred.me.busy=!!m.a;
       if(m.a?.kind==='craft')recipesOpen=false;
@@ -624,6 +632,7 @@ function enterRaid(m) {
   trackReload(null); wasTrigger = false;
   if (loading?.prepared!==base) view.load(base, game.extracts);
   view.level.map=game.map;
+  for(const [id,piece] of view.level.personal||[])piece.visible=!m.removed?.includes(id);
   setMode('raid');
   nearest = null; targets.reset(); touch?.near(null);
   if (input.pad) input.pad.aim = pred.me.aim;
@@ -910,17 +919,26 @@ function findNearest() {
     if (!inSector(me.sector,{x,y}) || d > ACTION.REACH || !canTouch(game.map, me, { x, y, z }, ACTION.REACH)) return;
     choices.push({id,x,y,z,name,verb,wants,footprint,loot:true,...extra});
   };
-  const styles = containerStyles(game.map);
+  const styles = containerStyles(game.map), sites=personalSites(game.map);
+  const radio=game.courier;
+  if(radio?.stage===1 && radio.id && !radio.closed)
+    consider(radio.id,radio.x,radio.y,radio.z,'Dispatch radio','Transmit · 6s',null,null,{height:1.7});
   for (const c of game.map.containers) {
     const job=game.courier?.id===c.id?game.courier:null;
     const pickup=!training&&game.fieldRoute?.pickups.get(c.id);
+    const site=sites.get(c.id);
+    if(site){
+      const title=pickup?'★ '+pickup+' · '+site.name:site.name;
+      consider(c.id,c.x,c.y,c.z,job?job.name+' · '+title:title,'Inspect',null,null,{height:1.1});
+      continue;
+    }
     const label=styles.get(c.id)?.name || c.name;
     const name=reserveAt(game.map.id,c)?label+' · Reserve':label;
     if(game.map.outage && c.kind==='safe'){
       consider(c.id,c.x,c.y,c.z,'Safe · Grid offline','Inspect');
       continue;
     }
-    consider(c.id,c.x,c.y,c.z,job?job.name+' · '+name:pickup?'★ '+pickup+' · '+name:name,job?.stage===1?'Transmit · 6s':game.searched.has(c.id)?'Open':'Search',null,null,c.host?{height:c.tall?1.5:.8}:undefined,c.host?c:undefined);
+    consider(c.id,c.x,c.y,c.z,job?job.name+' · '+name:pickup?'★ '+pickup+' · '+name:name,game.searched.has(c.id)?'Open':'Search',null,null,c.host?{height:c.tall?1.5:.8}:undefined,c.host?c:undefined);
   }
   for (const c of game.map.furniture) consider(c.id, c.x, c.y, c.z, c.name, game.searched.has(c.id) ? 'Open' : 'Search', null, null, { height: c.tall ? 1.5 : 0.8 }, c);
   for (const [id, l] of view.loose) { const d = l.userData, def = itemDef(d.item); consider(id, d.x, d.y, d.z, def.stack > 1 ? `${def.name} x${d.n}` : def.name, 'Take', game.wants({ id: d.item, fir: true }), def, {itemId:d.item}); }

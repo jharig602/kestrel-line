@@ -1,3 +1,6 @@
+import { personalSites, buildPersonal } from './personalSites.js';
+import { dispatchRadio } from './dispatchRadio.js';
+import { relayStations } from '../../shared/world/dispatchRelays.js';
 import {coverModel} from './arrivalCover.js';
 import {materialSteps} from './materials.js';
 import {fitDeposit} from './roofDeposits.js';
@@ -92,7 +95,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
   const bare = thawed(map);
   U.uRegionID.value=['','checkpoint','freight','mill','blackpine','resort','quarry','relay','tunnels'].indexOf(map.id);
   U.uTerrain.value = bare ? (['quarry','freight'].includes(map.id) ? 2 : 1) : 0;
-  const level = { bare, map, root, floors: [], lanterns: [], mood: MOOD[map.light] || MOOD.dusk };
+  const level = { bare, map, root, personal:new Map(), floors: [], lanterns: [], mood: MOOD[map.light] || MOOD.dusk };
 
   const lines=detailWindow(level.floors,mobile);
   level.centreLines=lines.centre;
@@ -173,6 +176,13 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       }
       if(!z&&boards[map.id])signage(props,mesh,skin,disposables,boards[map.id]);
       yield* furnish(map, z, { props, glass, fence, wild });
+      if(map.land?.entries){
+        for(const site of personalSites(map).values())if(site.box.z===z){
+          const part=buildPersonal(props,site);
+          level.personal.set(site.box.id,mesh(part,skin({}, {grime:true})));
+        }
+        for(const r of relayStations(map).values())if(r.z===z)dispatchRadio(props,r);
+      }
       if(!z)for(const q of map.land?.cover||[])coverModel(props,q);
       if(map.id==='blackpine'&&z===1&&map.land?.entries){
         const bearing=kind=>{
@@ -870,6 +880,7 @@ function* furnish(map, z, { props, glass, fence, wild }) {
 
     const c = boxes.get(`${x},${y}`);
     if (c) {
+      if(personalSites(map).has(c.id))continue;
       const model=containerStyles(map).get(c.id)?.model||c.kind,begin=props.p.length;
       props.profile=containerSkins[model];
       container(props,c,facing(at,x,y),model);

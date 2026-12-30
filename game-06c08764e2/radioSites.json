@@ -1,0 +1,3027 @@
+{
+  "radios": [
+    {
+      "id": "radio-0-150-37",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "outer-signal-stores",
+      "room": "Signal Stores",
+      "x": 150.5,
+      "y": 37.08,
+      "operatingPoint": {
+        "x": 150.5,
+        "y": 37.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 150,
+        "y": 36,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-12-97",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "garage",
+      "room": "Motor Pool",
+      "x": 12.5,
+      "y": 97.08,
+      "operatingPoint": {
+        "x": 12.5,
+        "y": 97.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 12,
+        "y": 96,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-160-131",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "impound",
+      "room": "Impound Yard",
+      "x": 160.5,
+      "y": 131.08,
+      "operatingPoint": {
+        "x": 160.5,
+        "y": 131.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 160,
+        "y": 130,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-1-26-11",
+      "map": "checkpoint",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "flats-level-2",
+      "room": "Courtyard Apartments",
+      "x": 26.5,
+      "y": 11.08,
+      "operatingPoint": {
+        "x": 26.5,
+        "y": 11.5,
+        "z": 1
+      },
+      "wall": {
+        "x": 26,
+        "y": 10,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-216-26",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "scale",
+      "room": "Weigh Office",
+      "x": 216.5,
+      "y": 26.08,
+      "operatingPoint": {
+        "x": 216.5,
+        "y": 26.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 216,
+        "y": 25,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-93-7",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "stable",
+      "room": "Stables",
+      "x": 93.5,
+      "y": 7.08,
+      "operatingPoint": {
+        "x": 93.5,
+        "y": 7.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 93,
+        "y": 6,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-63-125",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "isolation",
+      "room": "Isolation Ward",
+      "x": 63.5,
+      "y": 125.08,
+      "operatingPoint": {
+        "x": 63.5,
+        "y": 125.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 63,
+        "y": 124,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-71-54",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "police",
+      "room": "Night Court",
+      "x": 71.5,
+      "y": 54.08,
+      "operatingPoint": {
+        "x": 71.5,
+        "y": 54.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 71,
+        "y": 53,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-140-96",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "inspection",
+      "room": "Weigh Station",
+      "x": 140.5,
+      "y": 96.08,
+      "operatingPoint": {
+        "x": 140.5,
+        "y": 96.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 140,
+        "y": 95,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-180-15",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "bondhouse",
+      "room": "Seizure Store",
+      "x": 180.5,
+      "y": 15.08,
+      "operatingPoint": {
+        "x": 180.5,
+        "y": 15.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 180,
+        "y": 14,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-187-106",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "watch",
+      "room": "Watch House",
+      "x": 187.5,
+      "y": 106.08,
+      "operatingPoint": {
+        "x": 187.5,
+        "y": 106.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 187,
+        "y": 105,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-4-48-81",
+      "map": "checkpoint",
+      "floor": 4,
+      "floorLabel": "Basement",
+      "zone": "custody",
+      "room": "Evidence Lockup",
+      "x": 48.5,
+      "y": 81.08,
+      "operatingPoint": {
+        "x": 48.5,
+        "y": 81.5,
+        "z": 4
+      },
+      "wall": {
+        "x": 48,
+        "y": 80,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-90-109",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "dispatch",
+      "room": "Dispatch Office",
+      "x": 90.5,
+      "y": 109.08,
+      "operatingPoint": {
+        "x": 90.5,
+        "y": 109.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 90,
+        "y": 108,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-247-15",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "outer-breakers-yard",
+      "room": "Breakers Yard",
+      "x": 247.5,
+      "y": 15.08,
+      "operatingPoint": {
+        "x": 247.5,
+        "y": 15.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 247,
+        "y": 14,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-13-28",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "quay",
+      "room": "Fitting Quay",
+      "x": 13.5,
+      "y": 28.08,
+      "operatingPoint": {
+        "x": 13.5,
+        "y": 28.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 13,
+        "y": 27,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-145-13",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "netaid",
+      "room": "Port Infirmary",
+      "x": 145.5,
+      "y": 13.08,
+      "operatingPoint": {
+        "x": 145.5,
+        "y": 13.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 145,
+        "y": 12,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-209-104",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "depot",
+      "room": "Engine Shed",
+      "x": 209.5,
+      "y": 104.08,
+      "operatingPoint": {
+        "x": 209.5,
+        "y": 104.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 209,
+        "y": 103,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-28-103",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "foundry",
+      "room": "Wheel Foundry",
+      "x": 28.5,
+      "y": 103.08,
+      "operatingPoint": {
+        "x": 28.5,
+        "y": 103.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 28,
+        "y": 102,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-1-132-96",
+      "map": "freight",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "switchman-level-2",
+      "room": "Signal Cabin",
+      "x": 132.5,
+      "y": 96.08,
+      "operatingPoint": {
+        "x": 132.5,
+        "y": 96.5,
+        "z": 1
+      },
+      "wall": {
+        "x": 132,
+        "y": 95,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-1-195-48",
+      "map": "freight",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "engine-level-2",
+      "room": "Engine Control",
+      "x": 195.5,
+      "y": 48.08,
+      "operatingPoint": {
+        "x": 195.5,
+        "y": 48.5,
+        "z": 1
+      },
+      "wall": {
+        "x": 195,
+        "y": 47,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-90-59",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "dockers",
+      "room": "Dockers’ Hall",
+      "x": 90.5,
+      "y": 59.08,
+      "operatingPoint": {
+        "x": 90.5,
+        "y": 59.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 90,
+        "y": 58,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-40-58",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "parcels",
+      "room": "Dead Letter Office",
+      "x": 40.5,
+      "y": 58.08,
+      "operatingPoint": {
+        "x": 40.5,
+        "y": 58.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 40,
+        "y": 57,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-107-17",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "outer-fish-market",
+      "room": "Fish Market",
+      "x": 107.5,
+      "y": 17.08,
+      "operatingPoint": {
+        "x": 107.5,
+        "y": 17.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 107,
+        "y": 16,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-201-16",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "dock",
+      "room": "Dry Dock 9",
+      "x": 201.5,
+      "y": 16.08,
+      "operatingPoint": {
+        "x": 201.5,
+        "y": 16.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 201,
+        "y": 15,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-71-79",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "square",
+      "room": "Flood Market",
+      "x": 71.5,
+      "y": 79.08,
+      "operatingPoint": {
+        "x": 71.5,
+        "y": 79.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 71,
+        "y": 78,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-0-152-11",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "chapel",
+      "room": "Chapel Steps",
+      "x": 152.5,
+      "y": 11.08,
+      "operatingPoint": {
+        "x": 152.5,
+        "y": 11.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 152,
+        "y": 10,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-15-13",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "depot",
+      "room": "Rag Warehouse",
+      "x": 15.5,
+      "y": 13.08,
+      "operatingPoint": {
+        "x": 15.5,
+        "y": 13.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 15,
+        "y": 12,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-148-111",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "mail",
+      "room": "Ferry Post",
+      "x": 148.5,
+      "y": 111.08,
+      "operatingPoint": {
+        "x": 148.5,
+        "y": 111.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 148,
+        "y": 110,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-19-97",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "shed",
+      "room": "Net Mender",
+      "x": 19.5,
+      "y": 97.08,
+      "operatingPoint": {
+        "x": 19.5,
+        "y": 97.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 19,
+        "y": 96,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-69-13",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "outer-pulpworks",
+      "room": "Pulpworks",
+      "x": 69.5,
+      "y": 13.08,
+      "operatingPoint": {
+        "x": 69.5,
+        "y": 13.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 69,
+        "y": 12,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-4-107-43",
+      "map": "mill",
+      "floor": 4,
+      "floorLabel": "Basement",
+      "zone": "sluice",
+      "room": "Sluice Control",
+      "x": 107.5,
+      "y": 43.08,
+      "operatingPoint": {
+        "x": 107.5,
+        "y": 43.5,
+        "z": 4
+      },
+      "wall": {
+        "x": 107,
+        "y": 42,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-43-47",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "payroll",
+      "room": "Wage Office",
+      "x": 43.5,
+      "y": 47.08,
+      "operatingPoint": {
+        "x": 43.5,
+        "y": 47.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 43,
+        "y": 46,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-119-84",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "pumps",
+      "room": "Pump Exchange",
+      "x": 119.5,
+      "y": 84.08,
+      "operatingPoint": {
+        "x": 119.5,
+        "y": 84.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 119,
+        "y": 83,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-155-45",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "bakehouse",
+      "room": "Bread Kitchen",
+      "x": 155.5,
+      "y": 45.08,
+      "operatingPoint": {
+        "x": 155.5,
+        "y": 45.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 155,
+        "y": 44,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-118-13",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "lodge",
+      "room": "Pilgrim House",
+      "x": 118.5,
+      "y": 13.08,
+      "operatingPoint": {
+        "x": 118.5,
+        "y": 13.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 118,
+        "y": 12,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-166-85",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "outer-silage-plant",
+      "room": "Silage Plant",
+      "x": 166.5,
+      "y": 85.08,
+      "operatingPoint": {
+        "x": 166.5,
+        "y": 85.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 166,
+        "y": 84,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-97-18",
+      "map": "blackpine",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "burn",
+      "room": "Lightning Scar",
+      "x": 97.5,
+      "y": 18.08,
+      "operatingPoint": {
+        "x": 97.5,
+        "y": 18.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 97,
+        "y": 17,
+        "side": "north",
+        "material": "rock"
+      }
+    },
+    {
+      "id": "radio-2-59-83",
+      "map": "blackpine",
+      "floor": 2,
+      "floorLabel": "Basement",
+      "zone": "cistern-pine",
+      "room": "Fire Cistern",
+      "x": 59.5,
+      "y": 83.08,
+      "operatingPoint": {
+        "x": 59.5,
+        "y": 83.5,
+        "z": 2
+      },
+      "wall": {
+        "x": 59,
+        "y": 82,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-2-91-83",
+      "map": "blackpine",
+      "floor": 2,
+      "floorLabel": "Basement",
+      "zone": "boathouse",
+      "room": "Boat Cellar",
+      "x": 91.5,
+      "y": 83.08,
+      "operatingPoint": {
+        "x": 91.5,
+        "y": 83.5,
+        "z": 2
+      },
+      "wall": {
+        "x": 91,
+        "y": 82,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-2-75-83",
+      "map": "blackpine",
+      "floor": 2,
+      "floorLabel": "Basement",
+      "zone": "culvert",
+      "room": "Storm Culvert",
+      "x": 75.5,
+      "y": 83.08,
+      "operatingPoint": {
+        "x": 75.5,
+        "y": 83.5,
+        "z": 2
+      },
+      "wall": {
+        "x": 75,
+        "y": 82,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-92-67",
+      "map": "resort",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "drive",
+      "room": "Hotel Drive",
+      "x": 92.5,
+      "y": 67.08,
+      "operatingPoint": {
+        "x": 92.5,
+        "y": 67.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 92,
+        "y": 66,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-2-122-24",
+      "map": "resort",
+      "floor": 2,
+      "floorLabel": "Basement",
+      "zone": "bores",
+      "room": "Thermal Springs",
+      "x": 122.5,
+      "y": 24.08,
+      "operatingPoint": {
+        "x": 122.5,
+        "y": 24.5,
+        "z": 2
+      },
+      "wall": {
+        "x": 122,
+        "y": 23,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-2-74-24",
+      "map": "resort",
+      "floor": 2,
+      "floorLabel": "Basement",
+      "zone": "wine",
+      "room": "Wine Cellar",
+      "x": 74.5,
+      "y": 24.08,
+      "operatingPoint": {
+        "x": 74.5,
+        "y": 24.5,
+        "z": 2
+      },
+      "wall": {
+        "x": 74,
+        "y": 23,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-2-90-24",
+      "map": "resort",
+      "floor": 2,
+      "floorLabel": "Basement",
+      "zone": "laundry",
+      "room": "Laundry",
+      "x": 90.5,
+      "y": 24.08,
+      "operatingPoint": {
+        "x": 90.5,
+        "y": 24.5,
+        "z": 2
+      },
+      "wall": {
+        "x": 90,
+        "y": 23,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-2-106-24",
+      "map": "resort",
+      "floor": 2,
+      "floorLabel": "Basement",
+      "zone": "boiler",
+      "room": "Boiler Room",
+      "x": 106.5,
+      "y": 24.08,
+      "operatingPoint": {
+        "x": 106.5,
+        "y": 24.5,
+        "z": 2
+      },
+      "wall": {
+        "x": 106,
+        "y": 23,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-107-80",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "belt",
+      "room": "Belt Nine",
+      "x": 107.5,
+      "y": 80.08,
+      "operatingPoint": {
+        "x": 107.5,
+        "y": 80.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 107,
+        "y": 79,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-22-119",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "store",
+      "room": "Test Pit",
+      "x": 22.5,
+      "y": 119.08,
+      "operatingPoint": {
+        "x": 22.5,
+        "y": 119.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 22,
+        "y": 118,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-0-37-19",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "assay",
+      "room": "Assay House",
+      "x": 37.5,
+      "y": 19.08,
+      "operatingPoint": {
+        "x": 37.5,
+        "y": 19.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 37,
+        "y": 18,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-0-180-26",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "weigh",
+      "room": "Blasting Store",
+      "x": 180.5,
+      "y": 26.08,
+      "operatingPoint": {
+        "x": 180.5,
+        "y": 26.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 180,
+        "y": 25,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-0-182-120",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "shop",
+      "room": "Haul Garage",
+      "x": 182.5,
+      "y": 120.08,
+      "operatingPoint": {
+        "x": 182.5,
+        "y": 120.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 182,
+        "y": 119,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-0-121-15",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "screen",
+      "room": "Screen House",
+      "x": 121.5,
+      "y": 15.08,
+      "operatingPoint": {
+        "x": 121.5,
+        "y": 15.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 121,
+        "y": 14,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-0-152-86",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "east",
+      "room": "Shale Ramp",
+      "x": 152.5,
+      "y": 86.08,
+      "operatingPoint": {
+        "x": 152.5,
+        "y": 86.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 152,
+        "y": 85,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-4-81-113",
+      "map": "quarry",
+      "floor": 4,
+      "floorLabel": "Basement",
+      "zone": "intake",
+      "room": "Slurry Intake",
+      "x": 81.5,
+      "y": 113.08,
+      "operatingPoint": {
+        "x": 81.5,
+        "y": 113.5,
+        "z": 4
+      },
+      "wall": {
+        "x": 81,
+        "y": 112,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-1-78-14",
+      "map": "quarry",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "office-level-2",
+      "room": "Shift Records",
+      "x": 78.5,
+      "y": 14.08,
+      "operatingPoint": {
+        "x": 78.5,
+        "y": 14.5,
+        "z": 1
+      },
+      "wall": {
+        "x": 78,
+        "y": 13,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-0-21-51",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "garage",
+      "room": "Jack Shed",
+      "x": 21.5,
+      "y": 51.08,
+      "operatingPoint": {
+        "x": 21.5,
+        "y": 51.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 21,
+        "y": 50,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-4-129-113",
+      "map": "quarry",
+      "floor": 4,
+      "floorLabel": "Basement",
+      "zone": "refuge",
+      "room": "Refuge Chamber",
+      "x": 129.5,
+      "y": 113.08,
+      "operatingPoint": {
+        "x": 129.5,
+        "y": 113.5,
+        "z": 4
+      },
+      "wall": {
+        "x": 129,
+        "y": 112,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-177-60",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "baths",
+      "room": "Miner Baths",
+      "x": 177.5,
+      "y": 60.08,
+      "operatingPoint": {
+        "x": 177.5,
+        "y": 60.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 177,
+        "y": 59,
+        "side": "north",
+        "material": "sheet"
+      }
+    },
+    {
+      "id": "radio-4-86-49",
+      "map": "relay",
+      "floor": 4,
+      "floorLabel": "Basement",
+      "zone": "bunker",
+      "room": "Command Bunker",
+      "x": 86.5,
+      "y": 49.08,
+      "operatingPoint": {
+        "x": 86.5,
+        "y": 49.5,
+        "z": 4
+      },
+      "wall": {
+        "x": 86,
+        "y": 48,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-204-117",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "outer-motor-pool",
+      "room": "Motor Pool",
+      "x": 204.5,
+      "y": 117.08,
+      "operatingPoint": {
+        "x": 204.5,
+        "y": 117.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 204,
+        "y": 116,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-185-14",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "summit",
+      "room": "Telescope Enclosure",
+      "x": 185.5,
+      "y": 14.08,
+      "operatingPoint": {
+        "x": 185.5,
+        "y": 14.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 185,
+        "y": 13,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-15-115",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "parachute",
+      "room": "Drop Store",
+      "x": 15.5,
+      "y": 115.08,
+      "operatingPoint": {
+        "x": 15.5,
+        "y": 115.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 15,
+        "y": 114,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-116-145",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "pass",
+      "room": "Serpentine Pass",
+      "x": 116.5,
+      "y": 145.08,
+      "operatingPoint": {
+        "x": 116.5,
+        "y": 145.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 116,
+        "y": 144,
+        "side": "north",
+        "material": "rock"
+      }
+    },
+    {
+      "id": "radio-0-23-30",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "fuel",
+      "room": "Fuel House",
+      "x": 23.5,
+      "y": 30.08,
+      "operatingPoint": {
+        "x": 23.5,
+        "y": 30.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 23,
+        "y": 29,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-143-93",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "astronomy",
+      "room": "Astronomers’ Lodge",
+      "x": 143.5,
+      "y": 93.08,
+      "operatingPoint": {
+        "x": 143.5,
+        "y": 93.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 143,
+        "y": 92,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-122-11",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "cryolab",
+      "room": "Cryogenics",
+      "x": 122.5,
+      "y": 11.08,
+      "operatingPoint": {
+        "x": 122.5,
+        "y": 11.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 122,
+        "y": 10,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-199-61",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "cache",
+      "room": "Avalanche Cache",
+      "x": 199.5,
+      "y": 61.08,
+      "operatingPoint": {
+        "x": 199.5,
+        "y": 61.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 199,
+        "y": 60,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-61-112",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "refuge",
+      "room": "Storm Shelter",
+      "x": 61.5,
+      "y": 112.08,
+      "operatingPoint": {
+        "x": 61.5,
+        "y": 112.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 61,
+        "y": 111,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-154-53",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "aerial",
+      "room": "Antenna Workshop",
+      "x": 154.5,
+      "y": 53.08,
+      "operatingPoint": {
+        "x": 154.5,
+        "y": 53.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 154,
+        "y": 52,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-53-67",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "records",
+      "room": "Tape Library",
+      "x": 53.5,
+      "y": 67.08,
+      "operatingPoint": {
+        "x": 53.5,
+        "y": 67.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 53,
+        "y": 66,
+        "side": "north",
+        "material": "brick"
+      }
+    },
+    {
+      "id": "radio-0-22-12",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "north-cave",
+      "room": "Upper Cavern",
+      "x": 22.5,
+      "y": 12.08,
+      "operatingPoint": {
+        "x": 22.5,
+        "y": 12.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 22,
+        "y": 11,
+        "side": "north",
+        "material": "rock"
+      }
+    },
+    {
+      "id": "radio-0-189-100",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "refit",
+      "room": "Repair Bay",
+      "x": 189.5,
+      "y": 100.08,
+      "operatingPoint": {
+        "x": 189.5,
+        "y": 100.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 189,
+        "y": 99,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-1-61-103",
+      "map": "tunnels",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "winding-level-2",
+      "room": "Hoist Controls",
+      "x": 61.5,
+      "y": 103.08,
+      "operatingPoint": {
+        "x": 61.5,
+        "y": 103.5,
+        "z": 1
+      },
+      "wall": {
+        "x": 61,
+        "y": 102,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-158-17",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "turbines",
+      "room": "Turbine Hall",
+      "x": 158.5,
+      "y": 17.08,
+      "operatingPoint": {
+        "x": 158.5,
+        "y": 17.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 158,
+        "y": 16,
+        "side": "north",
+        "material": "rock"
+      }
+    },
+    {
+      "id": "radio-0-95-49",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "pumps",
+      "room": "Pump Room",
+      "x": 95.5,
+      "y": 49.08,
+      "operatingPoint": {
+        "x": 95.5,
+        "y": 49.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 95,
+        "y": 48,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-49-50",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "stores",
+      "room": "Stores",
+      "x": 49.5,
+      "y": 50.08,
+      "operatingPoint": {
+        "x": 49.5,
+        "y": 50.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 49,
+        "y": 49,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-21-88",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "south-cave",
+      "room": "Lower Cavern",
+      "x": 21.5,
+      "y": 88.08,
+      "operatingPoint": {
+        "x": 21.5,
+        "y": 88.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 21,
+        "y": 87,
+        "side": "north",
+        "material": "rock"
+      }
+    },
+    {
+      "id": "radio-0-100-102",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "pump-hall",
+      "room": "Pressure Hall",
+      "x": 100.5,
+      "y": 102.08,
+      "operatingPoint": {
+        "x": 100.5,
+        "y": 102.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 100,
+        "y": 101,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-62-14",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "generators",
+      "room": "Generator Hall",
+      "x": 62.5,
+      "y": 14.08,
+      "operatingPoint": {
+        "x": 62.5,
+        "y": 14.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 62,
+        "y": 13,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-161-74",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "gallery",
+      "room": "Flood Gallery",
+      "x": 161.5,
+      "y": 74.08,
+      "operatingPoint": {
+        "x": 161.5,
+        "y": 74.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 161,
+        "y": 73,
+        "side": "north",
+        "material": "rock"
+      }
+    },
+    {
+      "id": "radio-0-129-66",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "vault",
+      "room": "Filter Vault",
+      "x": 129.5,
+      "y": 66.08,
+      "operatingPoint": {
+        "x": 129.5,
+        "y": 66.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 129,
+        "y": 65,
+        "side": "north",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "radio-0-99-18",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "comms",
+      "room": "Relay Room",
+      "x": 99.5,
+      "y": 18.08,
+      "operatingPoint": {
+        "x": 99.5,
+        "y": 18.5,
+        "z": 0
+      },
+      "wall": {
+        "x": 99,
+        "y": 17,
+        "side": "north",
+        "material": "concrete"
+      }
+    }
+  ],
+  "personal": [
+    {
+      "itemId": "proof-reel",
+      "questId": "reel",
+      "questName": "The Last Screening",
+      "type": "evidence",
+      "fixture": "Film rewinder",
+      "containerId": "0.60.28",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "cinema",
+      "room": "Aurora Cinema",
+      "x": 60.5,
+      "y": 28.5,
+      "operatingPoint": {
+        "x": 59.5,
+        "y": 28.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-letter",
+      "questId": "line01",
+      "questName": "Return to Sender",
+      "type": "evidence",
+      "fixture": "Mail pigeonholes",
+      "containerId": "0.38.47",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "mail",
+      "room": "Parcel Office",
+      "x": 38.5,
+      "y": 47.5,
+      "operatingPoint": {
+        "x": 37.5,
+        "y": 47.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-punchcard",
+      "questId": "v-window",
+      "questName": "Window Number Four",
+      "type": "evidence",
+      "fixture": "Time clock",
+      "containerId": "0.207.26",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "scale",
+      "room": "Weigh Office",
+      "x": 207.5,
+      "y": 26.5,
+      "operatingPoint": {
+        "x": 206.5,
+        "y": 26.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-claim",
+      "questId": "m-clockwork",
+      "questName": "The Fifth Claim",
+      "type": "evidence",
+      "fixture": "Teller window",
+      "containerId": "0.42.29",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "bank",
+      "room": "Exchange Bank",
+      "x": 42.5,
+      "y": 29.5,
+      "operatingPoint": {
+        "x": 41.5,
+        "y": 29.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-replacement",
+      "questId": "line-slip",
+      "questName": "The Second Postmark",
+      "type": "evidence",
+      "fixture": "Stamp carousel",
+      "containerId": "0.23.57",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "stationer",
+      "room": "Telegraph Office",
+      "x": 23.5,
+      "y": 57.5,
+      "operatingPoint": {
+        "x": 22.5,
+        "y": 57.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-bookings",
+      "questId": "district-night-bus",
+      "questName": "The Night Bus",
+      "type": "evidence",
+      "fixture": "Reception counter",
+      "containerId": "0.82.25",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "pension",
+      "room": "Pension No. 4",
+      "x": 82.5,
+      "y": 25.5,
+      "operatingPoint": {
+        "x": 81.5,
+        "y": 25.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-tap",
+      "questId": "district-voices",
+      "questName": "Spare Frequency",
+      "type": "evidence",
+      "fixture": "Junction box",
+      "containerId": "1.134.12",
+      "map": "checkpoint",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "mezzanine",
+      "room": "Warehouse Mezzanine",
+      "x": 134.5,
+      "y": 12.5,
+      "operatingPoint": {
+        "x": 133.5,
+        "y": 12.5,
+        "z": 1
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-third",
+      "questId": "a-third-copy",
+      "questName": "In Triplicate",
+      "type": "evidence",
+      "fixture": "Customs counter",
+      "containerId": "0.147.37",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "customs",
+      "room": "Customs Hall",
+      "x": 147.5,
+      "y": 37.5,
+      "operatingPoint": {
+        "x": 146.5,
+        "y": 37.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-dental",
+      "questId": "a-teeth",
+      "questName": "Two Crosses, Top Row",
+      "type": "evidence",
+      "fixture": "Clinic trolley",
+      "containerId": "0.78.9",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "chemist",
+      "room": "Dispensary",
+      "x": 78.5,
+      "y": 9.5,
+      "operatingPoint": {
+        "x": 77.5,
+        "y": 9.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "key-job-bank",
+      "questId": "m-clockwork",
+      "questName": "The Fifth Claim",
+      "type": "key",
+      "fixture": "Telegraph desk",
+      "containerId": "0.28.63",
+      "map": "checkpoint",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "stationer",
+      "room": "Telegraph Office",
+      "x": 28.5,
+      "y": 63.5,
+      "operatingPoint": {
+        "x": 28.5,
+        "y": 62.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-die",
+      "questId": "die",
+      "questName": "A Crooked Wheel",
+      "type": "evidence",
+      "fixture": "Foundry press",
+      "containerId": "0.52.103",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "foundry",
+      "room": "Wheel Foundry",
+      "x": 52.5,
+      "y": 103.5,
+      "operatingPoint": {
+        "x": 51.5,
+        "y": 103.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-clockhand",
+      "questId": "m-clock",
+      "questName": "One Minute Late",
+      "type": "evidence",
+      "fixture": "Station clock",
+      "containerId": "3.137.108",
+      "map": "freight",
+      "floor": 3,
+      "floorLabel": "Basement",
+      "zone": "waiting",
+      "room": "Waiting Room",
+      "x": 137.5,
+      "y": 108.5,
+      "operatingPoint": {
+        "x": 136.5,
+        "y": 108.5,
+        "z": 3
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-enginebook",
+      "questId": "line02",
+      "questName": "Second Shift",
+      "type": "evidence",
+      "fixture": "Dispatch console",
+      "containerId": "0.80.109",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "dispatch",
+      "room": "Dispatch Office",
+      "x": 80.5,
+      "y": 109.5,
+      "operatingPoint": {
+        "x": 79.5,
+        "y": 109.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-waxseal",
+      "questId": "district-short-ton",
+      "questName": "A Short Ton",
+      "type": "evidence",
+      "fixture": "Bonded parcel",
+      "containerId": "1.196.32",
+      "map": "freight",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "hold-level-2",
+      "room": "Cargo Deck",
+      "x": 196.5,
+      "y": 32.5,
+      "operatingPoint": {
+        "x": 195.5,
+        "y": 32.5,
+        "z": 1
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-clapper",
+      "questId": "district-stripped",
+      "questName": "Sold for Parts",
+      "type": "evidence",
+      "fixture": "Ship’s bell",
+      "containerId": "0.196.16",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "bridge",
+      "room": "Ship’s Bridge",
+      "x": 196.5,
+      "y": 16.5,
+      "operatingPoint": {
+        "x": 195.5,
+        "y": 16.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-fifth",
+      "questId": "a-fifth",
+      "questName": "The Man Who Missed It",
+      "type": "evidence",
+      "fixture": "Ticket punch",
+      "containerId": "3.89.108",
+      "map": "freight",
+      "floor": 3,
+      "floorLabel": "Basement",
+      "zone": "ticket",
+      "room": "Ticket Hall",
+      "x": 89.5,
+      "y": 108.5,
+      "operatingPoint": {
+        "x": 88.5,
+        "y": 108.5,
+        "z": 3
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-seatcard",
+      "questId": "a-seat-forty",
+      "questName": "Seat Forty",
+      "type": "evidence",
+      "fixture": "Luggage trolley",
+      "containerId": "0.116.110",
+      "map": "freight",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "luggage",
+      "room": "Left Luggage",
+      "x": 116.5,
+      "y": 110.5,
+      "operatingPoint": {
+        "x": 117.5,
+        "y": 110.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-wages",
+      "questId": "v-pay",
+      "questName": "Back Pay",
+      "type": "evidence",
+      "fixture": "Pay counter",
+      "containerId": "0.40.47",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "payroll",
+      "room": "Wage Office",
+      "x": 40.5,
+      "y": 47.5,
+      "operatingPoint": {
+        "x": 39.5,
+        "y": 47.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-wedge",
+      "questId": "mill-bell",
+      "questName": "The Silent Shift",
+      "type": "evidence",
+      "fixture": "Sluice lever",
+      "containerId": "4.103.43",
+      "map": "mill",
+      "floor": 4,
+      "floorLabel": "Basement",
+      "zone": "sluice",
+      "room": "Sluice Control",
+      "x": 103.5,
+      "y": 43.5,
+      "operatingPoint": {
+        "x": 102.5,
+        "y": 43.5,
+        "z": 4
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-carbon",
+      "questId": "district-carbon",
+      "questName": "Carbon Copy",
+      "type": "evidence",
+      "fixture": "Copy press",
+      "containerId": "3.42.13",
+      "map": "mill",
+      "floor": 3,
+      "floorLabel": "F4",
+      "zone": "mill-level-4",
+      "room": "Mill Records",
+      "x": 42.5,
+      "y": 13.5,
+      "operatingPoint": {
+        "x": 41.5,
+        "y": 13.5,
+        "z": 3
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-twins",
+      "questId": "a-second-man",
+      "questName": "The Second Man",
+      "type": "evidence",
+      "fixture": "Lodge mantel",
+      "containerId": "0.115.13",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "lodge",
+      "room": "Pilgrim House",
+      "x": 115.5,
+      "y": 13.5,
+      "operatingPoint": {
+        "x": 114.5,
+        "y": 13.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-ribbon",
+      "questId": "a-ribbon",
+      "questName": "One Letter at a Time",
+      "type": "evidence",
+      "fixture": "Office typewriter",
+      "containerId": "1.40.47",
+      "map": "mill",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "payroll-level-2",
+      "room": "Paymaster’s Office",
+      "x": 40.5,
+      "y": 47.5,
+      "operatingPoint": {
+        "x": 39.5,
+        "y": 47.5,
+        "z": 1
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-token",
+      "questId": "district-raft",
+      "questName": "Raft Money",
+      "type": "evidence",
+      "fixture": "Offering stand",
+      "containerId": "0.152.26",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "chapel",
+      "room": "Chapel Steps",
+      "x": 152.5,
+      "y": 26.5,
+      "operatingPoint": {
+        "x": 152.5,
+        "y": 25.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "key-job-records",
+      "questId": "district-carbon",
+      "questName": "Carbon Copy",
+      "type": "key",
+      "fixture": "Steam manifold",
+      "containerId": "0.11.37",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "boiler",
+      "room": "Steam House",
+      "x": 11.5,
+      "y": 37.5,
+      "operatingPoint": {
+        "x": 10.5,
+        "y": 37.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "key-job-paymaster",
+      "questId": "a-ribbon",
+      "questName": "One Letter at a Time",
+      "type": "key",
+      "fixture": "Wash tub",
+      "containerId": "0.148.85",
+      "map": "mill",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "laundry",
+      "room": "Public Washhouse",
+      "x": 148.5,
+      "y": 85.5,
+      "operatingPoint": {
+        "x": 147.5,
+        "y": 85.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-roster",
+      "questId": "roster",
+      "questName": "Unpaid Wages",
+      "type": "evidence",
+      "fixture": "Timekeeper’s desk",
+      "containerId": "0.175.46",
+      "map": "blackpine",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "payroll",
+      "room": "Mill Payroll",
+      "x": 175.5,
+      "y": 46.5,
+      "operatingPoint": {
+        "x": 174.5,
+        "y": 46.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-portrait",
+      "questId": "planting",
+      "questName": "Count the Faces",
+      "type": "evidence",
+      "fixture": "Bedside cabinet",
+      "containerId": "0.195.91",
+      "map": "blackpine",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "bunk",
+      "room": "Planting Crew",
+      "x": 195.5,
+      "y": 91.5,
+      "operatingPoint": {
+        "x": 194.5,
+        "y": 91.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-seeds",
+      "questId": "sapling",
+      "questName": "A Forest for Tomorrow",
+      "type": "evidence",
+      "fixture": "Nursery drawers",
+      "containerId": "0.170.110",
+      "map": "blackpine",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "seed",
+      "room": "Seed Bank",
+      "x": 170.5,
+      "y": 110.5,
+      "operatingPoint": {
+        "x": 169.5,
+        "y": 110.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-ash",
+      "questId": "pine-watch",
+      "questName": "Smoke Signals",
+      "type": "evidence",
+      "fixture": "Ash pan",
+      "containerId": "0.193.37",
+      "map": "blackpine",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "mill",
+      "room": "Saw Hall",
+      "x": 193.5,
+      "y": 37.5,
+      "operatingPoint": {
+        "x": 193.5,
+        "y": 36.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-mic",
+      "questId": "district-hide",
+      "questName": "Under Canvas",
+      "type": "evidence",
+      "fixture": "Drain access",
+      "containerId": "2.71.83",
+      "map": "blackpine",
+      "floor": 2,
+      "floorLabel": "Basement",
+      "zone": "culvert",
+      "room": "Storm Culvert",
+      "x": 71.5,
+      "y": 83.5,
+      "operatingPoint": {
+        "x": 70.5,
+        "y": 83.5,
+        "z": 2
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-salt",
+      "questId": "district-trap",
+      "questName": "The Long Line",
+      "type": "evidence",
+      "fixture": "Folding field table",
+      "containerId": "1.26.25",
+      "map": "blackpine",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "ranger-level-2",
+      "room": "Ranger Map Room",
+      "x": 26.5,
+      "y": 25.5,
+      "operatingPoint": {
+        "x": 25.5,
+        "y": 25.5,
+        "z": 1
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-flask",
+      "questId": "a-last-row",
+      "questName": "The Last Row",
+      "type": "evidence",
+      "fixture": "Water butt",
+      "containerId": "2.55.83",
+      "map": "blackpine",
+      "floor": 2,
+      "floorLabel": "Basement",
+      "zone": "cistern-pine",
+      "room": "Fire Cistern",
+      "x": 55.5,
+      "y": 83.5,
+      "operatingPoint": {
+        "x": 54.5,
+        "y": 83.5,
+        "z": 2
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-vial",
+      "questId": "vial",
+      "questName": "Under Glass",
+      "type": "evidence",
+      "fixture": "Potting tray",
+      "containerId": "0.139.97",
+      "map": "resort",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "glasshouse",
+      "room": "Winter Garden",
+      "x": 139.5,
+      "y": 97.5,
+      "operatingPoint": {
+        "x": 138.5,
+        "y": 97.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-guestlist",
+      "questId": "m2",
+      "questName": "Salvage Rights",
+      "type": "evidence",
+      "fixture": "Reception stand",
+      "containerId": "0.101.20",
+      "map": "resort",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "lobby",
+      "room": "Lobby",
+      "x": 101.5,
+      "y": 20.5,
+      "operatingPoint": {
+        "x": 101.5,
+        "y": 19.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-reservation",
+      "questId": "c-table",
+      "questName": "A Table for One",
+      "type": "evidence",
+      "fixture": "Cellar lectern",
+      "containerId": "2.70.24",
+      "map": "resort",
+      "floor": 2,
+      "floorLabel": "Basement",
+      "zone": "wine",
+      "room": "Wine Cellar",
+      "x": 70.5,
+      "y": 24.5,
+      "operatingPoint": {
+        "x": 69.5,
+        "y": 24.5,
+        "z": 2
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-strap",
+      "questId": "line05",
+      "questName": "Lost Property",
+      "type": "evidence",
+      "fixture": "Ski rack",
+      "containerId": "0.151.73",
+      "map": "resort",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "rental",
+      "room": "Rental Shop",
+      "x": 151.5,
+      "y": 73.5,
+      "operatingPoint": {
+        "x": 150.5,
+        "y": 73.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-sublet",
+      "questId": "district-late",
+      "questName": "Late Checkout",
+      "type": "evidence",
+      "fixture": "Writing table",
+      "containerId": "0.17.97",
+      "map": "resort",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "chalet-w",
+      "room": "West Chalet",
+      "x": 17.5,
+      "y": 97.5,
+      "operatingPoint": {
+        "x": 16.5,
+        "y": 97.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-masterkey",
+      "questId": "district-room-key",
+      "questName": "The Master Key",
+      "type": "evidence",
+      "fixture": "Porter’s board",
+      "containerId": "0.65.19",
+      "map": "resort",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "restaurant",
+      "room": "Restaurant",
+      "x": 65.5,
+      "y": 19.5,
+      "operatingPoint": {
+        "x": 64.5,
+        "y": 19.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-negative",
+      "questId": "a-camera",
+      "questName": "The Sixth Guest",
+      "type": "evidence",
+      "fixture": "Glass plate viewer",
+      "containerId": "1.65.19",
+      "map": "resort",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "upstairs",
+      "room": "Guest Floor",
+      "x": 65.5,
+      "y": 19.5,
+      "operatingPoint": {
+        "x": 64.5,
+        "y": 19.5,
+        "z": 1
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "key-job-cellar",
+      "questId": "c-table",
+      "questName": "A Table for One",
+      "type": "key",
+      "fixture": "Butcher’s block",
+      "containerId": "0.132.43",
+      "map": "resort",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "kitchen",
+      "room": "Kitchen",
+      "x": 132.5,
+      "y": 43.5,
+      "operatingPoint": {
+        "x": 132.5,
+        "y": 42.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "key-job-chalet",
+      "questId": "district-late",
+      "questName": "Late Checkout",
+      "type": "key",
+      "fixture": "Antler stand",
+      "containerId": "1.164.54",
+      "map": "resort",
+      "floor": 1,
+      "floorLabel": "F2",
+      "zone": "chalet-e-level-2",
+      "room": "East Loft",
+      "x": 164.5,
+      "y": 54.5,
+      "operatingPoint": {
+        "x": 163.5,
+        "y": 54.5,
+        "z": 1
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "key-job-porter",
+      "questId": "district-room-key",
+      "questName": "The Master Key",
+      "type": "key",
+      "fixture": "Shoe shine stand",
+      "containerId": "0.157.16",
+      "map": "resort",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "chalet-n",
+      "room": "North Chalet",
+      "x": 157.5,
+      "y": 16.5,
+      "operatingPoint": {
+        "x": 156.5,
+        "y": 16.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "key-job-darkroom",
+      "questId": "a-camera",
+      "questName": "The Sixth Guest",
+      "type": "key",
+      "fixture": "Photo enlarger",
+      "containerId": "0.45.10",
+      "map": "resort",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "staff",
+      "room": "Staff House",
+      "x": 45.5,
+      "y": 10.5,
+      "operatingPoint": {
+        "x": 44.5,
+        "y": 10.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-echo",
+      "questId": "h-beacon",
+      "questName": "The Third Echo",
+      "type": "evidence",
+      "fixture": "Tape deck",
+      "containerId": "0.137.123",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "print",
+      "room": "Survey Cabin",
+      "x": 137.5,
+      "y": 123.5,
+      "operatingPoint": {
+        "x": 136.5,
+        "y": 123.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-airtag",
+      "questId": "line-pit",
+      "questName": "The Air Below",
+      "type": "evidence",
+      "fixture": "Breathing set",
+      "containerId": "4.93.113",
+      "map": "quarry",
+      "floor": 4,
+      "floorLabel": "Basement",
+      "zone": "seals",
+      "room": "Pressure Locks",
+      "x": 93.5,
+      "y": 113.5,
+      "operatingPoint": {
+        "x": 92.5,
+        "y": 113.5,
+        "z": 4
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-bench",
+      "questId": "district-bench",
+      "questName": "Bench Marks",
+      "type": "evidence",
+      "fixture": "Drafting stand",
+      "containerId": "0.166.100",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "depot",
+      "room": "Powder Vault",
+      "x": 166.5,
+      "y": 100.5,
+      "operatingPoint": {
+        "x": 165.5,
+        "y": 100.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-runoff",
+      "questId": "district-wash",
+      "questName": "Dust in the Water",
+      "type": "evidence",
+      "fixture": "Testing basin",
+      "containerId": "0.12.119",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "store",
+      "room": "Test Pit",
+      "x": 12.5,
+      "y": 119.5,
+      "operatingPoint": {
+        "x": 11.5,
+        "y": 119.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "key-job-survey",
+      "questId": "district-bench",
+      "questName": "Bench Marks",
+      "type": "key",
+      "fixture": "Survey tripod",
+      "containerId": "0.68.14",
+      "map": "quarry",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "office",
+      "room": "Shift Office",
+      "x": 68.5,
+      "y": 14.5,
+      "operatingPoint": {
+        "x": 67.5,
+        "y": 14.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-chart",
+      "questId": "chart",
+      "questName": "A Clear Night",
+      "type": "evidence",
+      "fixture": "Weather recorder",
+      "containerId": "0.35.61",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "weather",
+      "room": "Weather Lab",
+      "x": 35.5,
+      "y": 61.5,
+      "operatingPoint": {
+        "x": 34.5,
+        "y": 61.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-rollcall",
+      "questId": "line07",
+      "questName": "The Midnight Service",
+      "type": "evidence",
+      "fixture": "Sound archive",
+      "containerId": "0.49.67",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "records",
+      "room": "Tape Library",
+      "x": 49.5,
+      "y": 67.5,
+      "operatingPoint": {
+        "x": 48.5,
+        "y": 67.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-docket",
+      "questId": "district-cargo",
+      "questName": "Grounded",
+      "type": "evidence",
+      "fixture": "Fuel meter",
+      "containerId": "0.14.30",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "fuel",
+      "room": "Fuel House",
+      "x": 14.5,
+      "y": 30.5,
+      "operatingPoint": {
+        "x": 13.5,
+        "y": 30.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-requests",
+      "questId": "district-frost",
+      "questName": "Frost on the Line",
+      "type": "evidence",
+      "fixture": "Sorting trays",
+      "containerId": "0.184.39",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "plates",
+      "room": "Plate Archive",
+      "x": 184.5,
+      "y": 39.5,
+      "operatingPoint": {
+        "x": 183.5,
+        "y": 39.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "key-job-plates",
+      "questId": "district-frost",
+      "questName": "Frost on the Line",
+      "type": "key",
+      "fixture": "Cold storage vessel",
+      "containerId": "0.112.11",
+      "map": "relay",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "cryolab",
+      "room": "Cryogenics",
+      "x": 112.5,
+      "y": 11.5,
+      "operatingPoint": {
+        "x": 111.5,
+        "y": 11.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-keyway",
+      "questId": "cage",
+      "questName": "The Last Shift",
+      "type": "evidence",
+      "fixture": "Hoist lock",
+      "containerId": "0.44.103",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "winding",
+      "room": "Winding Room",
+      "x": 44.5,
+      "y": 103.5,
+      "operatingPoint": {
+        "x": 43.5,
+        "y": 103.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-cartridge",
+      "questId": "district-pressure",
+      "questName": "Breathing Room",
+      "type": "evidence",
+      "fixture": "Air scrubber",
+      "containerId": "0.119.66",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "vault",
+      "room": "Filter Vault",
+      "x": 119.5,
+      "y": 66.5,
+      "operatingPoint": {
+        "x": 118.5,
+        "y": 66.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-tallies",
+      "questId": "a-eleven",
+      "questName": "Eleven Coats",
+      "type": "evidence",
+      "fixture": "Shift board",
+      "containerId": "0.14.50",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "workshop",
+      "room": "Workshop",
+      "x": 14.5,
+      "y": 50.5,
+      "operatingPoint": {
+        "x": 13.5,
+        "y": 50.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-slip",
+      "questId": "a-border",
+      "questName": "The Weight of Water",
+      "type": "evidence",
+      "fixture": "Platform scale",
+      "containerId": "0.63.76",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "reserves",
+      "room": "Emergency Rations",
+      "x": 63.5,
+      "y": 76.5,
+      "operatingPoint": {
+        "x": 62.5,
+        "y": 76.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-pumplog",
+      "questId": "a-line-fifteen",
+      "questName": "Line Fifteen",
+      "type": "evidence",
+      "fixture": "Pump controls",
+      "containerId": "0.90.49",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "pumps",
+      "room": "Pump Room",
+      "x": 90.5,
+      "y": 49.5,
+      "operatingPoint": {
+        "x": 89.5,
+        "y": 49.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "proof-bellwire",
+      "questId": "district-wire",
+      "questName": "The Bell Pull",
+      "type": "evidence",
+      "fixture": "Service bell",
+      "containerId": "0.37.28",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "barracks",
+      "room": "Barracks",
+      "x": 37.5,
+      "y": 28.5,
+      "operatingPoint": {
+        "x": 37.5,
+        "y": 27.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    },
+    {
+      "itemId": "key-job-filter",
+      "questId": "district-pressure",
+      "questName": "Breathing Room",
+      "type": "key",
+      "fixture": "Respirator rack",
+      "containerId": "0.46.50",
+      "map": "tunnels",
+      "floor": 0,
+      "floorLabel": "F1",
+      "zone": "stores",
+      "room": "Stores",
+      "x": 46.5,
+      "y": 50.5,
+      "operatingPoint": {
+        "x": 45.5,
+        "y": 50.5,
+        "z": 0
+      },
+      "questBound": true,
+      "moveScope": "same-room-only"
+    }
+  ]
+}

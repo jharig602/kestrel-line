@@ -817,6 +817,7 @@ function greet(raid, p) {
   p.bulletin=null;
   p.conn.send({
     restocked:supplyReport(raid,p),
+    removed:[...raid.containers.values()].filter(c=>claimed(c,p)).map(c=>c.id),
     t: S2C.WELCOME, controls:[...raid.map.changed], outage:raid.map.outage, training:p.actor.training, you: p.actor.id, name: p.name, map: raid.mapId, role: p.role,
     startDay: raid.startDay, startMinute: raid.startMinute, squallEnd: raid.squallEnd, weatherHistory: raid.weatherHistory, hz: SIM.HZ, snapHz: NET.SNAPSHOT_HZ, tick: raid.world.tick, seed: raid.seed,
     post:p.post && postStatus(p.post,p.stats), courier:dispatchInfo(p), reached: p.pendingVisits, from: p.spawnId, extracts: p.exits.map((e) => e.id), total: raid.map.durationTicks - raid.late, late: raid.late,
@@ -920,6 +921,8 @@ function sendAction(p) {
 
 // The empty grid is the receipt. Never put a personal copy in the bot/shared
 // loot pool, and never send another player's grid in an OPENED refresh.
+// A missing slot can also mean locked, unavailable or never inspected.
+const claimed=(c,p)=>c.claims?.get(p.profileId??p.actor.id)?.items.length===0;
 function personalSlot(p, c, create = false) {
   if (!c.evidence || !p.evidenceNeeded?.has(c.evidence)) return;
   if (c.corpse && !RAID.FRISK.slice(0,c.known?.get(p.actor.id)||0).some(([part])=>part==='pockets')) return;
@@ -941,7 +944,7 @@ function openBox(raid, p, id) {
   if (!c) return;
   if (p.open !== id) p.frisk = null;
   p.open = id;
-  if (!c.corpse) { p.conn.send({ t: S2C.OPENED, id, reserve:c.released?null:reserveAt(raid.mapId,c)?.id, name: c.name || itemDef(c.item.id).name, holder: c.item && { id: c.item.id }, grid: c.item ? c.item.pack : openGrid(raid, c, p), evidence: personalSlot(p, c, true) }); return; }
+  if (!c.corpse) { p.conn.send({ t: S2C.OPENED, id, reserve:c.released?null:reserveAt(raid.mapId,c)?.id, name: c.name || itemDef(c.item.id).name, holder: c.item && { id: c.item.id }, grid: c.item ? c.item.pack : openGrid(raid, c, p), evidence: personalSlot(p, c, true), claimed:claimed(c,p) }); return; }
   const k = c.known?.get(p.actor.id) || 0, f = p.frisk ||= friskOf(p, c, k);
   p.conn.send({ t: S2C.OPENED, id, name: c.name, grid: lootOf(p, c), evidence:personalSlot(p,c,true), search: f && { at: RAID.FRISK[k][0], time: f.time, left: f.left, rest: RAID.FRISK.slice(k + 1).map(([area]) => area) } });
 }
@@ -1400,6 +1403,16 @@ function handleRequest(raid, conn, m, finishing) {
     }
     case 'search': {
       if (p.action?.kind === 'insert') return later(raid, p, m);
+      // A dispatch radio has no inventory. Never invoke the loot path for it.
+      const radio=raid.relays?.get(m.id);
+      if(radio){
+        if(!near(raid,a,radio))return 'Too far away';
+        if(!runSearch(p,radio)||p.courier.stage!==1)return 'No pending transmission';
+        if(p.action?.kind==='relay')return null;
+        stopAction(p);closeBox(p);
+        begin(raid,p,{kind:'relay',motion:'search',id:radio.id,time:6,label:'Transmitting dispatch',taken:p.stats.taken});
+        return null;
+      }
       const c = raid.containers.get(m.id) || raid.ground.get(m.id);
       if (!c || !near(raid, a, c)) return 'Too far away';
       if (c.item) {
@@ -1428,20 +1441,13 @@ function handleRequest(raid, conn, m, finishing) {
         if (!countCarried(p.inv, c.locked)) return `Locked. Needs the ${itemDef(c.locked).name}`;
         c.locked = null;
       }
-      if(runSearch(p,c)&&p.courier.stage===1){
-        // Pressed twice, or with another box still open: neither is a reason to say no. Nobody could tell why it did.
-        if(p.action?.kind==='relay')return null;
-        stopAction(p);closeBox(p);
-        begin(raid,p,{kind:'relay',motion:'search',id:c.id,time:6,label:'Sending dispatch',taken:p.stats.taken});
-        return null;
-      }
       if (c.seenBy?.has(a.id)&&runSearch(p,c))finishStop(raid,p,c);
       if (c.corpse || c.seenBy && c.seenBy.has(a.id)) {
         // It opens at once, so whatever was being done at another box is over. That went on, and everything in here was refused meanwhile.
         if (['search', 'relay', 'plant'].includes(p.action?.kind) || p.action?.kind === 'transfer' && p.open !== m.id) stopAction(p);
         openBox(raid, p, m.id); return null;
       }
-      begin(raid, p, { kind: 'search', id: m.id, time: (c.time || 1.6) * (1-wearEffect(p.inv.equip,'hands')) * (p.perks.search || 1) * workOf(a.health), label: `Searching: ${c.name}` });
+      begin(raid, p, { kind: 'search', id: m.id, time: (c.time || 1.6) * (1-wearEffect(p.inv.equip,'hands')) * (p.perks.search || 1) * workOf(a.health), label: c.evidence?'Inspecting':`Searching: ${c.name}` });
       return null;
     }
     case 'close':
@@ -1923,7 +1929,7 @@ function stepPlayer(raid, p) {
       sendAction(p);
     }
   } else if (act) {
-    const c = act.kind === 'search' || act.kind === 'relay' || act.kind === 'plant' ? raid.containers.get(act.id) || raid.ground.get(act.id) : null;
+    const c = act.kind==='relay' ? raid.relays?.get(act.id) : act.kind === 'search' || act.kind === 'plant' ? raid.containers.get(act.id) || raid.ground.get(act.id) : null;
     const controlIssue=act.kind==='operate' && controlError(raid,a,act);
     const rescue=act.kind==='lift'||act.kind==='stabilize';
     const friend = rescue ? act.id : act.to, mate = friend && mateAt(raid, p, friend, ACTION.REACH + 0.5);
@@ -1960,11 +1966,7 @@ function stepPlayer(raid, p) {
         if (device.kind==='breaker') raid.onProgress(p,act.active?'cut':'restore',
           {map:raid.mapId,zones:zonesAt(raid.map,device)});
       }
-      else if(act.kind==='relay'){
-        // It is a box like any other after that, so it is gone through at once. It used to do nothing until they pressed again.
-        finishStop(raid,p,c,true);
-        if(!runSearch(p,c))handleRequest(raid,p.conn,{op:'search',id:c.id},null);
-      }
+      else if(act.kind==='relay')finishStop(raid,p,c,true);
       else if (act.kind === 'plant') { if (finishDrop(raid, p, c)) refresh(raid, p); }
       else if(act.kind==='craft'){
         const err=finishWork(p,act);

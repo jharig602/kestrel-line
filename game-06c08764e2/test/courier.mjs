@@ -20,7 +20,10 @@ for(const map of mapIds()){
     routes.add(legs[0].id);
     let last=p.actor;
     for(const leg of legs){
-      const c=r.containers.get(leg.id);
+      const radio=leg===legs[1];
+      const c=radio?r.relays.get(leg.id):r.containers.get(leg.id);
+      assert.equal(r.containers.has(leg.id),!radio);
+      if(radio)assert.equal(leg.box,'Dispatch radio');
       assert(!c.evidence&&!c.locked&&c.kind!=='safe');
       assert(findPath(nav,last,leg.at)?.length>1);
       assert(canTouch(r.map,leg.at,c,ACTION.REACH));
@@ -48,13 +51,16 @@ ask(p,a.id);step(4*SIM.HZ);
 assert.deepEqual([p,mate,other,late].map(q=>q.courier.stage),[1,1,0,0]);
 assert.equal(raidAsk(r,p.conn,{op:'close'}),null);
 move(p,b);move(mate,b);
-finishStop(r,p,r.containers.get(b.id)); // a normal search cannot skip the upload
+move(other,b);
+assert(raidAsk(r,other.conn,{op:'search',id:b.id}));
+assert(!other.action && !other.open);
+finishStop(r,p,r.relays.get(b.id)); // a normal search cannot skip the upload
 assert.equal(p.courier.stage,1);
 ask(p,b.id);step(SIM.HZ);assert.equal(p.action.kind,'relay');
 move(p,a);step(2);assert(!p.action);assert.equal(p.courier.stage,1);
 move(p,b);ask(p,b.id);p.stats.taken++;step(1);assert(!p.action);
 ask(p,b.id);step(6*SIM.HZ-2);assert.equal(p.courier.stage,1);
-step(4);assert.equal(p.courier.stage,2);assert.equal(mate.courier.stage,2);
+step(4);assert(!p.open && !p.action);assert.equal(p.courier.stage,2);assert.equal(mate.courier.stage,2);
 assert.equal(courierTask(dispatchInfo(p),()=>p.courier.until-65*SIM.HZ)[0].timer(),'1:05');
 const replacement=socket(9);
 assert(rejoin(r,p.profileId,replacement));

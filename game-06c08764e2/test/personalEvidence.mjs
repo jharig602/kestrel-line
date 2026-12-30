@@ -85,7 +85,8 @@ assert.match(take(a,first),/No room .*1×1/);
 player(a).inv=saved;
 request(b,'move',{uid:second.uid,to:{c:'secure'}});
 while(player(b).action)tickRaid(raid);
-assert(!b.box.evidence);
+assert(!b.box.evidence && b.box.claimed);
+assert(!a.box.claimed && !d.box.claimed);
 assert.equal(copy(a).uid,first.uid);
 request(a,'close');search(a);
 assert.equal(copy(a).uid,first.uid);
@@ -93,7 +94,7 @@ assert.equal(take(a,first),null);
 while(player(a).action)tickRaid(raid);
 for(const [c,it] of [[a,first],[b,second]]) {
   request(c,'close');search(c);
-  assert(!c.box.evidence);
+  assert(!c.box.evidence && c.box.claimed);
   assert(take(c,it));
   assert(locate({inv:player(c).inv},it.uid));
   const p=player(c), exit=p.exits.find(e=>!extractBlocked(raid,p,e));

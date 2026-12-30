@@ -420,6 +420,11 @@ export function ui(kind) {
   if (!ac) return;
   const t = ac.currentTime, p = place(0, 0.24, 9000, 0);
   const paper = (at, g = 0.6) => hiss(t + at, 0.11, { type: 'bandpass', f: 2600, f2: 1300, q: 0.6, g, a: 0.02 }, p);
+  if (kind === 'dispatch') {
+    play('tick',p,{g:.52});
+    play('radio',p,{g:mobile?.62:.82,at:.045});
+    return;
+  }
   if (kind === 'click' || kind === 'tick') play('tick', p, { g: 0.7 });
   else if (kind === 'move') hiss(t, 0.08, { type: 'bandpass', f: 1200, f2: 600, q: 0.8, g: 0.8, a: 0.012 }, p);
   else if (kind === 'bad') { play('thud', p, { g: 0.9 }); play('thud', p, { at: 0.1, g: 0.7 }); }

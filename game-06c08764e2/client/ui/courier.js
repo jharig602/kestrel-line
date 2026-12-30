@@ -13,7 +13,7 @@ export function courierBoard(log={}) {
   return h('details.courier-log',{},
     h('summary',{},'Dead drops · '+districts.filter(id=>log[id]).length+'/'+districts.length+' districts'),
     h('p',{},'Open the raid map as a Viper and track Dispatch. Each leg raises your payout. Extract at any stage to collect. Dying costs the whole run.'),
-    h('p',{},'Search the dispatch, transmit at the relay for six seconds, then beat the dead drop timer. Longer routes give you extra time, up to raid end. Squadmates on the same leg within 12 m on your floor get credit.'),
+    h('p',{},'Search the dispatch, transmit at the dispatch radio for six seconds, then beat the dead drop timer. Longer routes give you extra time, up to raid end. Squadmates on the same leg within 12 m on your floor get credit.'),
     h('p',{},'Your first full run in each district adds 5,500 mk and 150 XP. Complete the circuit for 21,000 mk and 600 XP.'),
     districts.map(id=>h('div',{},h('span',{},mapDef(id).name),h('strong',{},log[id]?'✓ '+log[id]:'—'))));
 }

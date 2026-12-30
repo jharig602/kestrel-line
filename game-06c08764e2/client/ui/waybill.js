@@ -1,3 +1,4 @@
+import { personalSites } from '../render/personalSites.js';
 import { handleOf } from '../../shared/world/furniture.js';
 import { containerStyles } from '../render/containerStyles.js';
 import { ACTION, RAID, SIM } from '../../shared/tuning.js';
@@ -7,7 +8,8 @@ import { guide, exitDistance } from './exfil.js';
 
 // Use the same doors, storeys and interaction reach as the live raid. Never look at box contents.
 export function firstStop(map, me, searched, now) {
-  const boxes = map.containers.filter(c => c.z === me.z && c.kind !== 'safe' &&
+  const sites=personalSites(map);
+  const boxes = map.containers.filter(c => !sites.has(c.id) && c.z === me.z && c.kind !== 'safe' &&
     !searched.has(c.id) && inSector(me.sector, c) && exitDistance(me, c) <= 80)
     .sort((a,b) => exitDistance(me,a) - exitDistance(me,b));
   for (const box of boxes.slice(0, 6)) {

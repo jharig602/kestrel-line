@@ -8,6 +8,8 @@ import { navFor, pointOf, snap, findPath } from '../shared/world/nav.js';
 import { mapIds } from '../shared/world/maps/index.js';
 import { S2C } from '../shared/net/protocol.js';
 
+import { relayStations } from '../shared/world/dispatchRelays.js';
+
 const titles=['Dispatch','Relay','Dead drop'];
 const payout=[0,2500,6500,12500], experience=[0,80,180,325];
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -33,11 +35,12 @@ export function dispatch(raid,p,first) {
   if(!raid.queue||p.role==='scav')return;
   if(first?.courier)return {legs:first.courier.legs,stage:0};
   const choices=raid.dispatchStops||=stops(raid);
+  const radios=raid.relays||=relayStations(raid.map);
   const rng=makeRng(raid.seed^0x75ac1^Math.floor(p.cameIn.x)*113^Math.floor(p.cameIn.y));
   const legs=[];
   for(let i=0;i<3;i++){
     const last=legs.at(-1)?.at||p.cameIn;
-    const candidates=choices.filter(c=>gap(last,c.at)>18&&legs.every(l=>gap(l.at,c.at)>18&&(!l.room||l.room!==c.room)));
+    const candidates=(i===1?[...radios.values()]:choices).filter(c=>gap(last,c.at)>18&&legs.every(l=>gap(l.at,c.at)>18&&(!l.room||l.room!==c.room)));
     if(!candidates.length)return;
     const local=candidates.filter(c=>gap(last,c.at)<(i===0?55:90)&&c.room);
     // On an outlying spur the next stop should still be in the district.
@@ -70,7 +73,7 @@ export function runSearch(p,c) {
 export function atDispatch(raid,p) {
   const d=p.courier,leg=d&&!d.closed&&d.legs[d.stage];
   if(!leg||!active(p))return false;
-  const c=raid.containers.get(leg.id);
+  const c=raid.relays?.get(leg.id)||raid.containers.get(leg.id);
   return !!c&&sameFloor(c,p.actor)&&gap(c,p.actor)<=12;
 }
 // Keep the original three-minute sprint for short legs. For longer legs
@@ -100,7 +103,7 @@ export function finishStop(raid,p,c,relay=false) {
     if(d.stage===2)d.until=Math.min(raid.world.tick+seconds*SIM.HZ,raid.map.durationTicks);
     else delete d.until;
     const prefix=q===p?'':p.name+' · ';
-    notice(q,prefix+['Dispatch found · Extract for 2,500 mk or find the relay',
+    notice(q,prefix+['Dispatch found · Extract for 2,500 mk or find the dispatch radio',
       'Relay sent · Extract for 6,500 mk or race to the dead drop',
       'Dead drop recovered · Extract for 12,500 mk'][stage],true);
   }

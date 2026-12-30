@@ -27,7 +27,10 @@ export function approach(map, nav, site, zone) {
 
 // A moved or re-skinned room can still host its evidence. Prefer its original
 // kind and corner. Never move evidence outside the objective or into a safe.
-export const CLUES=[...EVIDENCE,...KEYS,...DROPS];
+// Only the evidence and keys receive a removable object. Delivery and
+// planting stops still use their original container and interaction.
+export const PERSONAL_REQUESTS=[...EVIDENCE,...KEYS];
+export const CLUES=[...PERSONAL_REQUESTS,...DROPS];
 export function resolveEvidence(map, clues=CLUES) {
   const used=new Set(), sites=new Map(), issues=[];
   for(const clue of clues) {
