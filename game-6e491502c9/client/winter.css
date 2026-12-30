@@ -1419,7 +1419,6 @@ section.loading::before {inset:0 0 auto;height:max(45dvh,33.333vw);background:li
 .mail-equipped {flex:1;min-height:0;padding:12px;overscroll-behavior:contain;scrollbar-color:#628594 #0a1720}
 .mail-three .mail-tools .mail-full {color:#ffc47a}
 .mailbox .mail-slot {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;height:clamp(78px,10vh,104px);padding:4px;gap:2px;background:radial-gradient(ellipse,#243c50,#122130);border:1px solid #476277;color:#e3ecec}
-.mail-slot:is(.ears,.face,.eyes,.hands,.feet) {height:clamp(64px,8vh,80px)}
 .mailbox .mail-slot:disabled {opacity:1;background:#0a141e;border:1px dashed #405566}
 .mail-slot small,.mail-slot b {display:block;width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.15}
 .mail-slot small {font:600 12px var(--title);letter-spacing:.06em;text-align:left;color:#a3bcce;text-transform:uppercase}
@@ -1482,9 +1481,9 @@ section.loading::before {inset:0 0 auto;height:max(45dvh,33.333vw);background:li
 }
 
 /* One set of tracks for equipmentGrid. Keep explicit positions even in a
-   partial search, and scale the contents instead of changing columns. */
+   partial search, including while a container is being resized. */
 div.equipment-grid {
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
   min-width:0;container:equipment / inline-size
 }
 .equipment-grid>[data-gear] {min-width:0;position:relative}
@@ -1581,3 +1580,62 @@ div.equipment-grid {
   .mailbox .equipment-grid .mail-slot {height:64px}
   .equipment-grid .kit-cell {padding:2px}
 }
+
+/* Normalize art against the whole kit, independent of a slot's aspect ratio. */
+.equipment-grid [data-size="handgun"] {--art-width:clamp(26px,11cqw,66px)}
+.equipment-grid [data-size="large-sidearm"] {--art-width:clamp(37px,17cqw,112px)}
+.equipment-grid img[data-size],.kit .equipment-grid.slots>.slot>.item .pic[data-size] {
+  max-width:var(--art-width);margin-inline:auto
+}
+.kit .equipment-grid.slots>.slot>.insurance-mark {
+  left:auto;right:5px;top:4px;transform:none;width:13px;height:14px
+}
+@container equipment (min-width:390px) {
+  .kit .equipment-grid.slots>.slot>:is(.name,.lab) {left:8px;max-width:calc(100% - 12px)}
+  .kit .equipment-grid.slots>.slot>.lab {top:6px;letter-spacing:.09em}
+  .kit .equipment-grid.slots>.slot>.name {bottom:7px;font-size:13px}
+  .kit .equipment-grid.slots>.slot>.item .pic {inset:21px 6px 23px}
+  .kit .equipment-grid.slots>.slot>.item .n,.kit .equipment-grid.slots>.slot>.class {top:22px;right:6px}
+  .kit .equipment-grid.slots>.slot>.mods {top:21px}
+  .kit .equipment-grid.slots>.slot:has(.mods) .pic {top:40px}
+  .kit .equipment-grid.slots>.slot:has(.mods i:nth-child(4)) .pic {top:58px}
+  .kit .equipment-grid.slots>.slot>.insurance-mark {right:7px;top:6px}
+}
+
+.equipment-grid>[data-gear=backpack].mail-slot {height:auto}
+.equipment-grid>[data-gear=backpack].kit-cell {justify-content:center}
+.equipment-grid>[data-gear=backpack].kit-cell>small {position:absolute;left:5px;top:4px}
+.equipment-grid>[data-gear=backpack].kit-cell>img {height:clamp(48px,9vh,88px)}
+@container equipment (min-width:350px) {
+  .equipment-grid>[data-gear=ears],.equipment-grid>[data-gear=eyes] {
+    width:80%;align-self:stretch
+  }
+  .equipment-grid>[data-gear=ears] {justify-self:end}
+  .equipment-grid>[data-gear=eyes] {justify-self:start}
+  .kit .equipment-grid.slots>.slot.backpack>.item .pic,.mailbox .equipment-grid .mail-slot.backpack>img {
+    max-height:22cqw;margin-block:auto
+  }
+}
+@media(min-height:600px) {
+  @container equipment (min-width:390px) {
+    .stash-workspace .kit .equipment-grid.slots>.slot {min-height:clamp(92px,12vh,125px)}
+    .stash-workspace .kit .equipment-grid.slots>.slot.body {min-height:clamp(112px,15vh,155px)}
+    .stash-workspace .kit .equipment-grid.slots>.slot:is(.primary,.secondary) {min-height:clamp(90px,12vh,125px)}
+    .stash-workspace .kit .equipment-grid.slots>.slot>.name {font-size:14px}
+  }
+}
+/* Keep the shoulder weapons legible when the thumbnail has a transparent
+   border. The holster retains its own scale in every position. */
+.kit .equipment-grid.slots>.slot:is(.primary,.secondary):not(:has(.mods))>.item .pic {
+  inset:13px 5px 16px
+}
+.mailbox .equipment-grid .mail-slot:is(.primary,.secondary)>img {
+  inset:11px 5px 13px;width:calc(100% - 10px);height:calc(100% - 24px)
+}
+@container equipment (min-width:350px) {
+  .equipment-grid>[data-gear=sidearm],.equipment-grid>[data-gear=hands] {width:84%;justify-self:end}
+  .equipment-grid>[data-gear=backpack] {width:84%;justify-self:start}
+  .kit .equipment-grid.slots>.slot.hands>.item .pic {max-height:11cqw;margin-block:auto}
+}
+:is(.ready-weapon,.load-guide)>img[data-size=handgun] {max-width:60px;margin-inline:auto}
+:is(.ready-weapon,.load-guide)>img[data-size=large-sidearm] {max-width:94px;margin-inline:auto}

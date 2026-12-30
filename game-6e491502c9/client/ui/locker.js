@@ -1,3 +1,4 @@
+import { scaleEquippedArt } from './equipmentGrid.js';
 import { insuranceMark } from './insurance.js';
 import { h } from './dom.js';
 import { glyph, matchesGun, findText } from './kitGuide.js';
@@ -44,6 +45,7 @@ export function locker(inv, stash, grid, state, open, insured, actions) {
     'aria-label':'Search stash, including containers',title:'Enter for next match · Shift+Enter for previous · Esc to clear',
     oninput:()=>{delete state.need;search.placeholder='Gear, caliber or injury';state.text=search.value;update(true);},
     onkeydown:e=>{
+      if(e.key==='Escape' && !e.isComposing && !(state.text||state.group||state.fit||state.need))return;
       e.stopPropagation();
       if(e.isComposing)return;
       if(e.key==='Escape'){e.preventDefault();reset();}
@@ -158,7 +160,7 @@ export function locker(inv, stash, grid, state, open, insured, actions) {
       const row=(label,value,warning=false)=>h('div.guide-row',{},label,h(warning?'b.alert':'b',{},value));
       const seated=target.magazine!==null;
       guide.replaceChildren(h('small',{},'Carried gear'),h('strong',{},insured?.(target) && insuranceMark(),itemDef(target.id).name),
-        h('img',{src:icon(target.id,target),alt:''}),
+        scaleEquippedArt(h('img',{src:icon(target.id,target),alt:''}),itemDef(target.id)),
         row(def.calibre,seated?target.mag+' / '+capacityOf(target):'No mag',!target.mag),
         ...(itemDef(target.id).magId ? [row('Loaded spares',magazines.length,!magazines.length)] : []),
         row('Loose rounds',loose),row('Condition',Math.round(target.durability)+' / '+Math.round(target.maxDurability)),
@@ -169,6 +171,13 @@ export function locker(inv, stash, grid, state, open, insured, actions) {
     }
   }
   update();
+  // Links from Deploy and Find must expose the same controls on short screens.
+  tools.openSearch=category=>{
+    state.expanded=true;
+    reset();
+    if(category){group.value=category;group.onchange();}
+    (category?group:search).focus({preventScroll:true});
+  };
   tools.reveal=()=>show(index,true);
   return {tools,guide:open && gun && guide};
 }

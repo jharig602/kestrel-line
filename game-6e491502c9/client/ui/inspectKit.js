@@ -1,4 +1,4 @@
-import { equipmentGrid } from './equipmentGrid.js';
+import { equipmentGrid, scaleEquippedArt } from './equipmentGrid.js';
 import { isInsured, insuranceMark } from './insurance.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
@@ -66,7 +66,7 @@ export function inspectKit(p, openStudio, close) {
     if(!item) return null;
     const def=itemDef(item.id);
     const photo=()=>h('img',{src:icon(item.id,item),alt:def.name});
-    return entry(slot,def.name,photo(),()=>{
+    return entry(slot,def.name,scaleEquippedArt(photo(),def),()=>{
       if (def.type==='weapon') {
         stage.replaceChildren(previewGun(item));
         caption.textContent=(item.magazine===null ? 'No mag' : item.mag+' / '+capacityOf(item)+' rounds')+'  ·  Drag to rotate';

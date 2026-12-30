@@ -42,7 +42,7 @@ export function dispatchDesk({studio,profile,team,map,now,want,goal},tab,chosen)
   function draw(keep=false){
     const p=profile(),sq=team(),log=p.logistics||logOf(p),time=now(),top=keep?body.scrollTop:0;
     balance.textContent=mk(p.money);
-    tabs.replaceChildren(...['Team','Stash','Trade','Workshop','Records','Catalog'].map(k=>btn(k,()=>open(k),k===tab)));
+    tabs.replaceChildren(...['Team','Stash','Trade','Workshop','Records','Catalog'].map(k=>btn(k==='Team'?'Squad':k==='Stash'?'Supplies':k,()=>open(k),k===tab)));
     body.replaceChildren();
     const show=(...elements)=>body.append(...elements);
     const stash=[...everyItem({stash:p.stash})];
@@ -53,7 +53,13 @@ export function dispatchDesk({studio,profile,team,map,now,want,goal},tab,chosen)
         !!log.wishes[id]&&btn('Clear',()=>{if(chosen===id)chosen=null;return act('wish',{id,n:0});}));
     }
     function search(items,render){
-      const list=h('div'),input=h('input.dispatch-search',{placeholder:'Find by name or item ID',value:query,oninput:()=>{query=input.value;refresh();}});
+      const list=h('div'),input=h('input.dispatch-search',{type:'search',placeholder:'Find by name or item ID',
+        'aria-label':'Search supplies',value:query,oninput:()=>{query=input.value;refresh();},
+        onkeydown:e=>{
+          if(e.key==='Escape'&&query&&!e.isComposing){
+            e.preventDefault();e.stopPropagation();query=input.value='';refresh();
+          }
+        }});
       function refresh(limit=20){
         const q=query.trim().toLowerCase(),matches=items.filter(id=>(name(id)+' '+id).toLowerCase().includes(q));
         list.replaceChildren(...matches.slice(0,limit).map(render));

@@ -181,7 +181,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     });
   }
   function go(tab,panel=null,stashPane='stash') {
-    if(tab==='deploy'&&panel==='kit'){tab='stash';panel=null;}
+    if(tab==='deploy'&&panel==='kit'){tab='stash';panel=null;stashPane='kit';}
     if(tab==='stash' && st.tab!=='stash')st.stashPane=stashPane;
     if(trail.length){trail=[];stashFilter={};closePack();}
     if(tab!==st.tab){stashFilter={};market=browse();}
@@ -192,6 +192,13 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     draw();
   }
   function navigate(id) {
+    if(id==='loadout'||id==='stash'){
+      st.stashPane=id==='loadout'?'kit':'stash';
+      go('stash',null,st.stashPane);
+      if(id==='stash')page.querySelector('.locker-tools')?.openSearch();
+      else page.querySelector('.dump-head button')?.focus({preventScroll:true});
+      return;
+    }
     if(id==='care')return tend();
     if(id==='settings')return openSettings();
     if(id==='mail')return openMail();
@@ -212,7 +219,6 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     else if(id==='flea'||destinations.some(([key])=>key===id)){
       if(id==='tasks'){resetFilters(journal);st.finished=false;st.task=null;}
       if(id==='traders'){market=browse();if(st.trader===TAILOR.id)st.trader='vessel';}
-      if(id==='stash'){stashFilter={};st.stashPane='stash';}
       go(id);
     }else{
       if(id==='craft')st.craftReady=false;
@@ -400,7 +406,14 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     }
   }
   let box = null;
-  function closeModal() { box?.querySelector('.dispatch')?.dispose?.(); box?.querySelector('.kit-view')?.dispose(); box?.querySelector('.arcade-box')?.stop(); box?.remove(); box = null; }
+  function closeModal() {
+    if(!box)return;
+    box.querySelector('.dispatch')?.dispose?.();
+    box.querySelector('.kit-view')?.dispose();
+    box.querySelector('.arcade-box')?.stop();
+    box.remove();box=null;
+    inbox?.focus?.({preventScroll:true});
+  }
   function playCabinet() {
     modal(cabinet(p.pastimes?.drive?.best || 0,score=>want('gameRecord',{id:'drive',score},null),closeModal));
   }
@@ -428,7 +441,9 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       symbol('mail'),h('span',{},'Mail'),badge(count,'deliveries and unread messages'));
   };
   function closeMail() {
+    const returnToMail=inbox?.contains(document.activeElement);
     inbox?.remove(); inbox=null; state=null;
+    if(returnToMail)top.querySelector('.mail-link')?.focus({preventScroll:true});
   }
   function redrawMail(reset=false) {
     if (!inbox) return;
@@ -439,6 +454,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     const tabs = inbox.querySelector('.mail-tabs')?.scrollLeft || 0;
     const input=inbox.querySelector('.locker-search');
     const caret=input&&input===document.activeElement?[input.selectionStart,input.selectionEnd]:null;
+    const refocus=inbox.contains(document.activeElement);
     inbox.replaceChildren(mailScreen(p,state,{now:mailNow(),history:showSales,send:sendMail,close:closeMail,redraw:redrawMail,
       stashTools:board=>stashControls(board,state.stashFilter??={}).tools}));
     if(caret){
@@ -446,6 +462,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       next.focus({preventScroll:true});
       next.setSelectionRange(...caret);
     }
+    if(refocus&&!caret)inbox.focus({preventScroll:true});
     inbox.querySelector('.mail-list').scrollTop=reset?0:list;
     inbox.querySelector('.mail-scroll').scrollTop=grid;
     inbox.querySelector('.mail-equipped').scrollTop=body;
@@ -484,8 +501,15 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     closeMenu(); hideTip();
     if (!inbox) {
       state={filter:null,uid:null,r:0};
-      inbox=h('div.modal.post-office');
+      inbox=h('div.modal.post-office',{tabIndex:-1,onkeydown:e=>{
+        if(box||!dismissKey(e))return;
+        if(state.review||state.confirm||state.uid!=null){
+          state.review=state.confirm=state.uid=null;
+          state.message='';redrawMail();
+        }else closeMail();
+      }});
       dom.append(inbox);
+      inbox.focus?.({preventScroll:true});
     }
     for (const {item} of mailItems(p,mailNow())) seen.add(item.uid);
     if (history === true) { showSales(); return; }
@@ -535,11 +559,20 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   const ops=()=>({p,ask,want,modal,close:closeModal,note});
   const kits=()=>h('button.small.ops-open',{onclick:()=>kitMenu(ops())},'Presets');
   const contractButton=()=>h('button.small.ops-open',{onclick:()=>contractMenu(ops())},st.tab==='tasks'?'Daily & weekly':'Contracts');
-  function modal(content) { closeModal(); box = h('div.modal', { onclick: (e) => { if (e.target === box) closeModal(); },
-    onkeydown:e=>{
-      if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||document.querySelector('.gs-wrap,.packwin,.menu,.planning,.padpage'))return;
-      e.stopPropagation();closeModal();
-    } }, h('div.card', {}, content, h('button.x', { onclick: closeModal }, 'Close'))); dom.append(box); }
+  function dismissKey(e){
+    if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.repeat||
+      document.querySelector('.gs-wrap,.packwin,.menu,.planning,.padpage,.crew-inspector'))return false;
+    e.preventDefault();e.stopPropagation();
+    return true;
+  }
+  function modal(content) {
+    closeModal();
+    box=h('div.modal',{tabIndex:-1,onclick:e=>{if(e.target===box)closeModal();},
+      onkeydown:e=>{if(dismissKey(e))closeModal();}
+    },h('div.card',{},content,h('button.x',{onclick:closeModal},'Close')));
+    dom.append(box);
+    box.focus?.({preventScroll:true});
+  }
 
   /** Everything they have that is money. Marks are what things cost; the rest can be changed into them. */
   function moneyBox() {
@@ -739,7 +772,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           if(q) { resetFilters(journal); st.finished=false; st.side=q.side || 'contractor'; st.task=q.id; }
           go('tasks');
         },alerts.tasks,routes[0],st);
-      if (st.panel==='region') return stationPage('Locations',back,
+      if (st.panel==='region') return stationPage('Choose map',back,
         h('section.region'+(st.cards?'.cards':''),{},
         routeKey(routes[0].anywhere,()=>{
           const list=page.querySelector('.any-jobs');
@@ -765,7 +798,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           h('span.foes', {}, threatText(m)[0]));
         }))),work());
       if (st.panel==='jobs') return stationPage(def.name,back,work());
-      if (st.panel==='crew') return stationPage('Team',back,deskButton('Team',sq?.trade?'Review trade · Supply desk':'Inspect gear & trade with squad'),squadPanel,crewLine(),contractButton(),
+      if (st.panel==='crew') return stationPage('Squad',back,deskButton('Team',sq?.trade?'Review trade · Supply desk':'Inspect gear & trade with squad'),squadPanel,crewLine(),contractButton(),
         sq && h('button.small',{onclick:playCabinet},'Arcade'));
       if (st.panel==='keys') return stationPage('Controls',back,
         h('div.keys', {}, (keyOf('use') ? [['Left stick', 'move, including on stairs'], ['Light tilt', 'move quietly'], ['Right stick', 'aim'], ...JOBS.map((j) => [keyOf(j.id), j.label.toLowerCase()])] : [['WASD', 'move, including on stairs'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, interact'], ['Tab', 'your bag'], ['H', 'treat wounds, eat, drink'], ['R', 'reload'], ['M', 'map'], ['P', 'full screen'], ...(seats(p.stations) ? [['T', 'your crew: stay here or follow'], ['Y', 'your crew: hold fire']] : [])]).map(([k, t]) => h('div', {}, keyOf('use') ? cap(k) : h('kbd', {}, k), t))));
@@ -791,8 +824,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             gear:()=>panel('kit'),care:tend,repair:repairBox,clean:service,
             stock:group=>{
               go('stash');
-              const picker=page.querySelector('.locker-group');
-              if(picker){picker.value=group;picker.onchange();picker.focus({preventScroll:true});}
+              page.querySelector('.locker-tools')?.openSearch(group);
             },
             bench:uid=>openBench(base,uid)
           }),

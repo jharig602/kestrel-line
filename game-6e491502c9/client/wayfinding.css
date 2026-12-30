@@ -105,3 +105,8 @@
  .menuscreen .trade.sewing .faces .face .contact-art {float:none;margin:0;--portrait:26px}
  .menuscreen .trade.sewing .faces .face b {font-size:14px;white-space:nowrap;line-height:1.25}
 }
+
+/* Use the same exit corner on menu dialogs. Find has its own header button. */
+.menuscreen .modal>.card:not(:has(>.action-finder))>.x {
+ display:block;align-self:flex-end;justify-self:end;width:auto;min-width:75px;margin-inline:auto 0
+}

@@ -4,7 +4,7 @@ import { STATIONS } from '../../shared/data/traders.js';
 // Navigation only. Costs, availability and confirmations stay on the destination screen.
 const groups = [
   ['Before a raid', [
-    ['region','Choose a location','Deploy','map route district locks where'],
+    ['region','Choose map','Deploy','location route district locks where'],
     ['jobs','See tasks on this map','Deploy','objectives quest location'],
     ['team','Start or join a squad','Deploy','invite link code multiplayer friends party'],
     ['presets','Equip a saved kit','Stash','loadout presets weapons insurance'],
@@ -14,7 +14,8 @@ const groups = [
   ]],
   ['Gear and supplies', [
     ['gunsmith','Open Gunsmith','Loadout','ammo attachments mods magazines change weapon parts'],
-    ['stash','Equip weapons and gear','Stash','inventory items backpack bag find equipment stash loadout presets ammunition ammo attachments armor repair'],
+    ['loadout','Edit loadout','Stash','equip weapons gear equipment armor helmet sidearm body'],
+    ['stash','Search stash','Stash','inventory items backpack bag find gear ammunition ammo attachments armor repair'],
     ['unpack','Move gear to stash','Stash','unpack dump unload transfer keep kit'],
     ['traders','Buy or sell gear','Trade','shop trader vendor ammo armor prices stock'],
     ['mail','Collect deliveries','Mail','insurance returns rewards buy back'],
@@ -33,9 +34,9 @@ const groups = [
     ['skills','Check skills','Bivouac','levels progress training'],
     ['stats','Review raid history','Records','record stats statistics performance'],
     ['honors','View achievements','Records','pins medals rewards challenges'],
-    ['record','Name and profile','Records','rename rank'],
+    ['record','Name and profile','Bivouac','rename rank records'],
     ['saves','Saved games & backups','Deploy','load new game save backup restore transfer'],
-    ['settings','Change settings','Options','controls bindings volume music sound audio movement display touch controller']
+    ['settings','Change settings','Settings','controls bindings volume music sound audio movement display touch controller']
   ]],
   ['Stations', STATIONS.filter(k=>!['range','crew'].includes(k.id)).map(k=>[k.id,k.name,'Bivouac',
     ({rack:'coats clothing',gym:'training strength',shelves:'stash size storage',infirmary:'infirmary healing',bench:'tools'})[k.id] || ''])]
@@ -71,8 +72,13 @@ export function directory(open, close, keys) {
       else if(!e.shiftKey && e.target===stops.at(-1)){e.preventDefault();stops[0].focus();}
       return;
     }
-    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
-    if(e.target!==input || e.isComposing)return;
+    if(e.isComposing)return;
+    if(e.key==='Escape'){
+      e.preventDefault();e.stopPropagation();
+      if(input.value)reset.click();else close();
+      return;
+    }
+    if(e.target!==input)return;
     const first=results.querySelector('button');
     if(first && e.key==='Enter'){e.preventDefault();first.click();}
     if(first && e.key==='ArrowDown'){e.preventDefault();first.focus();}

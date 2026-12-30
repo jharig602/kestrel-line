@@ -78,6 +78,29 @@ async function play(name, dress, seed) {
   const send = (op, a = {}) => new Promise((ok) => { asked.add(op); waiting.set(++i, (m) => { if (m.err) { const k = `${op}: ${m.err}`; said.set(k, (said.get(k) || 0) + 1); assert.notEqual(m.err, 'That did not work', `${where()}: ${op}`); assert.notEqual(m.err, 'Unknown request', op); } ok(m); }); ask(conn, { ...a, i, op }); });
   const menu = makeMenu(ui, { ask: send, note: (t) => { notes.push(t); if (WRONG.test(t)) faults.push(new Error(`note: ${t}`)); }, onDeploy: (o) => { const s = menu.loading(o); ui.append(s.el); read(`${where()}: the loading screen`, s.el); s.off?.(); s.el.remove(); }, onVisit: async () => 'No squad has that number', onControls() {}, onPad() {}, onRange() {}, solo: seed % 2 === 0, slot: () => 'kestrel.token' });
   menu.show(true); hello(conn, { token: p.id, name: '' }); await beat(); await beat();
+  if(name==='ready'){
+    // These routes share the same tab. The pane must change even when we
+    // started in Stash, or the destination stays hidden on narrow screens.
+    const jump=id=>{
+      ui.querySelector('.open-finder').click();
+      ui.querySelector('[data-jump="'+id+'"]').click();
+    };
+    jump('stash');
+    assert.equal(ui.querySelector('.stash-workspace').dataset.pane,'stash');
+    assert(ui.querySelector('.locker-tools.expanded'));
+    jump('loadout');
+    assert.equal(ui.querySelector('.stash-workspace').dataset.pane,'kit');
+    menu.go('traders');
+    const layout=ui.querySelector('.trade-view');
+    const original=layout.textContent;
+    layout.click();
+    menu.go('flea');await beat();await beat();
+    const exchange=ui.querySelector('.trade-view');
+    assert.notEqual(exchange.textContent,original);
+    exchange.click();
+    assert.equal(exchange.textContent,original);
+    menu.go('deploy');
+  }
   // Exercise the individual collection paths before the general sweep can press Stash what fits.
   if (name === 'hoard 1') {
     const ready = ui.querySelectorAll('.receive');

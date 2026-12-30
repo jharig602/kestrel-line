@@ -1,4 +1,4 @@
-import { SLOT_NAME, emptyGear, equipmentGrid } from './equipmentGrid.js';
+import { SLOT_NAME, emptyGear, equipmentGrid, scaleEquippedArt } from './equipmentGrid.js';
 import { treatmentBadges, treatmentText, treatmentNote } from './treatment.js';
 import { compare } from '../../shared/data/logistics.js';
 import { exertion } from '../../shared/items/outfit.js';
@@ -53,7 +53,7 @@ export function itemTile(item, r = 0, extra = {}) {
   const covered = host?.insured?.(item);
   el.setAttribute('aria-label', d.name + (covered ? ', insured' : ''));
   if (hh===1) el.classList.add('shallow');
-  el.append(img);
+  el.append(extra.bare ? scaleEquippedArt(img,d) : img);
   if(d.type==='med'){
     el.append(treatmentBadges(d,true));
     el.setAttribute('aria-label',el.getAttribute('aria-label')+', '+treatmentText(d));

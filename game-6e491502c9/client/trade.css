@@ -94,3 +94,20 @@
  .trade-browser .supply-tabs strong {font-size:14px}
 }
 .trade .handler-stash {overflow-anchor:none}
+
+/* The Exchange has multiple sellers per model. Keep price and action on a
+   separate line and expand an inspected listing across the available width. */
+.trade-browser .supply-tabs {flex-wrap:wrap}
+.exchange-grid {grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:7px}
+.exchange-grid .quote-row:not(:has([aria-expanded=true])) {
+  grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto
+}
+.exchange-grid .quote-row:has([aria-expanded=true]),.exchange-grid>.hint {grid-column:1/-1}
+.exchange-grid .quote-row button.quote-item[aria-expanded=false] {
+  flex-direction:column;align-items:stretch;gap:5px
+}
+.exchange-grid .quote-item[aria-expanded=false] .quote-icon {width:100%;height:66px}
+.exchange-grid .quote-item[aria-expanded=false]+button.quote-buy {
+  flex-direction:row;justify-content:space-between;flex-wrap:wrap;
+  min-height:35px;border-left:none;border-top:1px solid #46606d;padding:6px 9px
+}

@@ -1,4 +1,4 @@
-import { equipmentGrid } from './equipmentGrid.js';
+import { equipmentGrid, scaleEquippedArt } from './equipmentGrid.js';
 import { isInsured, insuranceMark } from './insurance.js';
 import { survey } from './recon.js';
 import { planner, objectives } from './planner.js';
@@ -38,7 +38,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], studio }) {
     if(!it)return null;
     const d = itemDef(it.id), worn = it.maxDurability ? Math.round(it.durability / it.maxDurability * 100) : null;
     const status=[it.mag !== undefined && d.type === 'weapon' && it.mag+' loaded', worn!=null && worn+'%'].filter(Boolean);
-    return h('div.kit-cell.ld-item',{},h('small',{},where),picture(it.id,it),
+    return h('div.kit-cell.ld-item',{},h('small',{},where),scaleEquippedArt(picture(it.id,it),d),
       h('b',{},isInsured(p,it) && insuranceMark(),d.name),status.length>0 && h('span',{},status.join(' · ')));
   };
   const bits = new Map();

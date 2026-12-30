@@ -1,4 +1,4 @@
-import { emptyGear, equipmentGrid } from './equipmentGrid.js';
+import { emptyGear, equipmentGrid, scaleEquippedArt } from './equipmentGrid.js';
 import { isInsured, insuranceMark } from './insurance.js';
 /** All unclaimed items live in the save. Only selection and scroll position are local. */
 import { h, mk, clock } from './dom.js';
@@ -113,7 +113,7 @@ export function mailScreen(p, state, { now, send, close, redraw, history, stashT
       'aria-pressed':String(!!it&&it===current),disabled:!it&&!ok,
       onclick:()=>it?select(it.uid):place({c:'equip',slot},name),
       onpointerdown:e=>it&&drag(e,it,0)
-    },h('small',{},name),it?image(it):emptyGear(slot),
+    },h('small',{},name),it?scaleEquippedArt(image(it),itemDef(it.id)):emptyGear(slot),
       it&&isInsured(p,it)&&insuranceMark(),it&&h('b',{},itemDef(it.id).name),ok&&h('b',{},'Equip here'));
   });
   const area=grid=>grid.w*grid.h-grid.items.reduce((sum,e)=>{const [w,h]=sizeOf(e.item,e.r);return sum+w*h;},0);

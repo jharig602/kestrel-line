@@ -3,34 +3,40 @@ import { glyph } from './kitGuide.js';
 
 // Display order only. Never reorder saved equipment or the wire format.
 export const SLOT_NAME = Object.freeze({
-  primary:'Primary', secondary:'Secondary', sidearm:'Sidearm',
-  helmet:'Helmet', body:'Armor', backpack:'Backpack',
-  ears:'Ears', eyes:'Eyes', face:'Face',
-  hands:'Hands', feet:'Feet'
+  ears:'Ears', helmet:'Helmet', eyes:'Eyes',
+  primary:'Primary', face:'Face', secondary:'Secondary',
+  hands:'Hands', body:'Armor', backpack:'Backpack',
+  sidearm:'Sidearm', feet:'Feet'
 });
-const rows = [
-  ['primary','secondary','sidearm'],
-  ['helmet','body','backpack'],
-  ['ears','eyes','face'],
-  ['hands','feet']
-];
 
-// Explicit positions keep the grid stable when search hides unrevealed items.
+// Anatomical landmarks double as named CSS areas. The pack runs down the
+// back. Search can hide any slot without moving another into its place.
+const areas = [
+  'ears    helmet eyes',
+  'primary face   secondary',
+  'hands   body   backpack',
+  'sidearm feet   backpack'
+].map(row=>'"'+row+'"').join(' ');
+
 // Leave data-slot to the inventory drop handler. Read-only slots aren't targets.
 export function equipmentGrid(className, render) {
   const grid=h('div.equipment-grid.'+className, {role:'group','aria-label':'Equipment'});
-  rows.forEach((row,y)=>{
-    const span=6/row.length;
-    row.forEach((slot,x)=>{
-      const label=SLOT_NAME[slot];
-      const cell=render(slot,label) || h('div.kit-cell.vacant',{'aria-label':label+' · Empty'},
-        h('small',{},label),emptyGear(slot));
-      cell.dataset.gear=slot;
-      cell.style.gridArea=(y+1)+' / '+(1+x*span)+' / span 1 / span '+span;
-      grid.append(cell);
-    });
-  });
+  grid.style.gridTemplateAreas=areas;
+  for(const [slot,label] of Object.entries(SLOT_NAME)){
+    const cell=render(slot,label) || h('div.kit-cell.vacant',{'aria-label':label+' · Empty'},
+      h('small',{},label),emptyGear(slot));
+    cell.dataset.gear=slot;
+    cell.style.gridArea=slot;
+    grid.append(cell);
+  }
   return grid;
+}
+
+// Size the art by the actual gun, even if a pistol occupies a rifle slot.
+// Preview zoom, storage footprint and the drop target stay independent.
+export function scaleEquippedArt(art,def) {
+  if(def.sidearm) art.dataset.size=def.w>2 || def.id.startsWith('shotgun-') ? 'large-sidearm' : 'handgun';
+  return art;
 }
 
 export function emptyGear(slot) {

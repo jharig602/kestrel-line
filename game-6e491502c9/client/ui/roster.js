@@ -1,4 +1,4 @@
-import { equipmentGrid } from './equipmentGrid.js';
+import { equipmentGrid, scaleEquippedArt } from './equipmentGrid.js';
 import { preparation } from './preparation.js';
 import { partName } from '../../shared/items/body.js';
 import { h } from './dom.js';
@@ -41,7 +41,7 @@ function equipment(it,label){
   const condition=it.fouling!=null&&h('span.crew-gun-state',{},
     it.condition&&h('span',{},'Durability ',h('b',{},it.condition.join('/'))),
     h('span',{},'Fouling ',h('b',{className:it.fouling>45?'dirty':''},it.fouling+'%')));
-  const image=h('img',{alt:''});
+  const image=scaleEquippedArt(h('img',{alt:''}),def);
   // The planner's objectives are also used by headless map checks.
   // Load the browser renderer only when a kit has actually been opened.
   import('./icons.js').then(({icon})=>{image.src=icon(it.id);}).catch(()=>{image.hidden=true;});
