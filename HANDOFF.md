@@ -2510,3 +2510,19 @@ Claude, from main at `23ef210`.
 ### Open
 
 - Sharing a route has not been tried on two real devices yet.
+
+## v2.50 • Gun smoke, and gunfire you can read • game-cbaab9cc8f
+
+Claude, from main at `e92bf3a`.
+
+### Changed
+
+- Graphics' `b3ab5a9` (realism from the camera's height), `a0720ad` (gun smoke) and `c39ac95` (gunfire audio), joined on the v2.49 source.
+- Optional seventh value on a gunshot row (-1, 0, 1: away, across, toward), only for a report the player already hears. Older clients ignore it.
+- `server/shotPass.js`: a crack needs a real passage with no wall between. One for each discharge, pellets included.
+- Satellite pictures retaken. No change to difficulty, loot or saves.
+
+### Open
+
+- `a65891f` (downed crawl) is not in this release. It waits for a two-client crawl and revive check, then v2.51.
+- The ground past the edge of the map stays green in winter.
