@@ -1,4 +1,4 @@
-import { extent } from './terrainChart.js';
+import { extent,terrainChart } from './terrainChart.js';
 import { boundarySites,bandAt,MINES,PAD } from '../../shared/world/border.js';
 
 // The offline camera, loading screen, route planner and raid use one projection.
@@ -12,8 +12,44 @@ export function frame(map,z=0,roofs=true){
 // Retain only the most recent pair of images. No actors, assigned exits,
 // squad drawings or references to a previous level in this cache.
 const recent=new Map();
+// Generate district views from the current static layout. No legacy
+// photography, live actors, assigned exits or loot positions enter the cache.
+function districtSurvey(map,z,roofs){
+  const spec=frame(map,z,roofs),key='district/'+map.id+'/'+z+'/'+Number(roofs&&!z);
+  const hit=recent.get(key);
+  if(hit&&hit.floor===map.floors[z])return hit;
+  const base=terrainChart(map,z,null);
+  const chart={...spec,sites:z?[]:boundarySites(map).filter(s=>s.kind<2),floor:map.floors[z],ready:Promise.resolve(true)};
+  if(z)chart.canvas=base.canvas;
+  else{
+    const canvas=chart.canvas=document.createElement('canvas'),k=base.canvas.width/base.w;
+    canvas.width=spec.w*k;canvas.height=spec.h*k;
+    const g=canvas.getContext('2d');
+    g.scale(k,k);g.translate(-spec.x,-spec.y);
+    g.fillStyle=map.id==='tunnels'?'#141a1e':'#21333d';
+    g.fillRect(spec.x,spec.y,spec.w,spec.h);
+    g.drawImage(base.canvas,base.x,base.y,base.w,base.h);
+    if(roofs&&map.id!=='tunnels')for(const q of map.zones){
+      if(q.z||!q.furnish||q.openAir)continue;
+      const x=q.x0,y=q.y0,w=q.x1-x+1,h=q.y1-y+1;
+      const tone=g.createLinearGradient(x,y,x,y+h);
+      const metal=q.surface==='metal',cold=map.id==='relay'||map.id==='resort';
+      tone.addColorStop(0,cold?'#d3dedb':metal?'#a5a59a':'#a8866a');
+      tone.addColorStop(.5,cold?'#b3c1c3':metal?'#8b8e83':'#926951');
+      tone.addColorStop(.51,cold?'#91a2ab':metal?'#515c61':'#634d42');
+      tone.addColorStop(1,cold?'#748893':metal?'#707773':'#795d4e');
+      g.fillStyle='#202a2b';g.fillRect(x,y,w,h);
+      g.fillStyle=tone;g.fillRect(x+.13,y+.13,w-.26,h-.26);
+      g.fillStyle='#eff3df40';for(let j=1;j<w;j++)g.fillRect(x+j,y+.2,.08,h-.4);
+    }
+  }
+  recent.set(key,chart);
+  if(recent.size>2)recent.delete(recent.keys().next().value);
+  return chart;
+}
 export function survey(map,z=0,roofs=true){
-  if(map.land?.entries||!map.id||map.id==='practice'||typeof Image==='undefined')return null;
+  if(!map.id||map.id==='practice'||typeof Image==='undefined')return null;
+  if(map.land?.entries)return districtSurvey(map,z,roofs);
   const spec=frame(map,z,roofs),key=spec.file;
   const hit=recent.get(key);
   if(hit){

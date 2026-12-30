@@ -1,3 +1,4 @@
+import {placeCover} from './arrivalCover.js';
 import {portGrid,shipping} from './harbor.js';
 import {customsPaving,customsTraffic} from './cordon.js';
 import {grades} from './grades.js';
@@ -153,7 +154,7 @@ export function buildDistrictGrid(meta){
      zone('suite',x+49,y+1,22,H-2,1,'wood');
      const end=y+H;
      rect(x+3,end,W-6,3,(i,j)=>f[j][i]=i===x+3||i===x+W-4||j===end+2?'f':'.');
-     for(const i of [x+10,cx,x+W-11])f[end-1][i]='.';
+     for(const i of [x+10,cx,cx+1,x+W-11])f[end-1][i]='.';
      zone('hotel-balcony',x+3,end,W-6,3,1,'wood');
     }
     for(const i of [x+23,x+48])for(let j=y+1;j<y+H-1;j++)if(![y+5,y+6,y+19,y+20,cy,cy+1].includes(j))f[j][i]='w';
@@ -246,12 +247,16 @@ export function buildDistrictGrid(meta){
  p.gates.forEach(([u,v],k)=>{
   const [x,y]=closest(u,v,Math.round(meta.gates[k].radius));extracts.push({...meta.gates[k],x:x+.5,y:y+.5,z:0,approach:meta.gates[k].name});
  });
+ // Keep the original scattering sequence for roadside vehicles and trees.
+ const reserved=[];
  p.spawns.forEach(([u,v],k)=>{
   const [x,y]=closest(u,v,2);
   const nearest=marks.slice().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
   spawns.push({id:id+'-'+k,name:nearest.name,mark:nearest.kind,x:x+.5,y:y+.5,z:0,radius:1.05,featured:k===1});
   const side=focus.x0>x?1:-1;
-  for(let d=-3;d<=3;d++)if(a[y+d]?.[x+3*side]==='.'&&!safe[(y+d)*w+x+3*side])a[y+d][x+3*side]=mine?'R':pine?'t':'s';
+  for(let d=-3;d<=3;d++)if(a[y+d]?.[x+3*side]==='.'&&!safe[(y+d)*w+x+3*side]){
+   reserved.push([x+3*side,y+d]);a[y+d][x+3*side]=mine?'R':pine?'t':'s';
+  }
  });
  roadside(id,p,land,a,safe,fittings,rand);
  const noTrees=new Uint8Array(N);
@@ -293,6 +298,7 @@ export function buildDistrictGrid(meta){
    fittings.push({kind,x,y,w:wide,h:deep,z,venue:q.id});
   }
  }
+ placeCover(def,a,reserved);
  def.floors=floors.map(g=>g.map(row=>row.join('')));
  grades(def,buildings,p);
  land.entries=doors;

@@ -1,3 +1,4 @@
+import {screenedPost} from '../shared/world/maps/brush.js';
 import {sectorFor} from '../shared/world/sector.js';
 import {sectorNav} from '../shared/world/nav.js';
 import { makeRng } from '../shared/core/rng.js';
@@ -80,7 +81,7 @@ export function forestPosts(map,posts,rng){
   let a=home;
   for(let j=0;i&&j<80;j++){
    const x=home.x+rng.int(-8,8),y=home.y+rng.int(-8,8);
-   if(nav.main[indexOf(nav,x,y,0)]&&used.every(q=>Math.hypot(q.x-x,q.y-y)>2)){a={x,y,z:0};break}
+   if(nav.main[indexOf(nav,x,y,0)]&&screenedPost(map,x,y)&&used.every(q=>Math.hypot(q.x-x,q.y-y)>2)){a={x,y,z:0};break}
   }
   used.push(a);
   return {...p,...a,forest:true};

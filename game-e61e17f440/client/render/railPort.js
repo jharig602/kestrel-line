@@ -23,6 +23,13 @@ export function cargo(b,f){
   }return;
  }
  if(k==='bones'){
+  // The unfinished hull is solid below the rib cage. Close its empty
+  // corners with a steel assembly bed and blocks inside the reserved yard.
+  b.box(X,0,Z,w-.04,.48,h-.04,iron);
+  for(const s of side){
+   b.box(X+s*(w/2-.12),.47,Z,.21,.38,h-.05,rust);
+   for(let j=-9;j<=9;j+=2)b.box(X+s*(w/2-.12),.85,Z+j,.22,.04,.72,yellow);
+  }
   for(let j=0;j<11;j++){
    const z=Z-9+j*1.8,r=4.63-.21*Math.max(0,j-5)**2*.65;
    for(const s of side){
@@ -105,6 +112,11 @@ function trawler(b,x,z,accent,rot){
 }
 function harborCrane(b,x,z){
  const orange='#e2811d',peach='#b95a12';
+ for(const s of side){
+  b.box(x+s*2.5,0,z,.98,.57,2.97,iron);
+  b.box(x+s*2.5,.57,z,.86,.53,2.94,peach);
+  for(let i=-2;i<=2;i++)b.box(x+s*2.5,1.11,z+i*.55,.9,.035,.22,i%2?black:yellow);
+ }
  for(const t of side)for(const s of side){
    const u=x+s*2.44;
    b.box(u,0,z+t*1.06,1.17,1.11,.84,iron);
@@ -198,7 +210,7 @@ function portEdge(b){
    b.box(u,.4,v,.68,.13,.69,iron);
   }
  }
- for(const [x,z,c,r] of [[105,49,red,.17],[95,37,blue,1.54],[130,48,blue,.12],[143,40,red,1.56],[87,21,blue,1.57],[129,-3,'#82452d',.47],[48,-23,blue,-.1],[247,-21,red,.34],[-28,-14,red,0]])trawler(b,x,z,c,r);
+ for(const [x,z,c,r] of [[105,49,red,.17],[95,40,blue,1.54],[130,48,blue,.12],[143,40,red,1.56],[87,30,blue,1.57],[129,-3,'#82452d',.47],[48,-23,blue,-.1],[247,-21,red,.34],[-28,-14,red,0]])trawler(b,x,z,c,r);
  {const start=b.p.length;b.profile=monument.gantry;harborCrane(b,31,13.5);refit(b,start,b.profile);b.profile=null;}
  // Distant working waterfront and sea marks, outside the raid perimeter.
  for(let j=0;j<13;j++){

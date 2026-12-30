@@ -10,7 +10,9 @@ import { MAT } from '../../shared/sim/materials.js';
 import { DECK } from '../../shared/sim/deck.js';
 
 export const apron=40;
-export const hasRiver=(id,land)=>['checkpoint','mill','quarry','blackpine','freight','tunnels'].includes(id)||!!land&&id==='resort';
+// Kestrelhorn has a dry alpine rim. Its outer ring of empty cells is the
+// raid boundary, not a channel. Keep its hills on the seasonal ground shader.
+export const hasRiver=id=>['checkpoint','mill','quarry','blackpine','freight','tunnels'].includes(id);
 
 /** The rim is one broken ridge, not a row of blocks: its height belongs to corners, not tiles. */
 export function ridge(map, x, y, hash) {

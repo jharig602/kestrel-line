@@ -21,6 +21,7 @@ export function vehicle(b,f){
  if(!train&&['sedan','pickup','wreck','saloon','tow'].includes(kind))return coachwork(b,f);
  const paint=enamel[(x*21+y*3)%10],night='#12232c',begin=b.p.length;
  if(kind==='oil'){
+  b.box(X,0,Z,w-.04,.39,h-.04,'#6e706b');
   for(const [r,H,Y,c] of [[3.75,4.9,2.44,'#c9c5ac'],[3.78,.54,3.41,red],[3.86,.11,4.9,steel],[.81,.26,5.06,charcoal]])b.add(cylinder,matrixAt(X,Y,Z,r,H,r),c);
   for(let i=0;i<14;i++)b.box(X,.33*i,Z+1.91,.52,.06,.06,steel);
   for(const t of signs)b.box(X+t*.23,0,Z+1.91,.06,5.12,.06,steel);
@@ -30,6 +31,9 @@ export function vehicle(b,f){
    b.box(X,0,Z,.95,2.1,1.72,white);b.box(X,1.21,Z,1,.57,1.74,night);b.box(X,0,Z,.99,.61,1.73,red);return;
  }
  if(kind==='tower'){
+   b.box(X,0,Z,w-.04,.46,h-.04,'#7b7a6f');
+   b.box(X,.46,Z,2.65,1.46,2.65,'#636e64');
+   b.box(X,1.92,Z,2.73,.09,2.73,steel);
    const point=(i,t,q)=>[X+t*(1.62-i*.121),i*1.72,Z+q*(1.62-i*.121)];
    for(let i=0;i<12;i++)for(const t of signs)for(const q of signs){
     const col=i%4<2?red:white;

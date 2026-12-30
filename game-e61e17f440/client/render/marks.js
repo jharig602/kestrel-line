@@ -56,6 +56,16 @@ export function landmark(b, m, winter = true) {
   const start=b.p.length;
   model(b,m,winter);
   industrial(b,start,m.kind);
+  // Millrace places these long objects north-south. Transform the model
+  // and its trim together around the same anchor as the solid rectangle.
+  if(['reels','press','float','awning','davit'].includes(m.kind)&&m.h>m.w){
+    const X=m.x+m.w/2,Z=m.y+m.h/2,{p,n}=b;
+    for(let j=start;j<p.length;j+=3){
+      const x=p[j]-X,nx=n[j];
+      p[j]=X-(p[j+2]-Z);p[j+2]=Z+x;
+      n[j]=-n[j+2];n[j+2]=nx;
+    }
+  }
 }
 function model(b,m,winter){
   const cx = m.x + m.w / 2, cy = m.y + m.h / 2, W = m.w, H = m.h;
@@ -167,6 +177,10 @@ function model(b,m,winter){
       box(-1.64,.98,0,.54,.96,.65,'#293941');break;
     }
     case 'awning':{
+      for(const s of [-1,1])for(let k=-1;k<=1;k++){
+        box(k*1.58,0,s*.68,1.55,.91,1.33,'#796049');
+        box(k*1.58,.91,s*.68,1.57,.09,1.37,'#ac8659');
+      }
       for(const x of [-2.16,2.16])for(const z of [-1.18,1.18])tube(x,0,z,.13,2.24,'#695341');
       box(0,.45,.78,4.82,.9,1.2,'#6e5540');
       for(let i=0;i<10;i++){
@@ -188,6 +202,12 @@ function model(b,m,winter){
       box(1.24,.64,0,1.33,1.28,2.1,'#817159');break;
     }
     case 'tower':{
+      // Weatherproof hose cabinet below the timber cross braces.
+      box(0,0,0,2.81,1.54,2.83,'#594637');
+      for(const s of [-1,1]){
+        box(0,1.54,1.32*s,2.85,.13,.23,'#9c7c53');
+        for(const t of [-1,1])box(.59*t,.08,1.431*s,1.12,1.36,.04,'#456156');
+      }
       // The platform and the railings are now on the playable upper deck.
       for(const x of [-1,1])for(const z of [-1,1]){
         box(x,0,z,.21,FLOOR_H,.21,'#624835');
@@ -307,6 +327,9 @@ function model(b,m,winter){
       box(1.12,1.24,0,.63,.14,1.68,SNOW);break;
     }
     case 'score': {
+      box(0,0,0,5.91,.58,1.95,'#66727b');
+      box(0,.58,0,5.94,.13,1.94,'#c5c6bc');
+      for(let j=-2;j<=2;j++)box(j,.71,0,.94,.6,1.41,'#435561');
       for(const x of [-2.38,2.38]){
         box(x,1.5,0,.28,3,.44,'#475b66');box(x,.24,0,1,.48,1.72,'#72808b');
       }

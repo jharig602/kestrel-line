@@ -26,6 +26,18 @@ export function equipment(b,f){
    for(const a of [.12,.58,.9])b.add(cylinder,matrixAt(.44*s,a,0,.79,.053,.79),'#474747');
   }
  }else site(b,{kind,x:-w/2,y:-h/2,w,h});
+ // A portable mixer only occupies the middle of a four-metre work bay.
+ // Fill each reserved end with wrapped bags of aggregate and pallet slats.
+ if(kind==='mixer')for(const s of pair){
+   b.box(1.41*s,0,0,1.09,.16,1.92,'#6f5136');
+   for(let j=0;j<6;j++)for(const t of pair)
+    b.box(1.41*s,.16+j*.24,.463*t,1.07,.235,.91,j%2?'#bea986':'#cbbb98');
+   for(const t of pair)b.box(1.41*s,1.605,.52*t,1.08,.03,.082,'#465354');
+ }
+ if(kind==='excavator'){
+   b.box(1.77,0,-.93,3.38,.69,1.03,'#66472e');
+   for(let i=0;i<5;i++)b.box(.46+i*.65,.68,-.93,.62,.19+.13*(i%3),.91,'#926743');
+ }
  // Local models rotate together with their collision rectangle.
  const angle=(turn?Math.PI/2:0)+(rev?Math.PI:0),c=Math.cos(angle),s=Math.sin(angle);
  let rx=.01,rz=.01;

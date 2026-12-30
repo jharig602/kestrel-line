@@ -121,6 +121,11 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
     if(labels.some(l=>l.name===site.name))continue;
     labels.push({p:screen(site),name:site.name,priority:1,c:'#fff1d1',area:500,offset:0});
   }
+  if(names&&!z&&zoom>=2)for(const q of map.land?.cover||[]){
+    if(q.start<0)continue;
+    const p=screen({x:q.x+q.w/2,y:q.y+q.h/2});
+    labels.push({p,name:map.spawns[q.start].name,priority:0,c:'#f5ca74',offset:13+q.h*k/2});
+  }
   if(names&&(k>=4||zoom>1.3))for(const m of map.marks||[])if((m.z||0)===z){
     labels.push({p:screen({x:m.x+m.w/2,y:m.y+m.h/2}),name:m.name,priority:0,c:'#f3cc91',offset:14+m.h*k/2});
   }
