@@ -1,3 +1,4 @@
+import {relayFeeds} from './yardAprons.js';
 // Building lettering shares a single atlas per district. Each face sits on
 // its own lintel and follows the same ground height as the entrance.
 import {THREE} from './surface.js';
@@ -183,6 +184,20 @@ function quarry(b){
  }
 }
 function relay(b){
+ // Pair the strain reliefs on each disconnect. All vertical runs stay
+ // inside existing rack footprints, with flush covers out on the road.
+ for(const {path,side} of relayFeeds){
+   const [x,z]=path.at(-1);
+   const turn=side==='north';
+   for(const s of sides){
+     const X=x+(turn?s*.143:0),Z=z+(turn?0:s*.143);
+     const cable=s>0?red:dark;
+     pipe(b,[X,.018,Z],[X,.56,Z],.094,cable);
+     pipe(b,[X,.56,Z],[X+(turn?0:.29),.72,Z+(turn?.29:0)],.094,cable);
+     pipe(b,[X,.123,Z],[X,.205,Z],.138,steel);
+   }
+ }
+
  // Mast feeds into the broadcast hall and aviation obstruction lights.
  for(const j of [0,1,2]){
   const z=55+j*.59;

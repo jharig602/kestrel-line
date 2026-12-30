@@ -1,3 +1,4 @@
+import {hasRoomDetails} from '../shared/world/maps/roomPlans.js';
 import assert from 'node:assert/strict';
 import {loadMap} from '../shared/world/maps/index.js';
 import {Builder} from '../client/render/surface.js';
@@ -12,6 +13,14 @@ const expected={
   'On-air studio console':[33,55988,81648,[4,40,45]],
   'Mill records desk':[29,41656,50352,[37,40,44]],
   'Wheel furnace':[29,67252,94008,[42,44,45]]
+};
+// Track both the original slots and their hand-fitted replacements.
+const refits={
+ 'Broadcast mixer':['relay','broadcast',21],
+ 'Monitoring console':['relay','broadcast-level-3',24],
+ 'On-air studio console':['relay','broadcast-level-4',24],
+ 'Mill records desk':['mill','mill-level-4',21],
+ 'Wheel furnace':['freight','foundry',21]
 };
 const counts=new Map();
 for(const id of ['freight','mill','relay']){
@@ -51,7 +60,10 @@ for(const id of ['freight','mill','relay']){
 }
 for(const [name,[n,faces,vertices]] of Object.entries(expected)){
   const [count,tri,verts]=counts.get(name);
-  assert.equal(count,n,name);
+  const [id,room,total]=refits[name];
+  const replacements=loadMap(id).fittings.filter(f=>f.venue===room&&f.standalone===false&&f.model);
+  assert.equal(replacements.length,hasRoomDetails(id)?total:0,room);
+  assert.equal(count+replacements.length,n,name);
   assert.ok(tri<=faces&&verts<=vertices,name+' budget');
   console.log(name,count,'placements',tri,'triangles',verts,'vertices');
 }

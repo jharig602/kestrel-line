@@ -1,3 +1,4 @@
+import {relayFeeds} from './yardAprons.js';
 // Summit Relay. A four-storey broadcast hall with its original external
 // mast connection. The two rooftop dishes track different azimuths.
 import {box,envelope,sides} from './blackpineJoinery.js';
@@ -56,6 +57,19 @@ export function relayBroadcast(map,p){
   // of the centreline. Keep the delivery plate below the second-floor sill.
   box(b,x+w/2+.107,4.549,z+2.59,.411,.543,2.014,slate);
   for(const j of [-1,0,1])box(b,x+w/2+.338,4.606,z+2.59+j*.59,.257,.427,.451,j===-1?oxide:tin);
+  // Wall-mounted isolators align with the two below-grade cable ducts.
+  for(const {path:[[X,Z]],van} of relayFeeds){
+    if(van)continue;
+    for(const k of sides){
+      box(b,X+k*.132,0,Z,.086,.994,.089,k>0?oxide:iron);
+      box(b,X+k*.132,.279,Z,.121,.08,.129,tin);
+    }
+    box(b,X,.781,Z,.748,.912,.28,slate);
+    box(b,X,1.659,Z,.857,.097,.392,tin);
+    box(b,X,.83,Z+.144,.62,.711,.071,oxide);
+    box(b,X,1.282,Z+.193,.425,.149,.055,cream);
+    box(b,X,.992,Z+.208,.083,.263,.079,iron);
+  }
   board(a,'SUMMIT   RELAY',9.173,.47,12,1.06,'#812f20');
   transmissionRoof(a,h);
   return model;

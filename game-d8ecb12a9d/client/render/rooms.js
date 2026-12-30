@@ -1,3 +1,4 @@
+import {hasRoomDetails} from '../../shared/world/maps/roomPlans.js';
 /**
  * What makes a room somebody's room: things hung on walls and things lying flat on floors.
  *
@@ -5,6 +6,7 @@
  * a hand and floor things no higher than a doormat. Anything you could hide behind belongs in the map.
  */
 
+import {finishBasement,floodLine,basementFinish} from './basementFinish.js';
 import { faceInset } from "../../shared/world/wallProfiles.js";
 import { THREE, WALL_H, matrixAt } from './surface.js';
 import { MAT, isSolid } from '../../shared/sim/materials.js';
@@ -71,6 +73,7 @@ function recordsBay(p,k,x){
 
 export function dress(map, z, b, { busy }) {
   const f = map.floors[z], W = f.w, H = f.h, dark = map.light === 'dark';
+  if(hasRoomDetails(map.id)&&f.basement)finishBasement(b,map,z,busy);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? MAT.ROCK : f.walls.cells[y * W + x]);
   const floor = (x, y) => surfaceAt(map, x + 0.5, y + 0.5, z);
   const plain = (x, y) => x >= 0 && y >= 0 && x < W && y < H && f.deck[y * W + x] !== DECK.STAIR_UP && f.deck[y * W + x] !== DECK.STAIR_DOWN && f.deck[y * W + x] !== DECK.NONE;
@@ -82,7 +85,8 @@ export function dress(map, z, b, { busy }) {
     if (!inside(x, y) || isSolid(at(x, y)) && at(x, y) !== MAT.LOW) continue;
     if (map.id==='checkpoint' && z===0 && x>=147 && x<=162 && y>=29 && y<=44) continue;
     const kind = floor(x, y), low = at(x, y) === MAT.LOW;
-    const place=venue(map,zoneAt(map,x+.5,y+.5,z));
+    const zone=zoneAt(map,x+.5,y+.5,z),place=venue(map,zone);
+    const custom=hasRoomDetails(map.id)&&f.basement&&basementFinish(zone?.id);
     for (const [dx, dy, a] of SIDES) {
       if (!HOLDS.has(at(x + dx, y + dy))) continue;
       const s = Math.sin(a), c = Math.cos(a), h = hash(x * 2 + dx, y * 2 + dy), k = hash(y + dx * 3, x + dy * 5);
@@ -93,6 +97,7 @@ export function dress(map, z, b, { busy }) {
         recordsBay(p,k,x);
         continue;
       }
+      if(custom&&!low&&!busy.has(y*W+x))floodLine(zone.id,p,h,k);
       // Skirting, and the runs of pipe that follow a whole wall because they are chosen by its line.
       p(0, 0, 0.02, 1.02, 0.1, 0.04, place?.tone || (kind === 'wood' ? '#4b3625' : '#3c434a'));
       if(place && !low && !busy.has(y*W+x) && h<.46) {
@@ -109,6 +114,7 @@ export function dress(map, z, b, { busy }) {
       } else if (k < 0.34) { p(0, 0.8, 0.07, 0.42, 0.62, 0.13, '#7c8791', 0.2); p(0, 0.84, 0.14, 0.36, 0.54, 0.012, '#8e99a3'); p(0.1, 1.08, 0.15, 0.05, 0.1, 0.02, '#20252a'); p(-0.08, 1.2, 0.148, 0.12, 0.12, 0.006, '#d9a92f'); p(0.1, 1.42, 0.05, 0.04, WALL_H - 1.42, 0.04, '#5b646c'); p(-0.1, 0, 0.05, 0.04, 0.8, 0.04, '#5b646c'); } else if (k < 0.56) { p(0, 0.92, 0.02, 0.94, 0.6, 0.03, '#6f5a3c'); for (let i = 0; i < 5; i++) { const q = hash(x * 3 + i, y + 5); p(-0.36 + i * 0.18, 1.38 - 0.2 - q * 0.16, 0.05, 0.045, 0.2 + q * 0.16, 0.035, pick(['#aeb6bf', '#a8402f', '#8d98a3', '#c59a35'], q)); p(-0.36 + i * 0.18, 1.38, 0.05, 0.07, 0.05, 0.04, '#d2d8dc'); } } else if (k < 0.72) { b.limb([x + 0.5 - 0.48 * s - 0.0 * c, 1.2, y + 0.5 - 0.48 * c], [x + 0.5 - 0.36 * s, 1.2, y + 0.5 - 0.36 * c], 0.5, '#a8402f'); p(0, 1.1, 0.15, 0.2, 0.2, 0.03, '#2b2f33'); p(0.05, 0.7, 0.1, 0.05, 0.3, 0.05, '#2b2f33'); } else if (k < 0.86) { p(0, 1.0, 0.015, 0.5, 0.36, 0.02, '#d9a92f'); p(0, 1.04, 0.028, 0.42, 0.28, 0.006, '#26221a'); p(0, 1.12, 0.033, 0.3, 0.05, 0.004, '#d9a92f'); p(0, 1.21, 0.033, 0.3, 0.05, 0.004, '#d9a92f'); } else { p(0, 1.0, 0.1, 0.94, 0.03, 0.18, '#78828b'); for (const q of [-0.3, 0.02, 0.32]) p(q, 1.03, 0.1, 0.2, 0.16 + hash(q * 9 + x, y) * 0.12, 0.15, pick(['#5c6b46', '#8a6d3a', '#48606e', '#9aa2a8'], hash(x, q * 7 + y)), 0.2); }
     }
 
+    if(custom)continue;
     // Rugs and mats, only where the whole of one fits.
     const room = (w, d) => { for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) if (!open(x + i, y + j) || floor(x + i, y + j) !== kind) return false; return true; }, r = hash(x * 5, y * 11);
     if (!place && kind === 'wood' && x % 4 === 1 && y % 4 === 1 && r < 0.75) {

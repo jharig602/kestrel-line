@@ -1,3 +1,5 @@
+import {hasRoomDetails} from '../../shared/world/maps/roomPlans.js';
+import {clipRoads,roadLayout,roadKnots} from './roadLayout.js';
 import {trailFinish} from './trailFinish.js';
 
 // Shared by the survey and the ground texture. Keep bend radii inside the
@@ -35,12 +37,12 @@ export function alignments(lines) {
 
 export function roadPaint(g,map,P,chart=false){
 
- g.save();g.scale(P,P);g.translate(.5,.5);g.lineJoin='round';
+ g.save();g.scale(P,P);g.save();clipRoads(g,map);g.translate(.5,.5);g.lineJoin='round';
  const ice=['relay','resort'].includes(map.id),lanes=[],rails=[],drives=[];
  const stroke=(path,w,color,dash=[],cap='round')=>{
   g.lineWidth=w;g.lineCap=cap;g.strokeStyle=color;g.setLineDash(dash);g.stroke(path);
  };
- for(const {points,r,kind,approach} of (chart?map.land.lines:alignments(map.land.lines))){
+ for(const {points,r,kind,approach} of (chart?roadLayout(map):alignments(roadLayout(map)))){
   if(kind==='water'||kind==='alcove')continue;
   const path=curve(points,kind==='gallery'?1.5:kind==='trail'?3:6);
   const entry={path,points,r,kind,approach};
@@ -75,7 +77,11 @@ export function roadPaint(g,map,P,chart=false){
      const grad=g.createLinearGradient(x,y,x+4*(a-x)/n,y+4*(b-y)/n);
      grad.addColorStop(0,colour.slice(0,7)+'00');
      grad.addColorStop(1,colour);
-     stroke(path,width,chart?colour:grad);
+     // Closed loops have no dead end. A single end-plane gradient on a
+     // loop would erase the far leg wherever it doubles back.
+     const closed=x===points[0][0]&&y===points[0][1];
+     const scale=Math.min(1,(r+.36)/2.85);
+     stroke(path,width*scale,chart||closed?colour:grad);
    }
    wash(5.7,ice?'#4d647733':'#44321e3a');
    wash(4.8,ice?'#78868e68':'#59463565');
@@ -84,6 +90,18 @@ export function roadPaint(g,map,P,chart=false){
    if(!chart && kind==='trail')trailFinish(g,points,r,ice);
  }
  g.restore();
+ if(hasRoomDetails(map.id)&&!chart&&map.id==='blackpine'){
+   for(const [x,y,R] of [[215,77,4.2],[197,28,2.7],[197,39,2.7]]){
+     const gravel=g.createRadialGradient(x,y,0,x,y,R);
+     gravel.addColorStop(0,'#80694ce2');gravel.addColorStop(.62,'#978361b4');gravel.addColorStop(1,'#67533e00');
+     g.fillStyle=gravel;g.fillRect(x-R,y-R,2*R,2*R);
+     for(let i=1;i<110;i++){
+       const a=2.4*i,r=R*Math.sqrt(i/110);
+       g.fillStyle=i%3?'#36281c4a':'#e4d4ae77';
+       g.fillRect(x+r*Math.cos(a),y+r*Math.sin(a),.06+i%7*.023,.083);
+     }
+   }
+ }
  // Keep actual asphalt, aggregate and shoulders from the ground shader.
  // A translucent full-width road painted on top flattens all three.
  if(!chart){
@@ -91,7 +109,7 @@ export function roadPaint(g,map,P,chart=false){
      stroke(path,2*r-.18,'#14232838');
      stroke(path,2*r-.61,'#8c9c9921');
    }
-   g.restore();return;
+   g.restore();g.restore();return;
  }
  for(const {path,r,approach} of roads)stroke(path,r*2+.55,ice?'#dae5eaa2':'#84766278',[],approach?'butt':'round');
  for(const {path,r,approach} of roads)stroke(path,r*2-.86,'#60635f',[],approach?'butt':'round');
@@ -111,6 +129,7 @@ export function roadPaint(g,map,P,chart=false){
   if(map.id!=='freight')stroke(path,.36,'#ebd8a0bb',[2.9,4.1],'butt');
   g.restore();
  }
+ g.restore();g.translate(.5,.5);g.lineJoin='round';
  for(const {path} of rails){
   stroke(path,4.1,'#554d40d6');stroke(path,3.32,'#30251f',[.44,.7],'butt');
   stroke(path,2.22,'#b7ab99');stroke(path,1.66,'#3a332c');
@@ -121,30 +140,17 @@ export function roadPaint(g,map,P,chart=false){
 
 // Flatten each bend once. Offsetting the same sampled centreline keeps
 // edge paint, wheel tracks and centre dashes together through turns.
-function ribbon({points,r,from=r,join=-1,kind}){
- const knots=[];
- const radius=kind==='road'?8:kind==='gallery'?1.6:3;
- const add=(x,y,w)=>knots.push([x,y,w]);
- add(...points[0],from);
- for(let i=1;i<points.length-1;i++){
-   const [x,y]=points[i],a=points[i-1],b=points[i+1];
-   const weight=p=>Math.min(.43,radius/Math.max(.01,Math.hypot(p[0]-x,p[1]-y)));
-   for(let j=0;j<=12;j++){
-     const t=j/12,u=(1-t)**2*weight(a),v=t*t*weight(b);
-     add(x+u*(a[0]-x)+v*(b[0]-x),y+u*(a[1]-y)+v*(b[1]-y),
-         i===join?from+(r-from)*t:i<join?from:r);
-   }
- }
- add(...points.at(-1),r);
+function ribbon(line,adjust){
+ const knots=roadKnots(line);
  const normals=knots.map(([x,y],i)=>{
    const [a,b]=knots[i-1]||[x,y],[c,d]=knots[i+1]||[x,y];
    const l=Math.hypot(c-a,d-b)||1;
    return [(b-d)/l,(c-a)/l];
  });
- return (width,offset)=>{
+ return (width,offset,tyre=false)=>{
    const p=new Path2D();
    knots.forEach(([x,y,r],i)=>{
-     const s=width*r+offset;
+     const s=width*r+offset*(adjust&&tyre?Math.min(1,r/2.9):1);
      p.lineTo(x+s*normals[i][0],y+s*normals[i][1]);
    });
    return p;
@@ -152,29 +158,77 @@ function ribbon({points,r,from=r,join=-1,kind}){
 }
 
 const cache=new WeakMap();
-function prepare(land){
- const lines=alignments(land.lines).filter(l=>l.kind!=='water'&&l.kind!=='alcove');
+function prepare(map){
+ const lines=alignments(roadLayout(map)).filter(l=>l.kind!=='water'&&l.kind!=='alcove');
  return lines.map(l=>{
-   const {points,r,kind}=l,paths=ribbon(l),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+   const {points,r,kind}=l,paths=ribbon(l,hasRoomDetails(map.id)),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+   let bed;
+   if(l.neck){
+     const knots=roadKnots(l);
+     bed=new Path2D();
+     for(const s of [-1,1]){
+       for(let j=0;j<knots.length;j++){
+         const i=s<0?j:knots.length-1-j;
+         const [x,y,r]=knots[i],[a,b]=knots[i-1]||knots[i],[u,v]=knots[i+1]||knots[i];
+         const d=s*(r-.19)/(Math.hypot(u-a,v-b)||1);
+         bed.lineTo(x+d*(b-v),y+d*(u-a));
+       }
+     }
+     bed.closePath();
+   }
    const sides=[-1,1].map(s=>({
      bank:paths(s,-.13*s),edge:paths(s,-.73*s),gutter:paths(s,-.49*s),
-     wheels:kind==='road'?[paths(.5*s,-.81),paths(.5*s,.81)]:[paths(0,.86*s)]
+     wheels:kind==='road'?[paths(.5*s,-.81,true),paths(.5*s,.81,true)]:[paths(0,.86*s)]
    }));
-   return {...l,sides,axis:paths(0,0),box:[Math.min(...xs)-r-2,Math.min(...ys)-r-2,Math.max(...xs)+r+2,Math.max(...ys)+r+2]};
+   return {...l,sides,bed,axis:paths(0,0),box:[Math.min(...xs)-r-2,Math.min(...ys)-r-2,Math.max(...xs)+r+2,Math.max(...ys)+r+2]};
  });
+}
+
+// A flared head and rounded curb return replace the pile of square end
+// caps on snowy roads. The open side faces the approach. Coordinates here
+// and in the survey are cell centres before the half-metre translation.
+const turningHeads={
+  relay:[10,144,3.74,Math.PI],
+  resort:[188,95,4.15,.128]
+};
+function turningHead(g,[x,y,r,angle]){
+  g.save();g.translate(x,y);g.rotate(angle);
+  g.beginPath();g.arc(0,0,r,0,Math.PI*2);
+  g.fillStyle='#42464dd9';g.fill();
+  g.lineCap='round';
+  for(const [radius,width,colour,dash] of [
+    [r+.23,.78,'#8398adba',[]],[r+.28,.43,'#d4e1e9b5',[]],
+    [r-.25,.32,'#212730b9',[]],[r-.53,.14,'#f8e6bcbf',[1.35,.1]],
+    [r-1.43,.32,'#15181b71',[]],[r-2.75,.23,'#21232965',[]]
+  ]){
+    g.beginPath();g.arc(0,0,radius,-2.17,2.17);
+    g.lineWidth=width;g.strokeStyle=colour;g.setLineDash(dash);g.stroke();
+  }
+  g.setLineDash([]);
+  g.fillStyle='#1e282f';g.fillRect(r-.85,-.69,.4,1.38);
+  g.fillStyle='#8996a1';
+  for(let j=0;j<7;j++)g.fillRect(r-.83,-.62+j*.19,.37,.063);
+  g.restore();
 }
 
 export function roadLines(g,map,bounds){
  const {land}=map;
- if(!cache.has(land))cache.set(land,prepare(land));
+ if(!cache.has(land))cache.set(land,prepare(map));
  const lines=cache.get(land).filter(({box:b})=>!bounds||b[2]>=bounds[0]&&b[3]>=bounds[1]&&b[0]<=bounds[2]&&b[1]<=bounds[3]);
  const winter=map.id==='resort'||map.id==='relay';
+ const head=hasRoomDetails(map.id)&&turningHeads[map.id];
  const stroke=(path,w,color,dash=[])=>{
    g.lineWidth=w;g.strokeStyle=color;g.setLineDash(dash);g.stroke(path);
  };
  g.save();g.translate(.5,.5);g.lineJoin='round';g.lineCap='butt';
+ // Keep rails continuous through industrial sheds. Gallery, road and
+ // trail strokes use a single building clip, outside the per-line loop.
+ for(const railPass of [false,true]){
+ g.save();
+ if(!railPass){g.translate(-.5,-.5);clipRoads(g,map);g.translate(.5,.5)}
  for(const l of lines){
    const {kind,axis,sides,r}=l;
+   if((kind==='rail')!==railPass)continue;
    if(kind==='rail'){
      // Stagger ballast shoulders and timber ageing along the same axis.
      // The wear pattern repeats every seven ties, including across chunks.
@@ -216,15 +270,30 @@ export function roadLines(g,map,bounds){
    }
    const paved=kind==='road';
    const ploughed=map.id==='resort'&&paved;
+   if(head&&paved){
+     const [x,y,r]=head;
+     g.beginPath();g.rect(-2,-2,map.w+4,map.h+4);
+     g.moveTo(x+r,y);g.arc(x,y,r,0,Math.PI*2);g.clip('evenodd');
+   }
+   if(hasRoomDetails(map.id)&&map.id==='blackpine'&&!paved){
+     // Tyres churn the common turnout into a single bed of loose gravel.
+     // Leave the darker pair of compacted ruts on the approach only.
+     g.beginPath();g.rect(-2,-2,map.w+4,map.h+4);
+     for(const [x,y,R] of [[215,77,3.25],[197,28,1.85],[197,39,1.85]]){
+       g.moveTo(x+R,y);g.arc(x,y,R,0,2*Math.PI);
+     }
+     g.clip('evenodd');
+   }
    if(ploughed){
-     stroke(axis,2*r-.38,'#13171b59');
+     if(l.bed){g.fillStyle='#13171b59';g.fill(l.bed)}
+     else stroke(axis,2*r-.38,'#13171b59');
      // The rink loop returns to its own approach. Mask the converging
      // banks and edge stripes where the plough crosses that junction.
      const [x,y]=l.points.at(-1);
      if(l.points.slice(1,-1).some(([u,v])=>u===x&&v===y)){
        const cut=new Path2D();
        cut.rect(-2,-2,map.w+4,map.h+4);
-       cut.moveTo(x+r+.61,y);cut.arc(x,y,r+.61,0,Math.PI*2);
+       cut.moveTo(x+r+1.5,y);cut.arc(x,y,r+1.5,0,Math.PI*2);
        g.clip(cut,'evenodd');
      }
    }
@@ -245,6 +314,11 @@ export function roadLines(g,map,bounds){
      stroke(edge,.08,'#fff6de49',[.34,.17,1.34,.84]);
    }
    if(paved&&map.id!=='freight'){
+     if(l.neck){
+       const [x,y,,flat]=l.neck,R=flat+3;
+       g.beginPath();g.rect(-2,-2,map.w+4,map.h+4);
+       g.moveTo(x+R,y);g.arc(x,y,R,0,Math.PI*2);g.clip('evenodd');
+     }
      stroke(axis,.195,'#ffe59ebd',[2.85,3.65]);
      stroke(axis,.102,'#f6e9be79',[1.96,.05,.84,3.65]);
      if(l.approach){
@@ -254,6 +328,26 @@ export function roadLines(g,map,bounds){
      }
    }
    g.restore();
+ }
+ if(head&&!railPass)turningHead(g,head);
+ if(hasRoomDetails(map.id)&&!railPass&&map.id==='resort'){
+   // Yield teeth facing inbound drivers, a flush passenger loading edge
+   // north of the east drive and a short crossing to Skate Hire.
+   g.save();g.setLineDash([]);g.fillStyle='#f6e6c4bf';
+   for(let i=0;i<5;i++){
+     const x=98.54+i*.56;
+     g.beginPath();g.moveTo(x,96.5);g.lineTo(x+.4,96.5);g.lineTo(x+.2,97.23);g.fill();
+   }
+   g.translate(179.7,93.9);g.rotate(.128);
+   g.fillStyle='#bdc6c794';g.fillRect(-5,-4.2,10,1.24);
+   for(let i=0;i<10;i++){
+     g.fillStyle=i%2?'#d3a74c':'#4d4d4a';g.fillRect(i-5,-3.35,1,.25);
+   }
+   g.fillStyle='#f0e8cea4';
+   for(let i=0;i<6;i++)g.fillRect(.1,-2.5+i*.92,2.12,.4);
+   g.restore();
+ }
+ g.restore();
  }
  g.restore();
 }

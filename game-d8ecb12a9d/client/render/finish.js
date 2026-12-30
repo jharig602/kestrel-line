@@ -1,3 +1,4 @@
+import {clipRoads} from './roadLayout.js';
 // Fine detail is baked once into the existing terrain textures. No extra
 // render targets, image downloads or per-frame geometry for mobile devices.
 export const districts = {
@@ -78,7 +79,7 @@ export function finishFloor(g,map,z,P,wall,at,open,random) {
 
 // Tyre scuffs are fixed wear. Object shadows come from the light.
 export function tyreMarks(g,map,z,P,random){
-  g.save();g.scale(P,P);
+  g.save();g.scale(P,P);if(!z)clipRoads(g,map);
   for(const f of map.fittings||[]){
     if((f.z||0)!==z)continue;
     const car=f.motor||['pickup','saloon','wreck','tow','forklift','mixer','excavator'].includes(f.kind);
