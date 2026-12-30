@@ -45,3 +45,18 @@ export function routeTo(p,tx,ty){
   if(nearest>.0001)path.push({x:x(start),y:y(start)});
   return path.reverse();
 }
+
+// Consume at most one partial leg per frame. Subtracting d*(budget/d)
+// there can leave a denormal remainder that never decreases.
+export function follow(p,route,budget){
+  while(route.length && budget>0){
+    const q=route[0],dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
+    if(d<=.0001){route.shift();continue;}
+    const step=Math.min(d,budget);
+    moveCamp(p,dx*(step/d),dy*(step/d));
+    budget-=step;
+    if(Math.hypot(q.x-p.x,q.y-p.y)<.0001)route.shift();
+    else if(step===d)return false;
+  }
+  return true;
+}

@@ -3,7 +3,7 @@ import { STATIONS } from '../../shared/data/traders.js';
 import { spawn, stops, onMat, moveCamp, walkable } from '../../shared/camp.js';
 import { rosterLook } from '../render/rosterLook.js';
 import { operatorLook } from '../operatorLook.js';
-import { routeTo } from './campPath.js';
+import { routeTo, follow } from './campPath.js';
 
 const names={...Object.fromEntries(STATIONS.map(k=>[k.id,k.name])),range:'Shooting range',build:'Briefing table',arcade:'Night Shift',corner:'Roughneck Corner'};
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -153,20 +153,12 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     let dx=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),dy=held('KeyS','ArrowDown')-held('KeyW','ArrowUp');
     if(pad?.until>performance.now()&&!dx&&!dy){dx=pad.dx;dy=pad.dy;}
     if(stick?.drag){dx=stick.dx/42;dy=stick.dy/42;}
-    let budget=dt*2.95;
+    const budget=dt*2.95;
     if(dx||dy){
       if(route.length)cancel();
       const f=budget/Math.max(1,Math.hypot(dx,dy));
       moveCamp(me,dx*f,dy*f);
-    }else while(route.length&&budget>0){
-      const q=route[0],d=Math.hypot(q.x-me.x,q.y-me.y);
-      if(d<=.0001){route.shift();continue;}
-      const f=Math.min(budget/d,1);
-      moveCamp(me,(q.x-me.x)*f,(q.y-me.y)*f);
-      budget-=d*f;
-      if(Math.hypot(q.x-me.x,q.y-me.y)<.0001)route.shift();
-      else if(f===1){cancel();break;}
-    }
+    }else if(!follow(me,route,budget))cancel();
     for(const point of pathDots){
       if(!point.dot.hidden&&(!route.includes(point.q)||distance(me,[point.x,point.y])<.28))point.dot.hidden=true;
     }
