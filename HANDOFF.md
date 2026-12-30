@@ -2357,3 +2357,19 @@ Claude, from main at `8fc74bc`.
 - `shared/items/inventory.js`: `pourable()` and `topped()` for medicine, `cashOn()`, and `partsFound()` with `usePart()` in place of `foundInStash()`.
 - `client/ui/inv.js` has the combine row and drop. `client/ui/bivouac.js` and `client/ui/supplies.js` show ready Roughneck upgrades. `client/main.js` sends a held reload button once while a container is open.
 
+## v2.41 • What happened • game-b45060daf3
+
+Claude, from main at `697582a`.
+
+### Changed
+
+- `server/story.js` is new. It keeps a player's recent hits, who they saw, and the last 30 s of what was on their screen, and `account()` turns that into `detail.story` when they are killed. `ended()` in `server/session.js` takes it off before saving and sends it once with the result. `STORY` in `shared/tuning.js` has the limits.
+- `client/ui/ending.js` and `client/ending.css` are new: the first tab of `client/ui/debrief.js` when `r.story` is there. `resultScreen()` takes a sixth argument, the shared studio's `inspect`.
+- It may only tell what the player was shown. Names of others need their tag read. With a squadmate still in the raid, positions of unseen shooters and whether the killer still stands are left out. Keep it so.
+- `client/render/studio.js`: an inspection card may carry `looks`, a look array from the raid. `portrait()` in `client/ui/roster.js` is exported.
+- `client/main.js`: `showOver()` disposes of whatever page was open before it.
+- `server/ai/brain.js`: `quarrel()`. A guard and somebody without a post do not make or keep a truce while a player or a hire is within `RAID.THREE_WAY` metres.
+- `settleMail` in `server/economy.js` has `carry`; `client/ui/haul.js` has the button.
+- The raid log has `from`: damage taken by kind of enemy. No new save fields and no map changes.
+- `tools/playtest.mjs --boss 1` measures boss fights. New tests: `test/deathStory.mjs`, `test/threeWay.mjs`.
+
