@@ -3,7 +3,7 @@ import {newProfile} from '../server/profiles.js';
 import {levelXp} from '../shared/data/traders.js';
 import {questsFor} from '../shared/data/quests.js';
 import {mapDef,mapIds} from '../shared/world/maps/index.js';
-import {questCounts,storyQuest,anywhereQuest} from '../client/ui/questSignals.js';
+import {questCounts,storyQuest,anywhereQuest,markedOrder} from '../client/ui/questSignals.js';
 import {tasksForMap} from '../client/ui/mapTasks.js';
 globalThis.localStorage={getItem:()=>null};
 const {hitTargets}=await import('../client/ui/raidAtlas.js');
@@ -38,4 +38,21 @@ assert.deepEqual(hitTargets(hits,{x:15,y:10}),[a,b]);
 assert.deepEqual(hitTargets(hits,{x:68,y:38}),[a,b]);
 assert.deepEqual(hitTargets(hits,{x:43,y:10}),[e]);
 assert.deepEqual(hitTargets(hits,{x:85,y:38}),[]);
-console.log('Quest counts, shared markers, label hit areas and exits passed.');
+
+// Planning highlights the actual next stop, including upstairs rooms and
+// evidence behind locks, without guessing locations from generic task text.
+const map={id:'test',zones:[{id:'key',name:'Telegraph Office'},
+  {id:'vault',name:'Exchange Bank',z:1}],extracts:[{id:'west',name:'Smuggler Cut'}]};
+globalThis.document={createElement:tag=>({tag,nodeType:1,append(value){this.value=value;}})};
+try{
+  const marked=(text,goal)=>markedOrder(map,text,goal).filter(n=>n.tag==='mark').map(n=>n.value);
+  assert.deepEqual(marked('Telegraph Office · Search Archive Rack for the key, then Exchange Bank',
+    {placeId:'key',via:'Archive Rack',nextPlaceId:'vault'}),['Telegraph Office','Archive Rack','Exchange Bank · F2']);
+  assert.deepEqual(marked('Visit Exchange Bank · F2',{zone:'vault'}),['Exchange Bank · F2']);
+  assert.deepEqual(marked('Extract by Smuggler Cut',{via:'west'}),['Smuggler Cut']);
+  assert.deepEqual(marked('Find the Exchange Bank key',{}),[]);
+  assert.deepEqual(markedOrder(mapDef('checkpoint'),'Find Returned Letter',{do:'give',item:'proof-letter'})
+    .filter(n=>n.tag==='mark').map(n=>n.value),['Parcel Office']);
+  assert.deepEqual(markedOrder(map,'<untrusted> Visit Telegraph Office',{zone:'key'})[0],'<untrusted> Visit ');
+}finally{delete globalThis.document;}
+console.log('Quest counts, destination highlights, shared markers, label hit areas and exits passed.');

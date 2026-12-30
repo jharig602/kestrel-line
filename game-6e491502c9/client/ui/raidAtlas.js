@@ -99,12 +99,16 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   // The fitted view favors major routes. Zooming reveals building and prop
   // names. Objectives, exits, crew and boss markers retain their own priority.
   const overviewNames=overview && zoom<1.3;
+  // The selected order must win label placement even if two tasks are at
+  // the same site. The route plan is local and never changes squad drawings.
+  const selectedPriority=5;
+  const chosen=t=>!!board?.target && board.target===t?.at;
   for(const q of map.zones){
     if(q.id?.startsWith('out-')||q.id?.startsWith('outer-')||sector&&(sector.axis==='x'?q.x0:q.y0)>=sector.edge)continue;
     if(!q.name||(q.z||0)!==z)continue;
     const stops=tasks.filter(t=>t.zone===q.id&&!t.done&&!t.held&&!t.delivery);
     const pins=stops.filter(t=>t.pin&&!t.pin.watch);
-    const task=stops.find(t=>t.pin?.pinned)||pins.find(t=>t.story)||pins[0]||stops.find(t=>t.stop)||stops[0];
+    const task=stops.find(chosen)||stops.find(t=>t.pin?.pinned)||pins.find(t=>t.story)||pins[0]||stops.find(t=>t.stop)||stops[0];
     const p=screen(task?.stop || {x:(q.x0+q.x1+1)/2,y:(q.y0+q.y1+1)/2});
     const area=(q.x1-q.x0)*(q.y1-q.y0);
     if(!task&&(!names||overviewNames&&!q.openAir&&area<(small?240:172)))continue;
@@ -118,7 +122,7 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
         }
       }
     }
-    labels.push({p,peers:pins,name:mapLabel(map,q),priority:task?3:1,c:task?(task.kind==='quest'?questInk(task):'#ffd084'):'#fffbed',area,offset:task?26:0});
+    labels.push({p,peers:pins,name:mapLabel(map,q),priority:chosen(task)?selectedPriority:task?3:1,c:task?(task.kind==='quest'?questInk(task):'#ffd084'):'#fffbed',area,offset:task?26:0});
   }
   if(names&&!z)for(const site of map.land?.sites||[]){
     if(!site.name||sector&&site[sector.axis]>=sector.edge)continue;
@@ -131,7 +135,7 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   for (const t of tasks) if (t.via && t.at && !t.done && !t.held && !t.delivery && !t.exitId && (t.at.z||0)===z) {
     const p=screen(t.at);
     objectives.push({p,task:t});reserve(p.x,p.y,22,22);
-    labels.push({p,peers:[t],name:t.via,priority:3,c:t.kind==='quest'?questInk(t):'#ffd084',offset:24});
+    labels.push({p,peers:[t],name:t.via,priority:chosen(t)?selectedPriority:3,c:t.kind==='quest'?questInk(t):'#ffd084',offset:24});
   }
   for(const s of chart.stairs){
     const p=screen(s);
@@ -157,6 +161,15 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
       button(p.x+11,p.y-9,7,'#f6f5da');
       text(peers.length,p.x+11,p.y-9,'#08121e','bold 10px sans-serif');
     }
+  }
+  if(board?.target && (board.target.z||0)===z){
+    const p=screen(board.target);
+    g.save();
+    g.beginPath();g.arc(p.x,p.y,17,0,Math.PI*2);
+    g.strokeStyle='#07161e';g.lineWidth=6;g.stroke();
+    g.strokeStyle='#ffe28c';g.lineWidth=3;g.stroke();
+    g.restore();
+    reserve(p.x,p.y,36,36);
   }
   exits.forEach((e,i)=>{
     if((e.z||0)!==z)return;
@@ -192,14 +205,24 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
     const font=(priority===0?'500 ':'bold ')+(priority===0?size-1:size)+'px Arial,sans-serif';
     g.font=font;
     const a=g.measureText(name).width+9,b=size+6;
-    const x=clamp(p.x,a/2+2,w-a/2-2);
-    if(Math.abs(x-p.x)>a*.45)continue;
-    for(const off of offset?[-offset,offset,-offset-b,offset+b]:[0,-b-4,b+4]){
+    const selected=priority===selectedPriority;
+    const center=clamp(p.x,a/2+2,w-a/2-2);
+    if(Math.abs(center-p.x)>a*.45&&!selected)continue;
+    const offsets=offset?[-offset,offset,-offset-b,offset+b]:[0,-b-4,b+4];
+    // A crowded phone map can have pins immediately above and below the
+    // chosen stop. Try the sides before giving up on the selected label.
+    const positions=offsets.map(off=>[center,off]);
+    if(selected){
+      const side=a/2+24;
+      for(const off of [0,-b,b])positions.push([p.x-side,off],[p.x+side,off]);
+    }
+    for(const [x,off] of positions){
+      if(selected&&(x<a/2+2||x>w-a/2-2))continue;
       const y=p.y+off;
       if(y<b/2+2||y>h-b/2-2||busy.some(([l,t,r,d])=>l<x+a/2+2&&r>x-a/2-2&&t<y+b/2+2&&d>y-b/2-2))continue;
       reserve(x,y,a,b);
-      g.fillStyle=priority>1?'#07161eeb':'#07161ebf';g.beginPath();g.roundRect(x-a/2,y-b/2,a,b,3);g.fill();
-      text(name,x,y+.5,c,font);
+      g.fillStyle=selected?'#ffe28c':priority>1?'#07161eeb':'#07161ebf';g.beginPath();g.roundRect(x-a/2,y-b/2,a,b,3);g.fill();
+      text(name,x,y+.5,selected?'#111b23':c,font);
       if(!board&&peers?.some(t=>t.pin&&!t.pin.watch))hits.push({peers,x,y,w:a,h:b});
       break;
     }

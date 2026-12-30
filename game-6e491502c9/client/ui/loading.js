@@ -1,6 +1,7 @@
 import { equipmentGrid, scaleEquippedArt } from './equipmentGrid.js';
 import { isInsured, insuranceMark } from './insurance.js';
 import { survey } from './recon.js';
+import { markedOrder } from './questSignals.js';
 import { planner, objectives } from './planner.js';
 import { rankOf } from '../../shared/data/ranks.js';
 import {calendarAt,climate} from '../../shared/world/year.js';
@@ -90,7 +91,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], studio }) {
     h('div.ld-cols', {},
       h('div', {}, h('h2', {}, scav ? 'Roughneck' : p.name, h('em', {}, `${rankOf(levelAs(p,side))} · Lv ${levelAs(p, side)}`)), bar(side), look),
       h('div.ld-gear', {}, h('h2', {}, scav?'Issued kit':'Loadout'), gear,scav && skills),
-      h('div.ld-orders', {}, h('h2', {}, 'Field orders'), jobs.length ? jobs.map(({ q, left }) => h('div.ld-job', {}, h('b', {}, q.name), left.slice(0, 3).map(([g, have, n]) => h('span', {}, stars.includes(g) && h('i', {}, '★ '), `${line(g)} (${have}/${n})`)))) : h('p', {},def.blurb)),
+      h('div.ld-orders', {}, h('h2', {}, 'Field orders'), jobs.length ? jobs.map(({ q, left }) => h('div.ld-job', {}, h('b', {}, q.name), left.slice(0, 3).map(([g, have, n]) => h('span', {}, stars.includes(g) && h('i', {}, '★ '), markedOrder(map,line(g),g),` (${have}/${n})`)))) : h('p', {},def.blurb)),
       h('div.ld-map', {},h('h2',{},'Sector map',h('em',{},'N ↑')),plan)),
     h('footer', {},stamp, h('i', {}, fill), says, clock));
 

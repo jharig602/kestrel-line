@@ -1639,3 +1639,14 @@ div.equipment-grid {
 }
 :is(.ready-weapon,.load-guide)>img[data-size=handgun] {max-width:60px;margin-inline:auto}
 :is(.ready-weapon,.load-guide)>img[data-size=large-sidearm] {max-width:94px;margin-inline:auto}
+
+/* Identical destination ink in map selection, loading and both planners. */
+mark.order-place {
+  display:inline-block;max-width:100%;line-height:1.25;
+  color:#111b23;background:#ffe28c;border-radius:2px;padding:0 .2em;
+  font-weight:750;box-decoration-break:clone;-webkit-box-decoration-break:clone
+}
+.plan-job span:has(.order-place) {line-height:1.62}
+.planning .legend button.plan-job[aria-current=location] {
+  background:#223542;border-color:#ffe28c;box-shadow:inset 3px 0 #ffe28c
+}
