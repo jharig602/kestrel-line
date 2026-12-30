@@ -12,7 +12,7 @@ import { RECIPES } from '../shared/data/workshop.js';
 
 import { newUid, itemDef, hasItem, itemsWhere, makeItem, valueOf } from '../shared/items/registry.js';
 import { mined } from '../shared/data/miner.js';
-import { canPlace, addToGrid, stow, partsFound, usePart, isFull, locate, takeItem, consume, findSpot, everyItem } from '../shared/items/inventory.js';
+import { EQUIP_SLOTS, gridOf, moveItem, canPlace, addToGrid, stow, partsFound, usePart, isFull, locate, takeItem, consume, findSpot, everyItem } from '../shared/items/inventory.js';
 import { bestOffer, trader, offerFor, knows, loyaltyOf, levelOf, STASH_ROWS, FLEA_LEVEL } from '../shared/data/traders.js';
 import { project, nextOf, stillNeeds, handedIn } from '../shared/data/projects.js';
 import { packed, canteenPrice, mailItems, mailQuote } from '../shared/data/haul.js';
@@ -84,6 +84,27 @@ export function settleMail(p, m, now = Date.now()) {
       if (offer.id) p.traders[offer.id].spent += Math.round(offer.price * .5);
     }
     for (const {item} of rows) moved.add(item.uid);
+  } else if (m.action === 'loadout') {
+    if (m.ids != null || !['collect','haul'].includes(m.op) || rows.length!==1 || m.uid!==rows[0].item.uid)
+      return 'Choose one delivered item';
+    const {item}=rows[0], {c,slot,x,y,r}=m.to||{};
+    // Work with a private source grid, independent of real stash capacity.
+    // Only commit a complete move into the exact place the player chose.
+    const inv=structuredClone(p.inv);
+    if (c==='equip') {
+      if (!EQUIP_SLOTS.includes(slot) || inv.equip[slot]) return 'Choose an empty equipment slot';
+    } else {
+      const rig=inv.equip.body;
+      if (!['pockets','bag','secure'].includes(c) && !(rig && c==='pack:'+rig.uid))
+        return 'Choose a space on your Viper';
+      const dest=gridOf({inv},c);
+      if (!dest || !canPlace(dest,item,x,y,r?1:0)) return 'No room there. Item kept in Mail.';
+    }
+    const stash={w:itemDef(item.id).w,h:itemDef(item.id).h,items:[{item:structuredClone(item),x:0,y:0,r:0}]};
+    const err=moveItem({inv,stash},item.uid,{c,slot,x,y,r:r?1:0});
+    if(err || stash.items.length) return err || 'Item kept in Mail';
+    p.inv=inv;
+    moved.add(item.uid);
   } else if (m.action === 'place') {
     if (rows.length !== 1) return 'Choose one item to place';
     const {x,y} = m, r = m.r ? 1 : 0, {item} = rows[0];

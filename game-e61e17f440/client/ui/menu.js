@@ -349,10 +349,14 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     if (!inbox) return;
     const list = inbox.querySelector('.mail-list')?.scrollTop || 0;
     const grid = inbox.querySelector('.mail-scroll')?.scrollTop || 0;
+    const offset = inbox.querySelector('.mail-body')?.scrollLeft || 0;
+    const body = inbox.querySelector('.mail-equipped')?.scrollTop || 0;
     const tabs = inbox.querySelector('.mail-tabs')?.scrollLeft || 0;
     inbox.replaceChildren(mailScreen(p,state,{now:mailNow(),history:showSales,send:sendMail,close:closeMail,redraw:redrawMail}));
     inbox.querySelector('.mail-list').scrollTop=reset?0:list;
     inbox.querySelector('.mail-scroll').scrollTop=grid;
+    inbox.querySelector('.mail-equipped').scrollTop=body;
+    inbox.querySelector('.mail-body').scrollLeft=offset;
     inbox.querySelector('.mail-tabs').scrollLeft=tabs;
   }
   async function sendMail(op,args,message) {
