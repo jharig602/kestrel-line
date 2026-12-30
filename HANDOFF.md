@@ -2316,3 +2316,16 @@ Claude, from main at `00a3591`.
 - `client/mouseLock.js` is new. `client/input.js` moves `cursorX` and `cursorY` itself while the mouse is held. `outThere()` in `client/main.js` says when it may be: only where the pointer is hidden anyway. Anything new that opens over a raid must make that false, or it cannot be clicked.
 - `client/ui/settings.js`: one button under Controls.
 - No server, save, item, map or renderer changes.
+
+## v2.38 • Your next run • game-aab8ea826f
+
+Claude, from main at `043a08b`.
+
+### Changed
+
+- `server/coat.js` is new. `nextCoat(p)` works out the next borrowed kit and face from the save, and nothing is stored. `server/session.js` sends it to its owner as `p.coat` and hands a fresh one to `joinRaid()` as `coat`.
+- `client/ui/nextCoat.js` is new and shows it through `inspectKit()`, which now also takes `side`, `note` and `inspection`. With a `note` it lists what is in the pockets.
+- `client/ui/menu.js`: one button by the Roughneck start and in the squad's kit line. `client/ui/loading.js` lists the kit.
+- `client/render/studio.js`: a card with `own: true` is drawn as your own body. No model changes.
+- No new save fields, no map changes, and kits are as good as they were.
+- `levelOf()` in `shared/data/traders.js` stops counting at 100,000,000 XP. A damaged save made it count almost forever, and the page would have hung.

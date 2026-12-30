@@ -1,0 +1,61 @@
+/* The menu in a raid. Clear enough to see somebody walk up through. */
+.pause.raid-pause {background:radial-gradient(ellipse at center,#07111bd9,#050b12a6);padding:18px;gap:10px}
+.pause-card {display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px 20px;width:min(980px,94vw);text-align:left;padding:20px 22px 22px;background:linear-gradient(140deg,#172e3df2,#0b1823f7);border:1px solid #486072;border-top:3px solid #fcaf54}
+.pause-card > header {grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.pause-card h2 {font:600 30px/1.1 var(--title);letter-spacing:.05em;text-transform:uppercase;color:#ffdb9d}
+.pause-card header span {color:#b4cbd7;font-size:14px}
+.pause-clock {display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:baseline}
+.pause-clock b {font:600 30px/1.1 var(--title);letter-spacing:.04em;color:#f4f1e6} .pause-clock b.late {color:#ff8a78}
+.pause-clock small {color:#b4cbd7;font-size:13px}
+.pause-clock div {grid-column:1/-1;width:150px;height:4px;background:#ffffff1f;margin-top:5px} .pause-clock i {display:block;height:100%;background:#ffb64e}
+.pause-warning {grid-column:1/-1;padding:7px 12px;font:500 15px var(--title);letter-spacing:.03em;color:#ffcb82;background:#3b2e2180;border-left:3px solid #f3b558}
+.under-fire .pause-warning {color:#fff;background:#a3271be0;border-color:#ff8a78;font-weight:600;animation:pause-hit .7s ease-in-out infinite alternate}
+.under-fire .pause-card {border-color:#ff6e58}
+@keyframes pause-hit {to {background:#d63a28}}
+@media (prefers-reduced-motion:reduce) {.under-fire .pause-warning {animation:none}}
+.pause-do {display:flex;flex-direction:column;gap:8px}
+.pause-do > .go {min-height:54px;font:600 21px var(--title);letter-spacing:.05em;text-transform:uppercase}
+.pause-links {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pause-links button {display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;padding:6px 11px;font:500 16px var(--title);text-align:left;color:#d7e9f4;background:#142737;border-color:#496578}
+.pause-links kbd {margin:0}
+.pause-key:empty {display:none}
+.pause-hint {margin:0;font-size:12px;color:#9fb4c1}
+.pause-do > .pause-quit {margin-top:auto;min-height:38px;color:#e9a79b;background:transparent;border-color:#7a4a44}
+.pause-know {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-content:start}
+.pause-know section {background:#08141f99;border:1px solid #33495a;padding:10px 13px 12px;min-width:0}
+.pause-know section.wide {grid-column:1/-1}
+.pause-know h3 {display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 7px;font:600 16px var(--title);letter-spacing:.05em;color:#ffdb9d}
+.pause-know small {font:12px/1.4 system-ui;color:#a9bfcc;letter-spacing:0}
+.pause-meter {display:grid;grid-template-columns:54px 1fr auto;gap:9px;align-items:center;padding:2px 0;font-size:13px;--tone:#8fe1bb}
+.pause-meter.warn {--tone:#ffd080} .pause-meter.bad {--tone:#ff8871}
+.pause-meter i {height:5px;background:#ffffff1f} .pause-meter u {display:block;height:100%;background:var(--tone)}
+.pause-meter b {font:600 12px var(--mono);color:var(--tone);min-width:4ch;text-align:right}
+.pause-wounds {display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.pause-wounds .wound-tag {padding:3px 0;margin-right:8px;background:none;color:#ffd080} .pause-wounds [data-wound=heavy] {color:#ff8871} .pause-wounds [data-wound=lost] {color:#c5d6df}
+.pause-exit {display:grid;grid-template-columns:16px minmax(0,1fr) auto auto;gap:9px;align-items:baseline;padding:3px 0;font-size:13px}
+.pause-exit i {font:700 15px/1 system-ui;color:#84efbe;text-align:center} .pause-exit b {font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pause-exit span {color:#b4cbd7} .pause-exit em {font-style:normal;color:#84efbe;text-align:right}
+.pause-exit.shut b {color:#a9bfcc} .pause-exit.shut :is(i,em) {color:#ffd078}
+.pause-job {display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:0 9px;align-items:baseline;padding:4px 0;font-size:13px;--ink:#8bd4ff}
+.pause-job[data-track=story] {--ink:#ffda78} .pause-job[data-track=scav] {--ink:#ffad70} .pause-job.met {--ink:#84efbe}
+.pause-job i {font-style:normal;color:var(--ink)} .pause-job b {color:#eee9dc;font-weight:600} .pause-job em {font-style:normal;color:#b4cbd7;text-align:right}
+.pause-job span {grid-column:2/-1;color:#b4cbd7}
+.pause-team {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 20px;font-size:13px}
+.pause-team > div {display:grid;grid-template-columns:12px 1fr auto;gap:2px 7px;align-items:center} .pause-team u {text-decoration:none} .pause-team span u {display:inline-block} .pause-team > .down {color:#ff8a78} .pause-team > .gone {opacity:.55}
+.pause-leave {display:grid;gap:12px;width:min(480px,94vw);padding:20px 22px 22px;text-align:left;background:linear-gradient(140deg,#172e3d,#0b1823);border:1px solid #7a4a44;border-top:3px solid #e2705c}
+.pause-leave :is(p,ul) {margin:0;padding:0;color:#c5d6df;font-size:14px}
+.pause-leave li {display:grid;grid-template-columns:130px 1fr;gap:10px;padding:6px 0;border-top:1px solid #ffffff17;list-style:none}
+.pause-leave .lost b {color:#ff8a78} .pause-leave .back b {color:#ffd080} .pause-leave .safe b {color:#8fe1bb}
+.pause-leave button {min-height:42px}
+/* A phone on its side: less air, and Carry on without scrolling. */
+@media (max-width:900px),(max-height:560px) {
+  .pause.raid-pause {padding:8px}
+  .pause-card {grid-template-columns:minmax(170px,30%) minmax(0,1fr);gap:8px 12px;padding:10px 12px}
+  .pause-card h2,.pause-clock b {font-size:21px} .pause-clock div {width:110px;margin-top:2px}
+  .pause-warning {padding:4px 9px;font-size:13px}
+  .pause-do > .go {min-height:46px;font-size:18px}
+  .pause-links,.pause-do {gap:6px} .pause-links button {min-height:40px;font-size:14px;padding:5px 8px}
+  .pause-know {gap:8px} .pause-know section {padding:7px 10px 8px}
+  .pause-leave {gap:8px;padding:12px 14px}
+}
+@media (max-width:620px) {.pause-card,.pause-know {grid-template-columns:minmax(0,1fr)}}
