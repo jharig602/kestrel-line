@@ -1,3 +1,4 @@
+import {clipRoads,roadLayout} from './roadLayout.js';
 // Street fittings are attached to the same cutaway as their building.
 // Nothing at pedestrian height extends into an open tile beyond the sill.
 import {THREE,matrixAt} from './surface.js';
@@ -89,7 +90,7 @@ export function moorings(b){
 // Baked marks are clipped to paved areas. Random appearance is tied to
 // survey coordinates so a raid and its route chart show the same paint.
 export function streetPaint(g,map,P){
- g.save();g.scale(P,P);
+ g.save();g.scale(P,P);clipRoads(g,map);
  function line(pts,c,w,d=[]){
   g.setLineDash(d);g.strokeStyle=c;g.lineWidth=w;g.beginPath();
   pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
@@ -114,9 +115,22 @@ export function streetPaint(g,map,P){
     for(let i=-2;i<=2;i++)line([[x-.25,z+i*.11],[x+.25,z+i*.11]],'#8d8e89',.044);
    }
  }else{
-   for(const {kind,points,r} of map.land.lines)if(kind==='road'){
-     line(points,'#0f17202c',r*1.58);
-     line(points,'#e7d7a99a',.136,[2.4,2.7]);
+   for(const {kind,points,r} of roadLayout(map))if(kind==='road'){
+     const axis=points.map(([x,z])=>[x+.5,z+.5]);
+     line(axis,'#0f17202c',r*1.58);
+     line(axis,'#e7d7a99a',.136,[2.4,2.7]);
+   }
+   // Worn concrete, a slotted drain and a hatched keep-clear strip
+   // on either side of the Hall. Leave the two pedestrian entries open.
+   for(const [x,y,s] of [[78,63.5,-1],[94,63,1]]){
+     g.save();g.translate(x,y);g.scale(s,1);
+     g.fillStyle='#746d60c3';g.fillRect(0,-3.8,5.1,7.6);
+     for(const v of [-3.8,0,3.8])line([[0,v],[5.1,v]],'#30282064',.07);
+     line([[2.8,-3.8],[2.8,3.8]],'#332e2ae3',.32);
+     line([[2.8,-3.8],[2.8,3.8]],'#a19989bd',.26,[.083,.14]);
+     for(const v of [-3.3,-2.4,1.6,2.5])line([[1,v],[2,v+.8]],yellow,.22);
+     line([[4.7,-3.1],[4.7,3.1]],cream,.16);
+     g.restore();
    }
    // Low ballast beneath the raised Freight rails. Leave a gap in the
    // shoulder every few metres and keep the steel in the 3D rail batch.

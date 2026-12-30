@@ -1,3 +1,4 @@
+import {clipRoads} from "./roadLayout.js";
 import {districtPatina} from './districtPatina.js';
 import {streetPaint} from "./quayside.js";
 import {lanePaint} from './lanePaint.js';
@@ -295,6 +296,7 @@ export function paintFloor(map, z, exits) {
     // Tyre scrub and fluid under the parked vehicles, baked below the route paint.
     const r=makeRng(map.w*93+27).next;
     g.save();g.scale(P,P);
+    clipRoads(g,map);
     for (const m of map.marks) {
       if(m.z || !['bus','coach','lorry','ambulance','groomer','dumper','skidder'].includes(m.kind))continue;
       g.save();g.translate(m.x+m.w*.5,m.y+m.h*.5);

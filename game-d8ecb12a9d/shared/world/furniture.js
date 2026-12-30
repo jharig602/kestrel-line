@@ -18,6 +18,13 @@ const ROOMS = {
   parts: 'trades winch-level-3 shop store aerial summit fuel hold hold-level-2', kit: 'stores barracks cache weigh parachute bondhouse customsAnnex inspection',
 };
 const BENCH = /bench|worktable/i;
+const PORT = {
+  sorting: ['Sorting Table','paper'], pigeon: ['Mail Slots','paper',1], slab: ['Fish Market Stand','food'],
+  chart: ['Chart Table','paper'], helm: ['Wheelhouse Console','electric'], levers: ['Signal Frame','parts'],
+  mould: ['Mould Bed','parts'], wheel: ['Axle Stand','parts'], pallet: ['Sealed Pallet','goods'],
+  scale: ['Platform Scale','parts'], line: ['Switchboard','electric'], breakers: ['Breaker Cabinet','electric',1],
+  berth: ['Berth','bed'], quilt: ['Quilting Bench','clothes'], kiln: ['Kiln','parts',1], engine: ['Engine Stand','parts',1],
+};
 const MODELS = {
   books: ['Bookshelf', 'paper', 1], bed: ['Bed', 'bed'], child: ['Child’s Bed', 'bed'], sofa: ['Sofa', 'sofa'], dining: ['Dining Table', 'food'], family: ['Kitchen Table', 'food'], mess: ['Mess Table', 'food'],
   wash: ['Washstand', 'bath'], bath: ['Bathroom Cabinet', 'bath'], shower: ['Shower Shelf', 'bath'], writing: ['Writing Desk', 'desk'], guestDesk: ['Guest Desk', 'desk'], reception: ['Reception Desk', 'desk'],
@@ -32,7 +39,8 @@ const SIZE = { TIME: 1.3, W: 3, H: 2 };
 const title = (s) => s.replace(/(^|[ -])([a-z])/g, (_, a, b) => a + b.toUpperCase());
 
 function what(map, f) {
-  if (f.model && MODELS[f.model]) { const [name, goods, tall] = MODELS[f.model]; return { name, goods, tall: !!tall }; }
+  const model=f.model && (MODELS[f.model] || (map.id==='freight' && PORT[f.model]));
+  if (model) { const [name, goods, tall] = model; return { name, goods, tall: !!tall }; }
   const name = f.venue && roles[f.kind]?.[`${map.id}/${f.venue}`]; if (!name) return null;
   const goods = f.kind === 'machine' ? (BENCH.test(name) ? 'parts' : null) : f.kind === 'rack' ? Object.keys(ROOMS).find((k) => ROOMS[k].split(' ').includes(f.venue)) || 'goods' : SHAPES[f.kind];
   return goods ? { name: title(name), goods, tall: f.kind === 'rack' } : null;
@@ -67,10 +75,19 @@ export const FITS = {
 export function unbox(map) {
   const { fixed } = reservations(map), rng = makeRng(0x6b1d + map.w * 131 + map.h), size = (q) => (q.x1 - q.x0) * (q.y1 - q.y0);
   const roomOf = (c) => map.zones.filter((q) => (q.z || 0) === c.z && c.x >= q.x0 && c.x < q.x1 + 1 && c.y >= q.y0 && c.y < q.y1 + 1).sort((a, b) => size(a) - size(b))[0]?.id;
-  const free = rng.shuffle([...map.furniture]).map((f) => ({ f, room: roomOf(f), house: String(f.venue).replace(/-level-\d+$/, '') }));
+  // New fittings have their own searches. Keep legacy container allocation
+  // on the original hosts so a decorative pass cannot drain whole rooms.
+  const standalone = new Set(map.fittings.filter(f=>f.standalone).map(f=>'f'+(f.z||0)+'.'+f.x+'.'+f.y));
+  const hosts = !standalone.size ? [...map.furniture] : map.furniture.filter(f => {
+    if (standalone.has(f.id)) return false;
+    // Hosted boxes must be reachable from the centre as well as the edges.
+    const floor=map.floors[f.z], i=Math.floor(f.y)*map.w+Math.floor(f.x);
+    return [1,-1,map.w,-map.w].some(d=>floor.walls.cells[i+d]===MAT.OPEN);
+  });
+  const free = rng.shuffle(hosts).map((f) => ({ f, room: roomOf(f), house: String(f.venue).replace(/-level-\d+$/, '') }));
   const loose = rng.shuffle(map.containers.filter((c) => c.kind !== 'safe' && !c.locked && !c.rations && !fixed.has(c) && !reserveAt(map.id, c))).map((c) => ({ c, room: roomOf(c) })), gone = new Set();
   // Nothing moves out of a room that would be left with hardly anything in it.
-  const things = new Map(); for (const c of [...map.containers, ...map.furniture]) { const k = roomOf(c); things.set(k, (things.get(k) || 0) + 1); }
+  const things = new Map(); for (const c of [...map.containers, ...hosts]) { const k = roomOf(c); things.set(k, (things.get(k) || 0) + 1); }
   // Between buildings only a few: a place is worth going to for what is in it. None out of the quiet ones (draws.js), a third at the most out of any other, and three more at the most into one.
   const homeOf = (room) => String(room).replace(/-level-\d+$/, ''), had = new Map(), left = new Map(), came = new Map(), add = (m, k) => m.set(k, (m.get(k) || 0) + 1); for (const c of map.containers) add(had, homeOf(roomOf(c)));
   const stays = (o, s) => { const from = homeOf(o.room), to = homeOf(s.room); return from !== to && (isQuiet(map, from) || (left.get(from) || 0) + 1 > had.get(from) / 3 || (came.get(to) || 0) >= 3); };
@@ -78,7 +95,8 @@ export function unbox(map) {
     for (const o of loose) {
       if (gone.has(o.c)) continue; let best = null, score = Infinity;
       for (const s of free) {
-        const k = FITS[s.f.goods].indexOf(o.c.kind); if (s.taken || k < 0 || !same(o, s) || (o.room !== s.room && things.get(o.room) <= 2) || (most && stays(o, s))) continue;
+        const k = FITS[s.f.goods].indexOf(o.c.kind);
+        if (s.taken || k < 0 || !same(o, s) || (o.room !== s.room && things.get(o.room) <= 2) || (most && stays(o, s))) continue;
         if (most && free.filter((q) => q.taken && q.room === s.room).length >= most * free.filter((q) => q.room === s.room).length) continue;
         const v = k * 6 + Math.hypot(s.f.x - o.c.x, s.f.y - o.c.y) * 0.2 + Math.abs(s.f.z - o.c.z) * 3; if (v < score) { score = v; best = s; }
       }

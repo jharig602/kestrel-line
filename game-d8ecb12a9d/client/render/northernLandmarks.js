@@ -26,10 +26,10 @@ export function engine217(b,X,Z){
   box(-1.763,2.663,0,2.085,.146,1.932,steel);
   for(const s of both){
     for(const x of [-2.19,-1.369,1.37,2.19]){
-      wheel(x,.377,s*.719,.754,.225,coal);
-      wheel(x,.377,s*.85,.571,.069,steel);
-      wheel(x,.377,s*.889,.33,.043,iron);
-      wheel(x,.377,s*.922,.177,.05,red);
+      wheel(x,.377,s*.806,.754,.154,coal);
+      wheel(x,.377,s*.874,.571,.069,steel);
+      wheel(x,.377,s*.917,.33,.043,iron);
+      wheel(x,.377,s*.954,.177,.05,red);
     }
     for(const x of [-1.78,1.78])box(x,.343,s*.95,1.053,.083,.036,nickel);
     for(const x of [-2.63,-1.847,-.92])box(x,1.742,s*.901,.088,.726,.068,red);

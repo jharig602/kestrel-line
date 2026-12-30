@@ -13,6 +13,14 @@ const expected={
   'Mill records desk':[29,41656,50352,[37,40,44]],
   'Wheel furnace':[29,67252,94008,[42,44,45]]
 };
+// Track both the original slots and their hand-fitted replacements.
+const refits={
+ 'Broadcast mixer':['relay','broadcast',0],
+ 'Monitoring console':['relay','broadcast-level-3',0],
+ 'On-air studio console':['relay','broadcast-level-4',0],
+ 'Mill records desk':['mill','mill-level-4',0],
+ 'Wheel furnace':['freight','foundry',21]
+};
 const counts=new Map();
 for(const id of ['freight','mill','relay']){
   const map=loadMap(id),order=new Map();
@@ -51,7 +59,10 @@ for(const id of ['freight','mill','relay']){
 }
 for(const [name,[n,faces,vertices]] of Object.entries(expected)){
   const [count,tri,verts]=counts.get(name);
-  assert.equal(count,n,name);
+  const [id,room,total]=refits[name];
+  const replacements=loadMap(id).fittings.filter(f=>f.venue===room&&f.standalone===false&&f.model);
+  assert.equal(replacements.length,total,room);
+  assert.equal(count+replacements.length,n,name);
   assert.ok(tri<=faces&&verts<=vertices,name+' budget');
   console.log(name,count,'placements',tri,'triangles',verts,'vertices');
 }

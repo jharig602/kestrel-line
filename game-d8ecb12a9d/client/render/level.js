@@ -11,7 +11,7 @@ import {trafficPlan} from './trafficPlan.js';
 import {boards} from './districtDetails.js';
 import {refit,furniture,monument,containerSkins} from './specimen.js';
 import {gateAssembly} from './dockNine.js';
-import {cargo,bridgeTop} from './railPort.js';
+import {cargo,bridgeTop,seatFreightStock} from './railPort.js';
 import {horizon} from './valley.js';
 import {vehicle,signage,dockSignage,streetFurniture,crossingCanopies} from './crossingKit.js';
 import {inGallery,galleryDeck,galleryRails} from './gallery.js';
@@ -876,6 +876,7 @@ function* furnish(map, z, { props, glass, fence, wild }) {
     else fitting(props,item,map.id,index);
     if(!item.venue&&!item.motor&&!['saloon','pickup','battery','sedan','van','semi','wreck','tow'].includes(item.kind))
       industrial(props,begin,item.kind);
+    if(map.id==='freight'&&!item.venue&&!item.motor&&!item.roadside)seatFreightStock(props,begin,item,map);
     refit(props,begin,props.profile);
     props.profile=null;
     for(let j=item.y;j<item.y+item.h;j++)for(let i=item.x;i<item.x+item.w;i++)taken.add(j*f.w+i);

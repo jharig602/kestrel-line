@@ -1,3 +1,4 @@
+import {clipRoads,roadLayout,roadKnots} from './roadLayout.js';
 import {trailFinish} from './trailFinish.js';
 
 // Shared by the survey and the ground texture. Keep bend radii inside the
@@ -35,12 +36,12 @@ export function alignments(lines) {
 
 export function roadPaint(g,map,P,chart=false){
 
- g.save();g.scale(P,P);g.translate(.5,.5);g.lineJoin='round';
+ g.save();g.scale(P,P);g.save();clipRoads(g,map);g.translate(.5,.5);g.lineJoin='round';
  const ice=['relay','resort'].includes(map.id),lanes=[],rails=[],drives=[];
  const stroke=(path,w,color,dash=[],cap='round')=>{
   g.lineWidth=w;g.lineCap=cap;g.strokeStyle=color;g.setLineDash(dash);g.stroke(path);
  };
- for(const {points,r,kind,approach} of (chart?map.land.lines:alignments(map.land.lines))){
+ for(const {points,r,kind,approach} of (chart?roadLayout(map):alignments(roadLayout(map)))){
   if(kind==='water'||kind==='alcove')continue;
   const path=curve(points,kind==='gallery'?1.5:kind==='trail'?3:6);
   const entry={path,points,r,kind,approach};
@@ -91,7 +92,7 @@ export function roadPaint(g,map,P,chart=false){
      stroke(path,2*r-.18,'#14232838');
      stroke(path,2*r-.61,'#8c9c9921');
    }
-   g.restore();return;
+   g.restore();g.restore();return;
  }
  for(const {path,r,approach} of roads)stroke(path,r*2+.55,ice?'#dae5eaa2':'#84766278',[],approach?'butt':'round');
  for(const {path,r,approach} of roads)stroke(path,r*2-.86,'#60635f',[],approach?'butt':'round');
@@ -111,6 +112,7 @@ export function roadPaint(g,map,P,chart=false){
   if(map.id!=='freight')stroke(path,.36,'#ebd8a0bb',[2.9,4.1],'butt');
   g.restore();
  }
+ g.restore();g.translate(.5,.5);g.lineJoin='round';
  for(const {path} of rails){
   stroke(path,4.1,'#554d40d6');stroke(path,3.32,'#30251f',[.44,.7],'butt');
   stroke(path,2.22,'#b7ab99');stroke(path,1.66,'#3a332c');
@@ -121,21 +123,8 @@ export function roadPaint(g,map,P,chart=false){
 
 // Flatten each bend once. Offsetting the same sampled centreline keeps
 // edge paint, wheel tracks and centre dashes together through turns.
-function ribbon({points,r,from=r,join=-1,kind}){
- const knots=[];
- const radius=kind==='road'?8:kind==='gallery'?1.6:3;
- const add=(x,y,w)=>knots.push([x,y,w]);
- add(...points[0],from);
- for(let i=1;i<points.length-1;i++){
-   const [x,y]=points[i],a=points[i-1],b=points[i+1];
-   const weight=p=>Math.min(.43,radius/Math.max(.01,Math.hypot(p[0]-x,p[1]-y)));
-   for(let j=0;j<=12;j++){
-     const t=j/12,u=(1-t)**2*weight(a),v=t*t*weight(b);
-     add(x+u*(a[0]-x)+v*(b[0]-x),y+u*(a[1]-y)+v*(b[1]-y),
-         i===join?from+(r-from)*t:i<join?from:r);
-   }
- }
- add(...points.at(-1),r);
+function ribbon(line){
+ const knots=roadKnots(line);
  const normals=knots.map(([x,y],i)=>{
    const [a,b]=knots[i-1]||[x,y],[c,d]=knots[i+1]||[x,y];
    const l=Math.hypot(c-a,d-b)||1;
@@ -152,8 +141,8 @@ function ribbon({points,r,from=r,join=-1,kind}){
 }
 
 const cache=new WeakMap();
-function prepare(land){
- const lines=alignments(land.lines).filter(l=>l.kind!=='water'&&l.kind!=='alcove');
+function prepare(map){
+ const lines=alignments(roadLayout(map)).filter(l=>l.kind!=='water'&&l.kind!=='alcove');
  return lines.map(l=>{
    const {points,r,kind}=l,paths=ribbon(l),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
    const sides=[-1,1].map(s=>({
@@ -166,15 +155,21 @@ function prepare(land){
 
 export function roadLines(g,map,bounds){
  const {land}=map;
- if(!cache.has(land))cache.set(land,prepare(land));
+ if(!cache.has(land))cache.set(land,prepare(map));
  const lines=cache.get(land).filter(({box:b})=>!bounds||b[2]>=bounds[0]&&b[3]>=bounds[1]&&b[0]<=bounds[2]&&b[1]<=bounds[3]);
  const winter=map.id==='resort'||map.id==='relay';
  const stroke=(path,w,color,dash=[])=>{
    g.lineWidth=w;g.strokeStyle=color;g.setLineDash(dash);g.stroke(path);
  };
  g.save();g.translate(.5,.5);g.lineJoin='round';g.lineCap='butt';
+ // Keep rails continuous through industrial sheds. Gallery, road and
+ // trail strokes use a single building clip, outside the per-line loop.
+ for(const railPass of [false,true]){
+ g.save();
+ if(!railPass){g.translate(-.5,-.5);clipRoads(g,map);g.translate(.5,.5)}
  for(const l of lines){
    const {kind,axis,sides,r}=l;
+   if((kind==='rail')!==railPass)continue;
    if(kind==='rail'){
      // Stagger ballast shoulders and timber ageing along the same axis.
      // The wear pattern repeats every seven ties, including across chunks.
@@ -254,6 +249,8 @@ export function roadLines(g,map,bounds){
      }
    }
    g.restore();
+ }
+ g.restore();
  }
  g.restore();
 }

@@ -1,6 +1,7 @@
 import {guestWritingDesk,hotelReception} from './hotelDesks.js';
 import {THREE,matrixAt} from './surface.js';
 const round=new THREE.CylinderGeometry(.5,.5,1,16),spool=round.clone().rotateX(Math.PI/2),pipe=round.clone().rotateZ(Math.PI/2);
+const trout=new THREE.SphereGeometry(.5,8,5);
 const brass='#b6824a',oak='#795139',maple='#b58754',iron='#333c40',tin='#98a29e',ivory='#ede3c8',teal='#376663',
  mint='#a6c8bb',blue='#365d77',red='#9f4031',gold='#d19b42',ink='#18292d',linen='#e0d8c2';
 const stains=[red,teal,blue,gold,'#874f50',maple],pair=[-1,1];
@@ -57,7 +58,7 @@ export function roomModel(b,f){
   can(u,a,v-.29,.044,.29,tin);box(u,a+.26,v-.18,.039,.04,.24,tin);
  }
  function sofa(wide,c){
-  box(0,.06,0,wide-.12,.33,D-.14,oak);
+  box(0,f.standalone===undefined?.06:0,0,wide-.12,f.standalone===undefined?.33:.39,D-.14,oak);
   box(0,.26,-B+.17,wide-.14,.66,.23,c,15);
   for(const s of pair)box(s*(wide/2-.135),.19,0,.17,.49,D-.1,c,15);
   for(let j=0;j<wide;j++){
@@ -66,11 +67,156 @@ export function roomModel(b,f){
    box(u,.52,-B+.32,(wide-.49)/wide,.34,.16,c,15);
   }
  }
+ // Specialist stations use the same local axes and finishes as the room kit.
+ if(k==='curtain'){
+  box(0,0,0,L-.08,.17,.54,iron);
+  for(const s of pair)can(s*(A-.1),.17,0,.05,1.4,tin);
+  box(0,1.55,0,L-.12,.06,.062,tin);
+  for(let j=0;j<12;j++){
+   const u=(j-5.5)*(L-.26)/12,v=j%2?.046:-.046;
+   box(u,.25,v,(L-.22)/12,1.29,.1,j%2?mint:'#7fa99c',31);
+   box(u,1.33,v+.052,(L-.26)/12,.077,.012,ivory);
+  }
+  return;
+ }
+ if(k==='pigeon'||k==='bottles'){
+  const wine=k==='bottles';
+  if(!wine){
+   // The tied bundle and waxed packet are readable from either aisle.
+   box(-.35,1.825,0,.77,.187,.51,maple);
+   box(-.35,2.012,0,.045,.012,.518,linen);
+   box(-.35,2.012,0,.78,.009,.046,linen);
+   box(-.18,2.012,.12,.193,.006,.121,ivory);
+   box(.4,1.825,.06,.49,.082,.31,linen);can(.4,1.907,.06,.084,.017,red);
+  }
+  box(0,0,-.41,L-.08,1.82,.09,oak);
+  for(let j=0;j<=4;j++)box(0,j*.44,0,L-.06,.065,.91,maple);
+  for(let i=0;i<=L*2;i++){
+   const u=(i-L)*.47;
+   box(u,0,0,.043,1.8,.88,oak);
+   if(i<L*2)for(let j=0;j<4;j++){
+    if((i+j*3+x)%7===0)continue;
+    if(wine){
+     bottle(u+.14,.065+j*.44,.15,teal,.32);
+     bottle(u+.3,.065+j*.44,.19,i%2?red:iron,.3);
+    }else{
+     box(u+.23,.065+j*.44,.16,.386,.057+((i+j)%4)*.056,.49,j%2?ivory:maple);
+     panel(u+.23,.007+j*.44,.456,.15,.043,ivory);
+    }
+   }
+  }
+  return;
+ }
+ if(k==='diagram'){
+  for(const s of pair)box(s*(A-.18),0,0,.087,1.9,.14,tin);
+  panel(0,.6,.085,L-.08,1.34,oak);panel(0,.657,.122,L-.18,1.22,ink);
+  for(const s of pair){
+   panel(0,1.23+s*.237,.15,L-.32,.033,ivory);
+   rod(-.49,1.23+s*.235,.153,.04,1.23,.153,.03,gold);
+   for(let i=-3;i<=3;i++)panel(i*(L-.65)/7,1.31+s*.235,.152,.078,.052,i===s?red:mint);
+  }
+  return;
+ }
+ if(['chart','sorting','slab','mould','seedling'].includes(k)){
+  legs(.85,k==='slab'?tin:oak);
+  const sand=k==='mould',fish=k==='slab';
+  box(0,.85,0,L-.185,.042,D-.16,sand?oak:fish?tin:k==='seedling'?ink:ivory);
+  for(const s of pair)box(0,.85,s*(B-.09),L-.125,.086,.06,fish?tin:maple);
+  if(k==='chart'){
+   for(let i=-2;i<=2;i++)box(i*.32,.894,0,.009,.004,.71,tin);
+   for(let i=-3;i<=3;i++){
+    const u=i*(L-.54)/8;
+    box(u,.9,.18*Math.sin(i),.31,.012,.27,'#89aaa7');
+    can(u,.916,-.18*Math.cos(i),.044,.046,red);
+   }
+   shape(pipe,0,.965,-.32,L-.28,.13,.13,linen);
+  }else for(let i=0;i<L;i++){
+   const u=i-A+.5;
+   if(sand){
+    can(u,.89,0,.76,.043,ink);can(u,.933,0,.55,.031,brass);can(u,.964,0,.41,.015,iron);
+   }else if(fish){
+    for(const s of pair){
+     const c=s===1?'#7b9893':'#5d7385',v=s*.18;
+     shape(trout,u-.04,.961,v,.62,.146,.216,c);
+     for(const side of pair)rod(u+.19,.951,v,u+.371,.951,v+side*.104,.051,c);
+     rod(u-.117,1.005,v-.04,u+.153,1.005,v-.04,.033,ivory);
+     can(u-.236,1.009,v,.043,.015,ink);
+    }
+   }else if(k==='seedling'){
+    for(let j=-1;j<=1;j++)for(const s of pair){
+     const v=u+j*.22;can(v,.89,s*.19,.2,.12,oak);
+     for(const p of pair)rod(v,1,s*.19,v+p*.082,1.13+.062*p,s*.24,.065,p>0?'#829448':'#465631');
+    }
+   }else{
+    box(u,.89,0,.59,.18,.44,i%2?maple:linen);
+    box(u,1.07,0,.067,.009,.452,red);box(u-.13,1.07,.043,.151,.011,.117,ivory);
+   }
+  }
+  return;
+ }
+ if(k==='helm'||k==='levers'||k==='microphone'||k==='scope'){
+  cabinet(k==='helm'?teal:iron,tin);
+  if(k==='helm'){
+   for(const s of pair)screen(s*(A-.43),.96,-.19);
+   shape(spool,0,1.29,.19,.61,.61,.086,oak);
+   shape(spool,0,1.29,.23,.52,.52,.042,iron);
+   for(let i=0;i<8;i++)rod(0,1.29,.28,.34*Math.cos(i*.785),1.29+.34*Math.sin(i*.785),.28,.035,brass);
+   can(0,.96,.19,.088,.31,iron);
+  }else if(k==='scope'){
+   can(0,.96,0,.43,.063,iron);can(0,1.02,0,.09,.38,iron);
+   shape(pipe,0,1.432,0,1.06,.214,.214,ivory);
+   for(const s of pair)shape(pipe,.51*s,1.432,0,.21,.26+.073*s,.26+.073*s,ink);
+   box(.63,.96,.24,.41,.055,.23,oak);
+  }else if(k==='levers'){
+   for(let j=-3;j<=3;j++){
+    const u=j*.226,v=j%3?.21:-.2;
+    box(u,.96,0,.09,.035,.64,iron);rod(u,.98,0,u,1.34,v,.04,iron);can(u,1.33,v,.102,.11,j%2?red:gold);
+   }
+  }else{
+   can(-.64,.96,-.23,.21,.041,ink);can(-.64,1,-.23,.041,.63,iron);
+   rod(-.64,1.58,-.23,.04,1.42,.073,.044,iron);can(.04,1.25,.073,.118,.22,ink);
+   for(let i=0;i<6;i++){
+    box(.27+i*.102,.96,.12,.045,.014,.46,ink);box(.27+i*.102,.975,(i%3)*.11,.077,.035,.067,i%2?ivory:red);
+   }
+  }
+  return;
+ }
+ if(k==='pallet'){
+  for(const s of pair)box(0,0,s*.67,L-.05,.16,.18,oak);
+  box(0,.16,0,L-.05,.077,D-.08,maple);
+  for(const s of pair)for(const j of pair)box(s*.43,.24,j*.436,.84,.87,.847,s===j?maple:oak);
+  for(const s of pair)box(s*.53,.221,0,.077,.912,1.76,iron);
+  panel(.51,.66,.864,.38,.23,ivory);
+  return;
+ }
+ if(['wheel','roller','sieve','drum'].includes(k)){
+  const drum=k==='drum',rim=k==='wheel',radius=drum?.46:rim?.39:.14;
+  legs(.61,iron);
+  for(const s of pair)box(0,.61,s*(B-.078),L-.13,.17,.085,gold);
+  if(drum||rim){
+   shape(pipe,0,.65+radius,0,L-.3,.19,.19,tin);
+   for(const s of pair){
+    const u=s*(A-.39);
+    box(u,.61,0,.086,.09+radius,.27,iron);
+    shape(pipe,u,.65+radius,0,.16,2*radius,2*radius,iron);
+    shape(pipe,u+s*.083,.65+radius,0,.047,1.59*radius,1.59*radius,rim?tin:red);
+   }
+   if(drum)for(let j=-4;j<=4;j++)shape(pipe,j*(L-.98)/9,1.11,0,(L-.98)/9-.012,.74,.74,j%2?iron:tin);
+  }else for(let j=0;j<7;j++){
+   const u=(j-3)*(L-.35)/7;
+   if(k==='roller')shape(spool,u,.78,0,.24,.24,D-.28,tin);
+   else{
+    box(u,.67+.052*j,0,(L-.31)/7,.14,D-.29,iron);
+    for(let n=-3;n<=3;n++)box(u,.811+.052*j,n*.21,.047,.022,.132,tin);
+   }
+  }
+  return;
+ }
  if(['bed','child','quilt','berth','exam'].includes(k)){
   const lab=k==='exam',child=k==='child',berth=k==='berth',c=lab?mint:child?blue:berth?teal:stain;
   const base=lab?.69:.36;
   if(lab){
-   box(0,.05,0,L-.4,.11,.6,iron);can(0,.16,0,.25,.51,tin);
+   box(0,f.standalone?0:.05,0,L-.4,f.standalone?.16:.11,.6,iron);can(0,.16,0,.25,.51,tin);
    box(0,.58,0,L-.17,.11,.8,tin);
   }else{
    box(0,.07,0,L-.14,.29,D-.12,oak);
@@ -174,7 +320,7 @@ export function roomModel(b,f){
   return;
  }
  if(['engine','hull','still','barrels','valves','rope','scale','marine'].includes(k)){
-  box(0,.03,0,L-.07,.17,D-.07,iron);
+  box(0,f.standalone===undefined?.03:0,0,L-.07,f.standalone===undefined?.17:.2,D-.07,iron);
   if(k==='engine'){
    box(0,.2,0,L-.28,.89,D-.53,teal);
    for(let j=0;j<L*2-1;j++){
@@ -189,6 +335,10 @@ export function roomModel(b,f){
    for(const s of pair)shape(pipe,0,1.55,s*.704,L-.15,.141,.141,red);
    shape(pipe,0,1.62,0,L-.2,.29,.29,iron);
   }else if(k==='hull'){
+   for(const s of pair){
+    box(s*.94,.2,0,.17,.19,2.71,oak);
+    for(const p of pair)rod(s*.94,.32,p*1.27,s*.94,1.02,p*1.11,.115,oak);
+   }
    for(let j=-3;j<=3;j++)for(const s of pair){
     rod(j*.44,.21,0,j*.44,1.17,s*1.25,.1,oak);
     rod(j*.44,1.17,s*1.25,j*.44,1.76,s*1.34,.105,maple);
@@ -198,10 +348,16 @@ export function roomModel(b,f){
    can(0,.2,0,1.51,1.08,'#b96a36');can(0,1.28,0,1.24,.24,brass);
    can(0,1.52,0,.51,.54,brass);shape(pipe,.39,1.96,0,.92,.106,.106,brass);
    for(const a of [.34,1.16])can(0,a,0,1.54,.062,iron);
+   for(let i=0;i<6;i++)can(.76,.64+i*.126,.591,.32,.062,brass);
+   can(.76,.2,.591,.174,1.24,tin);
   }else for(let j=0;j<L;j++){
    const u=j-A+.5;
    if(k==='valves'){
-    shape(pipe,0,.64,0,L-.08,.26,.26,tin);can(u,.71,0,.152,.51,iron);
+    if(!j){
+     shape(pipe,0,.64,0,L-.08,.26,.26,tin);
+     for(const s of pair)box(s*(A-.22),.2,0,.13,.36,.31,iron);
+    }
+    can(u,.71,0,.152,.51,iron);
     can(u,1.22,0,.469,.064,red);can(u,1.284,0,.29,.01,iron);
    }else if(k==='scale'){
     box(u,.2,0,.83,.13,.79,tin);can(u,.33,-.29,.061,.77,iron);
@@ -251,6 +407,10 @@ export function roomModel(b,f){
     panel(u,.075,B-.06,.88,1.77,k==='lockers'?blue:iron);
     for(let n=0;n<6;n++)panel(u,1.61-n*.17,B-.039,.58,.047,k==='lockers'?iron:n===3?red:tin);
     box(u+.27,.7,B-.028,.072,.16,.04,gold);
+    if(f.venue==='luggage'){
+     panel(u,1.54,B-.021,.27,.153,ivory);
+     for(let n=0;n<=j;n++)panel(u+.053*n-.064,1.57,B-.019,.025,.084,ink);
+    }
    }else if(k==='clocks'){
     panel(u,.07,B-.06,.83,1.78,oak);
     shape(spool,u,1.39,B-.049,.63,.63,.08,ivory);
@@ -294,7 +454,8 @@ export function roomModel(b,f){
   for(let i=0;i<4;i++)bottle(-.77+i*.17,.96,-.23,i%2?teal:ivory);
   box(.47,.96,-.05,.51,.08,.42,ivory);can(.47,1.04,-.05,.29,.04,tin);
  }else if(k==='ticket'){
-  for(const s of pair)panel(s*.81,.96,-.17,1.01,.93,teal);
+  const pane=A-.4;
+  for(const s of pair)panel(s*(f.standalone?.32+pane/2:.81),.96,-.17,f.standalone?pane:1.01,.93,teal);
   box(0,1.88,-.17,L-.07,.093,.141,oak);
  }else if(k==='tools'||k==='watch'){
   for(let i=-2;i<=2;i++){
@@ -315,7 +476,8 @@ export function roomModel(b,f){
    else box(u,1.004,s*.19,.67,.134,.245,k==='bread'?gold:linen,31);
   }
  }else if(k==='till'||k==='counter'||k==='host'){
-  box(-.38,.96,0,.59,.131,.42,iron);panel(-.38,1.09,-.18,.51,.24,teal);
-  box(.35,.96,0,.47,.037,.42,ivory,30);
+  const pos=L===1?-.19:-.38;
+  box(pos,.96,0,.59,.131,.42,iron);panel(pos,1.09,-.18,.51,.24,teal);
+  box(L===1?.29:.35,.96,0,L===1?.34:.47,.037,.42,ivory,30);
  }else throw Error('Missing room model '+k);
 }

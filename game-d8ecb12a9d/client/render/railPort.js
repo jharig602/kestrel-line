@@ -1,3 +1,4 @@
+import {bogiePose,railDepth,poseVertices} from './stockAlignment.js';
 import {shed} from '../../shared/world/maps/harbor.js';
 import {engine217} from './northernLandmarks.js';
 import {moorings} from "./quayside.js";
@@ -6,6 +7,7 @@ import {freightUnits} from './freightUnits.js';
 import {plating} from './dockNine.js';
 const steel='#858c8a',iron='#393736',black='#1d2223',white='#eee4ce',red='#a02d1c',rust='#81452c',yellow='#efa329',blue='#225378',glass='#1d3641',side=[-1,1];
 const tank=new THREE.CylinderGeometry(.5,.5,1,16).rotateZ(Math.PI/2),wheel=new THREE.CylinderGeometry(.5,.5,1,16).rotateX(Math.PI/2);
+const rim=new THREE.CylinderGeometry(.5,.5,1,8,1,true).rotateX(Math.PI/2),rimNS=new THREE.CylinderGeometry(.5,.5,1,8,1,true).rotateZ(Math.PI/2);
 const puck=new THREE.CylinderGeometry(.5,.5,1,12);
 
 import {refit,monument} from './specimen.js';
@@ -134,7 +136,13 @@ export function cargo(b,f){
  }
  if(k==='quayCrane')return harborCrane(b,X,Z);
  box(0,.59,0,L-.09,.41,2.7,iron);
- for(const s of side)for(const t of side)for(const i of [0,1])b.add(T?tank:wheel,matrixAt(X+(T?t*1.01:s*(L*.42-i)),.52,Z+(T?s*(L*.42-i):t*1.01),T?.28:1,1,T?1:.28),black);
+ // Keep loose meshes grounded on the flange. The placed tread sits on
+ // the .2095 m rail head, with a .04 m inner lip below it.
+ for(const s of side)for(const t of side)for(const i of [0,1]){
+  const x=s*(L*.42-i);
+  tube(x,.56,t*.852,1,.24,black);
+  b.add(T?rimNS:rim,matrixAt(...at(x,.56,t*.718),T?.06:1.08,1.08,T?1.08:.06),steel);
+ }
  if(['flat','hopper','loco','tanker'].includes(k)){
   box(0,.34,0,L-.46,.27,1.37,black);
   for(const s of side){
@@ -143,9 +151,9 @@ export function cargo(b,f){
     const x=t*(L*.42-.5);
     box(x,.405,s*1.187,1.87,.235,.127,'#504d47');
     for(const i of side){
-     tube(x+i*.5,.52,s*1.251,.414,.09,iron);
-     tube(x+i*.5,.52,s*1.319,.238,.087,steel);
-     tube(x+i*.5,.52,s*1.37,.106,.032,rust);
+     tube(x+i*.5,.56,s*1.108,.414,.376,iron);
+     tube(x+i*.5,.56,s*1.319,.238,.087,steel);
+     tube(x+i*.5,.56,s*1.37,.106,.032,rust);
     }
     for(let j=0;j<4;j++)box(x,.398+.072*j,s*1.274,.44,.036,.133,black);
     box(t*(L*.5-.33),.69,s*1.365,.48,.134,.04,yellow);
@@ -297,14 +305,59 @@ export function cargo(b,f){
   for(const s of side)box(0,2.87,1.31*s,L-.29,.09,.11,steel);
  }
 }
+function mainLines(map){
+ return map.land.lines.filter(a=>a.kind==='rail').map(a=>a.points.map(([x,z])=>[x+.5,z+.5]));
+}
+// Called after applying roof fasteners so the coal, running gear, roof
+// and all secondary detailing rotate as one. Never write to the fitting.
+export function seatFreightStock(b,start,f,map){
+ if(!['hopper','flat','wagon','loco','tanker','shunter'].includes(f.kind))return;
+ const x=f.x+f.w/2,z=f.y+f.h/2;
+ let pose={x,z,angle:0};
+ if(f.w>f.h){
+  const lines=mainLines(map);
+  const distance=points=>Math.abs(railDepth(points,x)-z);
+  const line=lines.reduce((a,c)=>distance(a)<distance(c)?a:c);
+  const half=f.kind==='shunter'?1.78:f.w*.42-.5;
+  pose=bogiePose(x,half,u=>railDepth(line,u));
+ }
+ poseVertices(b,start,x,z,pose,f.kind==='shunter'?.2095:.1495);
+}
 export function railPort(b,map){
  railNetwork(b,map);portEdge(b);
- {const start=b.p.length;b.profile=monument.shunter;cargo(b,{x:91,y:78,w:6,h:2,kind:'shunter'});refit(b,start,b.profile);b.profile=null;}
+ const start=b.p.length,f={x:91,y:78,w:6,h:2,kind:'shunter'};
+ b.profile=monument.shunter;
+ cargo(b,f);
+ seatFreightStock(b,start,f,map);
+ refit(b,start,b.profile);b.profile=null;
 }
+// Fairleads run to real quay posts. Open-water silhouettes outside the
+// raid do not inherit an imaginary line back to the harbour.
+const berths={
+ 105:[1,[100,54],[112,54]],130:[1,[124,54],[136,54]],
+ 95:[1,[96,54],[94,31]],143:[1,[151,47],[151,35]],87:[-1,[83,35.5],[83,23.5]]
+};
+const fender=new THREE.TorusGeometry(.31,.105,6,12);
 function trawler(b,x,z,accent,rot){
  const c=Math.cos(rot),s=Math.sin(rot);
  const p=(u,h,v)=>[x+u*c+v*s,h,z+v*c-u*s];
  const box=(u,h,v,W,H,D,C)=>b.box(...p(u,h,v),W,H,D,C,rot);
+ if(berths[x]){
+  const [side,stern,bow]=berths[x];
+  for(const sign of [-1,1]){
+   const [u,v]=sign===1?bow:stern,a=p(sign*4.85,1.05,side*1.52);
+   box(sign*4.85,.91,side*1.5,.37,.19,.23,iron);
+   // A slack eye over each post and slight sag in the wet hemp.
+   let last=a;
+   for(let j=1;j<=5;j++){
+    const t=j/5,next=[a[0]+(u-a[0])*t,1.05-.66*t-1.04*t*(1-t),a[2]+(v-a[2])*t];
+    b.limb(last,next,.071,'#c0a172');last=next;
+   }
+   const d=sign*2.42;
+   b.add(fender,matrixAt(...p(d,.41,2.08*side),1,1,1,rot),black);
+   for(const t of [-1,1])b.limb(p(d+t*.31,1.41,1.87*side),p(d+t*.21,.62,2.08*side),.047,'#ccb28b');
+  }
+ }
  const slices=[[-7.2,1.32],[-5.7,1.87],[3.6,1.87],[6.4,1.05],[7.77,.08]];
  for(const t of side){
   for(let i=1;i<slices.length;i++){
@@ -407,30 +460,53 @@ export function railOffsets(points){
   return side.map(s=>[x+s*m*(a[0]+c[0]),.145,z+s*m*(a[1]+c[1])]);
  });
 }
+// Tangent at both ends. The first metre shares the stock rail and the
+// final segment is already straight before it reaches the shed threshold.
+export function shedTurnout(x,line){
+ const start=x-17.5,z=railDepth(line,start),slope=railDepth(line,start+1)-z;
+ const pts=[[start,z]];
+ for(let i=0;i<=14;i++){
+  const t=i/14,u=1-t;
+  pts.push([x-u*u*(u*16.5+3*t*7),
+    u*u*(u*(z+slope)+3*t*(z+10.5*slope))+t*t*(3*u*94+t*100)]);
+ }
+ return [...pts,[x,102],[x,130],[x,143],[x+(x-214)/3,154],[x+(x-214)/2,176]];
+}
 function railNetwork(b,map){
- // The outer yards share the approach angles of the four main lines.
- function track(points,sleepers=true){
+ function track(points,branch=false){
   const edges=railOffsets(points);
+  let next=.41;
   for(let j=1;j<points.length;j++){
-   let [x,z]=points[j-1],[X,Z]=points[j];
+   const [x,z]=points[j-1],[X,Z]=points[j];
    const l=Math.hypot(X-x,Z-z),u=(X-x)/l,v=(Z-z)/l;
    const p=(d,h,o)=>[x+u*d-v*o,h,z+v*d+u*o];
-   for(let t=0;t<2;t++)b.limb(edges[j-1][t],edges[j][t],.129,'#918678');
-   if(sleepers)for(let i=.41;i<l;i+=1.14)b.limb(p(i,.045,-1.46),p(i,.045,1.46),.21,i%3<1?'#503423':'#392f29',.12);
+   // The first metre of a turnout is already present on the through line.
+   if(!branch||j>1)for(let t=0;t<2;t++)b.limb(edges[j-1][t],edges[j][t],.129,'#918678');
+   for(;next<l;next+=1.14){
+    if(branch&&(j<=4||(z>=102&&Z<=130)))continue;
+    const extent=branch&&j<=7?1.92:1.46;
+    b.limb(p(next,.045,-extent),p(next,.045,extent),.21,next%3<1?'#503423':'#392f29',.12);
+   }
+   next-=l;
   }
  }
- for(const {points} of map.land.lines.filter(a=>a.kind==='rail')){
-  const V=points.map(([x,z])=>[x+.5,z+.5]);
-  track([[-61,V[0][1]-9],...V,[318,V.at(-1)[1]+10]]);
- }
- for(const [a,z,c] of [[3,66,59],[49,74,84],[110,89,142],[155,80,201],[191,77,231]]){
-  track([[a,z],[a+12,z+1],[c-9,z+4],[c,z+5]],false);
- }
+ const lines=mainLines(map);
+ for(const V of lines)track([[-61,V[0][1]-9],...V,[318,V.at(-1)[1]+10]]);
+ const main=lines.at(-1);
  for(const x of shed.bays){
-  // One unbroken pair of rails, in at the north doors and out at the south.
-  track([[x-16,87],[x-6,93],[x-1,98],[x,102]]);
-  track([[x,102],[x,130]],false);
-  track([[x,130],[x,143],[x+(x-214)/3,154],[x+(x-214)/2,176]]);
+  const points=shedTurnout(x,main);
+  track(points,true);
+  // Guard and switch blades. Long shared bearers span the opening until
+  // the two sets of ordinary ties clear one another.
+  const toe=points[0][0],at=(u,d,h=.145)=>[toe+u,h,railDepth(main,toe+u)+d];
+  for(const offset of [1.1,2.24,3.38,4.52,5.66,6.8]){
+   b.limb(at(offset,-1.5,.052),at(offset,1.6+offset*offset*.037,.052),.19,'#514131',.11);
+  }
+  b.limb(at(4.6,-.57),at(9.7,-.57),.087,steel);
+  b.limb(at(.95,.79),at(4.8,1.27),.077,steel);
+  b.limb(at(2,-2.25,.118),at(2,1.36,.118),.074,iron);
+  b.box(...at(2,-2.1,.03),.83,.22,.48,iron);
+  b.box(...at(2,-2.1,.25),.61,.036,.36,yellow);
  }
  // Pedestrian crossing. The matching stair cells are in the two abutments.
  for(const s of side){
