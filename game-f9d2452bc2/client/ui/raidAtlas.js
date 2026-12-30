@@ -201,7 +201,8 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
       g.save();g.translate(p.x,p.y);g.rotate(Math.PI/4);g.fillStyle=questInk(task);g.strokeStyle='#062438';g.lineWidth=2;
       g.fillRect(-8,-8,16,16);g.strokeRect(-8,-8,16,16);g.restore();
     }
-    text(activity?'+':task.story?'★':'!',p.x,p.y+1,'#071b29','bold 14px sans-serif');
+    const seq=board?.stops?.indexOf(task.key)??(task.step||0)-1;
+    text(seq>=0?String(seq+1):activity?'+':task.story?'★':'!',p.x,p.y+1,'#071b29','bold '+(seq>=9?11:14)+'px sans-serif');
     if(peers?.length>1){
       button(p.x+11,p.y-9,7,'#f6f5da');
       text(peers.length,p.x+11,p.y-9,'#08121e','bold 10px sans-serif');

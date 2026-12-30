@@ -131,7 +131,7 @@ export function focusFor(map,t){
   if(!t || t.done || t.held || t.delivery)return;
   const pin=taskPin(map,t);
   return {...(pin||{watch:true,task:true,id:t.track,name:t.name,pinned:t.pinned}),
-    order:t.group,title:t.name,kind:t.kind,instruction:t.text,summary:t.summary,progress:t.count,timer:t.timer,exitId:t.exitId};
+    order:t.group,title:t.name,kind:t.kind,instruction:t.text,summary:t.summary,progress:t.count,timer:t.timer,expired:t.expired,exitId:t.exitId};
 }
 
 export function continueOrder(map,rows,previous){

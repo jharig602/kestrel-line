@@ -100,8 +100,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     const map=loadMap(st.map);
     const tasks=sq ? objectives(map,p,sq.role==='scav'?'scav':'contractor',goalLine)
       : ['contractor','scav'].flatMap(side=>objectives(map,p,side,goalLine).map(t=>({...t,name:(side==='scav'?'Roughneck':'Viper')+' · '+t.name})));
-    if(route?.map!==map.id) route={map:map.id,lines:[]};
-    preview=planner(map,tasks,{studio:shelter?.inspect,prepare:ask,close:closePreview,lines:route.lines,scav:sq?.role==='scav',shared:!!sq});
+    if(route?.map!==map.id) route={map:map.id,lines:[],stops:[]};
+    preview=planner(map,tasks,{studio:shelter?.inspect,prepare:ask,close:closePreview,lines:route.lines,stops:route.stops,scav:sq?.role==='scav',shared:!!sq});
     if(sq)preview.showRoster(sq.members);
     dom.append(preview);
   }
@@ -1267,8 +1267,9 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code || now?.role!==sq?.role) { closePreview();route=null; }sq = now; preview?.showRoster(sq?.members||[]); box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
     loading: (o) => {
       const lines=route?.map===o.map ? route.lines : [];
+      const stops=route?.map===o.map?[...route.stops]:[];
       route=null;
-      return loadingScreen(p,o,{studio:shelter?.inspect,lines,look: care.look(o.role === 'scav'), bar: levelBar, line: goalLine });
+      return loadingScreen(p,o,{stops,studio:shelter?.inspect,lines,look: care.look(o.role === 'scav'), bar: levelBar, line: goalLine });
     },
     go,
   };

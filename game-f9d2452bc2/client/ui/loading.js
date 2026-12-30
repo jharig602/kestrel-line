@@ -24,7 +24,7 @@ import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
 
 
 /** `look` is the figure and the bars, `bar` how far to the next level, `line` turns a goal into words. */
-export function loadingScreen(p, o, { look, bar, line, lines=[], studio }) {
+export function loadingScreen(p, o, { look, bar, line, lines=[], stops=[], studio }) {
   const scav = o.role === 'scav', side = scav ? 'scav' : 'contractor', me = whose(p, side), def = mapDef(o.map);
   // Model thumbnails are expensive on a cold cache. Show the item names
   // immediately, then fill the visible slots over successive browser turns.
@@ -131,6 +131,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], studio }) {
   return {
     el,
     step(f,text) { fill.style.width=(f*100)+'%'; says.textContent=text; },
+    stops,
     sketch:lines.map(({z,points})=>({z,points})),
     connect(floors,send,portraits=true) {
       icons.dispose();
@@ -138,7 +139,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], studio }) {
         if(!await portraits||gone)throw Error('Preview unavailable');
         return studio(profile);
       });
-      board=planner(map,objectives(map,p,side,line),{send,floors,scav,shared:o.squad,studio:inspect});
+      board=planner(map,objectives(map,p,side,line),{send,floors,scav,stops,shared:o.squad,studio:inspect});
       el.querySelector('.ld-cols').replaceWith(board);
       el.classList.add('meeting');
     },

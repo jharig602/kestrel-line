@@ -6,6 +6,7 @@ import { S2C } from '../shared/net/protocol.js';
 import { SQUAD } from '../shared/tuning.js';
 
 export function assemble(raid,total,onCancel,leaderId) {
+  let sharedRoute=[];
   const loaded=new Set(),ready=new Set(),ink=[],rates=new Map();
   let until=Date.now()+SQUAD.GO_MOST*1000, next=0;
   const send=(p,m)=>p.conn.send({t:S2C.STAGE,id:raid.id,...m});
@@ -18,7 +19,7 @@ export function assemble(raid,total,onCancel,leaderId) {
     const hires=(raid.bots||[]).filter(b=>b.employer).map(b=>({
       name:b.name,card:inspection(null,b.role==='scav',b.inv,b.actor?.level,b.actor)
     }));
-    list.forEach((p,me)=>send(p,{total,count:ready.size,left,team,me,hires,crew:hires.map(b=>b.name),
+    list.forEach((p,me)=>send(p,{sharedRoute,total,count:ready.size,left,team,me,hires,crew:hires.map(b=>b.name),
       transit:Math.min(350,Math.max(0,(p.conn.rtt || 0)/2))}));
   }
   function stroke(p,m,initial=false) {
@@ -79,6 +80,19 @@ export function assemble(raid,total,onCancel,leaderId) {
         }
       } else if (!loaded.has(p)) return 'Still loading';
       else if (m.op==='sketch') return gate.start ? 'Already deploying' : stroke(p,m);
+      else if(m.op==='planRoute'){
+        if(gate.start||p.profileId!==leaderId||total<2)return 'Only the leader can share before countdown';
+        if(!Array.isArray(m.stops)||m.stops.length>32||new Set(m.stops).size!==m.stops.length)return 'Invalid route';
+        const allowed=new Set();
+        for(const mate of raid.players.values()){
+          if(!mate.conn.profile)continue;
+          const {jobs,pickups,post}=fieldPlan(mate.conn.profile,raid.mapId,mate.role==='scav');
+          for(const j of [...jobs,...pickups])allowed.add(j.id+'/'+j.step);
+          if(post)for(const id of post.stops)allowed.add('Postmaster · Circuit '+post.round+'/'+id);
+        }
+        if(m.stops.some(k=>!allowed.has(k)))return 'Choose current squad objectives';
+        sharedRoute=[...m.stops];
+      }
       else if (m.op==='planStart') {
         // A guest may finish loading first. The leader comes from the lobby,
         // never the order of connections or a flag sent by the client.

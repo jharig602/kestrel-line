@@ -90,7 +90,7 @@ export function installTouch(root, input, tap, game, paper, pause) {
     h('div.tc-left', {}, move, h('div.tc-row', {}, crouch, prone, btn('heal', 'Heal', () => press('heal')))),
     h('div.tc-right', {}, aim, fire, h('div.tc-row', {}, focus, reload, swap)),
     h('div.tc-nav', {}, btn('bag', 'Bag', () => press('bag')), btn('map', 'Map', () => press('map')),
-      mode, goggles, beam, btn('pause', 'Menu', () => press('escape'))), use, throwButton, point, btn('exits', 'Exits', () => press('exits')));
+      mode, goggles, beam, btn('pause', 'Menu', () => press('escape'))), use, throwButton, point, btn('exits', 'Route', () => press('exits')));
   point.hidden = true;
   const back = btn('back', 'Close', () => press('escape'));
   const rotate = h('div.tc-rotate', {}, h('strong', {}, 'Turn your phone sideways'), 'Landscape gives both thumbs room. The raid continues.');

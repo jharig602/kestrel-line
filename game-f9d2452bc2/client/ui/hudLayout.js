@@ -4,7 +4,7 @@ import {h} from './dom.js';
 // Leave the crosshair, world markers, touch input and interactions alone.
 const blocks=[
   ['bl','Vitals',2,98],['br','Weapon',98,98],['top','Clock',50,2],
-  ['raid-navigation','Exits',98,2],['mates','Squad',2,2],['quick','Shortcuts',50,98]
+  ['raid-navigation','Exits',98,2],['mates','Squad & objectives',2,2],['quick','Shortcuts',50,98]
 ];
 const limits={x:[0,100],y:[0,100],scale:[75,135],opacity:[40,100]};
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
@@ -37,7 +37,7 @@ function position(node,id){
 function refresh(){
   if(!root)return;
   for(const [id] of blocks){
-    const selector=id==='raid-navigation'&&document.documentElement.classList.contains('touch')?'exits':id;
+    const selector=id==='mates'?'field-column':id==='raid-navigation'&&document.documentElement.classList.contains('touch')?'exits':id;
     const node=root.querySelector('.'+selector);
     if(node)position(node,id);
   }
@@ -51,7 +51,7 @@ export function bindHud(el){
     for(const {target} of entries)position(target,target.dataset.layout);
   });
   for(const [id] of blocks){
-    const selector=id==='raid-navigation'&&document.documentElement.classList.contains('touch')?'exits':id;
+    const selector=id==='mates'?'field-column':id==='raid-navigation'&&document.documentElement.classList.contains('touch')?'exits':id;
     const node=el.querySelector('.'+selector);
     if(node){node.dataset.layout=id;observer.observe(node);}
   }

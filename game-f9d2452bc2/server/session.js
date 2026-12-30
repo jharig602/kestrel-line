@@ -265,7 +265,7 @@ export function ask(conn, m) {
     return answer(err,data);
   }
   if (conn.raid?.assembly) {
-    if (['loaded','planReady','planStart','sketch'].includes(m.op)) return answer(conn.raid.assembly.request(conn,m));
+    if (['loaded','planReady','planStart','planRoute','sketch'].includes(m.op)) return answer(conn.raid.assembly.request(conn,m));
     if (m.op==='cancelLoad' || m.op==='leave') {
       conn.raid.assembly.cancel('Deployment cancelled. Back to the lobby.');
       return answer(null);
