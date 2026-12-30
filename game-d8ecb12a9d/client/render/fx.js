@@ -1,3 +1,4 @@
+import { makePowder } from './powder.js';
 import {actorFlames} from './actorFlames.js';
 import {heightAt} from '../../shared/world/maps/grades.js';
 import { precipitation } from './precipitation.js';
@@ -37,7 +38,14 @@ export function makeFx(scene,mobile=false) {
         if(d>1.)discard;
         vec3 rgb=pow(vT.rgb,vec3(2.2));
         float alpha;
-        if(vT.a>1.5){
+        if(vT.a<0.){
+          float a=vT.g+vT.b*1.9;
+          vec2 p=mat2(cos(a),sin(a),-sin(a),cos(a))*q;
+          p+=.13*sin(p.yx*7.+a)+.052*sin(p.yx*16.-a);
+          float eddy=.81+.19*sin(p.y*12.+2.*sin(p.x*7.+a));
+          alpha=-vT.a*(1.-d)*eddy*(1.-smoothstep(.08,1.25,dot(p,p)));
+          rgb=pow(vec3(.925,.965,1.)*vT.r,vec3(2.2))*(1.-.16*q.y);
+        }else if(vT.a>1.5){
           // Bevelled chips and casing highlights, still in the particle batch.
           vec2 p=mat2(.8,.6,-.6,.8)*q;
           alpha=1.-smoothstep(.64,1.,max(abs(p.x),abs(p.y)*1.55));
@@ -55,6 +63,7 @@ export function makeFx(scene,mobile=false) {
   }));
   cloud.frustumCulled = false; cloud.renderOrder = 5; scene.add(cloud);
   const parts = [];
+  const powder=makePowder(pos,col,siz,mobile);
   const burning=actorFlames(pos,col,siz,mobile,scene);
   /** alpha of 2 means a hard little chip; anything under 1 is smoke. */
   const spark = (x, y, z, vx, vy, vz, life, size, c, alpha, { g = 9, drag = 0.4, grow = 0, floor = 0 } = {}) => {
@@ -107,14 +116,14 @@ export function makeFx(scene,mobile=false) {
         .map(m=>[m.x+m.w*.5+.96,m.y+m.h*.5]);
       vents = level.mood.snow > 0 ? level.vents : [];
     },
-    setMap(level) { burning.clear();fx.weather(level); blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
+    setMap(level) { powder.reset(level); burning.clear();fx.weather(level); blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
       flashes.forEach((f, i) => { f.t = f.s.material.opacity = U.uFlash.value[i].z = 0; f.fresh = false; });
     },
 
-    flash(p, power = 1, dir = null) {
+    flash(p, power = 1, dir = null, def, quiet=false, z=fx.storey, remote=false) {
       const f = flashes[nextFlash]; nextFlash = (nextFlash + 1) % FLASHES;
       f.fresh = true; f.t = 0.055; f.power = power; f.s.position.copy(p); f.s.scale.setScalar(r(0.95, 0.6) * power); f.s.material.rotation = r(6.28);
-      if (dir !== null) for (let i = 0; i < 3; i++) spark(p.x, p.y, p.z, Math.cos(dir) * r(2.2, 0.5), r(0.7, 0.1), Math.sin(dir) * r(2.2, 0.5), r(0.9, 0.45), 0.2, [0.6, 0.6, 0.62], 0.18, { g: -0.4, drag: 3, grow: 0.8 });
+      if (dir !== null) powder.emit(p,dir,z,def,quiet,remote);
       if (dir !== null) for (let i = 0; i < 4 * power; i++) { const a = dir + r(0.35, -0.35), s = r(11, 5); spark(p.x, p.y, p.z, Math.cos(a) * s, r(1.4, -0.6), Math.sin(a) * s, r(0.12, 0.05), 0.035, [1, 0.8, 0.42], 2, { g: 4 }); }
     },
     brass(p, dir, shell) { const a = dir + Math.PI / 2 + r(0.4, -0.4), s = r(2.6, 1.5); spark(p.x, p.y, p.z, Math.cos(a) * s, r(2.6, 1.6), Math.sin(a) * s, 1.6, shell ? 0.075 : 0.05, shell ? [0.75, 0.2, 0.14] : [0.9, 0.7, 0.3], 2, { g: 11, floor: fx.base }); },
@@ -126,7 +135,7 @@ export function makeFx(scene,mobile=false) {
         if (tracers.length >= MAX_T) tracers.shift();
         const d = Math.hypot(e.x2 - e.x, e.y2 - e.y);
         if (d > 0.4) tracers.push({ x: e.x, z: e.y, x2: e.x2, z2: e.y2, y, rise:heightAt(terrain,e.x2,e.y2)-heightAt(terrain,e.x,e.y), fresh: true, t: 0, life: e.tracer ? 0.16 : 0.085, bright: e.tracer ? 1.5 : e.mine ? 0.75 : 1, d });
-        if (e.first && !e.mine) { const a = Math.atan2(e.y2 - e.y, e.x2 - e.x); fx.flash(V.set(e.x, y, e.y), 1, a); }
+        if (e.first && !e.mine) { const a = Math.atan2(e.y2 - e.y, e.x2 - e.x); fx.flash(V.set(e.x, y, e.y), 1, a, undefined, false, e.z, true); }
       } else if (e.kind === EVENT.IMPACT) {
         const [c, soft] = DUST[e.mat] || [[0.62, 0.64, 0.68], 0.25];
         const metal = e.mat === MAT.SHEET || e.mat === MAT.FENCE;
@@ -168,7 +177,7 @@ export function makeFx(scene,mobile=false) {
     },
     puff(x, y, z) { for (let i = 0; i < 2; i++) spark(x + r(0.15, -0.15), z * FLOOR_H + 0.06, y + r(0.15, -0.15), r(0.4, -0.4), r(0.5, 0.2), r(0.4, -0.4), 0.45, 0.13, [0.9, 0.94, 1], 0.28, { g: 1, drag: 2, grow: 0.3 }); },
 
-    update(dt, focus, viewH, below=false) {
+    update(dt, focus, viewH, below=false,visible) {
       uScale.value = viewH * 1.62; shower.update(dt,focus,below);
       fx.shake = Math.max(0, fx.shake - dt * 2.6); fx.hurt = Math.max(0, fx.hurt - dt * 0.8);
       if (!fx.freshMark) fx.hitMark = Math.max(0, fx.hitMark - dt / (fx.marker === 'kill' ? .46 : .28));
@@ -197,6 +206,7 @@ export function makeFx(scene,mobile=false) {
       }
       for (const p of parts) { pos[n * 3] = p.x; pos[n * 3 + 1] = p.y; pos[n * 3 + 2] = p.z; col[n * 4] = p.c[0]; col[n * 4 + 1] = p.c[1]; col[n * 4 + 2] = p.c[2]; col[n * 4 + 3] = p.alpha > 1.5 ? 2 : p.alpha * p.life / p.max; siz[n] = p.size; n++; }
       n=burning.write(n,fx.storey);
+      n=powder.write(n,dt,fx.storey,U.uStorm.value.y,U.uFront.value.x,U.uNight.value,visible);
       geo.setDrawRange(0, n); for (const k of ['position', 'tint', 'size']) geo.attributes[k].needsUpdate = true;
 
       let c = 0;

@@ -611,7 +611,8 @@ export function makeView(canvas) {
       view.sights.laser(at, aim, id && itemDef(id).dot, { grid, bodies, night: U.uNight.value, eye: from });
     }
 
-    view.fx.update(dt, view.target, gl.domElement.height, me.z===map.basement);
+    view.fx.update(dt, view.target, gl.domElement.height, me.z===map.basement,
+      (x,y)=>lineOfSight(grid,eye.x,eye.y,x,y));
     finish.begin(); gl.setClearColor(0, 1); gl.render(scene, cam); finish.finish(now, cam);
   };
 

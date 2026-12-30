@@ -1095,7 +1095,7 @@ function hands(me, cmd) {
   if (!w) { trackReload(null); wasTrigger = false; return; }
   if (w.justFired && view.me) {
     const def = playerWeapon(w.id), quiet = modEffects(w, itemDef).loud < .6, p = view.me.muzzle();
-    view.fx.flash(p, quiet ? 0.35 : w.mods?.muzzle ? itemDef(w.mods.muzzle.id).flare || 1 : 1, me.aim); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.pellets > 1);
+    view.fx.flash(p, quiet ? 0.35 : w.mods?.muzzle ? itemDef(w.mods.muzzle.id).flare || 1 : 1, me.aim, def, quiet, me.z); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.pellets > 1);
     view.fx.shake = Math.min(1, view.fx.shake + (0.16 + def.recoilPerShot * 4) * (touch?.shakeScale() ?? 1)); view.me.kick = 1;
     gamepad.rumble(Math.min(1, 0.12 + def.recoilPerShot * 9), 0.35, 60);
     pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, quiet), game.map, pred.me));
