@@ -28,6 +28,18 @@ For each new item Claude gives Graphics and Interface its permanent ID, category
 
 ## Latest work
 
+### v2.43 • Graphics • game-e61e17f440
+
+Based on v2.42 at 519670e. Quay, Bakehouse and Dispatch cover Pass 4 positions 49–84. Preserve the buildings’ cutaway signs, porch lights and snow coverage in future merges. All changes are visual, with accompanying tests and records. The equipment portraits from v2.42 remain in place.
+
+These three sets bring the published total to 497 of 1,660 original IDs and 311 of 428 fitted appearances. The 52 additional quest items remain separate. Assay starts at position 85. Coordinate through #129 and leave #111 in draft.
+
+Reviewed 162 matched map captures across Freight Yard and Millrace, including the winter roof profiles, street elevations, 1× outside views and interior cutaways. Replayed the 18 exterior cameras on the v2.42 base and matched all 36 facade and roof records in the assembled release, including fitted signs, light housings and snow weights. The existing cutaway can hide portions of exterior lettering near windows. The mill and wages office signs now lift away when entering.
+
+Chromium booted the packaged build at 1280×720 and emulated 844×390, loading 581 modules in each run without script errors. No physical-device frame rate measurement. The separate #129 map audit concerns the older trawlers and spawn cover. This release changes neither.
+
+All 286 Node tests passed, including 3,976 menu interactions over ten saves, building openings, lighting fixtures, the seasonal calendar, snow, gear icons, stowed sidearms and the Bivouac. The item registry has 919 entries, with all IDs accounted for. Preserved 20 unchanged score files by Git reference with metadata checks only.
+
 ### v2.42 • Graphics • game-2408aba2f1
 
 Based on v2.41 at 6b4d6a6. Keep the gearTiles mapping, sheet dimensions and loading fallback. The same inventory icon function serves the stash, trades and inspection panels. Keep live weapon configurations dynamic and separate from these portraits. Existing death screen, mail, AI and Bivouac changes remain intact.
