@@ -2512,3 +2512,219 @@ wornRebuilds.set('equipped/mod-grip', {
   "comparison": "Kestrel-Line-Cairn-Armory.jpg",
   "pickup": "pickup/mod-grip/weaponmesh"
 });
+
+wornRebuilds.set('equipped/reserve-pistol-zarya', {
+  "note": "Cold blue stepped sleeve with a deep witness channel, multiple embossed ribs and a lacquer-red bumper over the Zarya extension.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory pistol-zarya reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 1.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/reserve-pistol-zarya/weaponmesh"
+});
+
+wornRebuilds.set('equipped/mag-smg-wasp', {
+  "note": "Raked Wasp issue box with visibly separate feed edges, longitudinal folds, round witness ports and a gold keeper over a rubber toe.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory smg-wasp standard yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 2.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/mag-smg-wasp/weaponmesh"
+});
+
+wornRebuilds.set('equipped/mod-wedge', {
+  "note": "Open angular Wedge grip with a slotted steel shoe, twin countersunk bolts, a bronze frame and a skid-resistant ribbed lower edge.",
+  "reference": "game-2408aba2f1",
+  "file": "waspArmory.js",
+  "camera": "Armory carbine-line standard with mod-wedge yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 3.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/mod-wedge/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-rifle-anvil', {
+  "note": "Anvil field box with folded canvas cheeks, webbing bands, hardware loops, a buckled lid pocket and a woven identification label.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory rifle-anvil reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 4.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/reserve-rifle-anvil/weaponmesh"
+});
+
+wornRebuilds.set('equipped/smg-wasp', {
+  "note": "Wasp Nine with a hinged folding heel, two open rails, a textured grip, a stamped upper shell, open bridge, vented honey-gold shroud and fitted support wrist.",
+  "reference": "game-2408aba2f1",
+  "file": "waspArmory.js",
+  "camera": "Armory smg-wasp standard with fit-sulfur-laser, mod-reflex, mod-wedge, mod-cheek, mod-reed yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 1.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/smg-wasp/weaponmesh"
+});
+
+wornRebuilds.set('equipped/fit-sulfur-laser', {
+  "note": "Sulfur pointer with asymmetric cell housing, stepped steel collar, raised pressure pad, yellow control and a recessed amber glass emitter.",
+  "reference": "game-2408aba2f1",
+  "file": "waspArmory.js",
+  "camera": "Armory carbine-line standard with fit-sulfur-laser yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 2.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/fit-sulfur-laser/weaponmesh"
+});
+
+wornRebuilds.set('equipped/mod-cheek', {
+  "note": "Summit stock with a stitched saddle, floating cushion, two support posts, dark truss, fluted butt pad and scalloped length sleeve.",
+  "reference": "game-2408aba2f1",
+  "file": "waspArmory.js",
+  "camera": "Armory carbine-summit standard with mod-cheek yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 3.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/mod-cheek/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-pistol-crane', {
+  "note": "Crane nickel shell with paired offset apertures, a bronze ribbed extension and a rubber-capped base skirt.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory pistol-crane reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 4.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/reserve-pistol-crane/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-smg-shrew', {
+  "note": "Shrew drum with a lobed four-panel winding cover, layered slate skins, four recessed fasteners and a bright crossbar.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory smg-shrew reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 1.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/reserve-smg-shrew/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-carbine-talus', {
+  "note": "Talus drum with five circular depressions around a slotted key, segmented radial ribs and a sand enamel rim.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory carbine-talus reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 2.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/reserve-carbine-talus/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-rifle-spire', {
+  "note": "Spire narrow magazine with a contrasting steel throat, four pressed flutes, central perforated strip and brass tab on the retaining collar.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory rifle-spire reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 3.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/reserve-rifle-spire/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-carbine-summit', {
+  "note": "Summit olive drum with a three-spoke pressure face, twelve rolled index lugs, metal centre boss and twin brass locking ears.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory carbine-summit reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 4.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg",
+  "pickup": "pickup/reserve-carbine-summit/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-pistol-fjord', {
+  "note": "Fjord reserve with a folded steel tube, contrasting inner spine, five recessed ports, an orange crest and a two-tone bumper.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory pistol-fjord reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 1.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/reserve-pistol-fjord/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-rifle-hail', {
+  "note": "Hail field box with a marine-blue fabric wrap, recessed throat, folded lip, side pockets, clasp and woven equipment tag.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory rifle-hail reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 2.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/reserve-rifle-hail/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-pistol-volna', {
+  "note": "Volna reserve with a bowed iron back, offset stamped ports and a walnut boot with a circular brass latch.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory pistol-volna reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 3.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/reserve-pistol-volna/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-rifle-ash', {
+  "note": "Ash six-round reserve with a deep pressed silver cheek plate, three witness ports and a walnut and brass retaining band.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory rifle-ash reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 4.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/reserve-rifle-ash/weaponmesh"
+});
+
+wornRebuilds.set('equipped/mod-finch', {
+  "note": "Finch palm rest with a sculpted green cup, fluted inset, rubber toe, contrasting lock bolts and a low rear skirt.",
+  "reference": "game-2408aba2f1",
+  "file": "finchArmory.js",
+  "camera": "Armory smg-spur standard with mod-finch yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 1.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/mod-finch/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-carbine-basin', {
+  "note": "Basin drum with a six-web green winding plate, bright folded locking bar, dark nested rim and six sets of reinforcement ribs.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory carbine-basin reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 2.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/reserve-carbine-basin/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-pistol-brno', {
+  "note": "Morava extension with staggered paired witness holes, a bright steel collar and a dark shoe with diagonal ribs.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory pistol-brno reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 3.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/reserve-pistol-brno/weaponmesh"
+});
+
+wornRebuilds.set('equipped/rifle-breakwater', {
+  "note": "Breakwater with a marine-finish truss stock, dark cheek pad, cast bronze upper, open vent shroud, split rail and turned brass collars.",
+  "reference": "game-2408aba2f1",
+  "file": "finchArmory.js",
+  "camera": "Armory rifle-breakwater standard with fit-sulfur-laser, mod-reflex, mod-wedge, fit-atlas-brace, mod-reed yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 4.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/rifle-breakwater/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-pistol-jade', {
+  "note": "Jade reserve with a dark blue upper, recessed witness strip, fluted green wrap and brass retaining stud.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory pistol-jade reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 1.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/reserve-pistol-jade/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-pistol-mk3', {
+  "note": "Vessel reserve with charcoal steel, a burnished spine, three-window brass heel insert and a russet extension.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory pistol-mk3 reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 2.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/reserve-pistol-mk3/weaponmesh"
+});
+
+wornRebuilds.set('equipped/fit-atlas-brace', {
+  "note": "Atlas brace with a floating cheek pad, alloy sleeve, slotted truss, ribbed heel and cushioned lower foot.",
+  "reference": "game-2408aba2f1",
+  "file": "finchArmory.js",
+  "camera": "Armory rifle-breakwater standard with fit-atlas-brace yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 3.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/fit-atlas-brace/weaponmesh"
+});
+
+wornRebuilds.set('equipped/reserve-smg-spur', {
+  "note": "Spur drum with a blue-steel face, copper locking ring, crescent winding plates, warm rivets and a stepped hub.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory smg-spur reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 4.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg",
+  "pickup": "pickup/reserve-smg-spur/weaponmesh"
+});

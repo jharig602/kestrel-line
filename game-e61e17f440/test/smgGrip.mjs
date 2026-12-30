@@ -7,6 +7,7 @@ import { kitLook } from '../client/render/studio.js';
 import { newWardrobe } from '../shared/data/clothing.js';
 
 const compact={
+  'smg-wasp':[.48,281,194,242,98,218,-21],
   'smg-tug':[.59,302,198,247,98,224,-22.5], 'smg-shrew':[.565,288,191,238,98,210,-21],
   'smg-cutter':[.50,296,193,254], 'smg-rattle':[.52,314,198,245], 'smg-pipit':[.45,270,203,238],
   'smg-kite':[.59,301,189,253,98,220,-22.5], 'smg-dart':[.51,263,179,232,98,206,-21],

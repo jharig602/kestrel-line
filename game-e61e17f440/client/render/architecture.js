@@ -1,3 +1,9 @@
+import {quarryAssay} from './quarryAssay.js';
+import {quarryBaths} from './quarryBaths.js';
+import {quarryCanteen} from './quarryCanteen.js';
+import {millPumps} from './millPumps.js';
+import {millMender} from './millMender.js';
+import {millDrying} from './millDrying.js';
 import {millToll} from './millToll.js';
 import {millWash} from './millWash.js';
 import {millPilgrim} from './millPilgrim.js';
@@ -195,6 +201,12 @@ export function sections(map,plan){
   return parts;
 }
 export function elevation(map,section,source){
+  if(map.id==='quarry'&&section.q?.id==='assay')return quarryAssay(map,section);
+  if(map.id==='quarry'&&section.q?.id==='baths')return quarryBaths(map,section);
+  if(map.id==='quarry'&&section.q?.id==='canteen')return quarryCanteen(map,section);
+  if(map.id==='mill'&&section.q?.id==='pumps')return millPumps(map,section);
+  if(map.id==='mill'&&section.q?.id==='shed')return millMender(map,section);
+  if(map.id==='mill'&&section.q?.id==='sorting')return millDrying(map,section);
   if(map.id==='mill'&&section.q?.id==='dispatch')return millToll(map,section);
   if(map.id==='mill'&&section.q?.id==='laundry')return millWash(map,section);
   if(map.id==='mill'&&section.q?.id==='lodge')return millPilgrim(map,section);

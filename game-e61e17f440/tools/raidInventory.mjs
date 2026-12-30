@@ -46,6 +46,13 @@ for(const map of mapIds()){
       record('Fixture',name,name,'utilityFixtures.js','Dedicated model',map,f,1,'placement',material);
       continue;
     }
+    // Room models share a collision category across otherwise unrelated rooms.
+    // Track each model once, leaving the original named desk reviews in place.
+    if(f.kind==='interior'&&f.model){
+      const name=f.model.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase();
+      record('Fixture',name,name,'roomModels.js','Dedicated room model',map,f,1,'placement',stock(furniture[f.kind]));
+      continue;
+    }
     const role=fixtureRole(map,f);
     record('Fixture',role||f.kind,role||f.venue||f.kind,(body?'coachwork':src)+'.js',
       ['stone','deadfall','snowdrift'].includes(f.kind)?'Seeded natural geometry and local surface finish':

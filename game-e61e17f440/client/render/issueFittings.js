@@ -1,3 +1,5 @@
+import { finchReserves } from './finchMagazines.js';
+import { waspIssue,waspReserves } from './waspMagazines.js';
 import { cairnMagazines } from './cairnMagazines.js';
 import { ashMagazines } from './ashMagazines.js';
 import { stampMagazines } from './stampMagazines.js';
@@ -7,6 +9,7 @@ import { canterMagazines } from './canterMagazines.js';
 // Issue magazines have individual shells. Each model also moves as one
 // complete part on the reload bone. No geometry indicates the live round count.
 export const issueFittings={
+  'smg-wasp':t=>waspIssue(t,pressing),
   'carbine-marker':marker, 'smg-cutter':cutter,
   'rifle-drift':drift, 'rifle-kestrel':kestrel,
   'pistol-mk3':vessel, 'smg-rattle':rattle,
@@ -1148,7 +1151,7 @@ function breakwater(t){
 }
 
 // Separate selectors keep the shorter issue and reserve bodies independent.
-export const extendedFittings={...cairnMagazines(pressing),'long-carbine-larch':larchXL,...canterMagazines(pressing),...carriageMagazines(pressing),...longspurMagazines(pressing),...stampMagazines(pressing),...ashMagazines(pressing)};
+export const extendedFittings={...finchReserves(pressing),...waspReserves(pressing),...cairnMagazines(pressing),'long-carbine-larch':larchXL,...canterMagazines(pressing),...carriageMagazines(pressing),...longspurMagazines(pressing),...stampMagazines(pressing),...ashMagazines(pressing)};
 
 // Larch Match XL. The club's longer magazine has a brushed outer
 // sleeve, a pair of embossed skis and a brass competition bumper.

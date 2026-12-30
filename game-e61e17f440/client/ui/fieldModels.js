@@ -1,3 +1,5 @@
+import { finch } from '../render/finchArmory.js';
+import { summitCheek,waspMods } from '../render/waspArmory.js';
 import { cairnMods } from '../render/cairnFittings.js';
 import { ashMods } from '../render/ashArmory.js';
 import { anvilMods } from '../render/anvilFittings.js';
@@ -211,7 +213,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   if(!pistol){
     const stockStart=faces.length;
     const stock=ITEMS[attach('stock')];
-    const replacement=stock?.id==='mod-ash'?ashwood:stock?.id==='mod-fold'?ternStock:stock?.id==='mod-stock'?ridgeStock:stock?.id==='mod-wire'?wireStock:null;
+    const replacement=stock?.id==='mod-cheek'?summitCheek:stock?.id==='mod-ash'?ashwood:stock?.id==='mod-fold'?ternStock:stock?.id==='mod-stock'?ridgeStock:stock?.id==='mod-wire'?wireStock:null;
     if(replacement)replacement({faces,...tools,studio},x);
     else if(stock?.lineSupply)faces.push(...fittingModel(stock,...supplyPaint(stock.id),x,floor&&!studio));
     else if(!attach('stock')){if(!line)butt(key,x,tools,timber);}
@@ -239,10 +241,6 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
       box(9,5,x*.55,6,24,0x434f4e);
       box(11,0,x*.52,3,25,0x95a19a);stud(19,-31,12,3,metal);
       for(let i=0;i<5;i++) box(-2,-40+i*8,4,4,23,blue);
-    }
-    if(attach('stock')==='mod-cheek'){
-      panel([[8,7],[19,21],[x*.56,21],[x*.71,6]],32,0xa77b4d);
-      box(5,-39,15,51,31,dark);box(17,-28,11,32,29,brass);
     }
     if(attach('stock')){
       if(!replacement&&!stock.lineSupply)stockDress(attach('stock').slice(4),x,tools);
@@ -398,7 +396,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
     const first=faces.length;
     const spec=ITEMS[part];
     if(spec.lineSupply)faces.push(...fittingModel(spec,...supplyPaint(part),undefined,floor&&!studio));
-    const survey=cairnMods[part]||ashMods[part]||anvilMods[part]||(part==='mod-laser'?emberLaser:part==='mod-hollow'?hollowSilencer:part==='mod-handstop'?trailHandstop:rimeFittings[part]||emberFittings[part]||surveyFittings[part]);
+    const survey=part==='mod-finch'?finch:waspMods[part]||cairnMods[part]||ashMods[part]||anvilMods[part]||(part==='mod-laser'?emberLaser:part==='mod-hollow'?hollowSilencer:part==='mod-handstop'?trailHandstop:rimeFittings[part]||emberFittings[part]||surveyFittings[part]);
     if(survey)survey({faces,...tools,studio,floor});
     const id=spec.lineSupply||survey||fittingArt(part,{box,tube,stud,panel,lens}) ? null : part;
     function lens(x,y,r,c){
@@ -410,11 +408,6 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
         tube(0,0,67,13,0x294052);tube(2,0,10,14,edge);
         for(let i=0;i<5;i++)tube(21+i*8,0,3,14,dark);
         tube(64,0,5,14,0xd27b43);tube(69,0,3,9,black);break;
-      case 'mod-finch':
-        box(-7,-8,50,10,23,dark);
-        panel([[1,-8],[38,-8],[31,-35],[21,-35]],21,0x527968);
-        for(let i=0;i<4;i++)box(14+i*3,-15-i*5,18-i*2,2,23,black);
-        stud(9,-5,12,3,brass);break;
       case 'mod-flood':
       case 'mod-spot': {
         const spot=id==='mod-spot', l=spot?50:36;
@@ -444,11 +437,6 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
         tube(29,0,15,10,dark);tube(37,0,3,11,c);lens(44,0,10,c);
         stud(23,-1,11,4,black);stud(23,-1,12,2,c);break;
       }
-      case 'mod-wedge':
-        box(0,-8,52,10,22,blue);
-        panel([[4,-6],[45,-6],[45,-34],[37,-34],[3,-16]],19,0x9e7747);
-        panel([[16,-10],[39,-10],[39,-25]],20,black);
-        stud(6,-4,12);stud(46,-4,12);break;
       case 'mod-brace':
         box(0,-9,36,12,23,blue);
         panel([[5,-5],[30,-5],[39,-53],[14,-53]],23,0x50604e);
@@ -535,7 +523,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
       box(x+9,8,94,6,23,wood);
       for(let j=0;j<5;j++)box(x+15+j*16,8,7,7,24,black);
     }
-    if(id==='smg-tug'||id==='rifle-breakwater'){
+    if(id==='smg-tug'){
       for(let j=0;j<3;j++)box(x+5+j*9,-21,5,25,29,wood);
       box(front,-15,43,18,26,metal);
     }

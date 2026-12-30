@@ -7,6 +7,17 @@ const [head,...rows]=csv.trim().split(/\r?\n/).map(line=>line.slice(1,-1).split(
 assert.deepEqual(head.slice(0,4),['Pass','Position','Order','Work ID']);
 const original=rows.filter(r=>r[0]!=='Additional');
 assert.equal(original.length,1660);
+// The newer room models share one type on the grid. Track each design once,
+// regardless of how many venues use it. Preserve the original named desks.
+const interiors=rows.filter(r=>r[3].endsWith('/roommodels'));
+assert(interiors.length>=65);
+assert(interiors.every(r=>r[0]==='Additional'&&r[3]!=='fixture/interior/roommodels'));
+for(const model of ['bed','loom','lockers','hull','timetable']){
+  assert.equal(interiors.filter(r=>r[3]==='fixture/'+model+'/roommodels').length,1);
+}
+for(const desk of ['guest-writing-desk','hotel-reception-desk']){
+  assert(original.some(r=>r[3]==='fixture/'+desk+'/fittings'));
+}
 assert.equal(new Set(rows.map(r=>r[3])).size,rows.length);
 for(let i=0;i<=16;i++){
   const batch=rows.filter(r=>Number(r[0])===i);

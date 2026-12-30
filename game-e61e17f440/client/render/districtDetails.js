@@ -5,7 +5,7 @@ const ox='#812f20',fir='#234c43',iron='#293844',brass='#805329',blue='#235275';
 export const boards={
  blackpine:[['BLACKPINE',35,2,40.51,7.8,.94,fir],['SAW  HALL',178.5,1.92,39.52,8,.9,ox],['FIRE   •   AIR   BASE',58.5,1.95,59.5,7,.82,ox],['CANOE  HIRE',69.5,1.91,120.48,6.4,.83,fir],['SEED  BANK',179.5,2,126.48,6.4,.83,fir]],
  resort:[['KESTRELHORN',99,2.64,48.48,7.8,1.13,'#603522'],['LIFT   01',33,2,44.5,6,.82,blue],['WINTER   GARDEN',153,1.9,115.53,9.3,.89,fir],['SKI   RENTAL',157,1.9,83.5,6.4,.82,ox]],
- quarry:[['REDWATER',163,6.65,35.52,10,1.29,ox],['ASSAY   LAB',41.5,2,32.52,7,.86,iron],['SUMP   PUMPS',102,1.97,133.5,8,.84,fir],['SCREEN  HOUSE',125.5,4.33,32.52,8.6,.96,iron],['DUST   CLINIC',22.5,1.9,105.5,7.3,.86,ox]],
+ quarry:[['REDWATER',163,6.65,35.52,10,1.29,ox],['SUMP   PUMPS',102,1.97,133.5,8,.84,fir],['SCREEN  HOUSE',125.5,4.33,32.52,8.6,.96,iron],['DUST   CLINIC',22.5,1.9,105.5,7.3,.86,ox]],
  relay:[['SUMMIT   RELAY',100,6.6,65.47,12,1.06,ox],['WEATHER   LAB',27,2,76.48,8,.76,blue],['ANTENNA   WORKS',158.5,1.94,65.48,9,.86,iron],['AID   STATION',37,1.93,104.48,7,.81,ox],['TRACKING   02',147,1.92,31.47,8,.85,blue]],
  tunnels:[['NORTH   LINE',66,1.92,31.5,9.3,.91,brass],['PUMPS   03',99.5,1.91,63.48,6.4,.78,fir],['WINDING   ROOM',56.5,1.93,123.48,9,.82,ox],['REFUGE   B',158,1.89,120.5,7,.81,fir]]
 };

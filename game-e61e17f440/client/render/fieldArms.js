@@ -1,3 +1,5 @@
+import { breakwater } from './finchArmory.js';
+import { wasp } from './waspArmory.js';
 import { cairn } from './cairnArms.js';
 import { ashRifle } from './ashArmory.js';
 import { anvil, spire } from './anvilArms.js';
@@ -14,6 +16,8 @@ import { legend } from './metalwork.js';
 // The issued designs have different silhouettes. Only workshop operations
 // are shared. All surfaces use local space for the existing lighting and rig.
 export const fieldArms={
+  'rifle-breakwater':t=>breakwater(t,workshop(t.floor?{...t,studio:false}:t)),
+  'smg-wasp':t=>wasp(t,workshop(t.floor?{...t,studio:false}:t)),
   'shotgun-cairn':t=>cairn(t,workshop(t)),
   'rifle-ash':t=>ashRifle(t,workshop(t)),
   'rifle-anvil':t=>anvil(t,workshop(t)),

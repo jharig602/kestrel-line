@@ -3341,3 +3341,291 @@ rebuilds.set('roof/mill-9/roofs', {
   "camera": "mill, day 201 clear at 13:00. 1× outside 49.5 58.87 and inside 47.5 55.5. Roof x 46.5 y 52 height 7.7608 distance 37.3182 tilt 0.624 azimuth 0.336. Winter roof day 18.",
   "comparison": "Kestrel-Line-Dispatch-Fronts.jpg"
 });
+
+rebuilds.set('street-elevation/mill/pumps/architecture', {
+  "note": "An exposed valve manifold routes pipes past the glazed corners.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "millPumps.js",
+  "camera": "mill, day 201 clear at 13:00. 1× outside 120.5 99.87 and inside 124.5 96.5. Wall x 123.5 y 99.425 height 4.97822 distance 21.3342 tilt 0.136 azimuth -0.037. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('roof/mill-11/roofs', {
+  "note": "Two pressure tanks stand over the lift shafts of the pump exchange.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "millPumps.js",
+  "camera": "mill, day 201 clear at 13:00. 1× outside 120.5 99.87 and inside 124.5 96.5. Roof x 123.5 y 91 height 6.1883 distance 46.0201 tilt 0.624 azimuth -0.336. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('street-elevation/mill/shed/architecture', {
+  "note": "Buoys hang from repair frames carrying hand-strung sections of fishing net.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "millMender.js",
+  "camera": "mill, day 201 clear at 13:00. 1× outside 27.5 111.87 and inside 24.5 108.5. Wall x 24 y 111.425 height 6.54536 distance 26.8504 tilt 0.136 azimuth 0.037. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('roof/mill-14/roofs', {
+  "note": "Rows of drying rails cover the sheltered rear portion of the net shed.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "millMender.js",
+  "camera": "mill, day 201 clear at 13:00. 1× outside 27.5 111.87 and inside 24.5 108.5. Roof x 24 y 103.5 height 4.2195 distance 41.9527 tilt 0.624 azimuth 0.336. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('street-elevation/mill/sorting/architecture', {
+  "note": "Racks of washed pulp sheets hang within slatted drying bays.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "millDrying.js",
+  "camera": "mill, day 201 clear at 13:00. 1× outside 16.5 71.87 and inside 20.5 68.5. Wall x 20 y 71.425 height 4.76924 distance 20.5986 tilt 0.136 azimuth -0.037. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('roof/mill-10/roofs', {
+  "note": "Louvered monitors ventilate the long ridge of the drying loft.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "millDrying.js",
+  "camera": "mill, day 201 clear at 13:00. 1× outside 16.5 71.87 and inside 20.5 68.5. Roof x 20 y 64.5 height 6.4449 distance 41.7581 tilt 0.624 azimuth -0.336. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('street-elevation/quarry/assay/architecture', {
+  "note": "Core sample trays occupy both solid bays below the archive.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "quarryAssay.js",
+  "camera": "quarry, day 201 clear at 13:00. 1× outside 38.5 32.87 and inside 42.5 29.5. Wall x 41.5 y 32.425 height 5.67728 distance 23.7948 tilt 0.136 azimuth -0.037. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('roof/quarry-4/roofs', {
+  "note": "The workroom roof has separate fume stacks and glazed roof lights.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "quarryAssay.js",
+  "camera": "quarry, day 201 clear at 13:00. 1× outside 38.5 32.87 and inside 42.5 29.5. Roof x 41.5 y 25 height 7.5907 distance 40.6457 tilt 0.624 azimuth -0.336. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('street-elevation/quarry/baths/architecture', {
+  "note": "Raised boot storage and shower fittings flank the miners’ washroom.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "quarryBaths.js",
+  "camera": "quarry, day 201 clear at 13:00. 1× outside 184.5 73.87 and inside 182.5 70.5. Wall x 181.5 y 73.425 height 6.2584 distance 25.8403 tilt 0.136 azimuth 0.037. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('roof/quarry-8/roofs', {
+  "note": "Steel saddles support hot water cylinders along the ridge, away from the locker room vents.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "quarryBaths.js",
+  "camera": "quarry, day 201 clear at 13:00. 1× outside 184.5 73.87 and inside 182.5 70.5. Roof x 181.5 y 66 height 5.541 distance 42.2005 tilt 0.624 azimuth 0.336. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('street-elevation/quarry/canteen/architecture', {
+  "note": "A serving hatch and cup display mark the dining room.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "quarryCanteen.js",
+  "camera": "quarry, day 201 clear at 13:00. 1× outside 49.5 134.87 and inside 53.5 131.5. Wall x 53 y 134.425 height 5.98223 distance 24.8682 tilt 0.136 azimuth -0.037. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('roof/quarry-12/roofs', {
+  "note": "The roof falls toward a central gutter with extractors at the rear kitchen.",
+  "reference": "game-c9df58c309 plus Quay, Bakehouse, Dispatch",
+  "file": "quarryCanteen.js",
+  "camera": "quarry, day 201 clear at 13:00. 1× outside 49.5 134.87 and inside 53.5 131.5. Roof x 53 y 126.5 height 4.8416 distance 41.3238 tilt 0.624 azimuth -0.336. Winter roof day 18.",
+  "comparison": "Kestrel-Line-Assay-Fronts.jpg"
+});
+
+rebuilds.set('pickup/reserve-pistol-zarya/weaponmesh', {
+  "note": "Cold blue stepped sleeve with a deep witness channel, multiple embossed ribs and a lacquer-red bumper over the Zarya extension.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory pistol-zarya reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 1.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/mag-smg-wasp/weaponmesh', {
+  "note": "Raked Wasp issue box with visibly separate feed edges, longitudinal folds, round witness ports and a gold keeper over a rubber toe.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory smg-wasp standard yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 2.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/mod-wedge/weaponmesh', {
+  "note": "Open angular Wedge grip with a slotted steel shoe, twin countersunk bolts, a bronze frame and a skid-resistant ribbed lower edge.",
+  "reference": "game-2408aba2f1",
+  "file": "waspArmory.js",
+  "camera": "Armory carbine-line standard with mod-wedge yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 3.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-rifle-anvil/weaponmesh', {
+  "note": "Anvil field box with folded canvas cheeks, webbing bands, hardware loops, a buckled lid pocket and a woven identification label.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory rifle-anvil reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 4.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/smg-wasp/weaponmesh', {
+  "note": "Wasp Nine with a hinged folding heel, two open rails, a textured grip, a stamped upper shell, open bridge, vented honey-gold shroud and fitted support wrist.",
+  "reference": "game-2408aba2f1",
+  "file": "waspArmory.js",
+  "camera": "Armory smg-wasp standard with fit-sulfur-laser, mod-reflex, mod-wedge, mod-cheek, mod-reed yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 1.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/fit-sulfur-laser/weaponmesh', {
+  "note": "Sulfur pointer with asymmetric cell housing, stepped steel collar, raised pressure pad, yellow control and a recessed amber glass emitter.",
+  "reference": "game-2408aba2f1",
+  "file": "waspArmory.js",
+  "camera": "Armory carbine-line standard with fit-sulfur-laser yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 2.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/mod-cheek/weaponmesh', {
+  "note": "Summit stock with a stitched saddle, floating cushion, two support posts, dark truss, fluted butt pad and scalloped length sleeve.",
+  "reference": "game-2408aba2f1",
+  "file": "waspArmory.js",
+  "camera": "Armory carbine-summit standard with mod-cheek yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 3.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-pistol-crane/weaponmesh', {
+  "note": "Crane nickel shell with paired offset apertures, a bronze ribbed extension and a rubber-capped base skirt.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory pistol-crane reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 4.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-smg-shrew/weaponmesh', {
+  "note": "Shrew drum with a lobed four-panel winding cover, layered slate skins, four recessed fasteners and a bright crossbar.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory smg-shrew reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 1.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-carbine-talus/weaponmesh', {
+  "note": "Talus drum with five circular depressions around a slotted key, segmented radial ribs and a sand enamel rim.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory carbine-talus reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 2.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-rifle-spire/weaponmesh', {
+  "note": "Spire narrow magazine with a contrasting steel throat, four pressed flutes, central perforated strip and brass tab on the retaining collar.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory rifle-spire reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 3.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-carbine-summit/weaponmesh', {
+  "note": "Summit olive drum with a three-spoke pressure face, twelve rolled index lugs, metal centre boss and twin brass locking ears.",
+  "reference": "game-2408aba2f1",
+  "file": "waspMagazines.js",
+  "camera": "Armory carbine-summit reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 4.",
+  "comparison": "Kestrel-Line-Wasp-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-pistol-fjord/weaponmesh', {
+  "note": "Fjord reserve with a folded steel tube, contrasting inner spine, five recessed ports, an orange crest and a two-tone bumper.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory pistol-fjord reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 1.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-rifle-hail/weaponmesh', {
+  "note": "Hail field box with a marine-blue fabric wrap, recessed throat, folded lip, side pockets, clasp and woven equipment tag.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory rifle-hail reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 2.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-pistol-volna/weaponmesh', {
+  "note": "Volna reserve with a bowed iron back, offset stamped ports and a walnut boot with a circular brass latch.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory pistol-volna reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 3.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-rifle-ash/weaponmesh', {
+  "note": "Ash six-round reserve with a deep pressed silver cheek plate, three witness ports and a walnut and brass retaining band.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory rifle-ash reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 1 column 4.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/mod-finch/weaponmesh', {
+  "note": "Finch palm rest with a sculpted green cup, fluted inset, rubber toe, contrasting lock bolts and a low rear skirt.",
+  "reference": "game-2408aba2f1",
+  "file": "finchArmory.js",
+  "camera": "Armory smg-spur standard with mod-finch yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 1.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-carbine-basin/weaponmesh', {
+  "note": "Basin drum with a six-web green winding plate, bright folded locking bar, dark nested rim and six sets of reinforcement ribs.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory carbine-basin reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 2.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-pistol-brno/weaponmesh', {
+  "note": "Morava extension with staggered paired witness holes, a bright steel collar and a dark shoe with diagonal ribs.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory pistol-brno reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 3.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/rifle-breakwater/weaponmesh', {
+  "note": "Breakwater with a marine-finish truss stock, dark cheek pad, cast bronze upper, open vent shroud, split rail and turned brass collars.",
+  "reference": "game-2408aba2f1",
+  "file": "finchArmory.js",
+  "camera": "Armory rifle-breakwater standard with fit-sulfur-laser, mod-reflex, mod-wedge, fit-atlas-brace, mod-reed yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 2 column 4.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-pistol-jade/weaponmesh', {
+  "note": "Jade reserve with a dark blue upper, recessed witness strip, fluted green wrap and brass retaining stud.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory pistol-jade reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 1.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-pistol-mk3/weaponmesh', {
+  "note": "Vessel reserve with charcoal steel, a burnished spine, three-window brass heel insert and a russet extension.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory pistol-mk3 reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 2.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/fit-atlas-brace/weaponmesh', {
+  "note": "Atlas brace with a floating cheek pad, alloy sleeve, slotted truss, ribbed heel and cushioned lower foot.",
+  "reference": "game-2408aba2f1",
+  "file": "finchArmory.js",
+  "camera": "Armory rifle-breakwater standard with fit-atlas-brace yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 3.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});
+
+rebuilds.set('pickup/reserve-smg-spur/weaponmesh', {
+  "note": "Spur drum with a blue-steel face, copper locking ring, crescent winding plates, warm rivets and a stepped hub.",
+  "reference": "game-2408aba2f1",
+  "file": "finchMagazines.js",
+  "camera": "Armory smg-spur reserve yaw 0.38 pitch 0.32. Loose 0.48 0.21 and reverse -2.61 0.41. Resort clear day 201 at 13:00, focus 89.47 125.04, 1x and 0.215, row 3 column 4.",
+  "comparison": "Kestrel-Line-Finch-Armory.jpg"
+});

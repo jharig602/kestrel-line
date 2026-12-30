@@ -115,6 +115,7 @@ const lengths = {
 // Entries give the local handguard centre, trigger wrist and support height.
 // Each height meets the lower face of the corresponding fitted fore-end.
 const foreEndCenters={
+  'smg-wasp':[218,98,1.136],
   'smg-tug':[224,98,1.133], 'smg-shrew':[210,98,1.136],
   'smg-cutter':[223,98,1.137], 'smg-rattle':[221,98,1.137], 'smg-pipit':[213,98,1.137],
   'smg-kite':[220,98,1.133], 'smg-dart':[206,98,1.136], 'carbine-rook':[282,152,1.140]

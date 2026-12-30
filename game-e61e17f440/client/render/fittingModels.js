@@ -1,3 +1,5 @@
+import { atlas } from './finchArmory.js';
+import { sulfur } from './waspArmory.js';
 import { cairnSupply } from './cairnFittings.js';
 import { anvilSupply } from './anvilFittings.js';
 import { stampSupply } from './stampFittings.js';
@@ -11,9 +13,9 @@ import {equipmentTools} from './equipment.js';
 // the weapon builder scales them for pistols and offsets them into the gun.
 const black=0x151c21,rail=0x333d42,steel=0x8a999f,amber=0xe4a149;
 export function fittingModel(d,c,a,L=132,compact=false){
- const kit=equipmentTools(),model=d.id==='fit-meadow-beam'?meadow:cairnSupply[d.id]||anvilSupply[d.id]||stampSupply[d.id]||carriageSupply[d.id]||canterSupply[d.id]||buskerSupply[d.id]||hollowSupply[d.id];
+ const kit=equipmentTools(),model=d.id==='fit-atlas-brace'?atlas:d.id==='fit-sulfur-laser'?sulfur:d.id==='fit-meadow-beam'?meadow:cairnSupply[d.id]||anvilSupply[d.id]||stampSupply[d.id]||carriageSupply[d.id]||canterSupply[d.id]||buskerSupply[d.id]||hollowSupply[d.id];
  if(model){
-   if(cairnSupply[d.id]||anvilSupply[d.id])kit.compact=compact;
+   if(model===atlas||model===sulfur||cairnSupply[d.id]||anvilSupply[d.id])kit.compact=compact;
    model(kit,L,c,a);
    return kit.faces;
  }
