@@ -423,6 +423,16 @@ All prior notices and commercial holds remain in effect.
 
 All prior notices and commercial holds remain in effect.
 
+## v2.42 • Equipment portraits
+
+| Asset group | Origin and changes | Creator | License | Sale | Status |
+| --- | --- | --- | --- | --- | --- |
+| Inventory portraits | Five original generated equipment sheets and three sheets rendered with the game's own studio tools. Tile mapping in gearIcons.js. No third-party downloads. | OpenAI ImageGen and Codex | unknown | unknown | HOLD |
+| Ash and Cairn | Original pickup and fitted model work for 24 separate items. | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD |
+| Icon loading, tests, inventory records and release notes | Local code and documentation. No new libraries or audio. | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD |
+
+All prior notices and commercial holds remain in effect.
+
 ## File register
 
 Each code wildcard covers one directory only. The fingerprint covers relative names and Git blob IDs. For mixed rows, unknown refers to the unverified portions. See the additions table for known contributions.
@@ -470,6 +480,14 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/art/equipment.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `3b86fb578b8b01fe` |
 | `client/art/finds1.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `d5aad6d3cdc1261e` |
 | `client/art/finds2.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `1fb4fbf8706247d3` |
+| `client/art/gear-glass.webp` | Original studio renders of game equipment at inventory scale | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `204b5c4c48d75654` |
+| `client/art/gear-mounts.webp` | Original studio renders of game equipment at inventory scale | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `393717cd074e7aaa` |
+| `client/art/gear-outfit.webp` | Original transparent equipment art, generated from descriptions and packed by item ID | OpenAI ImageGen and Codex | unknown | unknown | HOLD | `da53ef256c6a96cc` |
+| `client/art/gear-signals.webp` | Original studio renders of game equipment at inventory scale | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `f1af70df9773b16b` |
+| `client/art/gear-stores.webp` | Original transparent equipment art, generated from descriptions and packed by item ID | OpenAI ImageGen and Codex | unknown | unknown | HOLD | `b1c765af8543b82d` |
+| `client/art/gear-survey.webp` | Original transparent equipment art, generated from descriptions and packed by item ID | OpenAI ImageGen and Codex | unknown | unknown | HOLD | `26dcae54467812fa` |
+| `client/art/gear-trauma.webp` | Original transparent equipment art, generated from descriptions and packed by item ID | OpenAI ImageGen and Codex | unknown | unknown | HOLD | `77dd9d6045f9fa46` |
+| `client/art/gear-wardrobe.webp` | Original transparent equipment art, generated from descriptions and packed by item ID | OpenAI ImageGen and Codex | unknown | unknown | HOLD | `610440bdf8206d29` |
 | `client/art/kit.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `3daeb45402714afe` |
 | `client/art/lodge.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `90810bea6a605148` |
 | `client/art/loot1.webp` | v1.83 item atlas, all cells per lootArt.js. Earlier source unknown | unknown | unknown | unknown | HOLD | `4f2313eb073367a1` |
@@ -535,10 +553,10 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/resort-2.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `81b9ca97ae605787` |
 | `client/recon/resort.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `43e6d317b9621a33` |
 | `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
-| `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `16e8ff68317b5bc9` |
+| `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `65020db4cda9c9f4` |
 | `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `a2a0beed0f3d49b5` |
-| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `795e67585f210d97` |
-| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `8c2f9936410d6060` |
+| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `f5f0ce8b90d8e008` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `419730d546296f92` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
 | `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `5abee1c07f653bb4` |
 | `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `3e09a10267feb576` |
@@ -552,11 +570,11 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `shared/world/*.js` | World compilation, materials, navigation and boundaries. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `827e77cdb73282af` |
 | `shared/world/maps/*.js` | Map geometry, locations, routes and district definitions. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `406dcebb877a78c1` |
 | `shared/world/maps/art/*.js` | Floor plans for the crossing, hotel and tunnels. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `03499fbb1184cf1e` |
-| `test/*.mjs` | Tests, fixture data and test utilities. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `0bd22c14b0b39b4f` |
+| `test/*.mjs` | Tests, fixture data and test utilities. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `2883cafbd02f57fc` |
 | `tools/*.js` | Scene capture tool for recon imagery. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `ecf0ef566e52373f` |
-| `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `ebfe79336c5e8600` |
+| `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `af20029e3b569d26` |
 | `root/*.mjs` | New inventory checker | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `5baeafdd091812a5` |
-| `tools/*.mjs` | Quest audits, offline loot and weapon tests | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `14271852bb5f0e32` |
+| `tools/*.mjs` | Quest audits, offline loot and weapon tests | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `a057e1b6ce49121a` |
 | `root/QUESTS.md` | Route audit and endgame writing | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `fecc169c7826aa7e` |
 
 | `test/*.js` | Map integration and verification for game-befc124d99 | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `63501507abf73bbc` |
