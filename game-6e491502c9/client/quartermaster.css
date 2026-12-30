@@ -252,6 +252,10 @@ html:not(.display-labels) .grid .item .name,html:not(.display-hints) .hud .quick
   container:locker / inline-size;background:#101d28;border-bottom:1px solid #527081;
   box-shadow:0 5px 8px #06101c55;margin-bottom:6px
 }
+/* Cover the pane's top padding so rows disappear behind the toolbar. */
+.stash-pane>.locker-tools::after {
+  content:'';position:absolute;inset:auto 0 100%;height:24px;background:inherit
+}
 .mail-stash .locker-tools.kit-tools {padding:6px 10px;margin:0}
 .stash-actions {display:flex;align-items:center;gap:6px;min-width:0}
 .stash-total {flex:1;min-width:0;display:grid;gap:1px}
