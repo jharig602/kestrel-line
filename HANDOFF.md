@@ -2478,3 +2478,19 @@ Claude, from main at `c6ccc90`.
 
 - **Graphics:** the gun safe, pistol case, big finds and stash safes first, then the 18 new keepsakes. The lists are on issue 129.
 - Sharing a route has not been tried on two real devices yet.
+
+## v2.48 • Tracks through • game-d8ecb12a9d
+
+Claude, from main at `9bd7b16`.
+
+### Changed
+
+- **Engine Shed:** bay centres X 198, 214 and 230, six-metre doors at both ends, no wall across the middle. `shed` in `shared/world/maps/harbor.js` is the only place with those numbers.
+- **Radios** (`e35b878`): 96 placed, twelve a map. `relayStations()` takes rooms from `COLD` in `shared/world/draws.js` first, then busier ones. Real walls only, never outdoors.
+- **Models** (`f805769`) and **world pass 14** (`765bcf3`) are in, and **#163**.
+- Tests brought in line with pass 14: `raidRendering`, `looseAttachments`, `series`, `raidOrders`, `productionFixtures`.
+
+### Open
+
+- The other rail and road conflicts in #149, and the room list in #153, a map at a time.
+- Sharing a route has not been tried on two real devices yet.

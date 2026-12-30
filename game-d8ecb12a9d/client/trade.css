@@ -1,0 +1,113 @@
+/* Purchase buttons stay separate from inspection, including on touch screens. */
+.exchange-pane {container-type:inline-size;min-width:0}
+.trade-browser .supply-tools {padding:6px 0;background:#0a1824}
+.trade-browser .supply-tabs strong {font:600 18px var(--title);letter-spacing:.04em;color:#ffd092;text-transform:uppercase}
+.trade-browser .supply-filters {display:grid;grid-template-columns:minmax(0,1.35fr) 26% 31%;gap:4px}
+.trade-browser .supply-filters+.supply-filters {grid-template-columns:minmax(0,1fr) auto auto auto}
+.trade-browser .supply-tools :is(button.small,input,select) {max-width:none;min-width:0;margin:0;padding:4px 8px;border:1px solid #375060;border-radius:3px;color:#d2e2ec;background:#132534;height:32px;min-height:32px;font:600 13px/1.15 system-ui;text-transform:none;letter-spacing:0}
+.trade-browser .supply-tools input {background:#050f18;font-weight:400}
+.trade-browser .supply-tools button.small[aria-pressed=true] {color:#ffc882;background:#372b20;border-color:#b5834f}
+.trade-browser .supply-count {white-space:nowrap}
+.trade-browser .quote-day {font:12px/1.45 system-ui;color:#b0c6d3;margin:5px 0}
+.quote-list {display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin:5px 0}
+.quote-row {display:grid;grid-template-columns:minmax(0,1fr) clamp(89px,22%,126px);border:1px solid #2a4559;background:linear-gradient(115deg,#152b3d,#0a1825);scroll-margin-top:125px}
+.quote-row:has([aria-expanded=true]) {border-color:#dca460}
+.quote-row button:is(.quote-item,.quote-buy) {display:flex;align-items:center;min-width:0;margin:0;border:0;border-radius:0;box-shadow:none;background:none;white-space:normal;font:14px/1.25 system-ui;text-transform:none;letter-spacing:0;color:#ebf4fa;text-shadow:none;gap:9px;text-align:left;justify-content:flex-start;padding:6px}
+.quote-icon {display:block;flex:none;width:66px;height:50px;background:center/contain no-repeat;background-color:color-mix(in srgb,var(--grade) 11%,#081420);border-left:2px solid var(--grade)}
+.quote-copy {min-width:0;overflow-wrap:anywhere}
+.quote-copy>b {display:block;font:600 17px/1.3 var(--title)}
+.quote-copy>small {display:block;font:12px/1.45 system-ui;color:#a7c4d6}
+.quote-copy>small.quote-need {color:#fcd592}
+.quote-row button.quote-buy {flex-direction:column;justify-content:center;gap:3px;color:#ffcc87;border-left:1px solid #46606d;background:#26313a;font:600 14px var(--mono);overflow-wrap:anywhere;text-align:center}
+.quote-row button.quote-buy small {font:600 13px var(--title);text-transform:uppercase;letter-spacing:.07em;color:#a6e7d7}
+.quote-row button.quote-buy:disabled {opacity:1;background:#091621;color:#b6bdc8}
+.quote-row button.quote-buy:disabled small {color:#e7ab99}
+.quote-row button:is(.quote-item,.quote-buy):enabled:is(:hover,:focus-visible) {background:#23445a;outline:1px solid #ffcd84;outline-offset:-1px}
+.quote-more {grid-column:1/-1;min-width:0}
+.quote-detail {display:grid;gap:9px;padding:12px;background:#08161f;border-top:1px solid #3b525f;font:13px/1.4 system-ui;color:#bfd6df;overflow-wrap:anywhere}
+.quote-line,.quote-prices,.quote-stats {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.quote-line strong,.quote-prices {color:#ffd192}
+.quote-line select {max-width:100%;min-width:0;background:#112632;color:#cee7f1;padding:5px;border:1px solid #446276}
+.quote-stats>span {padding:4px 7px;background:#162c3b;color:#acc6d3}
+.quote-stats b {color:#f7fbff}
+.quote-stats .gain {color:#83e9ca}
+.quote-stats .cost {color:#ffac99}
+.quote-prices {justify-content:space-between;border-top:1px solid #284452;padding-top:7px;font:12px/1.4 var(--mono)}
+.quote-detail .quote-line button {font:600 13px var(--title);min-height:30px;color:#9de4d5;margin:0}
+.quote-detail small {font-size:11px;color:#91abba}
+@container(max-width:440px) {
+ .trade-browser .supply-tools :is(button.small,input,select) {font-size:11px;padding:3px;height:30px;min-height:30px}
+ .trade-browser .supply-tabs {gap:3px}
+ .trade-browser .supply-count {font-size:10px}
+ .quote-row {grid-template-columns:minmax(0,1fr) 80px}
+ .quote-row button:is(.quote-item,.quote-buy) {font-size:12px;gap:5px;padding:4px}
+ .quote-icon {width:46px;height:43px}
+ .quote-copy>b {font-size:15px}
+ .quote-copy>small,.trade-browser .quote-day {font-size:11px}
+ .quote-detail {padding:8px;gap:6px;font-size:12px}
+}
+@container(max-width:270px) {
+ .trade-browser .supply-tabs+.supply-filters {grid-template-columns:1fr 1fr}
+ .trade-browser .supply-query {grid-column:1/-1}
+ .trade-browser .supply-count {display:none}
+ .quote-icon {width:32px}
+ .quote-row {grid-template-columns:minmax(0,1fr) 68px}
+}
+@media(max-height:520px){.trade-browser .supply-tools {position:static}.quote-row {scroll-margin-top:0}}
+/* The home bench has room for live comparisons without changing raid reloads. */
+@media(min-width:1150px) and (min-height:660px){
+ .gs-card.gs-studio:not(.gs-expanded) {grid-template-columns:minmax(0,1.95fr) minmax(400px,1fr);height:min(940px,97dvh,100%);width:min(1650px,99vw,100%)}
+}
+.gs-studio .gs-options {margin-left:4px;font:600 11px var(--mono);color:#ffcb84}
+.gs-studio .gs-filters {flex-wrap:wrap}
+.gs-studio .gs-search-line {display:flex;flex:1 0 100%;align-items:center;gap:8px;min-width:0}
+.gs-search-line .gs-search {flex:1;min-width:0;height:31px;background:#06121c;border:1px solid #395466;color:#e6f1f5;padding:4px 8px;font:13px system-ui}
+.gs-studio .gs-row[hidden],.gs-studio .gs-list>small[hidden] {display:none!important}
+.gs-studio .gs-readings .gs-before {color:#a8c5d4;font-size:.81em}
+.gs-studio .gs-readings .gs-better b {color:#81ebc6}
+.gs-studio .gs-readings .gs-worse b {color:#ffad93}
+@media(max-height:520px) {
+ .gs-studio .gs-filters {position:static}
+ .gs-studio .gs-options {font-size:9px;margin-left:2px}
+}
+
+.trade-browser .quote-day summary {cursor:pointer;color:#b1dfd6;padding:2px 0}
+.trade-browser .quote-copy .need-marks {position:static;display:inline-flex;gap:3px}
+.trade-browser .quote-copy .need-marks:empty {display:none}
+.listing .quote-prices {display:grid;gap:3px;padding:6px 0}
+@media(max-width:1080px){
+ html body .menuscreen .trade:not(.sewing) {grid-template-columns:minmax(0,1fr) min(54%,var(--stash,49%));grid-template-rows:auto minmax(0,1fr);gap:6px}
+ html body .menuscreen .trade:not(.sewing)>.faces {display:flex;grid-column:1/-1;grid-row:1;gap:4px;min-width:0;overflow:auto;padding:0;scrollbar-width:thin}
+ html body .menuscreen .trade:not(.sewing)>.faces .face {display:flex;align-items:center;flex:1 0 auto;width:auto;min-height:35px;padding:3px 8px;margin:0;gap:5px}
+ html body .menuscreen .trade:not(.sewing)>.faces .face b {font:600 14px var(--title);margin:0}
+ html body .menuscreen .trade:not(.sewing)>.faces .face .contact-art {width:26px;height:26px;min-width:0;margin:0}
+ html body .menuscreen .trade:not(.sewing)>.faces .face :is(span:not(.contact-art),em):not(.gives) {display:none}
+ .menuscreen .trade:not(.sewing)>.faces .intro-note {min-width:180px;margin:0;font-size:10px}
+ .menuscreen .trade:not(.sewing)>.col {min-width:0;overflow:auto}
+ html body .menuscreen .trade:not(.sewing) .shop .contact-line {display:none}
+ html body .menuscreen .exchange-layout {grid-template-columns:minmax(0,1fr) min(54%,var(--stash,49%))}
+}
+@media(max-height:520px){
+ .trade-browser .supply-filters {margin-top:3px}
+ .trade-browser .supply-tools {padding:3px 0}
+ .trade-browser .quote-day {margin:0}
+ .trade-browser .supply-tabs strong {font-size:14px}
+}
+.trade .handler-stash {overflow-anchor:none}
+
+/* The Exchange has multiple sellers per model. Keep price and action on a
+   separate line and expand an inspected listing across the available width. */
+.trade-browser .supply-tabs {flex-wrap:wrap}
+.exchange-grid {grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:7px}
+.exchange-grid .quote-row:not(:has([aria-expanded=true])) {
+  grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto
+}
+.exchange-grid .quote-row:has([aria-expanded=true]),.exchange-grid>.hint {grid-column:1/-1}
+.exchange-grid .quote-row button.quote-item[aria-expanded=false] {
+  flex-direction:column;align-items:stretch;gap:5px
+}
+.exchange-grid .quote-item[aria-expanded=false] .quote-icon {width:100%;height:66px}
+.exchange-grid .quote-item[aria-expanded=false]+button.quote-buy {
+  flex-direction:row;justify-content:space-between;flex-wrap:wrap;
+  min-height:35px;border-left:none;border-top:1px solid #46606d;padding:6px 9px
+}
