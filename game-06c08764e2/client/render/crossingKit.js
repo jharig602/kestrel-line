@@ -4,6 +4,7 @@ import {THREE,Builder,matrixAt} from './surface.js';
 import {stops,getRail} from '../../shared/world/maps/cordon.js';
 const signs=[-1,1],steel='#758087',charcoal='#20262a',red='#ac2e21',white='#e3e4da',blue='#285164',yellow='#ebac26';
 const ice=new THREE.Color().setRGB(1.91,2.11,2.16),green=new THREE.Color().setRGB(.035,4.1,1.2),stop=new THREE.Color().setRGB(6,.13,.02);
+const casing=new THREE.TorusGeometry(.319,.104,6,16).rotateX(Math.PI/2);
 const roofPanel=new THREE.BoxGeometry();
 const cylinder=new THREE.CylinderGeometry(.5,.5,1,16),tyre=new THREE.CylinderGeometry(.5,.5,1,10).rotateX(1.571);
 const enamel=[white,'#42617a','#ded3af','#8e2724','#1d2e35','#527575','#876647','#c4c5c1','#315b97','#813626'];
@@ -22,13 +23,67 @@ export function vehicle(b,f){
  const paint=enamel[(x*21+y*3)%10],night='#12232c',begin=b.p.length;
  if(kind==='oil'){
   b.box(X,0,Z,w-.04,.39,h-.04,'#6e706b');
-  for(const [r,H,Y,c] of [[3.75,4.9,2.44,'#c9c5ac'],[3.78,.54,3.41,red],[3.86,.11,4.9,steel],[.81,.26,5.06,charcoal]])b.add(cylinder,matrixAt(X,Y,Z,r,H,r),c);
-  for(let i=0;i<14;i++)b.box(X,.33*i,Z+1.91,.52,.06,.06,steel);
-  for(const t of signs)b.box(X+t*.23,0,Z+1.91,.06,5.12,.06,steel);
+  for(const [r,H,Y,c] of [[3.75,4.54,2.62,'#c9c5ac'],[3.78,.54,3.41,red],[3.86,.11,4.9,steel],[.81,.26,5.06,charcoal]])b.add(cylinder,matrixAt(X,Y,Z,r,H,r),c);
+  // Rolled tank seams, a bolted inspection cover and a breather.
+  const ring=(x,z,y,d,t,c)=>b.add(cylinder,matrixAt(X+x,y,Z+z,d,t,d),c);
+  for(const y of [.495,1.78,3.119,3.71,4.772])ring(0,0,y,3.822,.071,'#8c897c');
+  ring(0,0,5.184,1.04,.082,steel);
+  ring(0,0,5.238,.713,.041,'#afa88d');
+  for(let j=0;j<8;j++){
+    const a=j*Math.PI/4;
+    ring(.436*Math.cos(a),.436*Math.sin(a),5.238,.073,.055,charcoal);
+  }
+  ring(-1.08,-.39,5.03,.48,.17,charcoal);
+  ring(-1.08,-.39,5.222,.257,.29,steel);
+  ring(-1.08,-.39,5.39,.428,.097,red);
+  for(let i=0;i<14;i++)b.box(X,.558+.326*i,Z+1.954,.54,.05,.056,steel);
+  for(const t of signs){
+    b.box(X+t*.244,.39,Z+1.954,.058,4.795,.064,charcoal);
+    for(const y of [.532,1.78,3.118,4.77])b.box(X+t*.244,y,Z+1.875,.084,.085,.213,steel);
+    b.limb([X+t*.244,5.16,Z+1.954],[X+t*.244,5.16,Z+1.56],.063,yellow);
+    b.box(X+t*.244,4.933,Z+1.56,.062,.252,.062,yellow);
+  }
+  // A sight gauge on the front facet beside the ladder.
+  const gauge=(r,y,d,t,c)=>ring(r*Math.sin(3*Math.PI/16),r*Math.cos(3*Math.PI/16),y,d,t,c);
+  gauge(1.87,2.472,.157,2.542,charcoal);
+  gauge(1.934,2.476,.092,2.367,white);
+  gauge(1.965,1.952,.072,1.329,yellow);
+  for(const y of [1.26,3.697])gauge(1.887,y,.205,.125,steel);
   return;
  }
  if(kind==='pump'){
-   b.box(X,0,Z,.95,2.1,1.72,white);b.box(X,1.21,Z,1,.57,1.74,night);b.box(X,0,Z,.99,.61,1.73,red);return;
+   b.box(X,0,Z,.911,2.1,1.564,white);
+   b.box(X,1.21,Z,.947,.57,1.593,night);
+   b.box(X,0,Z,.946,.61,1.577,red);
+   b.box(X,0,Z,.989,.116,1.745,charcoal);
+   b.box(X,2.041,Z,.981,.062,1.707,red);
+   for(const s of signs){
+     const face=(y,z,h,d,c,x=.476)=>b.box(X+s*x,y,Z+z*s,.022,h,d,c);
+     face(1.292,-.249,.393,.868,steel);
+     face(1.337,-.249,.293,.789,'#122822',.483);
+     for(let j=-2;j<=2;j++){
+       face(1.491,-.246+j*.136,.092,.063,'#aadfbe',.488);
+       face(1.39,-.246+j*.136,.039,.068,white,.488);
+     }
+     face(1.296,.478,.396,.352,charcoal);
+     for(let i=0;i<3;i++)for(let j=-1;j<2;j++)
+       face(1.34+i*.11,.478+j*.089,.061,.056,i===0&&j===1?yellow:steel,.488);
+     face(.69,0,.392,1.287,steel,.454);
+     for(let j=-1;j<=1;j++){
+       face(.735,j*.412,.292,.323,[blue,red,yellow][j+1],.469);
+       face(.834,j*.412,.074,.196,white,.483);
+     }
+     for(let i=0;i<3;i++)face(.241+i*.069,0,.034,.968,charcoal);
+     // Suspended delivery hose with metal ferrules and a holstered nozzle.
+     const loop=[[-.31,1.81],[-.355,1.59],[-.343,.589],[-.253,.32],[-.068,.211],[.148,.251],[.323,.454],[.328,1.033],[.202,1.169]];
+     const path=loop.map(([x,y])=>[X+s*x,y,Z+s*.898]);
+     for(let i=1;i<path.length;i++)b.limb(path[i-1],path[i],.072,charcoal);
+     b.box(X-s*.31,1.76,Z+s*.837,.119,.124,.213,steel);
+     b.box(X+s*.113,1.147,Z+s*.816,.232,.418,.123,charcoal);
+     b.limb(path.at(-1),[X+s*.073,1.452,Z+s*.921],.117,s===1?red:yellow);
+     b.limb([X+s*.073,1.452,Z+s*.921],[X-s*.051,1.621,Z+s*.786],.073,steel);
+   }
+   return;
  }
  if(kind==='tower'){
    b.box(X,0,Z,w-.04,.46,h-.04,'#7b7a6f');
@@ -39,8 +94,26 @@ export function vehicle(b,f){
     const col=i%4<2?red:white;
     b.limb(point(i,t,q),point(i+1,t,q),.178,col);
     b.limb(point(i,t,q),point(i+1,t,-q),.078,col);b.limb(point(i,t,q),point(i+1,-t,q),.078,col);
-    if(i===9)b.box(X+t*.87,15.42,Z+q*.92,.3,2,.37,white);
+    if(i===9){
+      b.box(X+t*.87,15.42,Z+q*.92,.3,2,.37,white);
+      for(const j of [9.12,9.92])b.limb(point(j,t,q),[X+t*.87,j*1.72,Z+q*.92],.107,steel);
+      b.limb([X+t*.87,15.42,Z+q*.92],point(8,t,q),.056,charcoal);
+    }
    }
+   // Equipment shelter, paired vent banks and access ladder inside the taper.
+   b.box(X,.476,Z+1.33,.91,1.339,.082,charcoal);
+   b.box(X,.494,Z+1.376,.784,1.264,.054,steel);
+   b.box(X,1.318,Z+1.414,.402,.221,.031,yellow);
+   b.box(X+.26,.968,Z+1.43,.07,.234,.065,charcoal);
+   for(const t of signs){
+     b.box(X+t*1.328,.729,Z,.073,.847,1.519,charcoal);
+     for(let i=0;i<5;i++)b.box(X+t*1.377,.817+i*.156,Z,.079,.057,1.336,steel);
+     b.box(X+t*.267,2,Z,.077,13.628,.078,charcoal);
+     b.box(X,15.463,Z+t*.616,1.284,.105,.107,steel);
+   }
+   for(let i=0;i<41;i++)b.box(X,2.151+.327*i,Z,.531,.058,.063,steel);
+   b.box(X,15.412,Z,1.274,.105,1.274,steel);
+   b.box(X,20.514,Z,.53,.204,.53,steel);
    b.box(X,20.6,Z,.14,3.29,.14,red);b.box(X,23.9,Z,.24,.23,.24,stop);return;
  }
  const box=(...args)=>{
@@ -55,7 +128,22 @@ export function vehicle(b,f){
    box(0,.66,0,L*2,2.26,2.43,col);
    box(0,2.93,0,L*2+.04,.17,2.5,'#605a55');
    for(let j=-6;j<=6;j++)box(j*.59,.75,0,.09,2.23,2.54,steel);
-   for(const s of signs)box(0,.81,s*1.31,2.36,1.95,.12,charcoal);
+   // Sliding doors, latch bars, roof seams and end ladders.
+   for(let j=-6;j<=6;j++)box(j*.59,3.099,0,.061,.051,2.464,'#8d8479');
+   for(const s of signs){
+     box(0,.81,s*1.31,2.36,1.95,.12,charcoal);
+     box(0,.904,s*1.377,2.199,1.76,.04,col);
+     for(let j=-3;j<=3;j++)box(0,1.776+j*.23,s*1.415,2.087,.061,.046,'#423e39');
+     for(const t of signs){
+       box(.886*t,.826,s*1.444,.065,1.89,.051,steel);
+       box(.856*t,1.44,s*1.472,.262,.061,.033,white);
+       box(2.771*t,.721,s*1.283,.526,.117,.041,yellow);
+     }
+     for(let j=0;j<2;j++)box(s*(L+.027),.569,.527+j*.539,.049,2.462,.048,charcoal);
+     for(let j=0;j<8;j++)box(s*(L+.05),.668+j*.303,.796,.059,.045,.61,steel);
+     box(2.084,1.596,s*1.232,.6,.549,.037,white);
+     box(2.084,1.921,s*1.257,.496,.128,.023,red);
+   }
 
  }
  for(const s of signs){
@@ -96,6 +184,14 @@ export function port(b){
      panel(1.22*s,.23,0,.155,4.15,.26,strut,42);
      panel(2.29*s,.23,0,.26,1.18,.23,yellow,42);
      panel(2.29*s,.77,0,.27,.21,.24,charcoal,44);
+     // Intercom, document tray and a hooded camera at the service window.
+     panel(-.751,1.203,s*.654,.257,.382,.079,charcoal,7);
+     for(let j=0;j<3;j++)panel(-.751,1.407+j*.048,s*.697,.172,.019,.018,steel,5);
+     panel(-.751,1.266,s*.697,.077,.068,.018,ivory,42);
+     panel(0,1.121,s*.68,.589,.014,.193,strut,42);
+     panel(.899,1.851,s*.745,.256,.16,.323,ivory,42);
+     panel(.899,1.876,s*.911,.19,.11,.019,'#101f2a',43);
+     panel(.899,2.006,s*.771,.293,.027,.412,strut,42);
      // Standing seams run up both sides of a folded zinc roof.
      const angle=s*.48;
      const slope=(u,y,l,h,c,k)=>{
@@ -273,16 +369,40 @@ export function streetFurniture(b,f){
  if(kind==='concrete'){
   for(const [d,a,t] of [[0,.26,.89],[.26,.21,.6],[.47,.51,.32]])piece(0,d,0,2.97,a,t,'#ada997');
   for(let j=-1;j<=1;j++)piece(.88*j,.65,0,.34,.19,.34,red);
+  for(const s of signs){
+    piece(s*1.147,.025,0,.342,.125,.906,'#4a4b46');
+    piece(1.387*s,.574,0,.094,.318,.333,'#725f47');
+    piece(.717*s,.977,0,.132,.043,.182,steel);
+    piece(.717*s,1.019,0,.073,.018,.102,charcoal);
+    for(const t of signs)piece(1.175*s,.685,.168*t,.134,.089,.025,yellow);
+  }
+  piece(0,.641,0,2.69,.204,.327,'#e7dfc5');
  }else if(kind==='refuse'){
   piece(0,.13,0,1.85,.89,.87,'#3a6555');
   for(const t of signs){
    piece(.45*t,1.02,0,.91,.09,.92,charcoal);piece(.53*t,.21,0,.061,.75,.91,steel);
    piece(.43*t,1.11,.37,.37,.07,.08,steel);
+   for(let j=-1;j<=1;j++)piece(.45*t+.216*j,1.104,-.043,.062,.043,.557,'#3e484c');
+   piece(.45*t,1.03,-.45,.54,.123,.081,steel);
+   for(const q of signs){
+     piece(.741*t,.002,.305*q,.18,.144,.11,charcoal);
+     piece(.808*t,.255,.441*q,.066,.73,.032,'#548474');
+     piece(.719*t,.824,.448*q,.174,.089,.023,white);
+   }
   }
   piece(0,.61,0,.53,.23,.89,'#ccba7f');
  }else for(const t of signs)for(let j=0;j<3+(t===1);j++){
     const a=X+s*.46*t,d=Z+(1-s)*.46*t;
-    b.add(cylinder,matrixAt(a,.13+j*.27,d,.84,.243,.84),charcoal);
-    b.add(cylinder,matrixAt(a,.245+j*.27,d,.47,.034,.47),'#0c0b0c');
+    const Y=.124+j*.247;
+    b.add(casing,matrixAt(a,Y,d,1,1.17,1),j%2?'#33363a':charcoal);
+    for(const q of signs)b.add(cylinder,matrixAt(a,Y+.033*q,d,.85,.042,.85),'#151a1f');
+    if(j===2+(t===1)){
+      // A dark inner liner behind the shoulder, recessed below the bead.
+      b.add(cylinder,matrixAt(a,Y+.046,d,.533,.036,.533),'#0c1014');
+      for(let k=0;k<12;k++){
+        const angle=k*Math.PI/6;
+        b.box(a+.39*Math.sin(angle),Y+.057,d+.39*Math.cos(angle),.084,.027,.057,k===2&&t>0?yellow:'#252a2e',angle+.22);
+      }
+    }
  }
 }

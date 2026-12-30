@@ -1,3 +1,4 @@
+import {remotePickup,scoutBody} from '../render/scoutPickups.js';
 import {frontierProfiles,frontierGun,frontierMagazine} from '../render/frontierKit.js';
 import { finch } from '../render/finchArmory.js';
 import { summitCheek,waspMods } from '../render/waspArmory.js';
@@ -142,6 +143,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   }
   const tools={box,panel,tube,stud};
   if(drone) {
+    if(remotePickup(id))return scoutBody({faces,...tools,studio,floor},id);
     const band=id.endsWith('-strike')?0xfa7e32:0x4be2d2;
     panel([[-37,-9],[-30,-15],[20,-15],[32,-9],[32,9],[-32,9]],32,blue);
     box(-27,7,50,7,29,edge);

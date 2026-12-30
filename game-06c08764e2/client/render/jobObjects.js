@@ -87,12 +87,17 @@ function striker({turn,ring}){
 }
 function minute({ring,panel,tape,disc}){
   // The upper blade is bent away from the axis, just past twelve.
-  panel([[-9,-30],[9,-30],[5,41],[-5,41]],0,5,0x274559,1,'satin');
-  panel([[-5,39],[5,39],[13,87],[6,98],[-2,88]],0,5,0x274559,.8,'satin');
-  panel([[-13,85],[22,82],[8,127]],0,6.7,brass,.9,'satin');
+  panel([[-11,-30],[11,-30],[8,41],[-8,41]],0,5,0x274559,1,'satin');
+  panel([[-8,39],[8,39],[17,87],[6,98],[-5,88]],0,5,0x274559,.8,'satin');
+  panel([[-20,85],[33,82],[8,127]],0,6.7,brass,.9,'satin');
   panel([[-7,88],[14,87],[8,114]],3.62,.68,0x274559,0,'satin');
   tape(0,2,0,40,3,2.2,1,brass);tape(0,40,7,88,2.95,2.2,1.2,brass);
-  ring(0,-44,0,22,13,7,0x274559,24);
+  // Brass counterpoise and a pierced collar at the pivot. Keep the blue
+  // point long enough for the broken bend to register from above.
+  ring(0,-44,0,26,13,7,0x274559,24);
+  ring(0,-44,3.72,25,20,1.1,brass,24);
+  ring(0,0,0,26,19,6,brass,20);
+  tape(-24,0,24,0,0,6,4,0x274559);
   ring(0,-44,3.75,16,13,1.1,brass,24);
   disc(0,0,1,16,9,brass);disc(0,0,6.2,10,2.5,iron);disc(0,0,8,5,2.4,brass);
 }

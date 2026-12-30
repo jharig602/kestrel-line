@@ -46,17 +46,49 @@ function freight(b){
     }
   }
 }
-function mill(b){
-  // Back the open paddle rails with copper buckets, axle bosses and pin heads.
-  for(let i=0;i<24;i++){
-    const p=(r,x,h=i*tau/24)=>[76+x,2.18+r*Math.cos(h),28.5+r*Math.sin(h)];
-    b.limb(p(2.83,-.89),p(2.83,.89),.32,i%4?'#9b4423':'#d48039');
-    for(const t of sides){
-      b.limb(p(2.37,t*.91),p(2.37,t*.91,(i+1)*tau/24),.116,amber);
-      b.limb(p(2.94,t*.9),p(2.94,t*1.04),.115,ivory);
+// Each quarter ends in a reflective sleeve. The two arcs share their edge
+// vertices so the tape reads all the way around the back of the float.
+const quarter=tau/4,sleeve=.37;
+const floatArc=new THREE.TorusGeometry(.308,.057,8,6,quarter-sleeve).rotateZ(sleeve/2).rotateX(Math.PI/2);
+const tapeArc=new THREE.TorusGeometry(.308,.057,8,2,sleeve).rotateZ(-sleeve/2).rotateX(Math.PI/2);
+const grabLine=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(
+  Array.from({length:9},(_,i)=>{
+    const a=quarter*i/8,r=.372+.046*Math.sin(2*a);
+    return new THREE.Vector3(r*Math.cos(a),-.035*Math.sin(2*a),r*Math.sin(a));
+  })
+),10,.012,5);
+function lifeRings(b,x,z,side){
+  for(let j=0;j<3;j++){
+    const y=.264+.114*j;
+    for(let i=0;i<4;i++){
+      const a=quarter*i+.21*side*(j-1)+.12;
+      const at=matrixAt(x,y,z,1,1,1,-a);
+      b.add(floatArc,at,side>0?amber:'#de4323');
+      b.add(tapeArc,at,ivory);
+      if(j===2){
+        b.add(grabLine,at,'#e8cc94');
+        b.box(x+.366*Math.cos(a),y-.021,z+.366*Math.sin(a),.053,.042,.064,ink,-a);
+        b.box(x+.366*Math.cos(a),y+.021,z+.366*Math.sin(a),.037,.006,.034,steel,-a);
+      }
     }
   }
 }
+// Start on the deck, feed the last turn into a slack lead, then take two
+// turns up the right-hand landing pile below its steel collar.
+function landingLine(){
+  const pts=[];
+  for(let i=0;i<=64;i++){
+    const a=tau*i/16-Math.PI/2,r=.105+i*.00393;
+    pts.push(new THREE.Vector3(r*Math.cos(a),.018,r*Math.sin(a)));
+  }
+  pts.push(new THREE.Vector3(.42,.018,-.29),new THREE.Vector3(.77,.058,.16),new THREE.Vector3(.9,.11,.27));
+  for(let i=0;i<=28;i++){
+    const a=tau*i/14-Math.PI/2;
+    pts.push(new THREE.Vector3(1.11+.165*Math.cos(a),.129+.0042*i,.45+.165*Math.sin(a)));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),124,.029,6);
+}
+const dockLine=landingLine();
 function blackpine(b){
   // Painted paddles, seats and cross straps inside the two canoes.
   for(const s of sides){
@@ -65,16 +97,18 @@ function blackpine(b){
     b.box(x+.25,.12,128.29,.26,.088,.73,oak,.2);
     b.box(x+.27,.21,128.39,.27,.035,.106,red,.2);
     b.box(x,.032,126.23,.89,.075,.27,oak);
-    for(let a=0;a<3;a++)wheel(b,x,.16+.061*a,127.75,.355,s>0?amber:red,true);
-    for(let i=0;i<4;i++){
-      const u=i*Math.PI/2;
-      b.box(x+.352*Math.cos(u),.31,127.75+.352*Math.sin(u),.083,.019,.119,ivory,-u);
-    }
+    lifeRings(b,x,127.75,s);
+    // Bow line terminates at a small deck eye and turns around the piling.
+    const post=86.3+s*1.3;
+    wheel(b,post,.387,124,.148,'#c9a576',true);
+    b.box(x,.094,124.67,.083,.184,.078,steel);
+    b.box(x,.278,124.67,.14,.023,.062,ink);
     for(let j=0;j<4;j++)b.box(x+(j%2?.33:-.33),.14,126.67+Math.floor(j/2)*.64,.14,.04,.135,ivory);
   }
   for(const z of [124,130]){
-    for(const r of [.18,.239,.303,.36])wheel(b,86.49,.077,z-.45,r,'#c9a576',true);
-    b.limb([86.47,.058,z-.15],[87.6,.29,z],.051,oak);
+    b.add(dockLine,matrixAt(86.49,0,z-.45),'#d6b074');
+    b.box(86.512,-.011,z-.551,.055,.061,.065,teal,-.3);
+    b.box(87.6,.214,z-.165,.062,.065,.064,teal);
   }
 }
 function resort(b){
@@ -122,12 +156,21 @@ function relay(b){
   // Power feed droops toward a shielded junction at the base.
   for(const s of sides){
     const x=128+s*2.22;
-    b.box(x,.67,58.51,.421,.554,.199,ink);
+    // Support channel with a drip hood and the return feed.
+    b.box(x,0,58.45,.146,1.34,.134,steel);
+    b.box(x,.659,58.51,.496,.61,.216,ink);
+    b.box(x,1.246,58.526,.59,.071,.312,steel);
+    b.box(x,.175,58.511,.286,.085,.245,ink);
+    for(const t of sides)spool(b,x+t*.126,.554,58.563,.091,.143,steel);
+    b.limb([x-s*.126,.56,58.563],[x-s*.126,.069,58.563],.064,ink);
     b.box(x,.721,58.623,.361,.431,.036,amber);
     for(let i=0;i<3;i++)b.box(x,.81+i*.091,58.644,.223,.027,.017,ink);
     for(let j=0;j<14;j++){
       const feed=k=>[x+s*.37*Math.sin(k*.224),1.17+k*.232,58.48-.021*k];
-      b.limb(feed(j),feed(j+1),.049,ink);
+      b.limb(feed(j),feed(j+1),.065,ink);
+      const back=k=>{const [u,h,v]=feed(k);return [u+s*.129,h,v+.041]};
+      b.limb(back(j),back(j+1),.055,j<2?red:steel);
+      if(j%4===2)b.limb(feed(j),back(j),.092,amber);
     }
   }
   // Striped aviation windsock mounted on the corner of the transmitter.
@@ -157,5 +200,5 @@ function tunnels(b){
   wheel(b,x,2.62,z,.54,amber,true);
   spool(b,x,2.71,z,.55,.064,cold);
 }
-const detail={checkpoint,freight,mill,blackpine,resort,quarry,relay,tunnels};
+const detail={checkpoint,freight,blackpine,resort,quarry,relay,tunnels};
 export function landmarkDetail(b,map){detail[map.id]?.(b)}

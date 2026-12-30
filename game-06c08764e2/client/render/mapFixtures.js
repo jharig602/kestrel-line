@@ -210,7 +210,10 @@ function entrances(map,q,blocked,add){
       // Front displays at the Checkpoint shops occupy even the solid
       // bays. Put a sconce at the side entrance instead.
       if(map.id==='checkpoint'&&dy>0)continue;
-      for(const k of sides)for(const shift of [1,2]){
+      // The Broadcast Hall control panels now occupy both close jambs.
+      // Include the next masonry bay on the west approach.
+      const offsets=map.id==='relay'&&q.id==='broadcast'&&dx<0?[1,2,3]:[1,2];
+      for(const k of sides)for(const shift of offsets){
         const along=(k<0?first:t)+k*shift;
         if(along<=(horizontal?q.x0:q.y0)||along>=end)continue;
         const [x,y]=at(along),l=mount(f,x,y,dx,dy,.393);

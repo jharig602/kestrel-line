@@ -28,6 +28,18 @@ export function roadLandmark(b,m,winter){
       v[i+2]=-a*s+d*c+(v===b.p?z:0);
     }
   };
+  // A recessed rotor, with a perforated grille and a continuous trim ring.
+  function fan(x,y,z,d){
+    emit(lamp,x,y,z,d,.026,d,tin,5);
+    emit(lamp,x,y+.015,z,d*.92,.02,d*.92,black,44);
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      rod([x+.068*d*Math.cos(a+.8),y+.028,z+.068*d*Math.sin(a+.8)],
+          [x+.346*d*Math.cos(a),y+.028,z+.346*d*Math.sin(a)],.084*d,'#667170');
+    }
+    emit(lamp,x,y+.043,z,d*.24,.048,d*.24,chrome,5);
+    for(let j=-2;j<=2;j++)box(x+.15*d*j,y+.069,z,.014,.013,d*(1-.049*j*j),'#38413e',5);
+  }
   function wheels(x,r,track,width,burnt=false){
     emit(axle,x,r,0,.14,.14,track*2,black,5);
     for(const s of pair){
@@ -100,9 +112,51 @@ export function roadLandmark(b,m,winter){
     for(let j=0;j<32;j++){
       const x=-2.61+.25*j;
       box(x,3.628,0,.13,.063,2.373,j%9?'#365154':'#495a55',5);
-      if(j%5===0)box(x,3.655,.74*Math.sin(j),.072,.036,.29,oxide,15);
+      // The trailing slope of each pressed rib catches an edge of sky.
+      const worn=Math.sin(j*1.47);
+      box(x+.066,3.645,0,.024,.039,2.332,worn>.72?'#798881':'#516969',5);
+      if(j%5===0||j>28){
+        const side=j%2?-1:1;
+        for(let i=0;i<4;i++)box(x+.016*Math.sin(i),3.661,side*(1.136-.074*i),
+          .015+.14*Math.abs(worn)/(1+i),.01,.09,i?'#754632':oxide,15);
+      }
+      for(const side of pair)if(j%3===0)
+        box(x,3.627,1.224*side,.148,.019,.057,tin,5);
     }
     for(const x of [-2.73,5.26])box(x,3.646,0,.112,.055,2.54,edge,5);
+    // Fleet 37. Follow both levels of the corrugated roof so the faded
+    // paint is continuous but catches the light differently in the valleys.
+    for(const index of [0,1]){
+      const x=3.39+index*.75;
+      for(const z of index?[-.53]:[-.53,0,.53]){
+        box(x,3.625,z,.63,.012,.134,'#8d9c8d',40);
+        for(let i=-1;i<=1;i++)box(x+i*.25,3.665,z,.13,.012,.134,'#c3c4a8',40);
+      }
+      box(x+.25,3.665,0,.13,.012,1.066,'#c3c4a8',40);
+    }
+    for(const side of pair){
+      // Side underrun guard, tiedowns, tank filler and anti-spray flaps.
+      for(let j=0;j<6;j++){
+        const x=.512+j*.379;
+        box(x,.389,side*1.235,.173,.067,.023,j%2?red:white,45);
+        box(x,.674,side*1.235,.114,.041,.023,chrome,5);
+      }
+      for(let i=0;i<8;i++){
+        const x=-1.17+.691*i;
+        box(x,1.36,side*1.335,.127,.049,.031,oxide,15);
+        rod([x,1.35,side*1.354],[x+.022,1.228,side*1.354],.024,'#653f34',15);
+      }
+      for(const j of [-2.46,3.65,4.77]){
+        box(j,.983,side*1.18,1.077,.057,.31,'#333735',44);
+        box(j+.52,.59,side*1.121,.034,.771,.321,black,44,-.079);
+      }
+      box(-1.056,.67,1.232*side,.298,.216,.045,'#4d514f',5);
+      box(-1.056,.67,1.262*side,.223,.139,.037,chrome,5);
+      for(let j=0;j<3;j++){
+        box(4.904,2.633+.184*j,1.329*side,.373,.125,.037,'#c5ba9c',40);
+        for(let i=0;i<3;i++)box(4.802+i*.061,2.633+.184*j,1.35*side,.031,.065,.01,'#3b4745',40);
+      }
+    }
     const cab=b.p.length;
     hull(-.03,1.338,0,1.912,1.174,2.257,orange);
     hull(.12,2.297,0,1.658,1.02,2.192,glass,43);
@@ -131,6 +185,27 @@ export function roadLandmark(b,m,winter){
       emit(lamp,1.05,1.904,1.036*s,.151,2.631,.151,tin,5);
       emit(lamp,1.05,3.22,1.036*s,.156,.15,.156,black,44);
     }
+    // Pressed roof fairing, air horns and the visor below the hatch.
+    for(const side of pair){
+      for(let j=0;j<2;j++){
+        const z=side*(.725+.19*j);
+        box(.308,3.292,z,1.18,.053,.063,'#bc4f16',42,.154);
+        box(.308,3.312,z,1.139,.021,.034,'#ffa139',42,.154);
+      }
+      emit(lamp,.672,3.357,.838*side,.235,.077,.235,black,44);
+      box(.672,3.414,.836*side,.057,.169,.139,'#ffbd34',45);
+      rod([-.552,3.239,.613*side],[.406,3.372,.613*side],.062,chrome);
+      rod([-.482,3.101,.613*side],[-.482,3.24,.613*side],.055,black);
+      rod([.368,3.247,.613*side],[.368,3.365,.613*side],.05,black);
+      box(-.574,3.237,.613*side,.105,.119,.12,tin,5,.154);
+      box(.974,2.257,.964*side,.126,1.157,.212,black,44);
+      for(const y of [1.98,2.66])box(1.044,y,1.024*side,.191,.068,.184,chrome,5);
+      box(-.059,1.138,1.141*side,1.277,.178,.108,black,44);
+    }
+    box(-.889,2.8,0,.358,.064,2.304,'#60381f',5,.062);
+    for(let j=-2;j<=2;j++)box(-.801,2.992,.422*j,.16,.055,.104,'#ffc042',45);
+    box(.644,3.33,0,.114,.051,1.052,black,44,.154);
+    for(let j=-3;j<=3;j++)box(.644,3.35,.134*j,.084,.063,.054,tin,5,.154);
     wheels(-.214,.49,.998,.331);
     transform(cab,.33,-4.02,0);
     for(let i=-1;i<2;i++)rod([-3.06,1.855,.43*i],[-2.77,1.273,.38*i],.06,i?black:red);
@@ -181,7 +256,36 @@ export function roadLandmark(b,m,winter){
     box(-.562,1.985,0,.787,.018,.046,white);
     for(let i=0;i<11;i++)rod([-.875+i*.06,2,.067*Math.sin(i)],[-.815+i*.06,2,.067*Math.sin(i+1)],.024,white);
     hull(-1.799,2,0,.531,.139,.883,chrome,5);
-    for(let i=-3;i<=3;i++)box(-1.795+.057*i,2.074,0,.031,.021,.697,black,33);
+    // Air conditioning condenser, gaskets, roof access and whip antenna.
+    box(-1.801,2.071,0,.483,.025,.845,black,44);
+    for(const side of pair){
+      fan(-1.801,2.092,side*.206,.398);
+      box(-1.842,1.971,.551*side,.671,.058,.058,white,46);
+      box(-.042,1.983,.417*side,.513,.041,.342,'#8c928b',5);
+      for(let j=0;j<4;j++)box(-.227+.119*j,2.011,.417*side,.055,.044,.282,'#404945',33);
+      // Surface-mounted lenses at the chassis corners and insulated handles.
+      for(const x of [-2.077,.473]){
+        box(x,1.696,.932*side,.297,.16,.047,black,44);
+        for(const i of pair)box(x+.069*i,1.696,.963*side,.119,.127,.025,i===1?red:'#cfdcf4',45);
+        box(x,1.644,.876*side,.28,.107,.107,tin,5);
+      }
+      box(-.263,.537,.862*side,1.864,.101,.141,'#4b5053',5);
+      for(let j=0;j<7;j++)box(-.951+.082*j,.539,.936*side,.042,.048,.025,chrome,5);
+      for(let i=0;i<3;i++)box(-1.414+.586*i,1.798,.931*side,.162,.072,.033,'#e7eadd',45);
+      box(-2.338,.43,.472*side,.206,.105,.746,tin,5);
+      box(-2.342,.491,.47*side,.151,.036,.687,black,44);
+      box(1.271,1.749,.362*side,.295,.06,.705,black,44);
+      for(let i=0;i<4;i++)box(1.261,1.892,(.114+.154*i)*side,.173,.025,.114,
+        i===1?'#d2e0ec':side===1?'#2369b8':'#d93d25',45);
+      box(1.661,.712,.764*side,.683,.136,.113,'#454c4c',44);
+      rod([1.745,1.111,.576*side],[1.702,1.326,.082*side],.024,black);
+      box(2.129,1.068,side*.392,.188,.041,.223,blue,42,-.098);
+    }
+    emit(lamp,.917,1.762,-.465,.126,.084,.126,black,44);
+    rod([.917,1.775,-.465],[.793,2.253,-.467],.023,black);
+    // Hood chevron and tow hook.
+    for(const s of pair)rod([2.18,1.066,.028*s],[1.914,1.103,.362*s],.057,red);
+    box(2.346,.462,0,.141,.068,.346,black,44);
   }else{
     const bus=m.kind==='bus',body=bus?'#d68929':'#127983',edge=bus?'#633c28':'#8cddd1';
     hull(0,.626,0,5.78,.633,1.571,body,bus?48:42);
@@ -243,11 +347,50 @@ export function roadLandmark(b,m,winter){
         rod([x-.119,1.599,side*.709],[x+.107,1.31+drop,side*.56],.024,'#754c32',48);
         if(j===2||j===4)box(x,1.31,.783*side,.301,.159,.025,glass,49,.27*a);
       }
-      // Small coals sit on the floor under the existing particle emitter.
+      // Buckled roof ribs and a few hanging lengths of the original
+      // yellow skin. The seams run into the curved rails on either side.
+      for(const side of pair){
+        for(let j=0;j<7;j++){
+          const x=-.782+.416*j,drop=.1+.104*Math.sin(j*2.48+side);
+          rod([x,1.67-drop,.766*side],[x+.451,1.611-.058*Math.sin(j*3.48),.743*side],.051,'#392f2a',48);
+          if(j===3||j===5)continue;
+          box(x,1.594-drop,.646*side,.405,.03,.185,'#865634',48,.286*side,.626*side);
+          box(x+.114,1.583-drop,.683*side,.19,.034,.027,'#b07b44',48,.286*side,.626*side);
+        }
+        for(let i=0;i<5;i++){
+          const x=-.392+i*.612;
+          // Burnt seat cushions reveal the springs underneath.
+          const y=1.397+.116*Math.sin(i+side);
+          rod([x-.116,1.018,.274*side],[x+.075,y,.303*side],.026,tin);
+          rod([x+.075,y,.303*side],[x+.11,y+.026,.561*side],.028,'#ad8160',48);
+          box(x,.66,.868*side,.436,.101,.036,'#9c5934',48,.137*Math.sin(i));
+        }
+        rod([-2.344,1.742,.811*side],[-.932,1.743,.811*side],.044,'#785b40',48);
+        hull(-2.669,1.233,side*.896,.087,.235,.074,black,44);
+        rod([-2.646,1.465,.729*side],[-2.659,1.34,.896*side],.037,black);
+        box(-.035,.295,.753*side,2.314,.084,.134,'#42342a',48);
+      }
+      // Heat blisters and soot fan out from the collapsed aisle.
+      for(let j=0;j<27;j++){
+        const z=.707*Math.sin(j*2.341),x=-1.107-.161*Math.cos(j*.55)-.264*Math.sin(j)**2;
+        emit(debris,x,1.833,z,.366+.12*Math.sin(j),.031,.21+.164*Math.cos(j*4.29),j%3===0?'#76513a':'#463a30',48);
+      }
+      box(-2.197,1.909,0,.592,.017,.813,'#464440',33);
+      for(let j=-2;j<=2;j++)box(-2.197+.104*j,1.92,0,.053,.023,.736,black,44);
+      for(let j=0;j<40;j++){
+        const t=Math.sin(j*1.363),x=.692+1.206*Math.sin(j*3.836),z=.647*Math.cos(j*4.556);
+        emit(debris,x,1.032+.066*t,z,.322,.202+.116*t,.217,j%2?'#231f1e':'#5d4a3d',48,t);
+      }
+      // A bed of charred floor panels supports the embers under the
+      // existing particle emitter. The seat frames protrude through it.
+      for(let j=0;j<5;j++){
+        const x=.325+.292*j;
+        box(x,1.042,0,.304,.207,1.26,'#261e1c',48);
+      }
       for(let i=0;i<43;i++){
         const x=.91+.65*Math.sin(i*2.4),z=.56*Math.cos(i*3.7);
-        const c=i%4?new T.Color().setRGB(.66+.87*Math.cos(i)**2,.08+.116*Math.sin(i)**2,.009):black;
-        emit(debris,x,1.041+.115*Math.cos(i),z,.23,.066+.134*Math.sin(i)**2,.19,c,i%4?45:48,i);
+        const c=i%3?new T.Color().setRGB(.31+.83*Math.cos(i)**2,.031+.139*Math.sin(i)**2,.005):black;
+        emit(debris,x,1.144+.022*Math.cos(i),z,.087+.098*Math.sin(i)**2,.104+.073*Math.sin(i)**2,.146,c,i%3?45:48,i);
       }
     }else{
       hull(0,1.725,0,5.723,.194,1.613,white,46);
@@ -281,7 +424,59 @@ export function roadLandmark(b,m,winter){
         if(t<-.61)continue;
         emit(debris,x,1.69+.022*t,-.815,.343,.048+.069*(t+1),.056+.029*t,'#c9d5dc',11,.24*t);
       }
+      // Exposed luggage doors, missing glass and an unlatched escape
+      // hatch. Their front surfaces point up once the bus rests on its side.
+      for(let j=0;j<4;j++){
+        const x=-1.116+.72*j;
+        box(x,.521,-.822,.678,.341,.036,black,44);
+        box(x,.526,-.844,.642,.307,.023,j===1?'#457f81':body);
+        box(x,.474,-.863,.187,.044,.029,chrome,5);
+        box(x,.667,-.86,.621,.04,.021,'#91bfb6',5);
+      }
+      for(const x of [-1.227,1.818]){
+        box(x,1.271,-.741,.527,.045,.095,black,44);
+        for(let j=0;j<5;j++){
+          const t=Math.sin(j*2.5+x);
+          emit(debris,x+.089*(j-2),1.004+.053*t,-.784,.134,.145+.092*t,.063,'#8ea6a7',49,.373*t);
+        }
+      }
+      for(const x of [-1.931,1.829]){
+        for(let j=-3;j<=3;j++){
+          const a=j*.329;
+          box(x+.341*Math.sin(a),.337+.341*Math.cos(a),-.845,.137,.041,.073,'#101419',44,-a);
+        }
+      }
+      for(const side of pair){
+        box(.019,1.921,.284*side,.901,.032,.041,'#775c46',48);
+        box(2.697,1.241,side*.822,.137,.591,.073,'#adac99',5);
+        box(-2.501,.847,.813*side,.562,.101,.069,'#d48f27',45);
+      }
+      box(.348,1.924,0,.059,.045,.604,tin,5);
+      box(-.197,1.921,-.017,.461,.028,.556,'#1d2729',43);
+      for(let j=0;j<6;j++){
+        const x=-1.914+.687*j;
+        box(x,1.832,-.53,.421,.023,.031,'#5d6766',5);
+        box(x,1.849,-.53,.236,.024,.024,chrome,5);
+      }
+      // The ground-side hub and rub strips sit flush with the road.
+      // Compress the lower trim where the coach landed on it.
+      for(let i=first;i<b.p.length;i+=3)if(b.p[i+2]>.8)b.p[i+2]=.8+(b.p[i+2]-.8)*2/3;
       transform(first,-Math.PI/2,.866,-.978,true);
+    }
+  }
+  // Broad stains run down the fire-damaged cabin, with a cooler band of
+  // reflected sky at the upper edges of surviving glass. Bake these into
+  // paint vertices, preserving lenses and the actual ember brightness.
+  for(let i=first;i<b.p.length;i+=3){
+    const finish=Math.floor(b.uv[i/3*2]/4),x=b.p[i],y=b.p[i+1],z=b.p[i+2];
+    if(finish===45)continue;
+    const scorch=m.kind==='bus'?Math.max(0,1-Math.abs(x-.61)*.408):0;
+    const dust=Math.max(0,1-y)*.38;
+    const sheen=.965-.45*scorch-dust+.062*Math.sin(x*2.44+z*1.87+y)*Math.sin(x*5.231-z*3.62);
+    for(let k=0;k<3;k++)b.c[i+k]*=sheen;
+    if(finish===43||finish===49){
+      const sky=.049*Math.max(0,Math.sin(2.42*x+3.31*z+y));
+      b.c[i]+=.45*sky;b.c[i+1]+=.83*sky;b.c[i+2]+=sky;
     }
   }
   // Long commercial bodies share short collision bays. Set the track width

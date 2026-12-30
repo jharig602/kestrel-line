@@ -1,9 +1,12 @@
+import {exposedMaterials} from './exposedMaterials.js';
 import {fillBasins,puddleReflection,soakHollows} from './puddles.js';
 import {stormAir,windSway} from './stormAir.js';
 import {groundWeather} from './wetWeather.js';
+import {groundFinish} from './groundFinish.js';
 import {seasonGround,seasonObjects} from './yearSurface.js';
 import {propStudy,reflectedSky,powder} from './surfaceStudy.js';
 import {patinaReady,fieldLoaded,fieldShader,deckShader,waterShader} from './surfaceDetail.js';
+import { hardwareUV, hardwareFinish } from './hardwareFinish.js';
 import { fieldCloth } from './fieldCloth.js';
 /**
  * What every surface in the world has in common.
@@ -15,9 +18,12 @@ import { fieldCloth } from './fieldCloth.js';
  * THE FOG HERE IS A PICTURE. Who you can see was decided by the server. See shared/sim/vision.js.
  */
 
+import {fieldWear} from './fieldWear.js';
 import * as THREE from '../../node_modules/three/build/three.module.js';
 
 import { materialArray, ROUGH, RELIEF } from './materials.js';
+import { slateFinish } from './slateFinish.js';
+import { wallFinish, storageFinish, trunkFinish, windowFinish } from './wallFinish.js';
 
 export { THREE };
 
@@ -432,6 +438,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     }
   }
   ${deckShader}
+  ${groundFinish}
   ${seasonGround}
   ${soakHollows}
   #if COUNTRY == 2
@@ -621,6 +628,9 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
       float film=texture2D(uDetail,dir*.29+vec2(mid*.15)).r;
       diffuseColor.rgb=baseTint*(.52+.36*big+.31*film+.18*mid)*(.96+contrast*(.18*height-.36*lip+.32*(f-.5)));
       pitch=vec2(.18*height,-.34*lip)*contrast;
+      // Keep slate cleavage in register with the port's smaller courses.
+      t=fract(cell);
+      id=f;
     #endif
     // Oxidation spreads from the seam edges. Dry tiles darken underneath the overlap.
     float wash=smoothstep(.56,.83,.46*film+.36*mid+.18*big);
@@ -652,6 +662,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     vec4 roofTile=swatch(ROOF==2?12.:27.,run*.24);
     diffuseColor.rgb=mix(diffuseColor.rgb,roofTile.rgb*baseTint,.41*(1.-lying));
     diffuseColor.rgb*=.58+.85*mix(roofTile.a,swatch(1.,run*.22).a*.71,lying);
+    ${slateFinish}
   }
   if(uRegionID==1.){
     // Let the slope set the direction of water and tile laps on the hips.
@@ -718,7 +729,21 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
       float efflorescence=smoothstep(.54,.77,.4*salt+.6*run)*foot;
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.212,.18),efflorescence*.35);
     }
-    if(uLayer==7.) diffuseColor.rgb *= vec3(1.18,1.05,.93);
+    if(uLayer==7.){
+      // Keep running bond visible under the broad stain layer. Filter the
+      // joint at grazing angles and carry dampness along lower courses.
+      vec2 brick=vec2(dot(vW,side),vW.y)/vec2(.48,.205);
+      vec2 aa=clamp(fwidth(brick),vec2(.01),vec2(.44));
+      brick.x+=.5*mod(floor(brick.y),2.);
+      vec2 edge=abs(fract(brick)-.5);
+      vec2 line=smoothstep(vec2(.47,.432)-aa*.45,vec2(.49,.464)+aa*.45,edge);
+      float joint=max(line.x,line.y);
+      float fired=fract(sin(dot(floor(brick),vec2(12.3,31.71)))*751.9);
+      diffuseColor.rgb*=mix(vec3(.99,.88,.79),vec3(1.35,1.16,.99),fired);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.255,.204)*(.64+.5*big),joint*.49);
+      s0+=vec2(.08,-.12)*joint;
+    }
+    ${wallFinish}
     kN = normalize(kFace - side * s0.x*1.2 + vec3(0., 1., 0.) * s0.y*1.2);
     kRough = clamp(ROUGH[int(uLayer)]-.15*water+.09*foot,.22,1.);
   }
@@ -811,7 +836,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   diffuseColor.rgb*=1.+edgeFade*clamp((sheet.g-.2)*1.12,-.21,.21);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.077,.023),edgeFade*scuff*(.17+.52*kLip));
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.28,.265),kLip*chipMask*edgeFade*.58);
-  float thread=sin(uv.x*173.+uv.y*94.)*(1.-smoothstep(.006,.033,fwidth(uv.x)));
+  float thread=uField>.5?0.:sin(uv.x*173.+uv.y*94.)*(1.-smoothstep(.006,.033,fwidth(uv.x)));
   diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb*(.69+.48*g+.17*thread+.20*d),fabric);
   diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb*(.70+.42*d+.13*g),tyre);
   diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb*(.73+.51*sheet.g+.21*d),kTrim);
@@ -836,8 +861,9 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     if(kCoat>.5)cell=22.;
     vec2 coord=uv*.69;
     if(kGlaze>.5)coord=vec2(faceCoord.x,1.-faceCoord.y);
-    if(cell==19.||cell==23.)coord=faceCoord;
+    if(cell==19.)coord=faceCoord;
     if(hardwood>.5)coord=(vW.z<123.&&vW.z>=120.?vW.zx:vW.xz)*vec2(.32,.35);
+    ${hardwareUV}
     vec4 pat=swatch(cell,coord);
     float rust=smoothstep(.04,.24,pat.r-pat.g)*float(cell==5.);
     vec3 original=diffuseColor.rgb;
@@ -845,11 +871,14 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     worn=mix(worn,pat.rgb,.74*rust);
     if(hardwood+oak>.5)worn=mix(worn,pat.rgb,.73);
     if(finish>=10.)worn=mix(worn,pat.rgb,cell==19.?.97:cell==23.?.58:cell==22.?.14:.32);
+    ${fieldWear}
     if(kCoat>.5)worn=vColor.rgb*(.25+pat.a*.97)+rust*vec3(.1,.036,.003);
     if(kGlaze>.5)original=mix(original,pat.rgb*.72,.74);
     if(tyre>.5)worn+=pat.rgb*.12;
     diffuseColor.rgb=mix(original,worn,(1.-kGlaze)*(.91-.36*kTrim-.41*kCoat));
     kRough=clamp(kRough+(pat.a-.44)*.27*(1.-clear),.09,.97);
+    ${hardwareFinish}
+    ${exposedMaterials}
   }
   // Vehicle panels have their own coating. The general oxide and chip
   // layers would turn the dark glazing and red optics into pale grey steel.
@@ -863,6 +892,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     if(pane)diffuseColor.rgb*=.41;
   }
   ${propStudy}
+  ${storageFinish}
   kSlope*=1.-.88*clear;
   kSlope+=clear*(faceCoord-.5)*(.085+.34*kLip)*span;
   // Dust is caught at the edges of the windscreen and lower sills.
@@ -931,9 +961,18 @@ const LIGHT = /* glsl */`
   if(uField>.5){
     vec4 spray=swatch(11.,vW.xz*.83+vW.y*.23);
     outgoingLight*=.59+1.43*spray.a;
+    #ifdef PINE
+      // Keep the crown cool in shade and pick out new growth along
+      // backlit sprays. The existing mipmapped atlas supplies the clumps.
+      float growth=smoothstep(.29,.67,spray.a*.67+leafShade*.33);
+      float rim=growth*(.32+.36*tips+.32*backlit);
+      outgoingLight*=mix(vec3(.77,.91,1.03),vec3(1.28,1.20,.94),rim);
+      outgoingLight+=diffuseColor.rgb*rim*backlit*vec3(.28,.26,.12)*(1.-uNight);
+    #endif
   }
   outgoingLight*=leafHue*(.46+.64*leafShade+.24*tips);
   outgoingLight+=diffuseColor.rgb*(.04+.27*tips+.18*backlit)*vec3(1.12,1.09,.58)*(1.-.91*uNight);
+  ${trunkFinish}
   #endif
   #ifdef ROOF
   #if ROOF == 4
@@ -1036,6 +1075,7 @@ const LIGHT = /* glsl */`
     vec2 inward=abs(kFace.xz)*.88/uSize;
     vec4 aRoom=texture2D(uLamp,muv-inward),bRoom=texture2D(uLamp,muv+inward);
     vec3 roomLight=max(aRoom.rgb*aRoom.a,bRoom.rgb*bRoom.a)*seen.g;
+    ${windowFinish}
     outgoingLight+=roomLight*(.38+1.96*uNight);
   #endif
   // Let unlit distance fall away before adding fire, lamps and muzzle flashes.

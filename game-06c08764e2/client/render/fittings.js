@@ -1,3 +1,4 @@
+import {tradeStation} from './tradeStations.js';
 import {roomModel} from './roomModels.js';
 import {dressTrade} from './tradeDetails.js';
 import {waterFixture} from './utilityFixtures.js';
@@ -14,6 +15,7 @@ const paint=['#a0442d','#337070','#9a6738','#42576d','#755046'];
 
 export function fitting(b,f,map,index=0) {
   if(f.model)return roomModel(b,f);
+  if(tradeStation(b,f,map,index))return;
   populate(b,f,map,index);
   dressTrade(b,f,map);
 }

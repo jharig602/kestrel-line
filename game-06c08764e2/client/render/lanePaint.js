@@ -44,7 +44,13 @@ export function lanePaint(g,map,P){
    const x=52+j*1.96;
    line([[x,43],[x,51.36]],'#41393055',.053);
  }
- for(let i=0;i<10;i++)line([[61+i*.83,67.82],[61+i*.83,76.68]],chalk,.41);
+ // A worn crossing through the gap between the tow truck and patrol car.
+ // Keep the broken centreline clear and the ends off the parked vehicles.
+ for(let i=0;i<10;i++){
+   const z=68.27+i*.92;
+   const inset=i<5?0:.44;
+   line([[61.24+inset,z],[63.91+inset,z]],i%3?'#dfdac6ac':'#d3cfbb94',.42);
+ }
  for(const x of [10,30,47,87])for(const s of sides)arrow(x,72.5+s*2.1,s>0?0:Math.PI);
  for(const {x,y,w,h,kind,motor} of map.fittings)if(motor&&(kind==='sedan'||kind==='van'||kind==='semi')&&!(x>104&&y>49&&y<90)){
    if(y>66&&y<76)continue;
@@ -54,8 +60,15 @@ export function lanePaint(g,map,P){
    }
  }
  const rail=map.land.lines.find(l=>l.kind==='rail').points;
+ line(rail,'#594f4382',3.64,[.84,.62,2.32,.24]);
  line(rail,black,3.16);line(rail,'#857869',2.96,[.34,.38]);
- for(const s of sides)line(rail.map(([x,z])=>[x,z+s*.85]),'#bcac9d',.146);
+ line(rail,'#4a3c30',2.83,[.224,.496]);
+ for(const s of sides){
+   const track=rail.map(([x,z])=>[x,z+s*.85]);
+   line(track,'#171b1b',.419,[.209,.511]);
+   line(track,'#965738',.184);
+   line(track,'#d2cab2',.079);
+ }
  for(let j=0;j<33;j++)line([[127+j*.87,100.81],[127.43+j*.87,101.51]],'#edc45e',.28);
  g.restore();
 }

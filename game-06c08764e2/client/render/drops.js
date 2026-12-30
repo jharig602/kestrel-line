@@ -1,4 +1,33 @@
+import {kitModels} from './kit14.js';
+import {gearModels} from './gear14.js';
+import {cabinetModels} from './cabinet12.js';
+import {benchModels} from './bench12.js';
+import {keepsakeModels} from './keepsakePickups.js';
+import {curioModels} from './curioPickups.js';
+import {lodgeModels} from './lodgePickups.js';
+import {forgeModels} from './forgePickups.js';
+import {relayModels} from './relayPickups.js';
+import {broadcastModels} from './broadcastPickups.js';
+import {retailPickup} from './retailPickups.js';
+import {marketPickup,marketSpans} from './marketPickups.js';
+import {parcelPickup,parcelSpans} from './parcelPickups.js';
+import {signalPickup,signalSpans} from './signalPickups.js';
+import {hearthPickup,hearthSpans} from './hearthPickups.js';
+import {surveyPickup,surveySpans} from './surveyPickups.js';
+import {lockerPickup,lockerSpans} from './lockerPickups.js';
+import {servicePickup,serviceSpans} from './servicePickups.js';
+import {recordPickup} from './recordPickups.js';
+import {provisionPickup} from './provisionPickups.js';
+import {reservePickup} from './reservePickups.js';
 import {cartridgeCase,cartridgeSpans} from './cartridgeCases.js';
+import {instrumentPickup} from './instrumentPickups.js';
+import {toolPickup} from './toolPickups.js';
+import {campPickup} from './campPickups.js';
+import {yardPickup} from './yardPickups.js';
+import {pocketPickup} from './pocketPickups.js';
+import {aidPickup} from './aidPickups.js';
+import {trailPickup} from './trailPickups.js';
+import {depotPickup} from './depotPickups.js';
 import {jobModel} from './jobArt.js';
 import { patrolFinish } from './surfacePatrol.js';
 import { patrolDrop, fieldEquipment } from './patrolKit.js';
@@ -15,17 +44,65 @@ import { painted } from '../ui/lootArt.js';
 // Give tiny items a minimum visible size. Scale uniformly to keep the silhouette.
 export const dropSpan = cells => .37 + .218 * cells;
 
+// Each detail has its own rim. Keep the faces only long enough to build
+// the cached floor geometry. Model units express proportions, not metres.
+// The visible area of long, narrow items falls sharply when their long
+// axis turns away from the camera. These are floor dimensions in metres.
+// Leave weapon sockets, inventory art and the storage grid unchanged.
+const narrowFloorSpans={
+  'fit-highline-barrel-kit':.325,'fit-foundry-barrel-kit':.31,
+  'fit-spool-suppressor':.293,'mag-smg-cutter':.291,
+  'reserve-pistol-adler':.284,'reserve-pistol-gilt':.284,'reserve-pistol-union':.284,
+  'key-job-cellar':.33,'key-job-plates':.33
+};
+const retailModels={...broadcastModels,...keepsakeModels,...curioModels,...lodgeModels,...forgeModels,...relayModels,...cabinetModels,...benchModels,...kitModels,...gearModels};
+const sizes={
+  ...signalSpans,
+  ...marketSpans,
+  ...parcelSpans,
+  ...serviceSpans,
+  ...cartridgeSpans,
+  ...lockerSpans,
+  ...surveySpans,
+  ...hearthSpans,
+  'doc-roll':.37,'doc-photo':.34,'doc-tape':.32,
+  'doc-manifest':.38,'doc-order':.36,'45-ball':.31,
+  'med-bandage':.31,'med-tourniquet':.35,'med-tin':.34,'med-splint':.51,
+  'l-saline':.39,'med-kick':.31,'l-clean':.43,
+  'l-water':.37,'l-watch':.32,'l-rusks':.35,'l-soap':.28,'l-matches':.27,
+  'l-mittens':.40,wallet:.32,cash:.33,
+  '545-standard':.33,'12g-buck':.38,'9mm-ball':.31,'762-standard':.36,
+  'l-seal':.26,'l-fuse':.28,'l-battery':.34,'l-wires':.42,
+  'l-tape':.31,'l-screws':.28,'l-hose':.46,'l-pliers':.36,
+  'med-pills':.27,'l-tin':.33,'l-antibiotic':.29,'l-powder':.35,
+  'med-field':.49,'l-flask':.37,'l-cocoa':.33,'med-dressings':.41,
+  'med-mend':.36,'med-pouch':.44,'l-wrench':.41,'l-drill':.44,
+  'l-repairkit':.48,'l-circuit':.35,'l-motor':.41,'g-smoke':.32,
+  'g-frag':.31,'20g-buck':.38,'12g-slug':.38,'usd':.32,
+  'eur':.32,'l-chain':.33,'l-whistle':.27,'l-icon':.28,
+  'keyring':.30,
+  'l-crypto':.34,'l-brandy':.38,'l-coffee':.35,'l-spool':.39,
+  '556-ball':.34,'l-feast':.43,'l-chowder':.31,'l-jerky':.34,
+  'l-trailmix':.32,'l-juice':.37,'l-broth':.31,'l-oats':.32,
+  'l-peaches':.33,'l-pinetea':.33,'l-crystal':.29,'doc-ledger':.37,
+  'l-doge':.26,'545-hp':.33,'l-torch':.41,'l-flare':.37,
+  '9mm-steel':.31,'l-goldbar':.34,'545-ap':.33,'762-ap':.36,
+  'l-radio':.43,'l-meter':.39,'l-valve':.27,
+  'g-flash':.32,'57-ball':.33,'l-micro':.46,
+  ...Object.fromEntries(Object.entries(retailModels).map(([id,[span]])=>[id,span]))
+};
+
 // On the ground, turn local Z up and keep the original smooth normals.
 export function hardware(d,parts=[],shape){
   if(fieldEquipment(d.id))return patrolDrop(d.id);
   const gear=equipmentModel(d.id);
   const proof=d.evidence && jobModel(d.id);
-  const ammo=cartridgeCase(d.id);
-  const faces=ammo || proof || supplyModel(d.id) || gear || (d.type==='magazine'?magazineModel(d):d.type==='weapon'?fieldModel(appearance(d.id,parts,shape),false,true,true):partModel(d.id,true));
+  const miniature=Object.hasOwn(sizes,d.id) && (retailPickup(retailModels,d.id)||(d.lineSupply&&supplyModel(d.id))||marketPickup(d.id)||parcelPickup(d.id)||signalPickup(d.id)||servicePickup(d.id)||aidPickup(d.id)||trailPickup(d.id)||depotPickup(d.id)||toolPickup(d.id)||campPickup(d.id)||yardPickup(d.id)||pocketPickup(d.id)||instrumentPickup(d.id)||reservePickup(d.id)||provisionPickup(d.id)||recordPickup(d.id)||lockerPickup(d.id)||surveyPickup(d.id)||hearthPickup(d.id)||cartridgeCase(d.id));
+  const faces=miniature || proof || supplyModel(d.id) || gear || (d.type==='magazine'?magazineModel(d):d.type==='weapon'?fieldModel(appearance(d.id,parts,shape),false,true,true):partModel(d.id,true));
   if(!faces.length)return null;
   const b=new Builder();
   // Proofs have their own rims. A second bevel would bury small raised markings.
-  meshFaces(b,faces,(x,y,z)=>[x,z,-y],false,3,d.id,!proof&&!ammo);
+  meshFaces(b,faces,(x,y,z)=>[x,z,-y],false,3,d.id,!proof&&!miniature);
   const geo=b.build();
   geo.center();geo.computeBoundingBox();
   const size=geo.boundingBox.getSize(new THREE.Vector3());
@@ -40,7 +117,7 @@ export function hardware(d,parts=[],shape){
   let span=dropSpan(Math.max(d.w,d.h || 1));
   // A single scale preserves proportions and all apertures. Tiny keys and coins
   // still need enough screen space to be identifiable beside full-size gear.
-  if(ammo)span=cartridgeSpans[d.id];
+  if(miniature)span=sizes[d.id];
   if(proof){
     const key=d.type==='key'||d.id==='proof-masterkey';
     span=Math.max(key ? .29 : .27,Math.min(key ? .33 : .37,Math.max(size.x,size.z)*(key ? .0034 : .0022)));
@@ -64,6 +141,7 @@ export function hardware(d,parts=[],shape){
       span=Math.max(.16,Math.min(.32,Math.max(size.x,size.z)*units));
     }
   }
+  span=Math.max(span,narrowFloorSpans[d.id]??0);
   // A helmet resting on its back must not stand as tall as a player.
   // Cap the enlargement of real millimetre-scale gear, preserving proportions.
   const scale=Math.min(span/Math.max(size.x,size.z,.001),gear ? .00146 : Infinity);
@@ -163,7 +241,7 @@ export function droppedItem(d,lamp,angle,parts=[],shape) {
   const key=[d.id,shape||'',...parts.slice().sort()].join('/');
   let model=models.get(key);
   if(!model) {
-    if(Object.hasOwn(cartridgeSpans,d.id)||(d.evidence&&jobModel(d.id))||d.lineSupply||d.big||d.modelled||hasEquipment(d.id)||fieldEquipment(d.id)||['weapon','drone','mod','magazine'].includes(d.type)) {
+    if(Object.hasOwn(sizes,d.id)||(d.evidence&&jobModel(d.id))||d.lineSupply||d.big||d.modelled||hasEquipment(d.id)||fieldEquipment(d.id)||['weapon','drone','mod','magazine'].includes(d.type)) {
       const geo=hardware(d,parts,shape);
       if(!geo)return null;
       model={geo};
@@ -191,6 +269,17 @@ export function droppedItem(d,lamp,angle,parts=[],shape) {
   surface(mat,{lamp,fogged:false});
   if(fieldEquipment(d.id))patrolFinish(mat);
   const mesh=new THREE.Mesh(geo,mat);
+  // At raid distance the narrowest detached fittings vanished into
+  // pavement grain. Keep the mesh in armory units and enlarge only its
+  // loose instance. Leave long barrels, drums and fitted parts untouched.
+  if(d.type==='mod'||d.type==='magazine'){
+    if(!geo.boundingBox)geo.computeBoundingBox();
+    const size=geo.boundingBox.getSize(new THREE.Vector3());
+    const span=Math.max(size.x,size.z);
+    const scale=Math.min(1.75,Math.max(1,.242/Math.max(.001,span)));
+    mesh.scale.setScalar(scale);
+    mesh.position.y=geo.boundingBox.min.y*(1-scale);
+  }
   mesh.rotation.y=angle;mesh.castShadow=mesh.receiveShadow=true;mesh.userData.sharedDrop=true;
   return mesh;
 }

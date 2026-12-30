@@ -1,5 +1,9 @@
+import {serviceSites} from './serviceSites.js';
+import {yardDetails} from './yardDetails.js';
+import {quarryWorks} from './quarryWorks.js';
 import {batteryBank} from './utilityFixtures.js';
 import {terrainProp} from './outcrops.js';
+import {graniteLedge} from './graniteLedge.js';
 import {coachwork} from './coachwork.js';
 import {THREE,matrixAt} from './surface.js';
 import {site} from './sites.js';
@@ -8,11 +12,52 @@ const glow=new THREE.Color().setRGB(5,6,6);
 const cylinder=new THREE.CylinderGeometry(.5,.5,1,14);
 
 
+// Closed, low polygon bags bulge at the centre and pinch at the seams.
+function makeSack(){
+ const points=[],uv=[],indices=[];
+ const outline=[[-.69,1],[-1,.475],[-1,-.442],[-.693,-1],[.693,-1],[1,-.442],[1,.475],[.69,1]];
+ for(const x of [-1,-.813,.813,1])for(const [y,z] of outline){
+   points.push(x,y*(Math.abs(x)===1?.36:1),z*(Math.abs(x)===1?.84:1));
+   uv.push(x*.5+.5,.5+z*.5);
+ }
+ for(let j=0;j<8;j++){
+   const n=(j+1)%8;
+   for(let i=0;i<24;i+=8)indices.push(i+j,i+n,i+j+8,i+n,i+n+8,i+j+8);
+   if(j>=1&&j<7)indices.push(0,j+1,j,24,j+24,j+25);
+ }
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ g.setIndex(indices);g.computeVertexNormals();
+ return g;
+}
+const sack=makeSack();
+const fill=new THREE.DodecahedronGeometry(1);
+function spoil(b,f){
+ // Keep the toe of the pile in the old recess beside the bucket. The
+ // low bed closes gaps under the overlapping, irregular clods of soil.
+ const seed=(f.x+f.y*7)%13;
+ const earth=['#946747','#674737','#7a5540','#aa7852'];
+ b.box(1.77,0,-.93,3.38,.198,1.03,'#66472e');
+ for(let j=0;j<7;j++){
+   const x=.422+j*.45,a=j*3.73+seed;
+   const h=.4+.275*Math.sin(j*.48)+.112*Math.cos(a);
+   b.add(fill,matrixAt(x,.131+h,-.92+.036*Math.sin(a),j===0||j===6?.345:.66,h,.497,.19*Math.cos(a)),earth[(j+seed)%4]);
+   for(const t of pair){
+     const r=.171+.061*Math.cos(a+t);
+     b.add(fill,matrixAt(x+.095*t,.15+r,-.934+.337*t,.307,r,.175,.08*Math.sin(a)),earth[(j+2+t+seed)%4]);
+   }
+ }
+}
 export function equipment(b,f){
  if(f.kind==='pickup'||f.kind==='saloon')return coachwork(b,f);
  const begin=b.p.length,{kind,turn,rev}=f,w=turn?f.h:f.w,h=turn?f.w:f.h;
- if(kind==='stone'||kind==='deadfall'||kind==='snowdrift'){
+ if(kind==='stone'){
+  graniteLedge(b,f);
+ }else if(kind==='deadfall'||kind==='snowdrift'){
   terrainProp(b,f);
+ }else if(kind==='blocks'||kind==='jacks'){
+  quarryWorks(b,f,w,h);
  }else if(kind==='battery'){
   batteryBank(b,f);
  }else if(kind==='pallet'){
@@ -26,18 +71,19 @@ export function equipment(b,f){
    for(const a of [.12,.58,.9])b.add(cylinder,matrixAt(.44*s,a,0,.79,.053,.79),'#474747');
   }
  }else site(b,{kind,x:-w/2,y:-h/2,w,h});
+ yardDetails(b,kind,f);
+ serviceSites(b,kind);
  // A portable mixer only occupies the middle of a four-metre work bay.
  // Fill each reserved end with wrapped bags of aggregate and pallet slats.
  if(kind==='mixer')for(const s of pair){
    b.box(1.41*s,0,0,1.09,.16,1.92,'#6f5136');
-   for(let j=0;j<6;j++)for(const t of pair)
-    b.box(1.41*s,.16+j*.24,.463*t,1.07,.235,.91,j%2?'#bea986':'#cbbb98');
+   for(let j=0;j<6;j++)for(const t of pair){
+    const a=Math.sin(j*7.382+s*11+t*2+f.x);
+    b.add(sack,matrixAt(1.41*s+.004*a,.28+j*.24,.463*t,.535,.12,.452,.008*a),j%2?'#bea986':'#cbbb98');
+   }
    for(const t of pair)b.box(1.41*s,1.605,.52*t,1.08,.03,.082,'#465354');
  }
- if(kind==='excavator'){
-   b.box(1.77,0,-.93,3.38,.69,1.03,'#66472e');
-   for(let i=0;i<5;i++)b.box(.46+i*.65,.68,-.93,.62,.19+.13*(i%3),.91,'#926743');
- }
+ if(kind==='excavator')spoil(b,f);
  // Local models rotate together with their collision rectangle.
  const angle=(turn?Math.PI/2:0)+(rev?Math.PI:0),c=Math.cos(angle),s=Math.sin(angle);
  let rx=.01,rz=.01;

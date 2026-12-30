@@ -1,3 +1,4 @@
+import {millWheel} from './districtLandmarks.js';
 import {refit,monument} from './specimen.js';
 import {landmarkDetail} from './landmarksDetail.js';
 import {localWorks} from './districtDetails.js';
@@ -14,18 +15,7 @@ const red='#a84228',black='#252d31',rust='#813822',steel='#929791',orange='#e47e
 const white=new THREE.Color().setRGB(6,4,2),hot=new THREE.Color().setRGB(8,.23,.04);
 const pair=[-1,1],pi=Math.PI;
 
-function waterwheel(b,x,z) {
-  const p=(i,r,v)=>[x+v,2.18+r*Math.cos(i*pi/12),z+r*Math.sin(i*pi/12)];
-  for(let j=0;j<24;j++){
-    for(const t of pair){
-      for(const r of [2.74,3.1])b.limb(p(j,r,t*.87),p(j+1,r,t*.87),.16,red);
-      if(j%2===0)b.limb(p(j,.16,t*.87),p(j,2.95,t*.87),.16,rust);
-    }
-    b.limb(p(j,2.96,-1),p(j,2.96,1),.19,j%3?red:'#d86535',.36);
-  }
-  b.limb([x-3.6,2.18,z],[x+2.6,2.18,z],.41,black);
-  for(const s of pair)b.limb([x+s*1.5,-.42,z],[x+s*1.5,2.18,z],.27,'#665146');
-}
+function waterwheel(b,x,z){millWheel(b,x,z)}
 
 function tower(b,x,z){
   for(const i of pair)for(const j of pair){
@@ -238,7 +228,30 @@ function transmitter(b,x,z){
     const m=new THREE.Matrix4().makeRotationZ(-u*pi/2).multiply(new THREE.Matrix4().makeRotationX(v*pi/2));
     m.setPosition(x+u*1.94,h,z+v*1.94);
     b.add(new THREE.CylinderGeometry(1.2,.56,.86,24),m,'#c7d0d6');
+    // Three struts meet the feed horn in front of the radome. Local Y
+    // points out of the dish, regardless of which mast face carries it.
+    const front=m.clone().setPosition(x+u*2.4,h,z+v*2.4);
+    b.add(new THREE.CylinderGeometry(1.16,1.17,.085,24),front,snow);
+    b.add(new THREE.CylinderGeometry(.246,.124,.421,10),
+      m.clone().setPosition(x+u*3.145,h,z+v*3.145),black);
+    for(let i=0;i<3;i++){
+      const a=2*pi*i/3;
+      const rim=new THREE.Vector3(1.06*Math.cos(a),.44,1.06*Math.sin(a)).applyMatrix4(m);
+      b.limb(rim.toArray(),[x+u*3.12,h,z+v*3.12],.058,steel);
+    }
     b.limb([x,h,z],[x+u*3.1,h,z+v*3.1],.13,steel);
+    b.limb([x,h-.819,z],[x+u*1.71,h,z+v*1.71],.138,black);
+  }
+  // Terminate feeder runs at weatherproof junction boxes on the stanchions.
+  for(const a of pair){
+    const X=x+2.137*a,Z=z+2.178;
+    b.box(X,1.31,Z,.807,1.157,.747,teal);
+    b.box(X,2.451,Z,.937,.109,.851,steel);
+    b.box(X,1.407,Z+.391,.643,.938,.067,black);
+    b.box(X,1.811,Z+.434,.533,.419,.039,steel);
+    b.box(X,1.932,Z+.464,.239,.155,.037,yellow);
+    for(let j=0;j<3;j++)b.box(X,1.485+.096*j,Z+.432,.511,.039,.048,steel);
+    b.limb([X,2.543,Z],point(a,1,2),.099,black);
   }
   b.box(x,22.4,z,.18,3.44,.18,red);b.box(x,25.84,z,.36,.36,.36,hot);
 }

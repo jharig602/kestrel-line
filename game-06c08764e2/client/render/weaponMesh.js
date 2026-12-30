@@ -1,3 +1,4 @@
+import {scoutFloor,remotePickup} from './scoutPickups.js';
 // The armory, worker-built character skin and ground loot use one set of
 // local coordinates. The network only needs cosmetic IDs, never inventory.
 import { ITEMS } from '../../shared/items/registry.js';
@@ -31,6 +32,7 @@ function boxSeam(id,faces){
   return rear<=265&&lip>=264?lip:0;
 }
 export function meshFaces(target,faces,point,carried=false,bone=3,host,autoBevel=true){
+  if(!carried&&remotePickup(host)){faces=scoutFloor(faces);autoBevel=false;}
   const seam=!carried&&host?boxSeam(host,faces):0;
   for(const {pts,color,material,round,edge,mag,part} of faces){
     const base=target.p.length/3;

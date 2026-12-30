@@ -1,3 +1,4 @@
+import {guestWritingDesk,hotelReception} from './hotelDesks.js';
 import {THREE,matrixAt} from './surface.js';
 const round=new THREE.CylinderGeometry(.5,.5,1,16),spool=round.clone().rotateX(Math.PI/2),pipe=round.clone().rotateZ(Math.PI/2);
 const brass='#b6824a',oak='#795139',maple='#b58754',iron='#333c40',tin='#98a29e',ivory='#ede3c8',teal='#376663',
@@ -18,7 +19,11 @@ export function roomModel(b,f){
   b.box(...pt(u,a,v),l,t,d,c,angle,.22);
   b.finish(start,finish);
  };
- const shape=(g,u,a,v,l,t,d,c)=>b.add(g,matrixAt(...pt(u,a,v),l,t,d,angle),c,.25);
+ const shape=(g,u,a,v,l,t,d,c,finish)=>{
+  const start=b.uv.length;
+  b.add(g,matrixAt(...pt(u,a,v),l,t,d,angle),c,.25);
+  if(finish!==undefined)b.finish(start,finish);
+ };
  const can=(u,a,v,d,t,c)=>shape(round,u,a+t/2,v,d,t,d,c);
  const rod=(u,a,v,j,h,z,t,c)=>b.limb(pt(u,a,v),pt(j,h,z),t,c);
  const panel=(u,a,v,l,t,c)=>box(u,a,v,l,t,.035,c);
@@ -274,12 +279,14 @@ export function roomModel(b,f){
   }
   return;
  }
- if(['writing','guestDesk','interview','line','watch','tools','radio'].includes(k))legs(.96,k==='tools'?iron:oak);
- else cabinet(k==='dispense'?teal:k==='console'?iron:k==='reception'?oak:stain,['pass','tools','coffee','dough'].includes(k)?tin:maple);
- if(['console','radio','line','reception','guestDesk','writing'].includes(k)){
+ if(k==='guestDesk')return guestWritingDesk({box,shape,rod},f.number);
+ if(k==='reception')return hotelReception({box,shape,rod});
+ if(['writing','interview','line','watch','tools','radio'].includes(k))legs(.96,k==='tools'?iron:oak);
+ else cabinet(k==='dispense'?teal:k==='console'?iron:stain,['pass','tools','coffee','dough'].includes(k)?tin:maple);
+ if(['console','radio','line','writing'].includes(k)){
   for(let j=0;j<L;j+=k==='console'?1:3)screen(j-A+.58,.96,-.16);
   if(k==='radio'||k==='line')for(let j=-2;j<=2;j++)can(.35+j*.13,.96,.16,.085,.11,red);
-  if(k==='guestDesk'||k==='writing'){
+  if(k==='writing'){
    can(A-.32,.96,-.18,.21,.065,iron);can(A-.32,1,-.18,.031,.34,brass);can(A-.32,1.29,-.18,.33,.21,ivory);
   }
  }else if(k==='dispense'){

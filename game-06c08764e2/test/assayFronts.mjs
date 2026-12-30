@@ -16,9 +16,9 @@ const material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
 const ray=(from,dir,len,targets)=>new THREE.Raycaster(new THREE.Vector3(...from),new THREE.Vector3(...dir),0,len)
   .intersectObjects(targets,false)[0]?.point;
 const levelSource=readFileSync(new URL('../client/render/level.js',import.meta.url),'utf8');
-assert(!boards.quarry.some(([label])=>label==='ASSAY   LAB'));
-for(const title of ['REDWATER','SUMP   PUMPS','SCREEN  HOUSE','DUST   CLINIC'])
-  assert.equal(boards.quarry.filter(([label])=>label===title).length,1);
+assert(!boards.quarry.some(([label])=>['ASSAY   LAB','SUMP   PUMPS'].includes(label)));
+for(const title of ['REDWATER','SCREEN  HOUSE','DUST   CLINIC'])
+  assert.equal(boards.quarry.filter(([label])=>label===title).length,0);
 const shelter=levelSource.slice(levelSource.indexOf('const { skin, bits, vents, steel'),levelSource.indexOf('roofs.push(...canopies)'));
 assert.equal((shelter.match(/m\.castShadow\s*=\s*m\.receiveShadow\s*=\s*true/g)||[]).length,2);
 assert(shelter.includes('signage(bits,mount')&&shelter.includes('fitDeposit(map,deposit,material)'));

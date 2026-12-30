@@ -1,3 +1,4 @@
+import {scree,outcrop} from './scree.js';
 import {leaves,lindens} from './linden.js';
 /**
  * Everything that grew here, and the snow that has settled on it.
@@ -18,7 +19,7 @@ import { makeRng } from '../../shared/core/rng.js';
 const PATCH = 48;                                   // metres of plants that are drawn, or not, together
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const rgb = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-const SNOW = rgb('#cfdae6'), SNOW_SHADE = rgb('#9fb2c8'), BARK = rgb('#4a3a2e'), BIRCH = rgb('#b9b6ae'), RED = rgb('#b0452f'), STRAW = rgb('#a08a58'), STONE = '#737a84';
+const BARK = rgb('#4a3a2e'), BIRCH = rgb('#b9b6ae'), RED = rgb('#b0452f'), STRAW = rgb('#a08a58');
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -67,7 +68,21 @@ function bough(b, rng, { a, y, len, drop, wide, dark, snow, from = 0.03, steps =
     const base = b.p.length / 3;
     for (let k = 0; k <= steps; k++) {
       const s = k / steps, x = from + len * s * size, h = y - drop * len * s ** 1.4 + len * 0.14 * s ** 4 + lift;
-      for (const q of [-1, 0, 1]) { const w = q * wide * size * (1.-.52*s*s); b.p.push(dx * x + sx * w, h - Math.abs(q) * wide * 0.34 + q * roll * wide, dz * x + sz * w); const nx = dx * 0.5 + sx * q * 0.55, nz = dz * 0.5 + sz * q * 0.55, l = Math.hypot(nx, 0.85, nz); b.n.push(nx / l, 0.85 / l, nz / l); const v = 0.29 + 1.05 * s; b.c.push(c[0] * v, c[1] * v, c[2] * v); b.uv.push((u0 + 0.004 + s * 0.992) / 2, 0.5 + q * 0.498); }
+      // The tips turn up after a bowed middle. Keep the wood and
+      // snow cards on the same bend, with a lighter leading edge.
+      const curl=.11*Math.sin(a*3+y*5)*len*s*s;
+      const rise=drop*1.4*s**.4-.56*s**3;
+      for(const q of [-1,0,1]){
+        const spread=wide*(1-.57*s*s)*size;
+        const w=q*spread+curl;
+        b.p.push(dx*x+sx*w,h+spread*(q*roll-.35*Math.abs(q)),dz*x+sz*w);
+        const cross=q*.61-roll;
+        const nx=dx*rise+sx*cross,nz=dz*rise+sz*cross,l=Math.hypot(nx,1,nz);
+        b.n.push(nx/l,1/l,nz/l);
+        const v=(.32+s)*(.95+.16*q*roll+.125*Math.cos(2*a+y+q));
+        b.c.push(c[0]*v*(.82+.28*s),c[1]*v,c[2]*v*(1.19-.33*s));
+        b.uv.push((u0+.004+s*.992)/2,.5+q*.498);
+      }
     }
     for (let k = 0; k < steps; k++) for (const q of [0, 1]) { const i = base + k * 3 + q; b.i.push(i, i + 1, i + 4, i, i + 4, i + 3); }
   };
@@ -75,27 +90,56 @@ function bough(b, rng, { a, y, len, drop, wide, dark, snow, from = 0.03, steps =
   if (rng.next() < snow) card(0.035, [0.86, 0.9, 0.95], 1, 0.96);
 }
 
-/** A tapered three-sided stick from one point to another. Snow lies on top if it is asked to. */
-function stick(b, A, B, t0, t1, col, snow = 0) {
+/** The terminal shoots taper to one vertex under the leaf spray. */
+function stick(b, A, B, t0, t1, col) {
   const d = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize();
   const u = new THREE.Vector3().crossVectors(d, Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : UP).normalize(), v = new THREE.Vector3().crossVectors(u, d);
   const ring = (P, t, c) => [0, 1, 2].map((k) => { const q = k * 2.094 + 0.52, n = u.clone().multiplyScalar(Math.cos(q)).addScaledVector(v, Math.sin(q)); return vert(b, P[0] + n.x * t, P[1] + n.y * t, P[2] + n.z * t, n.x, n.y + 0.2, n.z, c); });
-  const p = ring(A, t0, col.map((c) => c * 0.6)), q = ring(B, t1, col);
-  for (let k = 0; k < 3; k++) { const m = (k + 1) % 3; b.i.push(p[k], q[k], q[m], p[k], q[m], p[m]); }
-  if (snow && Math.abs(d.y) < 0.92) {
-    const w0 = t0 * 0.9 + 0.008, w1 = t1 * 0.9 + 0.006, y0 = t0 + snow, y1 = t1 + snow;
-    const e = [[A, -w0, y0 * 0.6], [A, w0, y0 * 0.6], [B, w1, y1 * 0.6], [B, -w1, y1 * 0.6]].map(([P, w, h]) => vert(b, P[0] + u.x * w, P[1] + h, P[2] + u.z * w, 0, 1, 0, SNOW));
-    b.i.push(e[0], e[1], e[2], e[0], e[2], e[3]);
+  const p=ring(A,t0,col.map(c=>c*.6));
+  if(!t1){
+    const tip=vert(b,...B,d.x,d.y,d.z,col);
+    for(let k=0;k<3;k++)b.i.push(p[k],tip,p[(k+1)%3]);
+    return;
+  }
+  const q=ring(B,t1,col);
+  for(let k=0;k<3;k++){
+    const m=(k+1)%3;
+    b.i.push(p[k],q[k],q[m],p[k],q[m],p[m]);
+  }
+}
+
+// Thin broken bands of dark bark on the birch, a flared buttress
+// and ridged heartwood on the fir. Reuse the stem texel on each ring.
+function trunk(b,seed,tip,radius,bark,paper=false){
+  const bands=paper?[0,.081,.19,.214,.39,.412,.57,.594,.71,.738,1]:[0,.077,.38,1];
+  const sides=6;
+  let last;
+  for(const [j,t] of bands.entries()){
+    const row=[];
+    for(let k=0;k<sides;k++){
+      const a=k*2*Math.PI/sides+seed,dx=Math.cos(a),dz=Math.sin(a);
+      const ridge=.84+.16*hash(k,seed);
+      const dark=paper&&j>1&&j%2===0&&hash(k+seed,j)>.43;
+      const r=radius*ridge*(1-t*(paper?.38:.8))*(j===0?1.25:1);
+      const h=tip[1]*t+(j===0?-.065:t===1?0:.031*Math.sin(a*2+j));
+      const c=mix(bark,BARK,dark?.84:j===0?.65:.05);
+      row.push(vert(b,tip[0]*t+dx*r,h,tip[2]*t+dz*r,dx,.115,dz,c.map(v=>v*ridge)));
+    }
+    if(last)for(let k=0;k<sides;k++){
+      const m=(k+1)%sides;
+      b.i.push(last[k],row[k],row[m],last[k],row[m],last[m]);
+    }
+    last=row;
   }
 }
 
 function fir(seed, { H, R, rows, snow }) {
   const b = new Builder(), rng = makeRng(seed);
-  stick(b, [0, 0, 0], [0, H * 0.9, 0], 0.15, 0.03, BARK);
+  trunk(b,seed,[0,H*.9,0],.15,BARK);
   // Short secondary sprays fill gaps while leaving the trunk visible.
   for(let j=0;j<rows*2;j++){
     const t=j/(rows*2),r=R*(.57-.4*t);
-    bough(b,rng,{a:j*2.4+seed,y:.65+t*(H-.85),len:r,wide:r*.55,drop:.42-t*.6,dark:.5+t*.3,snow:snow*.45,steps:2});
+    bough(b,rng,{a:j*2.4+seed,y:.65+t*(H-.85),len:r,wide:r*.55,drop:.42-t*.6,dark:.5+t*.3,snow:snow*.45,steps:t>.39?1:2});
   }
   for (let k = 0; k < rows; k++) {
     const t = k / (rows - 1), y = .87 + (H - 1) * t ** .91, reach = R * (1 - t) ** .76 * (.91+.12*Math.sin(seed+k*2.3)) + .105, n = Math.round(10 - t * 5), turn = rng.next() * 6.3;
@@ -138,12 +182,12 @@ export function updateShoots(c){
 function spray(b, [x,y,z], angle, span, autumn) {
   for(let i=0;i<6;i++){
     const a=angle+i*2.4, dx=Math.cos(a), dz=Math.sin(a);
-    const l=span*(.7+.26*Math.sin(a*4)), w=l*.39;
+    const l=span*(.71+.26*Math.sin(a*4)), w=l*(.32+.079*Math.cos(a*2));
     const tip=mix(BUD, HONEY,autumn);
     const root=vert(b,x,y,z,0,1,0,LEAF);
     const wing=s=>vert(b,x+dx*l*.56-s*w*dz,y+l*(.16+.09*s),z+dz*l*.56+s*w*dx,dx,.75,dz,mix(LEAF,tip,.48));
     const left=wing(-1), right=wing(1);
-    const end=vert(b,x+dx*l,y+l*(.35+.64*Math.sin(a)),z+dz*l,dx,.84,dz,tip);
+    const end=vert(b,x+dx*l,y+l*(.12+.81*Math.sin(a)),z+dz*l,dx,.84,dz,tip);
     b.i.push(root,left,right,left,end,right);
     tagLeaf(b,root,hash(x+i+z,y+angle));
   }
@@ -153,7 +197,8 @@ function birch(seed, H, bark) {
   const b = new Builder(), rng = makeRng(seed);
   const grow = (A, dir, len, t, depth) => {
     const B = [A[0] + dir[0] * len, A[1] + dir[1] * len, A[2] + dir[2] * len];
-    stick(b, A, B, t, t * 0.62, depth > 1 ? bark : mix(bark, BARK, 0.7));
+    if(depth===3)trunk(b,seed,B,t,bark,true);
+    else stick(b,A,B,t,depth?t*.62:0,depth>1?bark:mix(bark,BARK,.7));
     if (!depth) {
       spray(b,B,dir[0]*5+len,.37,seed===5?.93:.18);
       return;
@@ -173,7 +218,14 @@ function juniper(seed, R, snow=.55) {
   const b = new Builder(), rng = makeRng(seed);
   for (let k = 0; k < 3; k++) {
     const n = [9, 7, 4][k], turn = rng.next() * 6;
-    for (let i = 0; i < n; i++) bough(b, rng, { a: turn + (i + rng.range(-0.3, 0.3)) * 6.283 / n, y: 0.14 + k * 0.13, len: R * [1.08, 0.67, 0.46][k] * rng.range(0.75, 1.15), drop: 0.16 - k * 0.16, wide: 0.24, dark: 0.8 + k * 0.2, snow, steps: 2 });
+    for(let i=0;i<n;i++){
+      const a=turn+(i+rng.range(-.3,.3))*6.283/n;
+      const len=R*[1.08,.67,.46][k]*rng.range(.75,1.15);
+      const height=.137+k*.132+.039*Math.sin(seed+2*a);
+      bough(b,rng,{a,y:height,len,drop:.21-.19*k,wide:.202+.046*Math.cos(a+seed),
+        dark:.78+k*.21+.11*Math.cos(a*3),snow,steps:k===2?1:2});
+      if(k===0&&!(i%3))stick(b,[0,-.048,0],[Math.cos(a)*len*.47,height-.022,Math.sin(a)*len*.47],.034,.013,BARK);
+    }
   }
   return b.build();
 }
@@ -188,11 +240,11 @@ function thicket(seed,H,n) {
       const t=(j+.5)/pairs;
       const [x,y,w]=along(a,z,t);
       for(const side of [-1,1]){
-        const q=angle+side*leaves.range(.67,1.53)+j*1.43;
+        const q=angle+side*leaves.range(.69,1.48)+j*1.57;
         const dx=Math.cos(q),dz=Math.sin(q);
-        const len=leaves.range(.083,.154)*(1.12-.36*t);
+        const len=leaves.range(.095,.171)*(1.14-.51*t);
         const half=len*leaves.range(.21,.33),lift=leaves.range(-.16,.85);
-        const tone=mix(LEAF,BUD,leaves.range(.05,.6));
+        const tone=mix(LEAF,BUD,leaves.range(.06,.28)+t*.49);
         const blade=(s,r,k)=>vert(b,x+dx*s*len-dz*r*half,
           y+len*(lift*s+.09*Math.abs(r)+.06*r),w+dz*s*len+dx*r*half,
           -dx*lift-dz*r*.48,1,-dz*lift+dx*r*.48,tone.map(v=>v*k));
@@ -207,37 +259,52 @@ function thicket(seed,H,n) {
     const dx=Math.cos(q),dz=Math.sin(q),h=H*rng.range(.57,1)-span*.23;
     const wood=mix(RED,BARK,rng.range(.54,.95));
     const a=[dx*.04,-.069,dz*.04],joint=[dx*span*.44,h*.49,dz*span*.44];
-    const end=[dx*span,h,dz*span],fork=q+rng.range(.63,1.6)*(i%2?1:-1);
+    const bend=.077*Math.sin(seed+q*3);
+    const end=[dx*span+dz*bend,h,dz*span-dx*bend],fork=q+rng.range(.63,1.6)*(i%2?1:-1);
     const tip=[joint[0]+Math.cos(fork)*.19,h*.84,joint[2]+Math.sin(fork)*.19];
     stick(b,a,joint,.013,.008,wood);
-    stick(b,joint,end,.008,.0028,wood);
-    stick(b,joint,tip,.006,.002,wood);
-    shoot(joint,end,q,4);
+    stick(b,joint,end,.008,0,wood);
+    stick(b,joint,tip,.006,0,wood);
+    shoot(a,joint,q-.64,1);
+    shoot(joint,end,q,3);
     shoot(joint,tip,fork,2);
   }
   return deciduousMesh(b,true);
 }
 
-function grass(seed, n) {
-  const b = new Builder(), rng = makeRng(seed);
-  for (let i = 0; i < n; i++) {
-    const q = rng.next() * 6.283, r = rng.next() * 0.16, x = Math.cos(q) * r, z = Math.sin(q) * r, h = rng.range(0.13, 0.38), l = rng.range(0.12, 0.35), w = rng.range(.009,.019), c = mix(STRAW, LEAF, rng.next() * .92), nx = -Math.sin(q) * w, nz = Math.cos(q) * w;
-    const v = [[x - nx, 0, z - nz, 0.5], [x + nx, 0, z + nz, 0.5], [x + Math.cos(q) * l * 0.5 + nx, h * 0.75, z + Math.sin(q) * l * 0.5 + nz, 0.9], [x + Math.cos(q) * l * 0.5 - nx, h * 0.75, z + Math.sin(q) * l * 0.5 - nz, 0.9], [x + Math.cos(q) * l, h, z + Math.sin(q) * l, 1.15]].map(([a, y, d, s]) => vert(b, a, y, d, 0, 1, 0.3, c.map((k) => k * s)));
-    b.i.push(v[0], v[1], v[2], v[0], v[2], v[3], v[3], v[2], v[4]);
+// Tufts have young blades in the middle and pale folded seed heads.
+// Spend the extra tip faces on the tall blades by tapering short ones.
+function grass(seed,n){
+  const b=new Builder(),rng=makeRng(seed);
+  for(let i=0;i<n;i++){
+    const q=seed+i*2.4+rng.range(-.31,.31),r=rng.range(.014,.161);
+    const dx=Math.cos(q),dz=Math.sin(q),x=dx*r,z=dz*r;
+    const awn=i%8===0,h=awn?rng.range(.31,.369):rng.range(.147,.367)-r*.315;
+    const reach=awn?.108:rng.range(.089,.231)+r*.63;
+    const w=rng.range(.011,.021),c=mix(STRAW,LEAF,awn?.11:rng.range(.26,.94));
+    const blade=(s,t,side,v)=>{
+      const u=side*w+(s*s)*Math.sin(q*3)*.051;
+      return vert(b,x+dx*reach*s-dz*u,t*h-.012,z+dz*reach*s+dx*u,
+        -dx*(1-s)-dz*side*.39,.41+s,-dz*(1-s)+dx*side*.39,c.map(val=>val*v));
+    };
+    const a=blade(0,0,-1,.36),d=blade(0,0,1,.52);
+    if(i%2){
+      const mid=blade(.45,.78,.69,.94),tip=blade(1,1,0,1.12);
+      b.i.push(a,d,mid,a,mid,tip);
+    }else{
+      const left=blade(.34,.71,-.74,.76),right=blade(.34,.71,.67,.92);
+      const tip=blade(1,1,0,1.31);
+      b.i.push(a,d,right,a,right,left,left,right,tip);
+      if(awn){
+        const l=blade(.8,.89,-.91,1.36),r=blade(.8,.89,.91,1.03);
+        b.i.push(left,l,tip,right,tip,r);
+      }
+    }
   }
   return b.build();
 }
 
-function stone(seed,bare=false) {
-  const b = new Builder(), rng = makeRng(seed);
-  for (let k = 0; k < 3; k++) { const x = rng.range(-0.22, 0.22), z = rng.range(-0.2, 0.2), s = rng.range(0.12, 0.26); b.add(LUMP, matrixAt(x, s * 0.25, z, s * 1.2, s * 0.8, s, k), STONE, 0.2); if(!bare) b.add(LUMP, matrixAt(x - s * 0.05, s * 0.58, z - s * 0.3, s * 1.2, s * 0.5, s * 0.95, k), '#c3cfdc', 0.2); }
-  return b.build();
-}
-
-/** Everything so far is wood or stone: point it at the solid part of the sprig. */
-const solid = (b) => { for (let k = 0; k < b.uv.length; k += 2) if (b.uv[k] > 1 || !b.done) { b.uv[k] = 0.012; b.uv[k + 1] = 0.5; } b.done = true; };
-const OUTCROP = new THREE.DodecahedronGeometry(1,1);
-const LUMP = new THREE.IcosahedronGeometry(1, 1);
+const OUTCROP = [outcrop(5),outcrop(14),outcrop(17)];
 let nursery = null;
 const plants = () => (nursery ||= {
   fir: [fir(3, { H: 3.9, R: 1.3, rows: 11, snow: 0.86 }), fir(8, { H: 4.5, R: 1.2, rows: 12, snow: 0.7 }), fir(21, { H: 3.3, R: 1.25, rows: 9, snow: 0.95 }), fir(40, { H: 4.1, R: 1.05, rows: 11, snow: 0.8 })],
@@ -245,7 +312,7 @@ const plants = () => (nursery ||= {
   juniper: [juniper(2, 0.62), juniper(6, 0.78), juniper(11, 0.52)],
   thicket: [thicket(4, 0.72, 13), thicket(7, 0.58, 10), thicket(12, 0.85, 16)],
   grass: [grass(1, 26), grass(2, 32), grass(3, 21)],
-  stone: [stone(1), stone(2), stone(3)],
+  stone: [scree(1), scree(2), scree(3)],
 });
 
 let green;
@@ -253,7 +320,7 @@ const greenPlants = () => (green ||= {
   grass: plants().grass,
   birch: [birch(5,4.2,BIRCH),birch(9,3.7,BIRCH)],
   thicket: [thicket(4,.72,13),thicket(7,.58,10)],
-  stone: [stone(1,true),stone(2,true),stone(3,true)],
+  stone: [scree(1,true),scree(2,true),scree(3,true)],
   fir: [fir(3,{H:3.9,R:1.3,rows:11,snow:0}),fir(8,{H:4.5,R:1.2,rows:12,snow:0}),fir(21,{H:3.3,R:1.25,rows:9,snow:0})],
   juniper: [juniper(2,.62,0),juniper(6,.78,0),juniper(11,.52,0)]
 });
@@ -409,7 +476,7 @@ export function drifts(map, z, b, colour, wild) {
         const u=x+q*1.47-.235, v=y+t*1.6-.3, h=high(u,v);
         if(n<3 || (quarry && n<6)){
           const a=.13+.27*hash(x+3*n,y+3);
-          b.add(OUTCROP,matrixAt(u,h-.09,v,a*1.25,a*.78,a,q*6.28),
+          b.add(OUTCROP[n%3],matrixAt(u,h-.09,v,a*1.25,a*.78,a,q*6.28),
             quarry?['#a86d4a','#684837','#854f34'][n%3]:['#71644b','#6b6d56','#63594b'][n],.47);
         } else if(!quarry || n===9) wild.add('grass',u,v,h-.056,{size:.79+q*.47,tall:.7+t*.38});
       }

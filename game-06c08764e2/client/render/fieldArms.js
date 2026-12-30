@@ -20,7 +20,7 @@ import { legend } from './metalwork.js';
 // The issued designs have different silhouettes. Only workshop operations
 // are shared. All surfaces use local space for the existing lighting and rig.
 // The small raid silhouettes use eight sides. Inspection retains the curved shoulders.
-const equipped=(draw)=>(t)=>draw(t,workshop(t.floor?{...t,studio:false,sides:8}:t));
+const equipped=illustrateModel=>t=>illustrateModel(t,workshop(t.floor?{...t,studio:false,sides:8}:t));
 export const fieldArms={
   'shotgun-sluice':equipped(sluice), 'shotgun-thresher':equipped(thresher),
   'shotgun-plover':equipped(plover), 'pistol-needle':equipped(needle),

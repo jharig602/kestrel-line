@@ -118,6 +118,14 @@ export function streetPaint(g,map,P){
      line(points,'#0f17202c',r*1.58);
      line(points,'#e7d7a99a',.136,[2.4,2.7]);
    }
+   // Low ballast beneath the raised Freight rails. Leave a gap in the
+   // shoulder every few metres and keep the steel in the 3D rail batch.
+   for(const {kind,points} of map.land.lines)if(kind==='rail'){
+     const track=points.map(([x,z])=>[x+.5,z+.5]);
+     line(track,'#70624c59',3.92,[1.39,.58,2.72,.38]);
+     line(track,'#28292570',3.28);
+     line(track,'#5648338c',2.57,[.57,.57]);
+   }
    for(const x of [183,221])for(const [y,n] of [[13,14],[32,11],[48,19]]){
     for(let j=0;j<n;j++)line([[x-.48,y+j],[x+.48,y+j+.57]],j%2?yellow:'#312e26dd',.61);
    }

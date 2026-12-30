@@ -1,4 +1,5 @@
 import {freshPowder} from './freshPowder.js';
+import {snowFinish} from './groundFinish.js';
 // The same world-space fields are sampled by the terrain and its borders.
 // The pack is a persistent depth, independent of falling snow and camera motion.
 export const seasonGround=/* glsl */`
@@ -39,9 +40,11 @@ if(uClimate.w>.5 && (base==0.||base==1.||base==5.)){
   float layer=outside*crusted*mix(.26+.24*(grain-.5),.99,turf)*(1.-.57*marks.a)*(1.-.76*lane);
   vec4 snow=texture(uMat,vec3(p*.225,0.));
   vec3 ice=vec3(.71,.794,.884)*(.51+.67*snow.a+.38*(grain-.5)+.33*(seed-.5));
+  float snowRough=.92;
+  ${snowFinish}
   a.rgb=mix(mix(a.rgb,under,outside),ice,layer);
   kSlope=mix(kSlope,vec2(seed-.5,snow.a-.5)*.22,layer);
-  kRough=mix(kRough,.92,layer);
+  kRough=mix(kRough,snowRough,layer);
   ${freshPowder}
 }
 #endif

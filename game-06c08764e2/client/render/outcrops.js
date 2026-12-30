@@ -5,8 +5,7 @@ import {makeRng} from '../../shared/core/rng.js';
 const chip=new T.IcosahedronGeometry(.5,0);
 const rock=new T.IcosahedronGeometry(1,1);
 const trunk=new T.CylinderGeometry(.79,1,1,13,5,true).rotateZ(-Math.PI/2);
-const end=new T.CircleGeometry(1,13).rotateY(Math.PI/2);
-const branch=new T.CylinderGeometry(.48,1,1,7);
+const branch=new T.CylinderGeometry(.48,1,1,5);
 const up=new T.Vector3(0,1,0);
 const sides=[-1,1];
 
@@ -47,6 +46,32 @@ function outcrop(b,r){
   }
 }
 
+// Use the actual splintered end ring of the trunk. A separate flat disk
+// leaves daylight between the bark and the sawn face after deformation.
+function cutEnd(b,start,side,radius){
+  const offset=start+(side===1?0:5*14*3);
+  const rim=Array.from({length:13},(_,i)=>new T.Vector3().fromArray(b.p,offset+i*3));
+  const core=rim.reduce((c,v)=>c.add(v),new T.Vector3()).multiplyScalar(1/13);
+  core.y+=.071*radius;
+  const inner=rim.map((p,i)=>core.clone().lerp(p,.79+.05*Math.sin(3*i)));
+  const sap=new T.Color('#e5bd80'),wood=new T.Color('#b77d46');
+  const tri=(a,c,d,tint)=>{
+    const base=b.p.length/3;
+    for(const q of side===1?[a,c,d]:[a,d,c]){
+      b.p.push(q.x,q.y,q.z);b.n.push(side,0,0);
+      b.uv.push(57*4+.5+(q.z-core.z)/radius*.4,.5+(q.y-core.y)/radius*.4);
+      b.c.push(tint.r,tint.g,tint.b);
+    }
+    b.i.push(base,base+1,base+2);
+  };
+  for(let j=0;j<13;j++){
+    const k=(j+1)%13;
+    tri(core,inner[j],inner[k],wood);
+    tri(inner[j],rim[j],rim[k],sap);
+    tri(inner[j],rim[k],inner[k],sap);
+  }
+}
+
 // Three irregular, tapered stems. The bark strips, pale sapwood at
 // broken limbs and end grain are oriented to each stem before rotation.
 function fallen(b,r){
@@ -67,10 +92,16 @@ function fallen(b,r){
     }
     raw.computeVertexNormals();
     add(b,raw,matrixAt(0,0,0,len,rad,rad),['#644528','#493429','#806144'][j],56,.37);
+    // Longitudinal bark ridges and patches of exposed cambium.
+    for(let i=0;i<p.count;i++){
+      const rib=i%14%13,shade=.83+.19*Math.cos(5*rib+phase)+.14*Math.sin(i*.32);
+      const at=start+3*i;
+      b.c[at]*=shade;b.c[at+1]*=shade;b.c[at+2]*=shade;
+    }
     raw.dispose();
     for(const s of sides){
       const t=rad*(s===1?.79:1);
-      add(b,end,matrixAt(s*len*.488,0,0,t*.95,t*.95,t*.95,s===1?0:Math.PI),'#b57f46',57);
+      cutEnd(b,start,s,t);
       for(let i=0;i<4;i++){
         const a=phase+i*1.61,y=t*Math.sin(a),z=t*Math.cos(a);
         limb([s*(len*.5-.135),y*.88,z*.88],[s*(len*.5+.16*r()),y,z],.043,'#986d42',56);
@@ -86,12 +117,14 @@ function fallen(b,r){
     }
     const angle=[.032,-.106,.19][j],c=Math.cos(angle),s=Math.sin(angle);
     const offX=[-.055,.123,-.176][j],offZ=[-.39,.34,.058][j];
+    let floor=0;
+    for(let i=start+1;i<b.p.length;i+=3)floor=Math.min(floor,b.p[i]);
     for(let i=start;i<b.p.length;i+=3){
       for(const v of [b.p,b.n]){
         const x=v[i],z=v[i+2];
         v[i]=x*c-z*s;v[i+2]=z*c+x*s;
       }
-      b.p[i]+=offX;b.p[i+1]=Math.max(0,b.p[i+1]+(j===2?.687:rad*.9));b.p[i+2]+=offZ;
+      b.p[i]+=offX;b.p[i+1]+=j===2?.687:-floor;b.p[i+2]+=offZ;
     }
   }
   for(let i=0;i<16;i++){
@@ -107,7 +140,7 @@ function bank(b,r){
   const gauss=x=>Math.exp(-x*x);
   const smooth=x=>{const a=Math.min(1,Math.max(0,x));return a*a*(3-2*a)};
   const mesh=new T.PlaneGeometry(4,2,40,22).rotateX(-Math.PI/2);
-  const p=mesh.attributes.position;
+  const p=mesh.attributes.position,shade=new Float32Array(p.count);
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i);
     const line=.13+.14*Math.sin(2.09*x+phase)+.062*Math.sin(5.4*x-phase);
@@ -119,7 +152,14 @@ function bank(b,r){
     const curl=.022*Math.cos(28*q+2.8*x+1.7*Math.sin(5*x))+.012*Math.sin(51*q+5*x);
     const toe=.88+.086*Math.cos(4.2*x+phase)-.38*(x*.5)**4;
     const edge=smooth((1-Math.abs(z)/toe)*2.4)*smooth((1.96-Math.abs(x)-.66*z*z-.07*Math.cos(6*z+phase))*1.92);
-    const h=peak*edge*(ridge+apron+.075*lip*crown+.083+curl);
+    // A scalloped cornice on the lee side, with a darker hollow below
+    // the lip. Let the spurs die in the skirt so no seam meets the deck.
+    const scallop=q-.19-.084*Math.sin(3.8*x+phase)-.039*Math.sin(8*x);
+    const crest=gauss(scallop*9)*crown;
+    const hollow=gauss((scallop-.18)*8)*crown;
+    const ripples=Math.cos(18*q+4*x+phase)*gauss((q+.54)*3.5);
+    const h=peak*edge*(ridge+apron+.075*lip*crown+.083+curl+.146*crest-.101*hollow+.029*ripples);
+    shade[i]=edge*(.38*hollow+.077*(1-ripples)-.061*crest);
     mesh.attributes.uv.setY(i,Math.max(0,h));
     p.setXYZ(i,x+.024*Math.sin(11*z+phase)*(1-x*x*.25),Math.max(0,h),
       z+.025*Math.sin(8*x-phase)*(1-z*z));
@@ -130,7 +170,12 @@ function bank(b,r){
     if(p.getY(a[i])+p.getY(a[i+1])+p.getY(a[i+2])>.001)faces.push(a[i],a[i+1],a[i+2]);
   }
   mesh.setIndex(faces);
+  const start=b.c.length;
   add(b,mesh,matrixAt(0,0,0,.996,1,.996),'#eef4f9',58,0);
+  for(let i=0;i<p.count;i++){
+    const a=start+i*3;
+    b.c[a]*=1-shade[i];b.c[a+1]*=1-.66*shade[i];b.c[a+2]*=1-.32*shade[i];
+  }
   mesh.dispose();
 }
 

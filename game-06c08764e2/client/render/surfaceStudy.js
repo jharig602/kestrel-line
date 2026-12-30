@@ -205,7 +205,12 @@ if(finish>=55.&&finish<=59.){
     float moss=smoothstep(.54,.73,.53*dirt+.23*grain+.24*g)*smoothstep(.0,.64,kFace.y);
     vec3 flake=mix(vColor.rgb,granite.rgb,.41)*(.49+1.81*granite.a)*(.43+1.04*grain);
     diffuseColor.rgb=mix(flake,vec3(.137,.135,.043)*(.27+1.47*d),moss*.77)*(1.-fissure*.61);
-    kRough=.87;
+    // Wet fissures retain a dark seam between the larger glints of mica.
+    float crystal=smoothstep(.57,.8,.43*granite.a+.57*grain)*(1.-moss);
+    float soak=uStorm.x*smoothstep(.26,.77,dirt+fissure*.58);
+    diffuseColor.rgb*=1.-.27*soak;
+    diffuseColor.rgb+=crystal*vec3(.089,.082,.071);
+    kRough=.87-.28*crystal-.24*soak;
     kSlope=vec2(granite.a-.45,grain-.5)*.54;
   }else if(finish==56.){
     vec2 p=faceCoord*vec2(2.41,1.86);
@@ -214,7 +219,13 @@ if(finish>=55.&&finish<=59.){
     float peel=smoothstep(.482,.621,.46*g+.32*bark.a+.22*d);
     vec3 stem=mix(vColor.rgb*2.16,bark.rgb,.36)*(.62+2.1*bark.a);
     diffuseColor.rgb=mix(stem,vec3(.39,.217,.094)*(.71+.52*g),peel)*(.97-.47*split);
-    kSlope=vec2(bark.a-.37,d-.5)*.51;kRough=.86;
+    // Rain collects in longitudinal bark cracks and exposed sapwood
+    // stays lighter. Preserve the saw cut on the separate end-cap tag.
+    float gap=split*(1.-peel);
+    float absorb=uStorm.x*(.21+.57*gap+.13*drip);
+    diffuseColor.rgb*=1.-absorb*vec3(.36,.41,.47);
+    kSlope=vec2(bark.a-.37-.17*gap,d-.5)*.51;
+    kRough=.86-.18*peel-.25*absorb;
   }else if(finish==57.){
     vec2 p=faceCoord-.5;
     float ring=length(p)+.013*g+.024*d;
@@ -247,6 +258,13 @@ if(finish>=55.&&finish<=59.){
     float grit=uField>.5?swatch(1.,vW.xz*.41).a:dust;
     diffuseColor.rgb*=mix(.48+.28*grit+.42*dust,1.,loose);
     kSlope+=vec2(dust-.5,grit-.5)*(.47-.34*loose);
+    // The upper lip is scoured on the windward side. Narrow deposits
+    // on the lee face follow the same front as the loose grains.
+    float windward=dot(kFace.xz,vec2(-.963,-.270));
+    float ridge=smoothstep(.27,.59,.48*grit+.39*spread+.13*dust);
+    float fresh=uFront.y*loose*ridge*smoothstep(-.52,.41,kFace.y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.61,.72,.82),fresh*(.28-.15*windward));
+    kRough=mix(kRough,.63+.22*ridge,fresh);
   }else{
     // A shallow moving lens over the submerged tile grid. Accumulate
     // the reflection in the same pass as the permanent fittings.

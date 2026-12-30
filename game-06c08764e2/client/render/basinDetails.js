@@ -22,11 +22,12 @@ export function light(model,face,u,y,w,h,cols,rows,frame,glass){
   trim(u,y-.118,.167,w+.206,.111,.302,tin);
 }
 
-export function hip(scene,eave,pitch,colour,trim){
+export function hip(scene,eave,pitch,colour,trim,snowGrid){
   const {x,z,w,d,model}=scene,span=w/2+.37,run=d/2+.37;
   const ridge=eave+run*pitch;
   slate(model.skin,{x,z,span,run,eave,pitch,hip:true,tint:new THREE.Color(colour).toArray()});
-  depositGrid(model,Math.ceil(span*6),Math.ceil(run*6),false,(u,v)=>{
+  const [rows,columns]=snowGrid??[Math.ceil(span*6),Math.ceil(run*6)];
+  depositGrid(model,rows,columns,false,(u,v)=>{
     const a=span*(2*u-1),b=run*(2*v-1);
     return {base:[x+a,eave+pitch*Math.min(span-Math.abs(a),run-Math.abs(b))-.012,z+b],
       depth:.23+.035*Math.cos(2*a+3*b)+.021*Math.sin(b)};

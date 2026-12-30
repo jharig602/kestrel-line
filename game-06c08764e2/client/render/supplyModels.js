@@ -1,3 +1,5 @@
+import {relayModels} from './relayPickups.js';
+import {retailPickup} from './retailPickups.js';
 // Supply miniatures. Face coordinates match the armory and the worker skin.
 import {equipmentTools} from './equipment.js';
 import {lineById} from '../../shared/items/lineSupply.js';
@@ -19,7 +21,7 @@ export function supplyModel(id){
  const d=lineById[id];if(!d)return bigFindModel(id);
  if(!cache.has(id)){
    const [c,a]=supplyPaint(id);
-   const faces=d.type==='mod'?fittingModel(d,c,a):miniature(d,c,a);
+   const faces=d.type==='mod'?fittingModel(d,c,a):retailPickup(relayModels,id)||miniature(d,c,a);
    if(!faces.length)throw Error('No model for '+id);
    cache.set(id,faces);
  }
@@ -75,7 +77,30 @@ function miniature(d,c,a){
   }
  }
  if(d.type==='key'){
-   if(i<3){
+   if(d.id==='pass-checkpoint-courtyard-apartments'){
+     // Fluted brass apartment key and a clipped porcelain number tag.
+     const bronze=0xaa6930,teal=0x1a645e;
+     boxy(13,7,60,12,gold,0,6,1.4);
+     boxy(11,9,60,2.4,bronze,3.1,1,0);
+     boxy(11,5,58,1.3,ivory,3.1,1,0);
+     for(const [j,h] of [6,11,7,4,9].entries())
+       boxy(39-j*6,2-h*.5,5,h+1,gold,0,6,.65);
+     boxy(-13,7,6,19,bronze,0,7,1);
+     circle(-26,7,17,bronze,0,7,10);
+     circle(-26,7,14,gold,3,4,10);
+     circle(-27,7,10,teal,5,2,10);
+     for(const x of [-31,-27,-23])boxy(x,7,1.6,9,ivory,6.5,1,0);
+     circle(-38,2,4,iron,4,3);
+     poly([[-16,-4],[6,-4],[11,-11],[11,-25],[6,-31],[-16,-31],[-21,-25],[-21,-11]],bronze,0,5);
+     boxy(-5,-17,28,23,teal,3,3,2);
+     boxy(-4,-17,18,18,ivory,5,2,2);
+     boxy(-4,-17,3.2,12,iron,6,2,0);
+     boxy(-6,-12,5,2,iron,6,2,0);
+     boxy(-4,-23,9,2,iron,6,2,0);
+     circle(-16,-11,2.6,gold,5,3,8);
+     line(-38,2,-32,-11,2.7,silver,7,2);
+     line(-32,-11,-16,-11,2.7,silver,7,2);
+   }else if(i<3){
      const x=-25+i*3;
      boxy(7,2,64,11,silver,0,6,1);boxy(10,3,55,2,ivory,4,1,0);
      for(let j=0;j<5;j++){const h=6+((district+2)*(j+1)+i*3)%10;boxy(35-j*6,-h/2,4,h+6,silver,0,6,1);}

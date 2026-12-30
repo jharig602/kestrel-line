@@ -756,7 +756,7 @@ function looseMesh(g, level) {
   if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
   root.add(m);
   const reach=m.geometry.boundingBox.getSize(new THREE.Vector3());
-  const wide=Math.max(reach.x,reach.z);
+  const wide=Math.max(reach.x*m.scale.x,reach.z*m.scale.z);
   root.position.set(g.x, g.z * FLOOR_H + 0.01, g.y);
   root.userData = { z:g.z, x:g.x, y:g.y, id:g.id, item:g.item, n:g.n, wide, rarity:d.rarity };
   return root;

@@ -1,3 +1,4 @@
+import {exitFurniture} from './exitFurniture.js';
 import { personalSites, buildPersonal } from './personalSites.js';
 import { dispatchRadio } from './dispatchRadio.js';
 import { relayStations } from '../../shared/world/dispatchRelays.js';
@@ -48,6 +49,7 @@ import { container } from './containers.js';
 
 import { THREE, U, FLOOR_H, WALL_H, Builder, surface, matte, matrixAt, sectorMeshes, readyMaterials } from './surface.js';
 import { LAYER } from './materials.js';
+import { wireFinish } from './wireFinish.js';
 import { detailWindow, paintFloor, fenceTexture, detailTexture, cloudTexture } from './paint.js';
 import { landmark, MARK_LIGHT } from './marks.js';
 import { buildings, roof } from './roofs.js';
@@ -84,7 +86,7 @@ export function buildLevel(map, exits = map.extracts, mobile = false) {
 export function* levelSteps(map, exits = map.extracts, mobile = false) {
   if(!U.uMat.value)yield* materialSteps();
   readyMaterials();
-  shared ||= { fence: fenceTexture(), detail: detailTexture(), cloud: cloudTexture() };
+  shared ||= { fence: wireFinish(fenceTexture()), detail: detailTexture(), cloud: cloudTexture() };
   U.uCloud.value = shared.cloud;
   U.uDetail.value = shared.detail;
   U.uSize.value.set(map.w, map.h);
@@ -265,7 +267,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       // floor. UV.x is the photocell flag, UV.y is the per-circuit supply.
       const lenses = new Builder();
       for (const l of lanterns) {
-        if (!l.fixture) { lantern(props, l); continue; }
+        if (!l.fixture) { lantern(props, l, map.id); continue; }
         const start=lenses.uv.length/2;
         buildFixture(props,l,lenses);
         l.lensStart=start;
@@ -398,7 +400,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
 // ---------------------------------------------------------------------------
 
 /** Authored signals, desk lamps, vehicle lights and emergency markers. */
-function placeLanterns(map, z, exits) {
+export function placeLanterns(map, z, exits) {
   const f = map.floors[z], out = [];
   const open = (x, y) => x > 0 && y > 0 && x < f.w && y < f.h && !isSolid(f.walls.cells[y * f.w + x]);
   const add = (x, y, colour, r, power, mount) => out.push({ x, y, z, colour, r, power, ...mount });
@@ -414,8 +416,10 @@ function placeLanterns(map, z, exits) {
   for (const m of map.marks) {
     if ((m.z || 0) !== z) continue;
     const [colour, r, power, up] = MARK_LIGHT[m.kind];
-    // The glow comes from the side you can see, in front of the thing and not inside it.
-    out.push({ x: m.x + m.w / 2, y: m.y + m.h + 0.3, z, colour, r, power, up, vehicleLight:['lorry','coach','ambulance'].includes(m.kind), mark: true });
+    // This point lights the approach in the baked night atlas. It sits
+    // outside the footprint, so it cannot double as a visible lamp.
+    const vehicleLight=['lorry','coach','ambulance'].includes(m.kind);
+    out.push({ x: m.x + m.w / 2, y: m.y + m.h + 0.3, z, colour, r, power, up, vehicleLight, shaded: !vehicleLight, mark: true });
   }
   if(!z&&map.id==='checkpoint'){
     for(const x of [45.4,60.6])for(const y of [16,23,25])add(x,y,[1,.27,.13],4.6,.75,{mark:true,up:1.56});
@@ -579,7 +583,7 @@ function halos(lanterns) {
   return m;
 }
 
-function lantern(b, l) {
+function lantern(b, l, mapId) {
   if(l.spot)return spotlightHead(b,l);
   if (l.mark) return;
   if (l.bracket) {
@@ -599,6 +603,7 @@ function lantern(b, l) {
     b.box(l.x, 2.22, l.y, .44, .11, .21, '#ffca7b');
     return;
   }
+  if (l.exit && exitFurniture(b,mapId,l.exit))return;
   if (l.exit) {
     // Low roadside fixtures keep the approach open. They never serve as cover.
     const {kind,radius,require:q}=l.exit;
@@ -620,7 +625,13 @@ function lantern(b, l) {
       if(kind==='gate') {
         for(let j=0;j<4;j++) b.box(x,.18+j*.29,y+.44,.11,.29,.11,j%2?'#e5ded1':'#ae4725');
       } else if(kind==='rail') {
-        b.box(l.x+side*.68,.016,l.y,.085,.06,2*radius,'#aea898');
+        const railX=l.x+side*.68;
+        b.box(railX,.016,l.y,.085,.06,2*radius,'#876246');
+        b.box(railX,.076,l.y,.063,.012,2*radius,'#cbc8b7');
+        for(let j=-4;j<=4;j++){
+          b.box(railX,.031,l.y+j*radius*.21,.258,.018,.174,'#393736');
+          for(const t of [-1,1])b.box(railX+.091*t,.046,l.y+j*radius*.21,.033,.023,.042,'#8e8165');
+        }
       } else if(kind==='lift') {
         b.box(x,.02,y,.085,1.64,.085,steel);
         b.box(x,1.62,y,.26,.13,.22,stripe);
@@ -958,18 +969,22 @@ function* furnish(map, z, { props, glass, fence, wild }) {
         }
         continue;
       }
-      props.box(cx,0,cy,.086,2,.086,'#4e5a59');
+      // Soil splash warms the lower wire, with heavier staining on panels
+      // that have lost the galvanising on the post collar.
+      const wear=r*r, lower=[.76+.11*wear,.75-.28*wear,.72-.4*wear];
+      const upper=[.84,.89,.95];
+      props.box(cx,0,cy,.086,2,.086,r2<.29?'#4e5a59':'#5a686f');
       props.box(cx,0,cy,.21,.23,.21,'#6d6c5d');
       props.box(cx,.23,cy,.173,.039,.173,'#302f2a');
-      props.box(cx,.269,cy,.123,.059,.123,'#855438');
+      props.box(cx,.269,cy,.123,.059,.123,wear>.37?'#855438':'#6f7067');
       props.box(cx,1.86,cy,.121,.16,.121,'#b6884c');
       if((x+3*y)%5===0)props.box(cx,1.63,cy,.095,.18,.095,'#daac56');
       for (const [dx, dy] of [[1, 0], [0, 1]]) {
         const n = at(x + dx, y + dy);
         if (n===MAT.FENCE&&gaps?.[x+dx+(y+dy)*f.w])continue;
         if (!isSolid(n) || n === MAT.TREE || n === MAT.VOID) continue;
-        const a = [cx, 0, cy], e = [cx + dx, 0, cy + dy], nrm = [dy, 0, dx], col = [0.8, 0.85, 0.9];
-        fence.quad(a, e, [e[0], 1.95, e[2]], [a[0], 1.95, a[2]], nrm, [[0, 0], [1, 0], [1, 2], [0, 2]], col);
+        const a = [cx, 0, cy], e = [cx + dx, 0, cy + dy], nrm = [dy, 0, dx];
+        fence.quad(a, e, [e[0], 1.95, e[2]], [a[0], 1.95, a[2]], nrm, [[0, 0], [1, 0], [1, 2], [0, 2]], lower, upper);
         props.limb([cx, 1.95, cy], [cx + dx, 1.95, cy + dy], 0.05, '#77828d');
       }
     } else if (m === MAT.LOW) {

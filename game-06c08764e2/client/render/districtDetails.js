@@ -5,8 +5,8 @@ const ox='#812f20',fir='#234c43',iron='#293844',brass='#805329',blue='#235275';
 export const boards={
  blackpine:[['BLACKPINE',35,2,40.51,7.8,.94,fir],['SAW  HALL',178.5,1.92,39.52,8,.9,ox],['FIRE   •   AIR   BASE',58.5,1.95,59.5,7,.82,ox],['CANOE  HIRE',69.5,1.91,120.48,6.4,.83,fir],['SEED  BANK',179.5,2,126.48,6.4,.83,fir]],
  resort:[['KESTRELHORN',99,2.64,48.48,7.8,1.13,'#603522'],['LIFT   01',33,2,44.5,6,.82,blue],['WINTER   GARDEN',153,1.9,115.53,9.3,.89,fir],['SKI   RENTAL',157,1.9,83.5,6.4,.82,ox]],
- quarry:[['REDWATER',163,6.65,35.52,10,1.29,ox],['SUMP   PUMPS',102,1.97,133.5,8,.84,fir],['SCREEN  HOUSE',125.5,4.33,32.52,8.6,.96,iron],['DUST   CLINIC',22.5,1.9,105.5,7.3,.86,ox]],
- relay:[['SUMMIT   RELAY',100,6.6,65.47,12,1.06,ox],['WEATHER   LAB',27,2,76.48,8,.76,blue],['ANTENNA   WORKS',158.5,1.94,65.48,9,.86,iron],['AID   STATION',37,1.93,104.48,7,.81,ox],['TRACKING   02',147,1.92,31.47,8,.85,blue]],
+ quarry:[], // Owned by the individual cutaways.
+ relay:[], // Every building label now follows its cutaway.
  tunnels:[['NORTH   LINE',66,1.92,31.5,9.3,.91,brass],['PUMPS   03',99.5,1.91,63.48,6.4,.78,fir],['WINDING   ROOM',56.5,1.93,123.48,9,.82,ox],['REFUGE   B',158,1.89,120.5,7,.81,fir]]
 };
 const sides=[-1,1], steel='#526168', dark='#263039', amber='#f6b530', red='#b53a27', turquoise='#39747b', oak='#986337';
@@ -64,14 +64,25 @@ function forest(b){
  for(const s of sides){
    const x=86.5+1.43*s;
    for(const z of [123.63,126.59,129.39]){
-     b.box(x,.042,z,.146,.028,.34,steel);
-     b.box(x,.068,z,.082,.094,.139,dark);
+     b.box(x,.112,z,.146,.028,.34,steel);
+     b.box(x,.135,z,.082,.047,.139,dark);
      b.box(x,.159,z,.09,.048,.391,steel);
+     // Chamfered horns, lashing and two retaining bolts for each cleat.
+     for(const t of sides){
+       pipe(b,[x,.185,z+.174*t],[x,.221,z+.223*t],.051,steel);
+       pipe(b,[x,.133,z+.122*t],[x,.149,z+.122*t],.041,'#afadaa');
+       pipe(b,[x,.13,z+.051*t],[x+s*.153,.156,z+.148*t],.024,'#b79d72');
+     }
      const m=new THREE.Matrix4().makeRotationY(Math.PI*.5);
      m.setPosition(x+s*.136,-.095,z);
      const at=b.uv.length;b.add(ring,m,'#1d2225');b.finish(at,7);
    }
    b.box(x,.038,126.5,.117,.052,6.97,'#61452b');
+   for(let j=0;j<8;j++){
+     const z=123.435+.868*j;
+     b.box(x,.091,z,.122,.024,.852,j%3?'#836143':'#a07a51');
+     for(const t of sides)b.box(x,.115,z+t*.356,.037,.013,.034,steel);
+   }
  }
  // Timber landing piles and a moored pair of boats out on the lake.
  for(const x of [85,87.6])for(const z of [121,124,127,130]){
@@ -105,8 +116,17 @@ function forest(b){
       b.box(x,.115+.15*u**4,127+s*u*2.48,1.03*(1-u*u),.045,.085,j===2?'#f5e4b6':t===1?'#a02515':'#0a5759');
     }
   }
-  b.box(x-.118,.058,126.59,.498,.28,.51,t===1?'#395240':'#bf5b1b',.12);
-  for(const a of sides)b.box(x-.118+.155*a,.33,126.59,.046,.025,.51,dark,.12);
+  // Rolled dry sack, lid patch and two contrasting cinch buckles.
+  const sack=t===1?'#465e48':'#cc691f';
+  pipe(b,[x-.38,.206,126.59],[x+.141,.206,126.59],.369,sack);
+  b.box(x-.114,.335,126.57,.438,.046,.211,sack,.12);
+  b.box(x-.114,.378,126.59,.131,.014,.107,'#f2d399',.12);
+  for(const a of sides){
+   b.box(x-.118+.155*a,.335,126.59,.051,.062,.346,dark,.12);
+   b.box(x-.118+.155*a,.395,126.615,.068,.022,.073,steel,.12);
+   pipe(b,[x,.30,127+a*2.18],[x,.299,127+a*2.376],.056,steel);
+  }
+
   // Loft the hull in continuous strips. Bow and stern turn up past the
   // waterline while the gunwales flare out above the keel.
   const hull=new THREE.Color(t===1?red:amber).toArray();

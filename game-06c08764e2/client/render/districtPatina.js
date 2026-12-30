@@ -39,6 +39,33 @@ export function districtPatina(g,map,z,P,random){
       g.save();g.translate(x+.5,y+.5);g.rotate(Math.atan2(v-y,u-x));
       // Short plate joins and fasteners on the rails, concrete joints
       // in the galleries, gravel seams and rain cuts along the verges.
+      // A pair of broken wheel paths leads to a slotted drain near the
+      // shoulder. Vary the patch length without advancing the scenery RNG.
+      if(kind==='road'&&len>14&&r>=2){
+        const verge=r-.34,side=Math.sin(x*17+y*31)>.0?1:-1;
+        const lane=side*r*.51;
+        for(const wheel of [-.64,.64]){
+          const track=lane+wheel;
+          g.strokeStyle='#151a2021';g.lineWidth=.24;
+          g.beginPath();g.moveTo(3,track);
+          g.quadraticCurveTo(len*.53,track+.17*side,len-3,track-.04*side);
+          g.stroke();
+        }
+        const k=len*(.46+.14*Math.sin(x+y));
+        const strip=side*verge;
+        for(let i=-2;i<=2;i++){
+          const size=1.03+.32*Math.cos(u+i*1.4);
+          rect(k+1.32*i,strip-.125,size,.25,'#242d3873');
+          rect(k+1.32*i,strip-.055,size,.055,'#c8bcaf61');
+        }
+        g.strokeStyle='#15181cb5';g.lineWidth=.087;g.beginPath();
+        for(let i=0;i<=10;i++){
+          const t=side*(.8+.2*i),j=k+.14*Math.sin(x+i*2.04);
+          if(i)g.lineTo(j,Math.min(r-.43,Math.abs(t))*side);
+          else g.moveTo(j,t);
+        }
+        g.stroke();
+      }
       if(kind==='rail'){
         for(let k=1.45;k<len-1;k+=5.8)for(const side of [-1,1]){
           rect(k-.22,side*.72-.118,.44,.236,'#3e332dea');

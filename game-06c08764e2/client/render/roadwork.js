@@ -1,3 +1,4 @@
+import {trailFinish} from './trailFinish.js';
 
 // Shared by the survey and the ground texture. Keep bend radii inside the
 // cleared corridor. Lay all the edges before filling the intersecting lanes.
@@ -67,7 +68,7 @@ export function roadPaint(g,map,P,chart=false){
  g.save();exclude(null);
  // Fade into churned ground at the end of a drive. A hard round
  // cap is particularly conspicuous in snow or pale gravel.
- for(const {path,points} of drives){
+ for(const {path,points,kind,r} of drives){
    const [x,y]=points.at(-1),[a,b]=points.at(-2);
    const n=Math.hypot(a-x,b-y)||1;
    function wash(width,colour){
@@ -80,6 +81,7 @@ export function roadPaint(g,map,P,chart=false){
    wash(4.8,ice?'#78868e68':'#59463565');
    wash(3.95,ice?'#ccd3d598':'#aa916c8c');
    wash(2.55,'#41312857');wash(1.4,ice?'#d6dcdd75':'#b6a37c7b');
+   if(!chart && kind==='trail')trailFinish(g,points,r,ice);
  }
  g.restore();
  // Keep actual asphalt, aggregate and shoulders from the ground shader.
@@ -174,9 +176,16 @@ export function roadLines(g,map,bounds){
  for(const l of lines){
    const {kind,axis,sides,r}=l;
    if(kind==='rail'){
+     // Stagger ballast shoulders and timber ageing along the same axis.
+     // The wear pattern repeats every seven ties, including across chunks.
+     stroke(axis,3.69,'#58493660',[1.21,.43,2.87,.67]);
      stroke(axis,3.5,'#30271e85');
+     stroke(axis,2.69,'#1e1a1788',[.31,.43]);
      stroke(axis,2.56,'#412e21eb',[.25,.49]);
+     stroke(axis,2.53,'#94795c94',[.17,1.31,.17,3.53]);
      for(const {wheels:[p]} of sides){
+       stroke(p,.436,'#211e1bc9',[.232,.508]);
+       stroke(p,.32,'#826044',[.14,.6]);
        stroke(p,.24,'#1e1916');stroke(p,.145,'#a8693e');stroke(p,.061,'#d3cfbc');
      }
      continue;

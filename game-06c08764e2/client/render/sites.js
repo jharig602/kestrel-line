@@ -6,6 +6,11 @@ const axle=drum.clone().rotateX(Math.PI/2), pipe=drum.clone().rotateZ(Math.PI/2)
 const oval=new THREE.SphereGeometry(.5,12,7);
 const hoop=new THREE.TorusGeometry(.43,.07,5,16);
 const coil=hoop.clone().rotateX(Math.PI/2);
+// Joined turns of cable replace capped, overlapping cylinders. The flanges
+// hide the ends. Two different amounts of cable remain on these reels.
+const winding=new THREE.LatheGeometry(Array.from({length:11},(_,i)=>
+  new THREE.Vector2(i%2?.5:.467,(i-5)*.136)),14).rotateX(Math.PI/2);
+const eye=new THREE.CylinderGeometry(.5,.5,1,8).rotateX(Math.PI/2);
 const pair=[-1,1], tyre='#1c2227',iron='#37434a',zinc='#929f9d',glass='#264355',
   tan='#a89065',gold='#e4a634',pine='#89603b',cream='#e5dfc8',red='#bc432c',
   olive='#596044',blue='#377590',teal='#2d786f',orange='#e66822';
@@ -268,16 +273,30 @@ export function site(b,f) {
         for(let j=0;j<3;j++)shape(coil,.534*s,.246+j*.079,0,.593,.521,.593,tan);
       }
       break;
-    case 'spools': case 'reels':
+    case 'spools':
       for(const s of pair){
-        const x=.72*s,d=kind==='spools'?1.15:1.287;
-        shape(axle,x,.682,0,d,d,1.435,kind==='spools'?iron:cream);
+        const x=.72*s,d=s<0?1.19:.97;
+        shape(winding,x,.674,0,d,d,1,s<0?tyre:'#8c4c34');
         for(const t of pair){
-          if(kind==='spools')shape(axle,x,.682,.726*t,1.348,1.348,.112,tan);
-          shape(axle,x,.682,.791*t,.319,.319,.109,tyre);
+          shape(axle,x,.674,.724*t,1.348,1.348,.111,pine);
+          shape(eye,x,.674,.795*t,.44,.44,.048,zinc);
+          shape(eye,x,.674,.821*t,.238,.238,.028,tyre);
+          // Board joins, contrasting inventory stripe and blocking at the feet.
+          for(const side of pair){
+            box(x+.317*side,.132,.782*t,.015,1.084,.012,'#4b3023');
+            box(x+.408*side,0,.724*t,.246,.117,.181,tan);
+          }
+          box(x,.994,.783*t,.724,.101,.014,s<0?gold:teal);
+          box(x+.167,1.012,.791*t,.283,.049,.009,cream);
         }
-        if(kind==='spools')for(let i=-3;i<=3;i++)shape(axle,x,.682,i*.186,1.164,1.164,.065,'#805243');
-        else for(const t of pair)shape(axle,x,.682,t*.45,1.304,1.304,.067,teal);
+      }
+      break;
+    case 'reels':
+      for(const s of pair){
+        const x=.72*s;
+        shape(axle,x,.682,0,1.287,1.287,1.435,cream);
+        for(const t of pair)shape(axle,x,.682,.791*t,.319,.319,.109,tyre);
+        for(const t of pair)shape(axle,x,.682,t*.45,1.304,1.304,.067,teal);
       }
       break;
     case 'pulp': case 'blocks':
@@ -387,15 +406,32 @@ export function site(b,f) {
         can(.551,.978,0,.233,.35,red);
       }
       break;
-    case 'skiRack':
-      for(const s of pair)box(.88*s,0,0,.145,1.104,.687,pine);
-      box(0,.935,0,1.936,.112,.148,tan);
+    case 'skiRack': {
+      for(const s of pair){
+        box(.88*s,0,0,.154,.086,.797,iron);
+        box(.88*s,.083,0,.133,1.024,.158,pine);
+        rod(.88*s,.11,-.343,.88*s,.593,0,.079,pine);
+        box(.88*s,1.104,0,.163,.044,.191,zinc);
+      }
+      box(0,.935,-.116,1.936,.112,.122,tan);
+      box(0,.011,.235,1.69,.053,.237,pine);
       for(let i=0;i<8;i++){
-        const x=(i-3.5)*.193;
-        rod(x,.032,.249,x+.077,1.479,-.196,.131,[red,blue,cream,gold][i>>1],.082);
-        box(x,.594,.128,.108,.287,.112,tyre);
+        // Each pair has its own length, top sheet, edges and turned tips.
+        const x=(i-3.5)*.193,H=[1.514,1.673,1.441,1.594][i>>1];
+        const colour=[red,blue,cream,gold][i>>1],trim=(i>>1)===2?blue:cream;
+        const at=(y,dz=0)=>[x,y,.246-.292*y+dz];
+        rod(...at(.056),...at(H),.127,colour,.043);
+        rod(...at(H),...at(H+.117,.095),.116,colour,.043);
+        rod(...at(H+.117,.095),...at(H+.135,.119),.093,tyre,.042);
+        for(const y of [H-.139,H-.088,.283])rod(...at(y,.024),...at(y+.028,.024),.129,trim,.01);
+        rod(...at(.54,.032),...at(.872,.032),.081,tyre,.034);
+        for(const y of [.551,.817]){
+          box(x,y,at(y,.076)[2],.112,.068,.095,iron);
+          box(x,y+.032,at(y,.119)[2],.083,.033,.026,zinc);
+        }
       }
       break;
+    }
     case 'chair':
       for(const s of pair)box(s*1.29,0,0,.112,1.173,.132,zinc);
       box(0,.376,0,2.71,.112,.702,iron);

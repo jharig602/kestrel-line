@@ -79,13 +79,21 @@ export const terrainFinish=`
       vec4 granite=swatch(9.,strata*.187+driftUV*.48);
       vec4 ballast=swatch(10.,bend*.331);
       vec3 rock=mix(ballast.rgb,granite.rgb,outcrop)*(.67+.65*grit+.48*chip.z);
+      // Cool crushed faces, warmer fines in the cavities. The existing
+      // cell distance supplies the edge fade without a second atlas read.
+      float gravel=(1.-outcrop)*rangeFade;
+      float broken=smoothstep(.31,.71,.62*ballast.a+.38*chip.z);
+      float fines=(1.-facet)*(.64+.36*mid);
+      rock*=mix(vec3(1.),mix(vec3(.84,.82,.79),vec3(1.16,1.19,1.21),broken)
+                * (1.-vec3(.19,.26,.31)*fines),gravel);
+      kSlope+=weight*gravel*chip.zw*(.087*broken-.061*fines);
       if(uRegionID==6.)rock*=mix(vec3(.71,.77,.85),vec3(1.32,.88,.61),clump);
       if(uRegionID==2.)rock*=vec3(.79,.82,.84);
       float strataLine=sin(strata.y*15.+mid*9.+grit*.8);
       rock*=.54+.48*facet+.14*strataLine*outcrop;
       a.rgb=mix(a.rgb,rock,.68*weight);
       kSlope+=weight*rangeFade*chip.zw*(.27+.4*(1.-facet));
-      kRough=mix(kRough,.86-.25*granite.a,weight*.72);
+      kRough=mix(kRough,.86-.25*granite.a+gravel*(.072*fines-.045*broken),weight*.72);
     }
     if(uTerrain<.5){
       // Sastrugi crossing the snowpack. A compact blue windward hollow,
