@@ -1,3 +1,4 @@
+import {approach} from './outlands.js';
 import { hasRiver } from './country.js';
 import { dangerRim } from './horizon.js';
 // Everything here joins the existing terrain batches or the baked floor atlas.
@@ -29,7 +30,7 @@ const accents={
   quarry:'#ff9950',mill:'#efba6c',checkpoint:'#e8aa47',freight:'#ec934d',blackpine:'#a6bf76',
   resort:'#74bfd6',relay:'#de6a44',tunnels:'#61bcb1'
 };
-export function shoreline(map,land,wild,props,hash) {
+export function shoreline(map,land,wild,props,hash,shorelineWater) {
   if (!map.contour || map.id==='tunnels'||map.id==='freight') return;
   const {w,h,deck,walls}=map.floors[0];
   const gaps=dangerRim(map);
@@ -43,6 +44,12 @@ export function shoreline(map,land,wild,props,hash) {
         props.box(x+.5,1.53,y+.5,.12,.13,.12,accents[map.id]);
       }
       continue;
+    }
+    // A dry outer cell can be the continuation of a street or forest.
+    // Reserve the bank mesh for actual water and avoid curbside boulders.
+    if(map.land&&(x<=0||x>=w-1||y<=0||y>=h-1)){
+      if(river&&shorelineWater&&!shorelineWater(x,y))continue;
+      if(approach(map,x+.5,y+.5)<.9)continue;
     }
     const bank=!edge(x-1,y)||!edge(x+1,y)||!edge(x,y-1)||!edge(x,y+1);
     if(!river&&bank&&k<.32){

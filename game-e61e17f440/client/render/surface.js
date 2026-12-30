@@ -487,6 +487,43 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     // The uncut gallery roof falls into darkness beyond the lit rock face.
     a.rgb*=vec3(.25,.29,.35)*(.3+.7*(1.-smoothstep(.0,6.,vFaceUV.y)));
   #endif
+  #if COUNTRY == 1 || COUNTRY == 2 || defined(GROUND)
+    // Sample the same two scales of asphalt across the quayside seam.
+    // Keep paint, water and building floors out of the transition.
+    {
+      float port=0.,pave=0.;
+      #ifdef GROUND
+        if(uRegionID==2.&&uStorey==0.&&base==1.){
+          float edge=min(vW.x,uSize.x-vW.x);
+          float quay=(1.-smoothstep(.9,4.6,edge+1.3*(mid-.5)))
+            *smoothstep(12.,14.,vW.z)*(1.-smoothstep(99.,102.,vW.z));
+          float yard=(1.-smoothstep(.9,4.6,uSize.y-vW.z+1.3*(big-.5)))
+            *smoothstep(182.,186.,vW.x)*(1.-smoothstep(243.,246.,vW.x));
+          port=1.;
+          pave=max(quay,yard)*(1.-smoothstep(.13,.35,max(marks.r,marks.g))*marks.a);
+        }
+      #else
+        pave=smoothstep(.03,.89,-vFaceUV.y+.35*(mid-.5))*step(vFaceUV.y,-.001);
+        port=smoothstep(1.02,1.25,-vFaceUV.y);
+      #endif
+      if(pave>0.){
+        vec2 pad=abs(fract(vW.xz/vec2(4.75,5.4))-.5);
+        float joint=smoothstep(.486,.499,max(pad.x,pad.y));
+        vec2 coarse=vW.xz*.155+driftUV*.24;
+        vec2 fine=mat2(.81,-.59,.59,.81)*vW.xz*.293;
+        vec4 grit=textureGrad(uMat,vec3(coarse,1.),dx*.62,dy*.62);
+        vec4 fleck=textureGrad(uMat,vec3(fine,1.),dx*1.17,dy*1.17);
+        vec3 stone=mix(vec3(.064,.07,.074),vec3(.096,.099,.11),port);
+        stone*=clamp(.83+.32*mid+.79*(grit.a-.5)+.48*(fleck.a-.5),.46,1.58);
+        stone*=1.-.29*joint*port;
+        stone*=1.-.23*uClimate.x;
+        float weight=pave*(1.-.46*uYear.z);
+        a.rgb=mix(a.rgb,stone,weight);
+        kSlope=mix(kSlope,.21*vec2(grit.a-fleck.a,grit.a-.5),weight);
+        kRough=mix(kRough,.78,weight);
+      }
+    }
+  #endif
   diffuseColor.rgb *= a.rgb;
 }
 #elif defined(ROOF) && !defined(GRIME)

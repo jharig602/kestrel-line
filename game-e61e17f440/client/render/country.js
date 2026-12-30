@@ -1,3 +1,4 @@
+import {approach,backdrop,yard,outskirts,exteriorPlant} from './outlands.js';
 import {valleyHeight,leaveClear,stream} from './valley.js';
 import { bandAt } from '../../shared/world/border.js';
 // One sheet follows the actual deck, including bays cut into the rectangular
@@ -25,7 +26,7 @@ export function ridge(map, x, y, hash) {
   return (south ? 0.85 : 2.35) + roll(x * 0.9, y * 1.1) * (south ? 0.22 : 0.5) + hash(x, y) * (south ? 0.25 : 0.75);
 }
 
-export function country(map,wild,hash){
+export function country(map,wild,hash,land){
   const {w,h,id}=map,deck=map.floors[0].deck;
   const mine=map.light==='dark',river=hasRiver(id,map.land), alpine=id==='resort'||id==='relay';
   const R=apron,W=w+2*R+1,H=h+2*R+1;
@@ -104,8 +105,27 @@ export function country(map,wild,hash){
   if(id==='freight')for(let y=-R;y<=h+R;y++)for(let x=-R;x<=w+R;x++){
     const i=index(x,y);
     if(y<=11||y<=54&&x>=83&&x<=159){heights[i]=-.26;wet[i]=2.83}
-    else if(y<70||y<104&&(x<1||x>w-1)||x>183&&x<245&&y>150){heights[i]=-.07;wet[i]=0}
+    else if(y<70||y<104&&(x<=1||x>=w-1)||x>183&&x<245&&y>150){heights[i]=-.07;wet[i]=0}
   }
+  const lanes=new Float32Array(W*H).fill(20);
+  for(let y=-R;y<=h+R;y++)for(let x=-R;x<=w+R;x++){
+    if(x>1&&x<w-1&&y>1&&y<h-1)continue;
+    const i=index(x,y),lane=lanes[i]=approach(map,x,y);
+    // The inner corner of a dry boundary was assigned shallow water
+    // because it still lies one metre inside the rectangular array.
+    if(map.land&&river&&x>=1&&y>=1&&x<=w-1&&y<=h-1&&wet[i]>0){
+      const u=x===1?0:x===w-1?w:x,v=y===1?0:y===h-1?h:y;
+      if(!wet[index(u,v)]){wet[i]=0;heights[i]=-.035}
+    }
+    heights[i]=backdrop(map,x,y,heights[i],wet[i],lane);
+  }
+  // Use the terrain's triangle split for every footing.
+  if(land)outskirts(map,land,hash,(x,y)=>{
+    const X=Math.floor(x),Y=Math.floor(y),u=x-X,v=y-Y,i=index(X,Y);
+    const at=f=>u+v<=1?f[i]*(1-u-v)+f[i+1]*u+f[i+W]*v:
+      f[i+W+1]*(u+v-1)+f[i+1]*(1-v)+f[i+W]*(1-u);
+    return {h:at(heights),wet:at(wet)};
+  });
   const sheet=new Builder(),lookup=new Int32Array(W*H).fill(-1);
   const far=(a,b)=>id==='checkpoint'?a:a===-R+1?a-96:a===b+R-1?a+96:a;
   function vertex(x,y){
@@ -118,7 +138,10 @@ export function country(map,wild,hash){
     // material come from world position, independent of mesh density.
     sheet.p.push(far(x,w),heights[i],far(y,h));
     sheet.n.push(dx/len,2/len,dz/len);
-    sheet.uv.push(wet[i],Math.min(12,dist[i]));
+    // Negative dry samples encode distance across the road shoulder.
+    const lane=lanes[i],hard=yard(map,x,y);
+    sheet.uv.push(wet[i],wet[i]>0?Math.min(12,dist[i]):hard?-1.3:
+      lane<2?Math.max(-1,Math.min(0,(lane-.68)*.68)):Math.min(12,dist[i]));
     const shade=.94+.095*roll(x*.37,y*.42);
     sheet.c.push(shade,shade,shade);
     return lookup[i]=n;
@@ -128,6 +151,15 @@ export function country(map,wild,hash){
     const a=vertex(x,y+1),b=vertex(x+1,y+1),c=vertex(x+1,y),e=vertex(x,y);
     sheet.i.push(a,b,c,a,c,e);
     const i=index(x,y),d=dist[i];
+    if(approach(map,x+.5,y+.5)<.9||yard(map,x+.5,y+.5))continue;
+    const exterior=x<0||x>=w||y<0||y>=h;
+    if(exterior&&d<=36&&!(id==='checkpoint'&&leaveClear(x,y))&&!(alpine&&y<0&&y>=-7)){
+      const u=.08+.84*hash(x,y),v=.08+.84*hash(y+11,x);
+      const at=f=>u+v<=1?f[i]*(1-u-v)+f[i+1]*u+f[i+W]*v:
+        f[i+W+1]*(u+v-1)+f[i+1]*(1-v)+f[i+W]*(1-u);
+      exteriorPlant(map,wild,hash,x+u,y+v,at(heights),at(wet),d,approach(map,x+u,y+v));
+      continue;
+    }
     if(id==='freight'&&(y<103||y>150&&x>182&&x<246)||mine||d>35||(id==='checkpoint'&&leaveClear(x,y))||verge(map,x,y)||(alpine&&y<0&&y>=-7))continue;
     const k=hash(x+77,y+77),u=.14+.72*hash(x,y),v=.14+.72*hash(y+11,x);
     const X=x+u,Y=y+v;
@@ -146,5 +178,9 @@ export function country(map,wild,hash){
   }
   // The same samples keep boats off dry islands and out of the shallows.
   const afloat=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&wet[index(x,y)]>1.15;
-  return {sheet,afloat};
+  const shorelineWater=(x,y)=>{
+    const i=index(x,y);
+    return Math.max(wet[i],wet[i+1],wet[i+W],wet[i+W+1])>.03;
+  };
+  return {sheet,afloat,shorelineWater};
 }

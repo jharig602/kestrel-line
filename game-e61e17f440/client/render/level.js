@@ -225,7 +225,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       if (z === 0) {
         yield 'Shaping terrain';
         const land = new Builder();
-        const {sheet:terrain,afloat}=country(map,wild,hash);
+        const {sheet:terrain,afloat,shorelineWater}=country(map,wild,hash,land);
         yield 'Preparing ground cover';
         sectors(terrain,skin({}, { country: !outdoors?3:hasRiver(map.id,map.land)?2:1, glint:!bare&&outdoors }),false);
         if(map.id==='checkpoint'){
@@ -233,7 +233,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
           sectors(distant,skin({},{}));
         }
         yield 'Preparing shoreline';
-        shoreline(map,land,wild,props,hash);
+        shoreline(map,land,wild,props,hash,shorelineWater);
         boundary(map,props,land,mesh,skin,disposables,hash,afloat);
         if(!land.empty) sectors(land,skin({}, { grime:true }));
         if (outdoors) { undergrowth(map, wild); if (!bare) banked(map, snow); }
