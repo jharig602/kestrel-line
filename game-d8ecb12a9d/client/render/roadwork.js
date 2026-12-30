@@ -1,3 +1,4 @@
+import {laneWear} from './laneWear.js';
 import {clipRoads,roadLayout,roadKnots} from './roadLayout.js';
 import {trailFinish} from './trailFinish.js';
 
@@ -52,13 +53,23 @@ export function roadPaint(g,map,P,chart=false){
  // Keep gravel below the asphalt at T junctions. Cut the same lane
  // envelopes from the service paths, on both ground and survey.
  const roads=lanes.filter(l=>l.kind!=='gallery');
+ // A drive stroke stays inside its control hull expanded by 2.85 m
+ // (the maximum wash radius). Leave extra room for raster filtering.
+ // Avoid stacking full-map clip masks for streets far from every trail.
+ const driveBounds=drives.map(({points})=>{
+   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+   return [Math.min(...xs)-3.25,Math.min(...ys)-3.25,Math.max(...xs)+3.25,Math.max(...ys)+3.25];
+ });
  function exclude(l){
    for(const other of roads){
      if(l===other)continue;
      for(let j=1;j<other.points.length;j++){
        const [a,b]=other.points[j-1],[x,y]=other.points[j];
+       const R=other.r-.3;
+       if(!l&&!driveBounds.some(([left,top,right,bottom])=>
+         Math.min(a,x)-R<=right&&Math.max(a,x)+R>=left&&Math.min(b,y)-R<=bottom&&Math.max(b,y)+R>=top))continue;
        const cut=new Path2D();cut.rect(-2,-2,map.w+4,map.h+4);
-       const edge=Math.atan2(y-b,x-a),R=other.r-.3;
+       const edge=Math.atan2(y-b,x-a);
        cut.moveTo(a+R*Math.cos(edge+Math.PI/2),b+R*Math.sin(edge+Math.PI/2));
        cut.arc(a,b,R,edge+Math.PI/2,edge+Math.PI*1.5);
        cut.arc(x,y,R,edge-Math.PI/2,edge+Math.PI/2);cut.closePath();
@@ -88,6 +99,7 @@ export function roadPaint(g,map,P,chart=false){
  // Keep actual asphalt, aggregate and shoulders from the ground shader.
  // A translucent full-width road painted on top flattens all three.
  if(!chart){
+   laneWear(g,roadLayout(map),map.id);
    for(const {path,r,kind} of lanes)if(kind==='gallery'){
      stroke(path,2*r-.18,'#14232838');
      stroke(path,2*r-.61,'#8c9c9921');

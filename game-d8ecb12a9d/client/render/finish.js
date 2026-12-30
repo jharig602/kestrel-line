@@ -1,3 +1,4 @@
+import {interiorFloor} from './interiorFloor.js';
 import {clipRoads} from './roadLayout.js';
 // Fine detail is baked once into the existing terrain textures. No extra
 // render targets, image downloads or per-frame geometry for mobile devices.
@@ -26,6 +27,7 @@ export function finishFloor(g,map,z,P,wall,at,open,random) {
       g.restore();
     }
   }
+  interiorFloor(g,map,z,wall,at,open);
   // Runners, terrazzo mosaics and numbered loading bays follow room bounds.
   // Only paint the interior of an uninterrupted patch of finished floor.
   for(const q of map.zones) {

@@ -1,6 +1,7 @@
 import {clipRoads} from "./roadLayout.js";
 import {districtPatina} from './districtPatina.js';
 import {streetPaint} from "./quayside.js";
+import {forestFloor} from './forestFloor.js';
 import {lanePaint} from './lanePaint.js';
 import {icePaint} from './outdoors.js';
 import {roadPaint,roadLines} from "./roadwork.js";
@@ -120,6 +121,7 @@ export function paintFloor(map, z, exits) {
   const at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? 'rock' : SURFACES[f.surface[y * f.w + x]]);
   const wall = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? MAT.ROCK : f.walls.cells[y * f.w + x]);
 
+  if(!z)forestFloor(g,map,P,at);
   if(!z && map.trails?.length) {
     g.save();g.scale(P,P);g.lineCap='round';g.lineJoin='round';
     for(const [i,line] of map.trails.entries()) {

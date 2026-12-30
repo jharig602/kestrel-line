@@ -325,6 +325,34 @@ const greenPlants = () => (green ||= {
   juniper: [juniper(2,.62,0),juniper(6,.78,0),juniper(11,.52,0)]
 });
 
+// Repeated unions of instance spheres can drift towards the first
+// tree planted. Test the centre of the closed patch as well, once,
+// after the final elevation and instance transforms have been uploaded.
+export function fitPatch(mesh,wind=true){
+  mesh.computeBoundingSphere();
+  const shell=mesh.geometry.boundingSphere, patch=mesh.boundingSphere;
+  const local=new THREE.Matrix4(), item=new THREE.Sphere();
+  const bounds=new THREE.Box3(), centre=new THREE.Vector3();
+  let scale=0;
+  for(let i=0;i<mesh.count;i++){
+    mesh.getMatrixAt(i,local);
+    item.copy(shell).applyMatrix4(local);
+    bounds.expandByPoint(item.center);
+    scale=Math.max(scale,local.getMaxScaleOnAxis());
+  }
+  bounds.getCenter(centre);
+  let radius=0;
+  for(let i=0;i<mesh.count;i++){
+    mesh.getMatrixAt(i,local);
+    item.copy(shell).applyMatrix4(local);
+    radius=Math.max(radius,centre.distanceTo(item.center)+item.radius);
+  }
+  if(radius<patch.radius)patch.set(centre,radius);
+  // Storm-air displacement is in local space, before the instance scale.
+  const h=Math.max(0,shell.center.y+shell.radius);
+  if(wind)patch.radius+=scale*(.0095*h*h+.032*Math.min(h,1.2));
+}
+
 /** Collects where things stand, then builds them all at once. */
 export class Wild {
   constructor(bare=false) { this.bare=bare; this.beds = new Map(); }
@@ -361,6 +389,7 @@ export class Wild {
       if(kind==='stone')flags.STONE=1;
       const m = new THREE.InstancedMesh(geo, mats[kind], at.length);
       at.forEach(([where, v, warm], i) => { m.setMatrixAt(i, where); m.setColorAt(i, tint.setRGB(v * (.81 + warm * .43), v, v * (1.13 - warm * .46))); });
+      fitPatch(m,kind!=='stone');
       m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
       group.add(m); disposables.push({ dispose: () => m.dispose() });
     }

@@ -1126,6 +1126,16 @@ const LIGHT = /* glsl */`
     float skyLum=(.31+.69*skyView)*(.42+.78*cloudBand);
     vec3 env=mix(vec3(.14,.22,.32),vec3(.34,.39,.43),uSky.x)*skyLum*open*(1.-.95*uNight);
     float fresnel=.042+.958*pow(grazing,5.);
+    #ifdef ROOF
+    #if ROOF == 5
+    // A pane carries the softer sky above a broken tree line. Keep the
+    // reflection independent of the room lamp, including during outages.
+    float glassHorizon=smoothstep(-.16,.04,reflectedRay.y+.38*(cloudBand-.55));
+    float paneEdge=smoothstep(.65,.97,length(kFace.xz));
+    outgoingLight+=paneEdge*mix(vec3(.04,.076,.079),vec3(.21,.31,.39),glassHorizon)
+       *(.25+.75*cloudBand)*(.29+fresnel)*(1.-.92*uNight);
+    #endif
+    #endif
     float sheen=shiny*shiny;
     outgoingLight+=env*sheen*(.11+fresnel+.56*filmWet);
     #ifdef GRIME
@@ -1150,6 +1160,11 @@ const LIGHT = /* glsl */`
       vec3 image=env*(.16+.95*skyline+stripe*.73);
       outgoingLight+=image*(kGlaze*(.065+.81*fresnel)+kCoat*(.034+.32*fresnel)+kTrim*.33);
       outgoingLight+=fire*(kGlaze*.36+kCoat*.11+kTrim*.21)*grazing;
+      // A clear lacquer has a broad sky lobe. Bare trim carries a
+      // tighter, brighter streak, softened on overcast days.
+      float lip=1.-smoothstep(.008,.068+.095*uSky.x,abs(reflectedRay.y-.16*woods));
+      float flake=kCoat*(.025+.085*skyline)+kTrim*.19+kGlaze*.085;
+      outgoingLight+=env*lip*flake*(.45+.55*shiny);
     #endif
     #ifdef ROOF
     #if ROOF == 5
@@ -1262,7 +1277,17 @@ const FOG = /* glsl */`
   // Retain colour on static outdoor architecture. Keep all unseen rooms
   // and the view out from an interior at the original concealment level.
   hidden=mix(hidden,c*vec3(.36,.46,.55)+vec3(.0015,.004,.008),(1.-.39*uNight)*step(.501,uHaze.w)*(1.-uIn)*(1.-in_)*.89);
-  c = mix(mix(hidden, dimmed, seen.g), c, v);
+  // Keep the concealed side free of new scene information. The dark
+  // adaptation floor depends only on weather and distance to the player.
+  // No light, colour, or depth is sampled from behind a partition.
+  float airFill = smoothstep(1.1,12.,distance(vW.xz,uMe.xy));
+  vec3 toe = mix(vec3(.008,.010,.013),vec3(.014,.018,.023),airFill);
+  toe *= (1.-.53*uNight)*(1.-uTubes.z)*(.88+.22*uSky.y+.18*uSky.w);
+  hidden += toe;
+  // Roll the edge inward, on the visible side only. Leave the visibility
+  // texture used for interaction, beams, actors and roof removal untouched.
+  vec2 edge = seen * mix(vec2(.7),vec2(1.),smoothstep(vec2(0.),vec2(.85),seen));
+  c = mix(mix(hidden, dimmed, edge.g), c, edge.r*uDim);
   // Ground fog: lies low, thickens with distance, and glows where a lamp is in it.
   // People are never fogged. This is weather, and the server has already decided who you see.
   float far = smoothstep(5.0, 30.0, distance(vW.xz, uFocus)), low = exp(-max(vW.y-uGrade, 0.) * .62);
@@ -1507,7 +1532,13 @@ export function sectorMeshes(builder,cell=32) {
     for(const name in geo.attributes)g.setAttribute(name,geo.attributes[name]);
     g.setIndex(indices);
     g.boundingBox=bounds;
-    g.boundingSphere=bounds.getBoundingSphere(new THREE.Sphere());
+    // A long diagonal road or scattered set of props rarely fills the
+    // corners of its sector box. Bound just the referenced vertices while
+    // retaining the shared attributes and the exact shadow geometry.
+    const centre=bounds.getCenter(new THREE.Vector3());
+    let r2=0;
+    for(const k of indices)r2=Math.max(r2,tmpV.fromArray(p,k*3).distanceToSquared(centre));
+    g.boundingSphere=new THREE.Sphere(centre,Math.sqrt(r2)+.0001);
     sectors.push(g);
   }
   return sectors;

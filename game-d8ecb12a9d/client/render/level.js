@@ -1,4 +1,5 @@
 import {exitFurniture} from './exitFurniture.js';
+import {roadBed} from './laneWear.js';
 import { personalSites, buildPersonal } from './personalSites.js';
 import { dispatchRadio } from './dispatchRadio.js';
 import { relayStations } from '../../shared/world/dispatchRelays.js';
@@ -483,6 +484,7 @@ export function groundCells(map,z) {
 }
 function groundMaps(map,z) {
   const f=map.floors[z],{base,snow}=groundCells(map,z);
+  roadBed(map,z,base,LAYER);
   const tex = (d, filter, format=THREE.RedFormat) => { const t = new THREE.DataTexture(d, f.w, f.h, format); t.magFilter = t.minFilter = filter; t.needsUpdate = true; return { value: t }; };
   return { base: tex(base, THREE.NearestFilter), snow: tex(snow, THREE.LinearFilter) };
 }
