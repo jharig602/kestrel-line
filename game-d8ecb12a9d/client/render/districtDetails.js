@@ -1,8 +1,12 @@
+import {millSeat} from './millLandings.js';
 // Building lettering shares a single atlas per district. Each face sits on
 // its own lintel and follows the same ground height as the entrance.
 import {THREE} from './surface.js';
 const ox='#812f20',fir='#234c43',iron='#293844',brass='#805329',blue='#235275';
 export const boards={
+ mill:[['FERRY   •   DEPARTURES',148.52,1.63,124.51,3.34,.43,blue],
+       ['06:15    09:30    12:45',148.52,1.14,124.51,3.34,.49,fir],
+       ['15:00    18:30    21:00',148.52,.65,124.51,3.34,.49,fir]],
  blackpine:[['BLACKPINE',35,2,40.51,7.8,.94,fir],['SAW  HALL',178.5,1.92,39.52,8,.9,ox],['FIRE   •   AIR   BASE',58.5,1.95,59.5,7,.82,ox],['CANOE  HIRE',69.5,1.91,120.48,6.4,.83,fir],['SEED  BANK',179.5,2,126.48,6.4,.83,fir]],
  resort:[['KESTRELHORN',99,2.64,48.48,7.8,1.13,'#603522'],['LIFT   01',33,2,44.5,6,.82,blue],['WINTER   GARDEN',153,1.9,115.53,9.3,.89,fir],['SKI   RENTAL',157,1.9,83.5,6.4,.82,ox]],
  quarry:[], // Owned by the individual cutaways.
@@ -31,12 +35,15 @@ function rail(b,p,q,n,col=amber){
 }
 function mill(b,m){
  // Capstan drums, split hinges, guide shoes and warning lamps at the four spans.
- for(const [lo,hi,v,r] of m.land.spans)for(const s of sides){
+ for(const span of m.land.spans)for(const s of sides){
+  const [lo,hi,v,r]=span;
   const x=(lo+hi)/2,z=v+.5+(r+.36)*s;
   for(const t of sides){
-   const u=(t===1?hi:lo)-1.42*t,h=r>2?7.6:4.72;
-   pipe(b,[u,h-.29,z-.54],[u,h-.29,z+.54],.79,steel);
-   for(const a of sides)pipe(b,[u,h-.29,z+a*.52],[u,h-.29,z+a*.6],.94,amber);
+   const {x:u,duplicate}=millSeat(m.land.spans,span,t),h=r>2?7.6:4.72;
+   if(!duplicate){
+    pipe(b,[u,h-.29,z-.54],[u,h-.29,z+.54],.79,steel);
+    for(const a of sides)pipe(b,[u,h-.29,z+a*.52],[u,h-.29,z+a*.6],.94,amber);
+   }
    b.box(x+t*.56,.18,z,1.04,.29,.44,amber);
    for(let j=0;j<4;j++)b.box(x+t*(.25+j*.21),.18,z,.092,.3,.45,dark);
   }

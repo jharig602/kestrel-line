@@ -1,3 +1,4 @@
+import {millLandings,millSeat} from './millLandings.js';
 import {millWheel} from './districtLandmarks.js';
 import {refit,monument} from './specimen.js';
 import {landmarkDetail} from './landmarksDetail.js';
@@ -106,7 +107,8 @@ function observatory(b,x,z){
   }
 }
 
-function span(b,[lo,hi,v,r],belt){
+function span(b,survey,belt,spans){
+  const [lo,hi,v,r]=survey;
   const z=v+.5,d=2*r+1,L=hi-lo,c=(hi+lo)/2;
   b.box(c,-.24,z,L,.25,d,belt?'#635f54':'#646e71');
   for(let i=lo+.5;i<hi;i++)b.box(i,.011,z,.965,.008,d-.31,i%3?'#788084':'#717a7a');
@@ -114,24 +116,26 @@ function span(b,[lo,hi,v,r],belt){
   const H=r>2?7.6:4.72;
   for(const t of pair){
     const p=z+t*(r+.36);
-    b.box(c,-.2,p,L,.51,.31,teal);
-    for(const h of [.6,1.09])b.box(c,h,p,L,.075,.087,steel);
-    for(let j=0;j<=L;j+=1.55)b.box(lo+j,.21,p,.073,.93,.085,teal);
+    const gap=spans&&lo===74&&v===18&&t<0?3.18:0;
+    b.box(c+gap/2,-.2,p,L-gap,.51,.31,teal);
+    for(const h of [.6,1.09])b.box(c+gap/2,h,p,L-gap,.075,.087,steel);
+    for(let j=gap;j<=L;j+=1.55)b.box(lo+j,.21,p,.073,.93,.085,teal);
     for(const side of pair){
-      const x=c+side*(L*.5-1.42);
-      b.box(x,-.72,p,1.27,1.12,1.04,'#554e42');
+      const {x,shared,duplicate}=spans?millSeat(spans,survey,side):{x:c+side*(L*.5-1.42)};
+      b.box(c+side*L*.25,.023,z+(.5-r)*t,L*.47,.017,.128,'#ebe1ca');
+      for(const s of pair)b.limb([x+.31*s,H-.31,p],[c+side*(1+s*.13),.35,p],.075,black);
+      if(duplicate)continue;
+      b.box(x,-.72,p,shared?2.4:1.27,1.12,1.04,'#554e42');
       for(const s of pair){
         b.limb([x+s*.83,.1,p],[x+s*.36,H,p],.32,teal);
-        b.limb([x+.31*s,H-.31,p],[c+side*(1+s*.13),.35,p],.075,black);
-        b.limb([x+.31*s,H-.31,p],[x+side*1.63,H-2.21,p],.072,black);
+        if(!shared)b.limb([x+.31*s,H-.31,p],[x+side*1.63,H-2.21,p],.072,black);
       }
-      b.box(x+side*1.63,H-3.23,p,.84,1.22,.9,rust);
+      if(!shared)b.box(x+side*1.63,H-3.23,p,.84,1.22,.9,rust);
       for(let j=0;j<H-1;j++)b.limb([x+.49*(j%2?1:-1),j,p],[x+.49*(j%2?-1:1),j+1,p],.11,steel);
       b.box(x,H-.41,p,1.46,.45,.69,yellow);
       b.box(x,H+.05,p,.23,.21,.22,hot);
       b.add(new THREE.CylinderGeometry(.44,.44,.59,16),new THREE.Matrix4().makeRotationX(1.571).setPosition(x,.41,p),orange);
       if(t>0)b.box(x,H-.54,z,.68,.45,d,teal);
-      b.box(c+side*L*.25,.023,z+(.5-r)*t,L*.47,.017,.128,'#ebe1ca');
     }
   }
   b.box(c,.023,z,.145,.019,d,black);
@@ -140,11 +144,11 @@ function span(b,[lo,hi,v,r],belt){
 export function structures(m){
   const b=new Builder(),mark=k=>m.marks.find(p=>p.kind===k);
   const at=(k,fn)=>{const a=mark(k);if(a){const start=b.p.length;b.profile=monument[k];fn(b,a.x+a.w/2,a.y+a.h/2);refit(b,start,b.profile);b.profile=null;}};
-  for(const s of m.land?.spans||[])if(m.id==='checkpoint')riverBridge(b,s);else span(b,s,m.id==='quarry');
+  for(const s of m.land?.spans||[])if(m.id==='checkpoint')riverBridge(b,s);else span(b,s,m.id==='quarry',m.id==='mill'?m.land.spans:null);
   switch(m.id){
     case 'checkpoint':port(b);break;
     case 'freight':dockWorks(b);railPort(b,m);break;
-    case 'mill':at('paddle',waterwheel);break;
+    case 'mill':at('paddle',waterwheel);millLandings(b,m);break;
     case 'blackpine':at('tower',tower);break;
     case 'quarry':conveyor(b);break;
     case 'relay':at('scope',observatory);at('dish',transmitter);break;
