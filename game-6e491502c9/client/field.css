@@ -189,7 +189,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .bagscreen .kit .slot .item .n {bottom:2px;right:5px}
 .bagscreen .kit .mods {gap:2px}
 .bagscreen .kit .mods i {width:23px;height:21px}
-.bagscreen .kit .slot:has(.mods)>.lab {display:none}
 .bagscreen .kit .bags {gap:15px}
 .bagscreen .kit .rig-pockets .lab {color:var(--sun)}
 .bagscreen .kit .box:has([data-c=secure]) .lab {color:var(--sea)}
@@ -222,7 +221,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .drop-symbol:before {content:'';position:absolute;inset:1px 4px 6px;background:var(--sun);clip-path:polygon(39% 0,61% 0,61% 65%,95% 42%,95% 66%,50% 100%,5% 66%,5% 42%,39% 65%)}
 .field-open:has(.ghost) .bagscreen .empty:hover {border-color:var(--sun);background:#e292361c}
 .bagscreen .finds .kit {flex-direction:column}
-.bagscreen .finds .slots {width:100%;grid-template-columns:repeat(4,minmax(0,1fr))}
 .bagscreen .finds .bags {display:flex;flex-wrap:wrap;gap:14px}
 .bagscreen .search-track {display:flex;gap:4px}
 .search-track i {height:4px;flex:1;background:#3f5664}
@@ -292,7 +290,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .touch .bagscreen .empty strong {font-size:18px}
 .touch .bagscreen .finds .slot .class {display:none}
 .touch .bagscreen .finds .frisk {font-size:11px}
-.touch .bagscreen .finds .slot:is(.helmet,.body) .name {display:none}
 .touch .bagscreen .finds .slot:is(.helmet,.body) .item .pic {inset:2px}
 .touch .bagscreen .finds .slot .item .n {bottom:13px}
 @media(max-width:740px) {
@@ -302,11 +299,9 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
   .touch .bagscreen .kit .lab span {font-size:9px}
   .touch .bagscreen .worn .purse {gap:8px}
   .touch .bagscreen .kit-head {gap:12px}
-  .touch .bagscreen .finds .slots {grid-template-columns:repeat(2,minmax(0,1fr))}
   .touch .bagscreen .finds .slot .item .n {bottom:1px}
   .touch .hud .br .gunpic:not([data-u=""]) {display:none}
 }
-.bagscreen .kit .slot.body:has(.n)>.name,.bagscreen .kit .slot.backpack:has(.n)>.name {max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bagscreen .kit .slot .mods i {width:28px;height:25px}
 .touch .bagscreen .kit .slot .mods {max-width:100%;flex-wrap:wrap;justify-content:flex-end}
 .touch .bagscreen .kit .slot .mods i {width:24px;height:22px}
@@ -506,10 +501,8 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .bagscreen .worn .purse {margin:8px 0;padding:6px 0;display:flex;justify-content:space-between}
 .bagscreen .kit,.touch .bagscreen .their .kit {display:block;width:100%}
 .bagscreen .kit .slots,.touch .bagscreen .kit .slots {
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;
   width:100%;gap:5px
 }
-.bagscreen .kit .slot.body {grid-column:span 2}
 .bagscreen .kit .slots>.slot {min-height:clamp(63px,9.7vh,100px)}
 .bagscreen .kit .slots>.slot:is(.primary,.secondary) {min-height:clamp(70px,10.5vh,114px)}
 .bagscreen .kit .slot>.lab {font-size:12px;letter-spacing:.04em;gap:4px}
@@ -517,7 +510,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
   max-width:calc(100% - 10px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;left:5px;
   font:600 12px/1.2 var(--title);background:#04131bd9;padding:0 2px;border-radius:2px
 }
-.bagscreen .kit .slot:has(.n)>.name {max-width:calc(100% - 42px)}
 .bagscreen .kit .slot.helmet .class {top:20px;right:4px;font-size:10px}
 .bagscreen .kit .slots .slot .mods {max-width:96%;flex-wrap:wrap;justify-content:flex-end;top:2px}
 .bagscreen .kit .slots .slot .mods i {width:20px;height:18px}
@@ -565,7 +557,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 @media(max-width:800px) {
   .bagscreen.narrow-kit .kit-head h1 {display:none}
   .bagscreen.narrow-kit .kit-head .kit-link {padding:4px 5px;letter-spacing:0}
-  .bagscreen.narrow-kit .finds .kit .slots {grid-template-columns:repeat(2,minmax(0,1fr))}
   .bagscreen.narrow-kit .take-note {flex-wrap:wrap;gap:0}
 }
 @media(max-width:600px) {
@@ -626,10 +617,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 @media(prefers-reduced-motion:reduce){.bagscreen .search-steps i {animation:none}}
 /* Fill each row with revealed gear. The optional full layout keeps named
    drop targets in the same configuration as the player's own equipment. */
-.bagscreen .finds:not(.all-slots) .their .kit .slots {display:flex;flex-wrap:wrap}
-.bagscreen .finds:not(.all-slots) .their .slots .slot {flex:1 0 29%;min-width:0}
-.bagscreen .finds:not(.all-slots) .their .slots .slot:is(.primary,.secondary) {flex-basis:47%}
-.bagscreen .finds:not(.all-slots) .their .slots .slot.sidearm {flex-basis:47%}
 .bagscreen .finds:not(.all-slots) .their .slots .slot.body .class {top:19px;right:4px;background:#04131be0;padding-inline:2px;font-size:10px}
 @media(max-width:800px) {
   .touch .bagscreen .kit .bags {column-gap:7px}

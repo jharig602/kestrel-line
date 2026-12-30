@@ -1,3 +1,4 @@
+import { equipmentGrid } from './equipmentGrid.js';
 import { isInsured, insuranceMark } from './insurance.js';
 import { survey } from './recon.js';
 import { planner, objectives } from './planner.js';
@@ -20,7 +21,6 @@ import { questsFor } from '../../shared/data/quests.js';
 import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
 
 
-const SLOTS = [['primary', 'In hand'], ['secondary', 'Second'], ['sidearm', 'Sidearm'], ['helmet', 'Head'], ['body', 'Body'], ['backpack', 'Back']];
 
 /** `look` is the figure and the bars, `bar` how far to the next level, `line` turns a goal into words. */
 export function loadingScreen(p, o, { look, bar, line, lines=[], studio }) {
@@ -33,9 +33,13 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], studio }) {
     pictures.push({img,id,item});
     return img;
   }
-  const row = (it, where) => {
-    const d = itemDef(it.id), worn = it.maxDurability && Math.round(it.durability / it.maxDurability * 100);
-    return h('div.ld-item', {}, picture(it.id,it), h('div', {}, h('b', {}, isInsured(p,it) && insuranceMark(), d.name), h('span', {}, [where, it.mag !== undefined && d.type === 'weapon' && `${it.mag} loaded`, worn && `${worn}%`].filter(Boolean).join(' · '))));
+  const row = (slot, where) => {
+    const it=inv.equip[slot];
+    if(!it)return null;
+    const d = itemDef(it.id), worn = it.maxDurability ? Math.round(it.durability / it.maxDurability * 100) : null;
+    const status=[it.mag !== undefined && d.type === 'weapon' && it.mag+' loaded', worn!=null && worn+'%'].filter(Boolean);
+    return h('div.kit-cell.ld-item',{},h('small',{},where),picture(it.id,it),
+      h('b',{},isInsured(p,it) && insuranceMark(),d.name),status.length>0 && h('span',{},status.join(' · ')));
   };
   const bits = new Map();
   // A borrowed kit was settled after the last raid: server/coat.js.
@@ -46,7 +50,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], studio }) {
     if (!bits.has(key)) bits.set(key, {id:it.id, covered, n:0});
     bits.get(key).n += it.n || 1;
   }
-  const worn = () => [...SLOTS.filter(([k]) => inv.equip[k]).map(([k, where]) => row(inv.equip[k], where)), bits.size > 0 && h('div.ld-bits', {}, [...bits.values()].slice(0, 14).map(({id, n, covered}) => h('span', { title: itemDef(id).name }, picture(id), covered && insuranceMark(), n > 1 && h('em', {}, n))))];
+  const worn = () => [equipmentGrid('ld-equipment',row), bits.size > 0 && h('div.ld-bits', {}, [...bits.values()].slice(0, 14).map(({id, n, covered}) => h('span', { title: itemDef(id).name }, picture(id), covered && insuranceMark(), n > 1 && h('em', {}, n))))];
   const gear = scav ? [p.scav.rep<0 && h('p.warn',{},'Negative reputation · Roughnecks will attack on sight.'),...worn()]
     : worn();
 
@@ -117,6 +121,8 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], studio }) {
     if(board&&!el.classList.contains('ready')&&e.target?.closest?.('.prep-bench'))return;
     if(e.type==='keydown' && /^F\d+$/.test(e.key)) return;
     e.stopImmediatePropagation();
+    // Scrolling the loadout must stay local, without changing weapons on entry.
+    if(e.type==='wheel' && e.target?.closest?.('.ld-gear'))return;
     if(e.cancelable && e.type!=='touchstart') e.preventDefault();
   };
   const kinds=['keydown','pointerdown','mousedown','touchstart','wheel','contextmenu'];

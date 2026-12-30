@@ -1,9 +1,10 @@
+import { SLOT_NAME, emptyGear, equipmentGrid } from './equipmentGrid.js';
 import { treatmentBadges, treatmentText, treatmentNote } from './treatment.js';
 import { compare } from '../../shared/data/logistics.js';
 import { exertion } from '../../shared/items/outfit.js';
 import { insuranceMark } from './insurance.js';
 import { capFor } from './padGlyph.js';
-import { glyph, matchesGun, partChanges } from './kitGuide.js';
+import { matchesGun, partChanges } from './kitGuide.js';
 import { rankOf } from '../../shared/data/ranks.js';
 import { hasItem } from '../../shared/items/registry.js';
 import { mapDef } from '../../shared/world/maps/index.js';
@@ -23,7 +24,7 @@ import { touchLayout } from '../touch.js';
 import { h, mk } from './dom.js';
 import { icon, CELL, RARITY_COLOUR, RARITY } from './icons.js';
 import { capacityOf, fitsMag, fitsPart, itemDef, valueOf, weightOf } from '../../shared/items/registry.js';
-import { everyItem, stackable, pourable, topped, roomForStack, fitsOpenPack, isFull, sizeOf, canPlace, findSpot, accepts, walletUnits, roomIn, entryAt, allowedIn, holderOf, inPack, makeInvGrid, locate, fitsSlot, WEAPON_SLOTS, EQUIP_SLOTS } from '../../shared/items/inventory.js';
+import { everyItem, stackable, pourable, topped, roomForStack, fitsOpenPack, isFull, sizeOf, canPlace, findSpot, accepts, walletUnits, roomIn, entryAt, allowedIn, holderOf, inPack, makeInvGrid, locate, fitsSlot, WEAPON_SLOTS } from '../../shared/items/inventory.js';
 import { openBench } from './gunsmith.js';
 import { playerWeapon, weapon, modEffects } from '../../shared/items/weapons.js';
 import { ARMOUR_ITEMS } from '../../shared/items/armour.js';
@@ -38,7 +39,6 @@ let host = null, drag = null, redraw = null;
 export const isDragging = () => !!drag;
 export function setHost(x, onIdle) { if (drag) cancelDrag(); host = x; redraw = onIdle; if (!x) { closeMenu(); closePack(); } hideTip(); }
 
-const SLOT_NAME = { primary: 'Primary', secondary: 'Secondary', sidearm: 'Sidearm', helmet: 'Head', body: 'Body', backpack: 'Back', ears:'Ears',face:'Face',eyes:'Eyes',hands:'Hands',feet:'Feet' };
 
 /** The marks on something that is wanted: a disc with a ! for a job, a small house for the Bivouac. */
 export const marks = (list) => [...new Set(list.map((w) => w.kind))].map((kind) => h(`i.need-mark.${kind}`, { title: list.filter((w) => w.kind === kind).map(needText).join(', ') }, kind === 'job' ? '!' : ''));
@@ -116,10 +116,11 @@ export function gridEl(grid, c, label = null, note = null) {
 export function slotEl(inv, slot) {
   const it = inv.equip[slot], el = h(`div.slot.${slot}`, {}, h('span.lab', {}, SLOT_NAME[slot]));
   el.dataset.slot = slot;
-  if(!it)el.append(h('i.symbol.empty-gear',{'aria-hidden':'true',style:glyph(slot)}));
+  if(!it)el.append(emptyGear(slot));
   if (it) {
     const t = itemTile(it, 0, { bare: true });
     t._inventoryUid=it.uid;
+    el.setAttribute('aria-label',SLOT_NAME[slot]+' · '+itemDef(it.id).name);
     // Equipment pictures may be taller than the slot. Anchor the shield to the visible frame.
     const mark = t.querySelector('.insurance-mark');
     if (mark) el.append(mark);
@@ -142,7 +143,7 @@ function rigEl(body) {
 /** Everything you are wearing and carrying. */
 export function kitEl(inv) {
   return h('div.kit', {},
-    h('div.slots', {}, EQUIP_SLOTS.map((s) => slotEl(inv, s))),
+    equipmentGrid('slots', s=>slotEl(inv,s)),
     h('div.bags', {}, rigEl(inv.equip.body), gridEl(inv.pockets, 'pockets', 'Pockets'), inv.secure && gridEl(inv.secure, 'secure', 'Secure container', 'Death removes ✓'), inv.bag && gridEl(inv.bag, 'bag', itemDef(inv.equip.backpack.id).name)));
 }
 
@@ -158,7 +159,7 @@ export function bodyEl(box) {
     if (hid) { el.append(hid); el.dataset.shut = '1'; } else el.dataset.from = `loot:${name}`; return el;
   };
   const bag = parts.backpack?.items[0]?.item, hid = cover('pockets');
-  return h('div.box.their', {}, h('div.kit', {}, h('div.slots', {}, EQUIP_SLOTS.map(slot)),
+  return h('div.box.their', {}, h('div.kit', {}, equipmentGrid('slots',slot),
     h('div.bags', {}, rigEl(parts.body?.items[0]?.item), hid ? h('div.box', {}, h('div.lab', {}, 'Pockets'), h('div.pocket-hid', {}, hid)) : gridEl(parts.pockets, 'loot:pockets', 'Pockets'),
       bag && gridEl(inside(bag), `pack:${bag.uid}`, `In the ${itemDef(bag.id).name}`))));
 }

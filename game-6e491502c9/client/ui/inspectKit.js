@@ -1,3 +1,4 @@
+import { equipmentGrid } from './equipmentGrid.js';
 import { isInsured, insuranceMark } from './insurance.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
@@ -7,7 +8,6 @@ import { garment, wornLook, WEAR_SLOTS } from '../../shared/data/clothing.js';
 import { itemDef, capacityOf } from '../../shared/items/registry.js';
 import { carriedWeight, everyItem } from '../../shared/items/inventory.js';
 
-const equipment = [['primary','Primary'],['secondary','Secondary'],['sidearm','Holster'],['helmet','Head'],['body','Body'],['backpack','Back'],['ears','Ears'],['face','Face'],['eyes','Eyes'],['hands','Hands'],['feet','Feet']];
 
 export function inspectKit(p, openStudio, close) {
   const canvas = h('canvas', {role:'img','aria-label':'Equipped '+(p.side||'Viper')});
@@ -42,13 +42,18 @@ export function inspectKit(p, openStudio, close) {
     finally { drawing=false; }
   }
 
-  function entry(slot,name,art,show,item) {
-    const btn = h('button',{'aria-pressed':'false',onclick:()=>{
-      for(const b of list.children) b.setAttribute('aria-pressed',String(btn===b));
+  function entry(slot,name,art,show,item,cell=false) {
+    const btn = h(cell?'button.kit-cell':'button',{'aria-pressed':'false',onclick:()=>{
+      for(const b of list.querySelectorAll('button')) b.setAttribute('aria-pressed',String(btn===b));
       label.textContent=name;
       show();
-    }},art,h('span',{},h('small',{},slot),h('b',{},isInsured(p,item) && insuranceMark(),name)));
-    list.append(btn);
+    }});
+    const text=h('b',{},isInsured(p,item) && insuranceMark(),name);
+    if(cell) btn.append(h('small',{},slot),art,text);
+    else {
+      btn.append(art,h('span',{},h('small',{},slot),text));
+      list.append(btn);
+    }
     return btn;
   }
   const portrait = entry('Overview','Full kit',h('i.kit-bust',{'aria-hidden':'true'}),()=>{
@@ -56,12 +61,12 @@ export function inspectKit(p, openStudio, close) {
     caption.textContent=p.note||'Select gear to inspect it';
     render();
   });
-  for(const [key,slot] of equipment) {
+  list.append(equipmentGrid('kit-inspection',(key,slot)=>{
     const item=p.inv.equip[key];
-    if(!item) continue;
+    if(!item) return null;
     const def=itemDef(item.id);
     const photo=()=>h('img',{src:icon(item.id,item),alt:def.name});
-    entry(slot,def.name,photo(),()=>{
+    return entry(slot,def.name,photo(),()=>{
       if (def.type==='weapon') {
         stage.replaceChildren(previewGun(item));
         caption.textContent=(item.magazine===null ? 'No mag' : item.mag+' / '+capacityOf(item)+' rounds')+'  ·  Drag to rotate';
@@ -70,8 +75,8 @@ export function inspectKit(p, openStudio, close) {
         caption.textContent=item.maxDurability ? 'Condition  '+Math.round(item.durability)+' / '+item.maxDurability :
           def.grid ? def.grid.join(' × ')+' slots' : slot;
       }
-    },item);
-  }
+    },item,true);
+  }));
   const look=wornLook(p);
   if(look) for(const [slot,name] of WEAR_SLOTS) {
     const c=garment(p.wardrobe.on[slot]);

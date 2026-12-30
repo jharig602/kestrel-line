@@ -1,3 +1,4 @@
+import { equipmentGrid } from './equipmentGrid.js';
 import { preparation } from './preparation.js';
 import { partName } from '../../shared/items/body.js';
 import { h } from './dom.js';
@@ -5,8 +6,6 @@ import { colourOf } from './squad.js';
 import { itemDef } from '../../shared/items/registry.js';
 import { ARMOUR_ITEMS } from '../../shared/items/armour.js';
 
-const slots={primary:'Primary',secondary:'Secondary',sidearm:'Sidearm',helmet:'Head',body:'Body',backpack:'Pack',
-  ears:'Hearing',face:'Face',eyes:'Eyes',hands:'Hands',feet:'Feet'};
 const roles={contractor:'Viper',scav:'Roughneck',hire:'Hired crew'};
 const name=id=>itemDef(id).name;
 const stat=(value,label)=>h('div',{},h('b',{},value),h('small',{},label));
@@ -29,7 +28,7 @@ function injuries(v){
     list.map(text=>h('div',{},text)));
 }
 
-function equipment(it){
+function equipment(it,label){
   const armour=ARMOUR_ITEMS[it.id],def=itemDef(it.id);
   const details=[
     armour?.class?'Class '+armour.class:'',
@@ -46,8 +45,8 @@ function equipment(it){
   // The planner's objectives are also used by headless map checks.
   // Load the browser renderer only when a kit has actually been opened.
   import('./icons.js').then(({icon})=>{image.src=icon(it.id);}).catch(()=>{image.hidden=true;});
-  return h('div.crew-piece',{},image,
-    h('div',{},h('small',{},slots[it.slot]),h('strong',{},def.name),condition,details.length>0&&h('span',{},details.join(' · '))));
+  return h('div.kit-cell.crew-piece',{},h('small',{},label),image,h('strong',{},def.name),
+    condition,details.length>0&&h('span',{},details.join(' · ')));
 }
 
 export function portrait(card,openStudio){
@@ -124,8 +123,10 @@ function inspectionPanel(member,openStudio,move,close,canMove,ask){
     health.replaceChildren(...[gauges(vitals),injuries(vitals)].filter(Boolean));
     prep?.update(gear,vitals);
     const label=gear&&h('div.crew-kind',{},'Loadout',h('span',{},kg.toFixed(1)+' kg · '+(revive?'Can revive':'No revive kit')));
-    const pieces=gear?.length?gear.map(equipment):[h('div.crew-kind',{},gear?'No equipped items':'Waiting for kit')];
-    kit.replaceChildren(...(label?[label]:[]),...pieces);
+    if(!gear) { kit.replaceChildren(h('div.crew-kind',{},'Waiting for kit')); return; }
+    const worn=new Map(gear.map(it=>[it.slot,it]));
+    kit.replaceChildren(label,equipmentGrid('crew-equipment',(slot,name)=>
+      worn.has(slot) && equipment(worn.get(slot),name)));
   }
   update(card);
   const panel=h('section.crew-inspector',{role:'dialog','aria-label':'Inspect '+name,

@@ -179,7 +179,7 @@ export function makeFieldKit(figure, close, touch) {
         h('div.kit',{},bags));
       right.classList.toggle('on-ground',!box);
       right.classList.toggle('on-body',!!box?.grid.parts);
-      if(reset)showEmpty(false);
+      if(reset)showEmpty(true);
       right.replaceChildren(...source(box,take,touch,emptySlots,ways).filter(Boolean));
       loot.disabled=!right.querySelector('.their .bags .grid');
       arrange();

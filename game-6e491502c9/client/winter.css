@@ -1418,9 +1418,8 @@ section.loading::before {inset:0 0 auto;height:max(45dvh,33.333vw);background:li
 .mail-kit {min-height:0;min-width:0;display:flex;flex-direction:column;background:#0b1824;border-right:1px solid #405569}
 .mail-equipped {flex:1;min-height:0;padding:12px;overscroll-behavior:contain;scrollbar-color:#628594 #0a1720}
 .mail-three .mail-tools .mail-full {color:#ffc47a}
-.mail-slots {display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px}
-.mailbox .mail-slot {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;grid-column:span 5;min-width:0;height:clamp(78px,10vh,104px);padding:4px;gap:2px;background:radial-gradient(ellipse,#243c50,#122130);border:1px solid #476277;color:#e3ecec}
-.mail-slot:is(.ears,.face,.eyes,.hands,.feet) {grid-column:span 3;height:clamp(64px,8vh,80px)}
+.mailbox .mail-slot {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;height:clamp(78px,10vh,104px);padding:4px;gap:2px;background:radial-gradient(ellipse,#243c50,#122130);border:1px solid #476277;color:#e3ecec}
+.mail-slot:is(.ears,.face,.eyes,.hands,.feet) {height:clamp(64px,8vh,80px)}
 .mailbox .mail-slot:disabled {opacity:1;background:#0a141e;border:1px dashed #405566}
 .mail-slot small,.mail-slot b {display:block;width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.15}
 .mail-slot small {font:600 12px var(--title);letter-spacing:.06em;text-align:left;color:#a3bcce;text-transform:uppercase}
@@ -1480,4 +1479,105 @@ section.loading::before {inset:0 0 auto;height:max(45dvh,33.333vw);background:li
  .mail-three .mail-body>div {scroll-snap-align:start}
  .mail-three header span {display:none}
  .mail-three .mail-guide {font-size:11px}
+}
+
+/* One set of tracks for equipmentGrid. Keep explicit positions even in a
+   partial search, and scale the contents instead of changing columns. */
+div.equipment-grid {
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;
+  min-width:0;container:equipment / inline-size
+}
+.equipment-grid>[data-gear] {min-width:0;position:relative}
+.equipment-grid .empty-gear {
+  display:block;width:50%;max-width:56px;height:36px;opacity:.45;
+  background-color:#81abc2;mask:var(--symbol) no-repeat center/contain
+}
+.kit .equipment-grid.slots>.slot {
+  min-height:clamp(68px,9vh,94px);overflow:hidden;
+  border-radius:3px;align-items:center
+}
+.kit .equipment-grid.slots>.slot:is(.primary,.secondary,.sidearm) {min-height:clamp(88px,11vh,110px)}
+.kit .equipment-grid.slots>.slot>.item {position:absolute;inset:0;width:100%!important;height:100%!important;max-height:none}
+.kit .equipment-grid.slots>.slot>.item .pic {
+  position:absolute;inset:16px 3px 17px;translate:none;scale:1;width:auto!important;height:auto!important;
+  background-size:contain;background-position:center;background-repeat:no-repeat
+}
+.kit .equipment-grid.slots>.slot>.item .dura {bottom:0}
+.kit .equipment-grid.slots>.slot>.item .n {top:18px;right:2px;bottom:auto;font:600 10px var(--mono);background:#051523d9}
+.kit .equipment-grid.slots>.slot>:is(.lab,.name,.class) {
+  z-index:1;pointer-events:none;max-width:calc(100% - 8px);overflow:hidden;white-space:nowrap;
+  text-overflow:ellipsis;font:600 12px/1.2 var(--title);text-shadow:0 1px 3px #000
+}
+.kit .equipment-grid.slots>.slot>.lab {top:3px;left:4px;text-transform:uppercase;color:#aec7d7;letter-spacing:.04em;gap:3px}
+.kit .equipment-grid.slots>.slot>.name {bottom:4px;left:4px;display:block;padding:0}
+.kit .equipment-grid.slots>.slot>.class {right:3px;top:18px;background:#04131bd9;font-size:10px}
+.kit .equipment-grid.slots>.slot>.mods {top:17px;left:3px;right:auto;gap:2px;flex-wrap:wrap;max-width:calc(100% - 6px)}
+.kit .equipment-grid.slots>.slot>.mods i {width:20px;height:18px}
+.kit .equipment-grid.slots>.slot:has(.mods) .pic {top:36px}
+.kit .equipment-grid.slots>.slot:has(.mods) .n {top:36px}
+.kit .equipment-grid.slots>.slot:has(.mods i:nth-child(4)) {min-height:107px}
+.kit .equipment-grid.slots>.slot:has(.mods i:nth-child(4)) :is(.pic,.n) {top:54px}
+.kit .equipment-grid.slots>.slot:has(.empty-gear):before {display:none}
+.kit .equipment-grid.slots>.slot>.empty-gear {width:52%;height:44%;margin-top:8px}
+.kit-inspection {margin:7px}
+.kit-roll .equipment-grid .kit-cell .insurance-mark,.ld-equipment .insurance-mark {position:absolute;top:4px;right:3px;width:13px;height:14px;margin:0}
+.kit-roll .equipment-grid .kit-cell .empty-gear {width:50%;height:34px}
+.mailbox .equipment-grid .mail-slot>img {position:absolute;inset:16px 4px 18px;width:calc(100% - 8px);height:calc(100% - 34px)}
+.mailbox .equipment-grid .mail-slot>small {position:absolute;top:4px;left:4px;width:calc(100% - 8px)}
+.mailbox .equipment-grid .mail-slot>b {position:absolute;bottom:3px;left:3px;width:calc(100% - 6px)}
+.mailbox .equipment-grid .mail-slot>.empty-gear {position:absolute;top:23%;height:54%}
+.mailbox .equipment-grid .mail-slot>.insurance-mark {top:3px;right:3px;width:13px;height:14px}
+.equipment-grid .kit-cell {
+  display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:flex-start;
+  min-height:65px;margin:0;padding:4px;overflow:hidden;border:1px solid #476277;border-radius:3px;
+  background:radial-gradient(ellipse,#243c50,#122130);text-align:center;color:#e3ecec
+}
+.equipment-grid .kit-cell.vacant {background:#091621;border:1px dashed #405566}
+.equipment-grid .kit-cell>small {align-self:stretch;text-align:left;color:#a3bcce;text-transform:uppercase;font:600 12px/1.2 var(--title);letter-spacing:.04em}
+.equipment-grid .kit-cell>img {width:100%;height:clamp(32px,5.3vh,58px);object-fit:contain}
+.equipment-grid .kit-cell>:is(b,strong) {width:100%;font:600 13px/1.18 var(--title);color:#edf4f8;letter-spacing:0;overflow-wrap:anywhere}
+.equipment-grid .kit-cell>span {font:12px/1.25 system-ui;overflow-wrap:anywhere;max-width:100%;color:#c3d6e0}
+.kit-roll .equipment-grid .kit-cell[aria-pressed=true] {border-color:#fabc67;background:#493524;box-shadow:inset 0 0 0 1px #fabc67}
+.kit-roll .equipment-grid button:hover {background:#2c495a}
+.crew-equipment .crew-piece .crew-gun-state {display:grid;gap:2px}
+.crew-equipment .crew-gun-state span {font-size:12px}
+.crew-equipment .crew-gun-state b {color:#8fe1bb}
+.loading .ld-cols>div.ld-gear:nth-child(n) {overflow-y:auto;scrollbar-width:thin}
+.loading .ld-cols>div.ld-gear {overscroll-behavior:contain;touch-action:pan-y}
+.loading div.ld-equipment {gap:3px}
+.stash-workspace .kit>.slots.equipment-grid {flex:1 0 min(260px,100%);max-width:100%}
+@container equipment (min-width:350px) {
+  .stash-workspace .kit .equipment-grid.slots>.slot {min-height:clamp(78px,11vh,106px)}
+  .stash-workspace .kit .equipment-grid.slots>.slot:is(.primary,.secondary,.sidearm) {min-height:clamp(92px,13vh,120px)}
+  .stash-workspace .kit .equipment-grid.slots>.slot>.name {font-size:13px}
+}
+@container equipment (max-width:270px) {
+  .ld-equipment .kit-cell>span {font:10px/1.2 var(--mono)}
+  .ld-equipment .kit-cell>small {white-space:nowrap}
+  .ld-equipment .kit-cell .insurance-mark,.kit-roll .kit-inspection .kit-cell .insurance-mark,.mailbox .equipment-grid .mail-slot>.insurance-mark {top:16px;right:2px;width:11px;height:12px}
+}
+@container equipment (max-width:182px) {
+  .ld-equipment .kit-cell>small {font-size:10px;text-transform:none;letter-spacing:-.03em}
+  .ld-equipment .kit-cell {padding:1px}
+}
+@media(max-width:665px) {
+  .loading .ld-cols>div:first-child h2 {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .loading .ld-cols>div:first-child h2 em {display:block;font-size:10px}
+}
+.ld-equipment .kit-cell {min-height:48px}
+.ld-equipment .kit-cell>img {height:clamp(23px,3.9vh,46px)}
+@container equipment (max-width:325px) {
+  .equipment-grid .kit-cell,.mailbox .equipment-grid .mail-slot {padding:3px}
+  .equipment-grid .kit-cell>small,.equipment-grid .mail-slot small,.kit .equipment-grid.slots>.slot>.lab {font-size:10px;letter-spacing:0}
+  .equipment-grid .kit-cell>:is(b,strong),.equipment-grid .mail-slot b,.kit .equipment-grid.slots>.slot>.name {font-size:11px}
+  .kit .equipment-grid.slots>.slot.in-hand>.lab:after {content:'•'}
+  .kit .equipment-grid.slots>.slot>.mods i {width:17px;height:17px}
+}
+@media(max-width:900px),(max-height:510px){
+  div.equipment-grid {gap:3px}
+  .kit .equipment-grid.slots>.slot {min-height:60px}
+  .kit .equipment-grid.slots>.slot:is(.primary,.secondary,.sidearm) {min-height:68px}
+  .kit .equipment-grid.slots>.slot:has(.mods) {min-height:88px}
+  .mailbox .equipment-grid .mail-slot {height:64px}
+  .equipment-grid .kit-cell {padding:2px}
 }

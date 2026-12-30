@@ -1,9 +1,9 @@
+import { emptyGear, equipmentGrid } from './equipmentGrid.js';
 import { isInsured, insuranceMark } from './insurance.js';
 /** All unclaimed items live in the save. Only selection and scroll position are local. */
 import { h, mk, clock } from './dom.js';
 import { icon } from './icons.js';
 import { itemDef } from '../../shared/items/registry.js';
-import { glyph } from "./kitGuide.js";
 import { allowedIn, locate, makeInvGrid, sizeOf, canPlace, EQUIP_SLOTS, fitsSlot, compatibleWear } from '../../shared/items/inventory.js';
 import { mailItems, mailQuote } from '../../shared/data/haul.js';
 import { trader } from '../../shared/data/traders.js';
@@ -14,6 +14,9 @@ const description = it => itemDef(it.id).name + (it.dogtag?' · '+it.dogtag.name
 /** It would go in an empty place on you, and not just into a bag. */
 const wearable = (inv,it) => EQUIP_SLOTS.some(s=>!inv.equip[s] && fitsSlot(s,it) && compatibleWear(inv.equip,s,it));
 const image = it => h('img',{src:icon(it.id,it),alt:'',draggable:false});
+
+// A new mouse press also cancels an interrupted drag from a previous screen.
+let cancelMailDrag;
 
 export function mailScreen(p, state, { now, send, close, redraw, history }) {
   const ready = mailItems(p,now), pending = p.returns.filter(r=>r.at>now);
@@ -95,7 +98,6 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
   const rig=p.inv.equip.body;
   const rigSize=rig&&itemDef(rig.id).grid;
   const rigGrid=rigSize&&(rig.pack||makeInvGrid(...rigSize));
-  const labels={primary:'Primary',secondary:'Secondary',sidearm:'Sidearm',helmet:'Head',body:'Body',backpack:'Back',ears:'Ears',eyes:'Eyes',face:'Face',hands:'Hands',feet:'Feet'};
   const place=(to,label)=>{
     if(!current||state.sending)return;
     const note=description(current)+' → '+label;
@@ -104,16 +106,16 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
     else send(pick.op,{uid:current.uid,action:'loadout',to},note);
   };
   const fits=(slot)=>current&&!p.inv.equip[slot]&&fitsSlot(slot,current)&&compatibleWear(p.inv.equip,slot,current);
-  const equipment=h('div.mail-slots',{},['primary','secondary','sidearm','helmet','body','backpack','ears','face','eyes','hands','feet'].map(slot=>{
-    const it=p.inv.equip[slot],ok=fits(slot),name=labels[slot];
+  const equipment=equipmentGrid('mail-slots',(slot,name)=>{
+    const it=p.inv.equip[slot],ok=fits(slot);
     return h('button.mail-slot.'+slot+(ok?'.mail-target':''),{
       'data-slot':slot,title:it?description(it):name,'aria-label':name+' · '+(it?description(it):ok?'Equip '+description(current):'Empty'),
       'aria-pressed':String(!!it&&it===current),disabled:!it&&!ok,
       onclick:()=>it?select(it.uid):place({c:'equip',slot},name),
       onpointerdown:e=>it&&drag(e,it,0)
-    },h('small',{},name),it?image(it):h('i.symbol.empty-gear',{style:glyph(slot),'aria-hidden':'true'}),
+    },h('small',{},name),it?image(it):emptyGear(slot),
       it&&isInsured(p,it)&&insuranceMark(),it&&h('b',{},itemDef(it.id).name),ok&&h('b',{},'Equip here'));
-  }));
+  });
   const area=grid=>grid.w*grid.h-grid.items.reduce((sum,e)=>{const [w,h]=sizeOf(e.item,e.r);return sum+w*h;},0);
   const position=(x,y,w=1,height=1)=>'grid-column:'+(x+1)+' / span '+w+';grid-row:'+(y+1)+' / span '+height;
   const [w,height]=current?sizeOf(current,state.r):[];
@@ -162,6 +164,7 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
   // scrolling native, including when the gesture begins over an item.
   function drag(e,it,r){
     if(e.button!==0||e.pointerType!=='mouse'||state.sending)return;
+    cancelMailDrag?.();
     const {clientX,clientY,pointerId}=e;
     let ghost,over;
     const move=v=>{
@@ -176,18 +179,23 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
       over=document.elementFromPoint(v.clientX,v.clientY)?.closest('.mailbox .mail-target');
       over?.classList.add('drop-here');
     };
-    const finish=v=>{
-      if(v.pointerId!=null&&v.pointerId!==pointerId)return;
-      document.removeEventListener('pointermove',move);
-      document.removeEventListener('pointerup',finish);
-      document.removeEventListener('pointercancel',finish);
+    const cleanup=()=>{
+      cancelMailDrag=null;
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',finish);
+      window.removeEventListener('pointercancel',finish);
       window.removeEventListener('blur',finish);
       ghost?.remove();over?.classList.remove('drop-here');
+    };
+    const finish=v=>{
+      if(v.pointerId!=null&&v.pointerId!==pointerId)return;
+      cleanup();
       if(ghost&&v.type==='pointerup'&&state.uid===it.uid&&over?.isConnected)over.click();
     };
-    document.addEventListener('pointermove',move);
-    document.addEventListener('pointerup',finish);
-    document.addEventListener('pointercancel',finish);
+    cancelMailDrag=cleanup;
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',finish);
+    window.addEventListener('pointercancel',finish);
     window.addEventListener('blur',finish);
   }
   const timers = pending.map(r=>{
