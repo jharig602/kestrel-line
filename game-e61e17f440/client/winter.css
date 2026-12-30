@@ -1402,3 +1402,82 @@ section.loading::before {inset:0 0 auto;height:max(45dvh,33.333vw);background:li
 .campaign-log section {padding:9px 0;border-top:1px solid #395056}
 .campaign-log strong {color:#ffd486}
 .campaign-log small {color:#b1d7df}
+
+/* Mail uses the equipped inventory between the inbox and stash. */
+.mailbox.mail-three {width:min(1580px,98vw);height:min(980px,95dvh)}
+.mail-three .mail-body {grid-template-columns:minmax(0,1.04fr) minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.mail-three .mail-tools {padding:6px 12px;min-height:50px}
+.mail-three .mail-tools b {font:600 18px var(--title)}
+.mail-three .mail-actions,.mail-three .mail-guide,.mail-three .mail-tabs {padding:7px 9px;min-height:44px}
+.mail-three .mail-guide {justify-content:center;background:#081722;color:#bde6de}
+.mail-three .mail-actions button {padding-inline:6px;min-width:0}
+.mail-three button:is(.parcel-pick,.mail-stored,.mail-slot:not(:disabled)) {cursor:grab;user-select:none}
+.mail-three .parcel-pick div {min-width:0;overflow-wrap:anywhere}
+.mail-three .parcel-pick img {width:clamp(52px,5.2vw,84px);height:66px}
+.mail-three .parcel-buttons {width:clamp(100px,9vw,130px);flex:none}
+.mail-kit {min-height:0;min-width:0;display:flex;flex-direction:column;background:#0b1824;border-right:1px solid #405569}
+.mail-equipped {flex:1;min-height:0;padding:12px;overscroll-behavior:contain;scrollbar-color:#628594 #0a1720}
+.mail-three .mail-tools .mail-full {color:#ffc47a}
+.mail-slots {display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px}
+.mailbox .mail-slot {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;grid-column:span 5;min-width:0;height:clamp(78px,10vh,104px);padding:4px;gap:2px;background:radial-gradient(ellipse,#243c50,#122130);border:1px solid #476277;color:#e3ecec}
+.mail-slot:is(.ears,.face,.eyes,.hands,.feet) {grid-column:span 3;height:clamp(64px,8vh,80px)}
+.mailbox .mail-slot:disabled {opacity:1;background:#0a141e;border:1px dashed #405566}
+.mail-slot small,.mail-slot b {display:block;width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.15}
+.mail-slot small {font:600 12px var(--title);letter-spacing:.06em;text-align:left;color:#a3bcce;text-transform:uppercase}
+.mail-slot b {font:600 13px var(--title)}
+.mail-slot img {width:96%;flex:1;min-height:0;object-fit:contain}
+.mail-slot i.empty-gear {position:static;flex:1;width:46%;max-width:76px;max-height:44px;opacity:.4;background-color:#84adc6;mask:var(--symbol) no-repeat center/contain}
+.mail-slot .insurance-mark {position:absolute;right:4px;top:4px;width:14px}
+.mailbox .mail-slot[aria-pressed=true] {border-color:#ffc26e;box-shadow:inset 0 0 0 1px #ffc26e}
+.mailbox .mail-slot.mail-target {cursor:pointer;background:#143c3c;border-color:#70d9ba;color:#9ef6d7}
+.mailbox .mail-slot.mail-target:is(:hover,.drop-here,:focus-visible){background:#235949;outline:2px solid #96f1d4}
+.mail-compartments {display:flex;align-items:flex-start;flex-wrap:wrap;column-gap:12px}
+.mail-compartment {width:min(100%,max(88px,calc(var(--width)*clamp(28px,3.05vw,48px))));min-width:0;margin:14px 0 2px}
+.mail-compartment>div:first-child {min-height:39px;color:#c0d5e0;font:600 15px var(--title);margin-bottom:5px}
+.mail-compartment>div:first-child span {display:block;margin-top:2px;font:11px var(--mono);color:#a5c3cd}
+.mail-compartment[data-ready=true] b {color:#87e8c5}
+.mail-three .mail-grid .mail-space {background:transparent;border:0;cursor:pointer}
+.mail-three .mail-grid .mail-space:before {content:'';position:absolute;top:0;left:0;width:calc(100% / var(--sw));height:calc(100% / var(--sh));background:#3eaa882c;box-shadow:inset 0 0 0 1px #55c3aa4a}
+.mail-compartment .mail-grid:not(:has(.mail-space:is(:hover,:focus-visible,.drop-here))) .mail-space:first-of-type,
+.mail-compartment .mail-grid:not(:has(.mail-space:is(:hover,:focus-visible,.drop-here))) .mail-stored + .mail-space {background:#78f9c915;outline:1px dashed #88ddba;outline-offset:-2px}
+.mail-three .mail-grid .mail-space:is(:hover,:focus-visible,.drop-here) {background:#78f9c957;box-shadow:inset 0 0 0 2px #a8ffde}
+.mail-ghost {position:fixed;width:92px;height:70px;object-fit:contain;pointer-events:none;transform:translate(-50%,-50%);z-index:9999;filter:drop-shadow(0 4px 8px #000);opacity:.85}
+@media(max-width:1100px){
+ .mail-three .mail-body {grid-template-columns:minmax(0,1.1fr) minmax(0,1.12fr) minmax(0,1fr)}
+ .mail-three .mail-list,.mail-three .mail-scroll,.mail-three .mail-equipped {padding:6px}
+ .mail-three .parcel-pick {gap:5px}
+ .mail-three .parcel-pick img {width:48px;height:48px}
+ .mail-three .parcel-pick b {font-size:15px}
+ .mail-three .parcel-buttons {width:94px}
+ .mail-three .parcel-buttons button {font-size:13px;padding:3px}
+ .mail-three .mail-actions {gap:4px}
+ .mail-three .mail-actions button {font-size:12px}
+}
+@media(max-width:900px),(max-height:510px){
+ .mail-three .mail-tools,.mail-three .mail-guide,.mail-three .mail-tabs,.mail-three .mail-actions {min-height:35px;padding:3px 5px;gap:5px}
+ .mail-three .mail-tools b {font-size:15px}
+ .mail-three .mail-tools span,.mail-three .mail-guide button {font-size:11px}
+ .mail-three .mail-tools button,.mail-three .mail-guide button {min-height:28px;padding:2px 5px}
+ .mail-three .mail-slot {height:65px;padding:2px}
+ .mail-three .mail-slot small {font-size:10px;letter-spacing:0}
+ .mail-slots {gap:3px}
+ .mail-three .mail-list .enclosure {flex-direction:column}
+ .mail-three .parcel-buttons,.mail-three .parcel-keep {width:100%;flex-direction:row}
+ .mail-three .parcel-buttons button {line-height:1.05}
+ .mail-three .parcel-buttons .trade-in {flex:none;max-width:50%}
+ .mail-three .parcel-buttons small {display:none}
+ .mail-three .mail-actions {flex-wrap:wrap}
+ .mail-three .mail-tabs button {font-size:12px;padding:2px 4px}
+ .mail-three .mail-tabs span {font-size:10px;margin-left:3px}
+ .mail-three .mail-tools span {font-size:10px}
+ .mail-three .mail-slot b {font-size:10px}
+ .mail-three .mail-actions button {white-space:normal}
+ .mail-three .mail-compartments {column-gap:6px}
+ .mail-three .mail-compartment {margin-top:7px}
+}
+@media(max-width:680px){
+ .mail-three .mail-body {grid-template-columns:repeat(3,minmax(218px,1fr));overflow-x:auto;scroll-snap-type:x proximity}
+ .mail-three .mail-body>div {scroll-snap-align:start}
+ .mail-three header span {display:none}
+ .mail-three .mail-guide {font-size:11px}
+}
