@@ -1,4 +1,4 @@
-import { arcLabel, anywhereQuest, storyQuest, taskTally, questTone } from './questSignals.js';
+import { markedOrder, arcLabel, anywhereQuest, storyQuest, taskTally, questTone } from './questSignals.js';
 import { h } from './dom.js';
 import { objectivePlace } from '../../shared/world/floors.js';
 import { mapDef } from '../../shared/world/maps/index.js';
@@ -91,7 +91,7 @@ export function mapTasks(p, route, open, alerts = new Map(), global=route, state
   const row = ({q,side,goals},isNew) => h('button.route-job',{'data-job':isNew?'new':alerts.get(q.id)==='Hand in'?'delivery':'active',onclick:()=>open(q)},
     h('span.job-line',{},storyQuest(q)?h('span.job-role',{'data-track':questTone(side,true)},(isNew?'☆ ':'★ ')+(q.chapter?'Story · Ch. '+q.chapter:'Night Line · Ch. '+q.nightChapter)):q.arc?h('span.job-role',{'data-track':questTone(side,false)},arcLabel(q)):role(side),h('strong',{},isNew?'New job ›':alerts.get(q.id)==='Hand in'?'Hand in ›':unlocks.has(q.id)?'Route task ›':'In progress ›')),
     h('span.job-title',{},q.name),
-    goals.slice(0,3).map(({goal,have,need})=>h('span.job-goal',{},h('span',{},objective(goal)),h('em',{},have+'/'+need))),
+    goals.slice(0,3).map(({goal,have,need})=>h('span.job-goal',{},h('span',{},markedOrder(map,objective(goal),goal)),h('em',{},have+'/'+need))),
     goals.length>3 && h('span.job-note',{},'+'+(goals.length-3)+' more objectives ›'),
     unlocks.has(q.id) && h('span.job-note',{},'Opens the way to '+unlocks.get(q.id)));
   const more = [...active,...available];

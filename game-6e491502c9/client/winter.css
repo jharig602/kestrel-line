@@ -5,7 +5,8 @@
 .bar{height:58px;background:#0b0e11;padding:0 2vw;gap:2vw;border-color:#535452}
 .brand,.money,.bar nav button,.map b,.start b,.loadout>.lab,.risk,.hud .gunname,.hud .top,.hud .exits .lab{font-family:var(--title);font-weight:600}
 .brand{display:flex;align-items:center;gap:12px;font-size:21px;letter-spacing:.16em}
-.brand:before{content:'';width:40px;height:28px;background:var(--ink);clip-path:polygon(0 0,35% 23%,49% 44%,55% 25%,64% 28%,60% 34%,100% 0,90% 30%,67% 46%,87% 38%,76% 55%,58% 63%,67% 95%,50% 84%,33% 95%,42% 63%,24% 55%,13% 38%,33% 46%,10% 30%)}
+:root{--viper-mark:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2036%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M2%205%2011%201%2020%204%2029%201%2038%205%2036%2016%2030%2022%2028%2030%2024%2035%2024%2024%2020%2026%2016%2024%2016%2035%2012%2030%2010%2022%204%2016Z%20M5%208%2016%2013%2017%2017%2010%2015Z%20M35%208%2024%2013%2023%2017%2030%2015Z%20M15%2019%2018%2020%2018%2023Z%20M25%2019%2022%2020%2022%2023Z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.brand:before{content:'';width:40px;height:28px;background:var(--ink);-webkit-mask:var(--viper-mark);mask:var(--viper-mark)}
 .bar nav{overflow:auto;scrollbar-width:thin}
 .bar nav button{white-space:nowrap;font-size:clamp(14px,1.15vw,19px);padding:0 1.4vw;color:#dbd8cf;letter-spacing:.025em}
 .bar nav button.on,.bar nav button.on:hover:not(:disabled){color:var(--amber);border-bottom:3px solid}
@@ -1402,3 +1403,251 @@ section.loading::before {inset:0 0 auto;height:max(45dvh,33.333vw);background:li
 .campaign-log section {padding:9px 0;border-top:1px solid #395056}
 .campaign-log strong {color:#ffd486}
 .campaign-log small {color:#b1d7df}
+
+/* Mail uses the equipped inventory between the inbox and stash. */
+.mailbox.mail-three {width:min(1580px,98vw);height:min(980px,95dvh)}
+.mail-three .mail-body {grid-template-columns:minmax(0,1.04fr) minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.mail-three .mail-tools {padding:6px 12px;min-height:50px}
+.mail-three .mail-tools b {font:600 18px var(--title)}
+.mail-three .mail-actions,.mail-three .mail-guide,.mail-three .mail-tabs {padding:7px 9px;min-height:44px}
+.mail-three .mail-guide {justify-content:center;background:#081722;color:#bde6de}
+.mail-three .mail-actions button {padding-inline:6px;min-width:0}
+.mail-three button:is(.parcel-pick,.mail-stored,.mail-slot:not(:disabled)) {cursor:grab;user-select:none}
+.mail-three .parcel-pick div {min-width:0;overflow-wrap:anywhere}
+.mail-three .parcel-pick img {width:clamp(52px,5.2vw,84px);height:66px}
+.mail-three .parcel-buttons {width:clamp(100px,9vw,130px);flex:none}
+.mail-kit {min-height:0;min-width:0;display:flex;flex-direction:column;background:#0b1824;border-right:1px solid #405569}
+.mail-equipped {flex:1;min-height:0;padding:12px;overscroll-behavior:contain;scrollbar-color:#628594 #0a1720}
+.mail-three .mail-tools .mail-full {color:#ffc47a}
+.mailbox .mail-slot {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;height:clamp(78px,10vh,104px);padding:4px;gap:2px;background:radial-gradient(ellipse,#243c50,#122130);border:1px solid #476277;color:#e3ecec}
+.mailbox .mail-slot:disabled {opacity:1;background:#0a141e;border:1px dashed #405566}
+.mail-slot small,.mail-slot b {display:block;width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.15}
+.mail-slot small {font:600 12px var(--title);letter-spacing:.06em;text-align:left;color:#a3bcce;text-transform:uppercase}
+.mail-slot b {font:600 13px var(--title)}
+.mail-slot img {width:96%;flex:1;min-height:0;object-fit:contain}
+.mail-slot i.empty-gear {position:static;flex:1;width:46%;max-width:76px;max-height:44px;opacity:.4;background-color:#84adc6;mask:var(--symbol) no-repeat center/contain}
+.mail-slot .insurance-mark {position:absolute;right:4px;top:4px;width:14px}
+.mailbox .mail-slot[aria-pressed=true] {border-color:#ffc26e;box-shadow:inset 0 0 0 1px #ffc26e}
+.mailbox .mail-slot.mail-target {cursor:pointer;background:#143c3c;border-color:#70d9ba;color:#9ef6d7}
+.mailbox .mail-slot.mail-target:is(:hover,.drop-here,:focus-visible){background:#235949;outline:2px solid #96f1d4}
+.mail-compartments {display:flex;align-items:flex-start;flex-wrap:wrap;column-gap:12px}
+.mail-compartment {width:min(100%,max(88px,calc(var(--width)*clamp(28px,3.05vw,48px))));min-width:0;margin:14px 0 2px}
+.mail-compartment>div:first-child {min-height:39px;color:#c0d5e0;font:600 15px var(--title);margin-bottom:5px}
+.mail-compartment>div:first-child span {display:block;margin-top:2px;font:11px var(--mono);color:#a5c3cd}
+.mail-compartment[data-ready=true] b {color:#87e8c5}
+.mail-three .mail-grid .mail-space {background:transparent;border:0;cursor:pointer}
+.mail-three .mail-grid .mail-space:before {content:'';position:absolute;top:0;left:0;width:calc(100% / var(--sw));height:calc(100% / var(--sh));background:#3eaa882c;box-shadow:inset 0 0 0 1px #55c3aa4a}
+.mail-compartment .mail-grid:not(:has(.mail-space:is(:hover,:focus-visible,.drop-here))) .mail-space:first-of-type,
+.mail-compartment .mail-grid:not(:has(.mail-space:is(:hover,:focus-visible,.drop-here))) .mail-stored + .mail-space {background:#78f9c915;outline:1px dashed #88ddba;outline-offset:-2px}
+.mail-three .mail-grid .mail-space:is(:hover,:focus-visible,.drop-here) {background:#78f9c957;box-shadow:inset 0 0 0 2px #a8ffde}
+.mail-ghost {position:fixed;width:92px;height:70px;object-fit:contain;pointer-events:none;transform:translate(-50%,-50%);z-index:9999;filter:drop-shadow(0 4px 8px #000);opacity:.85}
+@media(max-width:1100px){
+ .mail-three .mail-body {grid-template-columns:minmax(0,1.1fr) minmax(0,1.12fr) minmax(0,1fr)}
+ .mail-three .mail-list,.mail-three .mail-scroll,.mail-three .mail-equipped {padding:6px}
+ .mail-three .parcel-pick {gap:5px}
+ .mail-three .parcel-pick img {width:48px;height:48px}
+ .mail-three .parcel-pick b {font-size:15px}
+ .mail-three .parcel-buttons {width:94px}
+ .mail-three .parcel-buttons button {font-size:13px;padding:3px}
+ .mail-three .mail-actions {gap:4px}
+ .mail-three .mail-actions button {font-size:12px}
+}
+@media(max-width:900px),(max-height:510px){
+ .mail-three .mail-tools,.mail-three .mail-guide,.mail-three .mail-tabs,.mail-three .mail-actions {min-height:35px;padding:3px 5px;gap:5px}
+ .mail-three .mail-tools b {font-size:15px}
+ .mail-three .mail-tools span,.mail-three .mail-guide button {font-size:11px}
+ .mail-three .mail-tools button,.mail-three .mail-guide button {min-height:28px;padding:2px 5px}
+ .mail-three .mail-slot {height:65px;padding:2px}
+ .mail-three .mail-slot small {font-size:10px;letter-spacing:0}
+ .mail-slots {gap:3px}
+ .mail-three .mail-list .enclosure {flex-direction:column}
+ .mail-three .parcel-buttons,.mail-three .parcel-keep {width:100%;flex-direction:row}
+ .mail-three .parcel-buttons button {line-height:1.05}
+ .mail-three .parcel-buttons .trade-in {flex:none;max-width:50%}
+ .mail-three .parcel-buttons small {display:none}
+ .mail-three .mail-actions {flex-wrap:wrap}
+ .mail-three .mail-tabs button {font-size:12px;padding:2px 4px}
+ .mail-three .mail-tabs span {font-size:10px;margin-left:3px}
+ .mail-three .mail-tools span {font-size:10px}
+ .mail-three .mail-slot b {font-size:10px}
+ .mail-three .mail-actions button {white-space:normal}
+ .mail-three .mail-compartments {column-gap:6px}
+ .mail-three .mail-compartment {margin-top:7px}
+}
+@media(max-width:680px){
+ .mail-three .mail-body {grid-template-columns:repeat(3,minmax(218px,1fr));overflow-x:auto;scroll-snap-type:x proximity}
+ .mail-three .mail-body>div {scroll-snap-align:start}
+ .mail-three header span {display:none}
+ .mail-three .mail-guide {font-size:11px}
+}
+
+/* One set of tracks for equipmentGrid. Keep explicit positions even in a
+   partial search, including while a container is being resized. */
+div.equipment-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  min-width:0;container:equipment / inline-size
+}
+.equipment-grid>[data-gear] {min-width:0;position:relative}
+.equipment-grid .empty-gear {
+  display:block;width:50%;max-width:56px;height:36px;opacity:.45;
+  background-color:#81abc2;mask:var(--symbol) no-repeat center/contain
+}
+.kit .equipment-grid.slots>.slot {
+  min-height:clamp(68px,9vh,94px);overflow:hidden;
+  border-radius:3px;align-items:center
+}
+.kit .equipment-grid.slots>.slot:is(.primary,.secondary,.sidearm) {min-height:clamp(88px,11vh,110px)}
+.kit .equipment-grid.slots>.slot>.item {position:absolute;inset:0;width:100%!important;height:100%!important;max-height:none}
+.kit .equipment-grid.slots>.slot>.item .pic {
+  position:absolute;inset:16px 3px 17px;translate:none;scale:1;width:auto!important;height:auto!important;
+  background-size:contain;background-position:center;background-repeat:no-repeat
+}
+.kit .equipment-grid.slots>.slot>.item .dura {bottom:0}
+.kit .equipment-grid.slots>.slot>.item .n {top:18px;right:2px;bottom:auto;font:600 10px var(--mono);background:#051523d9}
+.kit .equipment-grid.slots>.slot>:is(.lab,.name,.class) {
+  z-index:1;pointer-events:none;max-width:calc(100% - 8px);overflow:hidden;white-space:nowrap;
+  text-overflow:ellipsis;font:600 12px/1.2 var(--title);text-shadow:0 1px 3px #000
+}
+.kit .equipment-grid.slots>.slot>.lab {top:3px;left:4px;text-transform:uppercase;color:#aec7d7;letter-spacing:.04em;gap:3px}
+.kit .equipment-grid.slots>.slot>.name {bottom:4px;left:4px;display:block;padding:0}
+.kit .equipment-grid.slots>.slot>.class {right:3px;top:18px;background:#04131bd9;font-size:10px}
+.kit .equipment-grid.slots>.slot>.mods {top:17px;left:3px;right:auto;gap:2px;flex-wrap:wrap;max-width:calc(100% - 6px)}
+.kit .equipment-grid.slots>.slot>.mods i {width:20px;height:18px}
+.kit .equipment-grid.slots>.slot:has(.mods) .pic {top:36px}
+.kit .equipment-grid.slots>.slot:has(.mods) .n {top:36px}
+.kit .equipment-grid.slots>.slot:has(.mods i:nth-child(4)) {min-height:107px}
+.kit .equipment-grid.slots>.slot:has(.mods i:nth-child(4)) :is(.pic,.n) {top:54px}
+.kit .equipment-grid.slots>.slot:has(.empty-gear):before {display:none}
+.kit .equipment-grid.slots>.slot>.empty-gear {width:52%;height:44%;margin-top:8px}
+.kit-inspection {margin:7px}
+.kit-roll .equipment-grid .kit-cell .insurance-mark,.ld-equipment .insurance-mark {position:absolute;top:4px;right:3px;width:13px;height:14px;margin:0}
+.kit-roll .equipment-grid .kit-cell .empty-gear {width:50%;height:34px}
+.mailbox .equipment-grid .mail-slot>img {position:absolute;inset:16px 4px 18px;width:calc(100% - 8px);height:calc(100% - 34px)}
+.mailbox .equipment-grid .mail-slot>small {position:absolute;top:4px;left:4px;width:calc(100% - 8px)}
+.mailbox .equipment-grid .mail-slot>b {position:absolute;bottom:3px;left:3px;width:calc(100% - 6px)}
+.mailbox .equipment-grid .mail-slot>.empty-gear {position:absolute;top:23%;height:54%}
+.mailbox .equipment-grid .mail-slot>.insurance-mark {top:3px;right:3px;width:13px;height:14px}
+.equipment-grid .kit-cell {
+  display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:flex-start;
+  min-height:65px;margin:0;padding:4px;overflow:hidden;border:1px solid #476277;border-radius:3px;
+  background:radial-gradient(ellipse,#243c50,#122130);text-align:center;color:#e3ecec
+}
+.equipment-grid .kit-cell.vacant {background:#091621;border:1px dashed #405566}
+.equipment-grid .kit-cell>small {align-self:stretch;text-align:left;color:#a3bcce;text-transform:uppercase;font:600 12px/1.2 var(--title);letter-spacing:.04em}
+.equipment-grid .kit-cell>img {width:100%;height:clamp(32px,5.3vh,58px);object-fit:contain}
+.equipment-grid .kit-cell>:is(b,strong) {width:100%;font:600 13px/1.18 var(--title);color:#edf4f8;letter-spacing:0;overflow-wrap:anywhere}
+.equipment-grid .kit-cell>span {font:12px/1.25 system-ui;overflow-wrap:anywhere;max-width:100%;color:#c3d6e0}
+.kit-roll .equipment-grid .kit-cell[aria-pressed=true] {border-color:#fabc67;background:#493524;box-shadow:inset 0 0 0 1px #fabc67}
+.kit-roll .equipment-grid button:hover {background:#2c495a}
+.crew-equipment .crew-piece .crew-gun-state {display:grid;gap:2px}
+.crew-equipment .crew-gun-state span {font-size:12px}
+.crew-equipment .crew-gun-state b {color:#8fe1bb}
+.loading .ld-cols>div.ld-gear:nth-child(n) {overflow-y:auto;scrollbar-width:thin}
+.loading .ld-cols>div.ld-gear {overscroll-behavior:contain;touch-action:pan-y}
+.loading div.ld-equipment {gap:3px}
+.stash-workspace .kit>.slots.equipment-grid {flex:1 0 min(260px,100%);max-width:100%}
+@container equipment (min-width:350px) {
+  .stash-workspace .kit .equipment-grid.slots>.slot {min-height:clamp(78px,11vh,106px)}
+  .stash-workspace .kit .equipment-grid.slots>.slot:is(.primary,.secondary,.sidearm) {min-height:clamp(92px,13vh,120px)}
+  .stash-workspace .kit .equipment-grid.slots>.slot>.name {font-size:13px}
+}
+@container equipment (max-width:270px) {
+  .ld-equipment .kit-cell>span {font:10px/1.2 var(--mono)}
+  .ld-equipment .kit-cell>small {white-space:nowrap}
+  .ld-equipment .kit-cell .insurance-mark,.kit-roll .kit-inspection .kit-cell .insurance-mark,.mailbox .equipment-grid .mail-slot>.insurance-mark {top:16px;right:2px;width:11px;height:12px}
+}
+@container equipment (max-width:182px) {
+  .ld-equipment .kit-cell>small {font-size:10px;text-transform:none;letter-spacing:-.03em}
+  .ld-equipment .kit-cell {padding:1px}
+}
+@media(max-width:665px) {
+  .loading .ld-cols>div:first-child h2 {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .loading .ld-cols>div:first-child h2 em {display:block;font-size:10px}
+}
+.ld-equipment .kit-cell {min-height:48px}
+.ld-equipment .kit-cell>img {height:clamp(23px,3.9vh,46px)}
+@container equipment (max-width:325px) {
+  .equipment-grid .kit-cell,.mailbox .equipment-grid .mail-slot {padding:3px}
+  .equipment-grid .kit-cell>small,.equipment-grid .mail-slot small,.kit .equipment-grid.slots>.slot>.lab {font-size:10px;letter-spacing:0}
+  .equipment-grid .kit-cell>:is(b,strong),.equipment-grid .mail-slot b,.kit .equipment-grid.slots>.slot>.name {font-size:11px}
+  .kit .equipment-grid.slots>.slot.in-hand>.lab:after {content:'•'}
+  .kit .equipment-grid.slots>.slot>.mods i {width:17px;height:17px}
+}
+@media(max-width:900px),(max-height:510px){
+  div.equipment-grid {gap:3px}
+  .kit .equipment-grid.slots>.slot {min-height:60px}
+  .kit .equipment-grid.slots>.slot:is(.primary,.secondary,.sidearm) {min-height:68px}
+  .kit .equipment-grid.slots>.slot:has(.mods) {min-height:88px}
+  .mailbox .equipment-grid .mail-slot {height:64px}
+  .equipment-grid .kit-cell {padding:2px}
+}
+
+/* Normalize art against the whole kit, independent of a slot's aspect ratio. */
+.equipment-grid [data-size="handgun"] {--art-width:clamp(26px,11cqw,66px)}
+.equipment-grid [data-size="large-sidearm"] {--art-width:clamp(37px,17cqw,112px)}
+.equipment-grid img[data-size],.kit .equipment-grid.slots>.slot>.item .pic[data-size] {
+  max-width:var(--art-width);margin-inline:auto
+}
+.kit .equipment-grid.slots>.slot>.insurance-mark {
+  left:auto;right:5px;top:4px;transform:none;width:13px;height:14px
+}
+@container equipment (min-width:390px) {
+  .kit .equipment-grid.slots>.slot>:is(.name,.lab) {left:8px;max-width:calc(100% - 12px)}
+  .kit .equipment-grid.slots>.slot>.lab {top:6px;letter-spacing:.09em}
+  .kit .equipment-grid.slots>.slot>.name {bottom:7px;font-size:13px}
+  .kit .equipment-grid.slots>.slot>.item .pic {inset:21px 6px 23px}
+  .kit .equipment-grid.slots>.slot>.item .n,.kit .equipment-grid.slots>.slot>.class {top:22px;right:6px}
+  .kit .equipment-grid.slots>.slot>.mods {top:21px}
+  .kit .equipment-grid.slots>.slot:has(.mods) .pic {top:40px}
+  .kit .equipment-grid.slots>.slot:has(.mods i:nth-child(4)) .pic {top:58px}
+  .kit .equipment-grid.slots>.slot>.insurance-mark {right:7px;top:6px}
+}
+
+.equipment-grid>[data-gear=backpack].mail-slot {height:auto}
+.equipment-grid>[data-gear=backpack].kit-cell {justify-content:center}
+.equipment-grid>[data-gear=backpack].kit-cell>small {position:absolute;left:5px;top:4px}
+.equipment-grid>[data-gear=backpack].kit-cell>img {height:clamp(48px,9vh,88px)}
+@container equipment (min-width:350px) {
+  .equipment-grid>[data-gear=ears],.equipment-grid>[data-gear=eyes] {
+    width:80%;align-self:stretch
+  }
+  .equipment-grid>[data-gear=ears] {justify-self:end}
+  .equipment-grid>[data-gear=eyes] {justify-self:start}
+  .kit .equipment-grid.slots>.slot.backpack>.item .pic,.mailbox .equipment-grid .mail-slot.backpack>img {
+    max-height:22cqw;margin-block:auto
+  }
+}
+@media(min-height:600px) {
+  @container equipment (min-width:390px) {
+    .stash-workspace .kit .equipment-grid.slots>.slot {min-height:clamp(92px,12vh,125px)}
+    .stash-workspace .kit .equipment-grid.slots>.slot.body {min-height:clamp(112px,15vh,155px)}
+    .stash-workspace .kit .equipment-grid.slots>.slot:is(.primary,.secondary) {min-height:clamp(90px,12vh,125px)}
+    .stash-workspace .kit .equipment-grid.slots>.slot>.name {font-size:14px}
+  }
+}
+/* Keep the shoulder weapons legible when the thumbnail has a transparent
+   border. The holster retains its own scale in every position. */
+.kit .equipment-grid.slots>.slot:is(.primary,.secondary):not(:has(.mods))>.item .pic {
+  inset:13px 5px 16px
+}
+.mailbox .equipment-grid .mail-slot:is(.primary,.secondary)>img {
+  inset:11px 5px 13px;width:calc(100% - 10px);height:calc(100% - 24px)
+}
+@container equipment (min-width:350px) {
+  .equipment-grid>[data-gear=sidearm],.equipment-grid>[data-gear=hands] {width:84%;justify-self:end}
+  .equipment-grid>[data-gear=backpack] {width:84%;justify-self:start}
+  .kit .equipment-grid.slots>.slot.hands>.item .pic {max-height:11cqw;margin-block:auto}
+}
+:is(.ready-weapon,.load-guide)>img[data-size=handgun] {max-width:60px;margin-inline:auto}
+:is(.ready-weapon,.load-guide)>img[data-size=large-sidearm] {max-width:94px;margin-inline:auto}
+
+/* Identical destination ink in map selection, loading and both planners. */
+mark.order-place {
+  display:inline-block;max-width:100%;line-height:1.25;
+  color:#111b23;background:#ffe28c;border-radius:2px;padding:0 .2em;
+  font-weight:750;box-decoration-break:clone;-webkit-box-decoration-break:clone
+}
+.plan-job span:has(.order-place) {line-height:1.62}
+.planning .legend button.plan-job[aria-current=location] {
+  background:#223542;border-color:#ffe28c;box-shadow:inset 3px 0 #ffe28c
+}

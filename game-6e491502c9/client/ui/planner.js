@@ -1,4 +1,4 @@
-import { storyQuest, questTone } from './questSignals.js';
+import { storyQuest, questTone, markedOrder } from './questSignals.js';
 import { rosterPanel } from './roster.js';
 import { objectivePlace } from '../../shared/world/floors.js';
 import { evidenceTask } from './proof.js';
@@ -52,7 +52,11 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
   };
   const undo=button('Undo',()=>change({tool:'undo',z:board.z}));
   const clear=button('Clear mine',()=>change({tool:'clear',z:board.z}));
-  const floorsBar=map.floors.map((f,z)=>button(z===map.basement?'Basement':z?'Floor '+(z+1):'Ground',()=>board.jump(z,null,1)));
+  const floorsBar=map.floors.map((f,z)=>button(z===map.basement?'Basement':z?'Floor '+(z+1):'Ground',()=>{
+    selected?.removeAttribute('aria-current');
+    selected=null;board.target=null;
+    board.jump(z,null,1);
+  }));
   const actions=h('div.plan-tools',{},mode,undo,clear);
   let view;
   const showLine=button('Squad lineup',()=>choose(true));
@@ -83,6 +87,23 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     if(available&&view===undefined)choose(!!send);
     if(!available&&view)choose(false);
   }
+  let selected;
+  function order(t) {
+    const row=h(t.at?'button.plan-job':'div.plan-job',{},
+      h('b',t.kind==='quest'?{'data-track':questTone(t.side,t.story)}:{},(t.story?'★ ':t.at?'◆ ':'')+t.name+' · '+t.count),
+      h('span',{},markedOrder(map,t.text,t)));
+    if(t.at){
+      row.title='Show on map';
+      row.onclick=()=>{
+        selected?.removeAttribute('aria-current');
+        selected=row;
+        row.setAttribute('aria-current','location');
+        board.target=t.at;
+        board.jump(t.at.z||0,t.at,3.6);
+      };
+    }
+    return row;
+  }
   const side=h('aside.legend',{},
     h('div.plan-title',{},h('b',{},shared?'Squad plan':'Route plan'),exit),
     !send && h('h3',{},map.name),
@@ -92,8 +113,7 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     h('div.plan-floors',{},floorsBar),
     h('div.lab',{},'Field orders'),
     !tasks.length && h('p',{},'No active tasks here.'),
-    tasks.map(t=>h(t.at?'button.plan-job':'div.plan-job',t.at?{onclick:()=>board.jump(t.at.z||0,t.at,3.6)}:{},
-      h('b',t.kind==='quest'?{'data-track':questTone(t.side,t.story)}:{},(t.story?'★ ':t.at?'◆ ':'')+t.name+' · '+t.count),h('span',{},t.text))),
+    tasks.map(order),
     h('p',{},'Drag to pan. Pinch or scroll to zoom.'+(send?'':' Drawings carry into deployment'+(shared?' and will be shared with your squad.':'.')) ));
   function receive(edit) {
     const {tool,n,z}=edit;

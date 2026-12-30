@@ -1,3 +1,4 @@
+import { SLOT_NAME } from './equipmentGrid.js';
 import { treatmentBadges, treatmentText } from './treatment.js';
 import { h, mk } from './dom.js';
 import { itemDef } from '../../shared/items/registry.js';
@@ -39,7 +40,7 @@ export function conditionRows(tab,gear=[],vitals){
   if(tab!=='Repair'&&tab!=='Clean')return [];
   const clean=tab==='Clean';
   return gear.filter(g=>clean?g.fouling!=null:g.condition).map(g=>[
-    g.slot[0].toUpperCase()+g.slot.slice(1)+' · '+itemDef(g.id).name,
+    (SLOT_NAME[g.slot]||g.slot)+' · '+itemDef(g.id).name,
     clean?g.fouling+'% fouling':g.condition.join('/')+' durability'
   ]);
 }
@@ -116,7 +117,7 @@ export function preparation(ask,loadout){
         },uid);
       }
       for(const [slot,gun] of Object.entries(data.bench.inv.equip)){
-        if(gun)rowsView.push(h('div.prep-option',{},h('strong',{},slot.toUpperCase()+' · '+itemDef(gun.id).name),
+        if(gun)rowsView.push(h('div.prep-option',{},h('strong',{},(SLOT_NAME[slot]||slot)+' · '+itemDef(gun.id).name),
           h('button',{type:'button',onclick:()=>launch(gun.uid)},'Open Gunsmith')));
       }
     }

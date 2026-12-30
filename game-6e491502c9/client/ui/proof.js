@@ -13,7 +13,7 @@ export function evidenceTask(map,p,side,g,carried=new Set()) {
     const site=evidenceSites(map).sites.get(g.site);
     if(!site)return;
     const {at,via}=place(site);
-    return {track:'zone/'+g.site,at,via,text:site.zone.name+' · '+goalText(g,id=>itemDef(id).name,()=>'',()=>via,false)};
+    return {track:'zone/'+g.site,at,via,placeId:site.zone.id,text:site.zone.name+' · '+goalText(g,id=>itemDef(id).name,()=>'',()=>via,false)};
   }
   if(g.do!=='give') return;
   const clue=EVIDENCE.find(c=>c.map===map.id && c.id===g.item && c.side===side);
@@ -24,9 +24,9 @@ export function evidenceTask(map,p,side,g,carried=new Set()) {
   const lock=clue.lock && !carried.has(clue.lock) && evidenceSites(map).sites.get(clue.lock);
   if(lock){
     const {at,via}=place(lock);
-    return {track:'zone/'+clue.lock,at,via,text:lock.zone.name+' · Search '+via+' for the '+itemDef(clue.lock).name+', then '+site.zone.name+' for '+clue.name};
+    return {track:'zone/'+clue.lock,at,via,placeId:lock.zone.id,nextPlaceId:site.zone.id,text:lock.zone.name+' · Search '+via+' for the '+itemDef(clue.lock).name+', then '+site.zone.name+' for '+clue.name};
   }
   const {at,zone,box}=site;
   const via=containerStyles(map).get(box.id)?.name || box.name;
-  return {track:'zone/proof/'+g.item,at,via,text:zone.name+' · Search '+via+' for '+clue.name+' and extract'};
+  return {track:'zone/proof/'+g.item,at,via,placeId:zone.id,text:zone.name+' · Search '+via+' for '+clue.name+' and extract'};
 }

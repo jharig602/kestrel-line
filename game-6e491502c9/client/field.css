@@ -189,7 +189,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .bagscreen .kit .slot .item .n {bottom:2px;right:5px}
 .bagscreen .kit .mods {gap:2px}
 .bagscreen .kit .mods i {width:23px;height:21px}
-.bagscreen .kit .slot:has(.mods)>.lab {display:none}
 .bagscreen .kit .bags {gap:15px}
 .bagscreen .kit .rig-pockets .lab {color:var(--sun)}
 .bagscreen .kit .box:has([data-c=secure]) .lab {color:var(--sea)}
@@ -222,7 +221,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .drop-symbol:before {content:'';position:absolute;inset:1px 4px 6px;background:var(--sun);clip-path:polygon(39% 0,61% 0,61% 65%,95% 42%,95% 66%,50% 100%,5% 66%,5% 42%,39% 65%)}
 .field-open:has(.ghost) .bagscreen .empty:hover {border-color:var(--sun);background:#e292361c}
 .bagscreen .finds .kit {flex-direction:column}
-.bagscreen .finds .slots {width:100%;grid-template-columns:repeat(4,minmax(0,1fr))}
 .bagscreen .finds .bags {display:flex;flex-wrap:wrap;gap:14px}
 .bagscreen .search-track {display:flex;gap:4px}
 .search-track i {height:4px;flex:1;background:#3f5664}
@@ -292,7 +290,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .touch .bagscreen .empty strong {font-size:18px}
 .touch .bagscreen .finds .slot .class {display:none}
 .touch .bagscreen .finds .frisk {font-size:11px}
-.touch .bagscreen .finds .slot:is(.helmet,.body) .name {display:none}
 .touch .bagscreen .finds .slot:is(.helmet,.body) .item .pic {inset:2px}
 .touch .bagscreen .finds .slot .item .n {bottom:13px}
 @media(max-width:740px) {
@@ -302,11 +299,9 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
   .touch .bagscreen .kit .lab span {font-size:9px}
   .touch .bagscreen .worn .purse {gap:8px}
   .touch .bagscreen .kit-head {gap:12px}
-  .touch .bagscreen .finds .slots {grid-template-columns:repeat(2,minmax(0,1fr))}
   .touch .bagscreen .finds .slot .item .n {bottom:1px}
   .touch .hud .br .gunpic:not([data-u=""]) {display:none}
 }
-.bagscreen .kit .slot.body:has(.n)>.name,.bagscreen .kit .slot.backpack:has(.n)>.name {max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bagscreen .kit .slot .mods i {width:28px;height:25px}
 .touch .bagscreen .kit .slot .mods {max-width:100%;flex-wrap:wrap;justify-content:flex-end}
 .touch .bagscreen .kit .slot .mods i {width:24px;height:22px}
@@ -506,10 +501,8 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 .bagscreen .worn .purse {margin:8px 0;padding:6px 0;display:flex;justify-content:space-between}
 .bagscreen .kit,.touch .bagscreen .their .kit {display:block;width:100%}
 .bagscreen .kit .slots,.touch .bagscreen .kit .slots {
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;
   width:100%;gap:5px
 }
-.bagscreen .kit .slot.body {grid-column:span 2}
 .bagscreen .kit .slots>.slot {min-height:clamp(63px,9.7vh,100px)}
 .bagscreen .kit .slots>.slot:is(.primary,.secondary) {min-height:clamp(70px,10.5vh,114px)}
 .bagscreen .kit .slot>.lab {font-size:12px;letter-spacing:.04em;gap:4px}
@@ -517,7 +510,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
   max-width:calc(100% - 10px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;left:5px;
   font:600 12px/1.2 var(--title);background:#04131bd9;padding:0 2px;border-radius:2px
 }
-.bagscreen .kit .slot:has(.n)>.name {max-width:calc(100% - 42px)}
 .bagscreen .kit .slot.helmet .class {top:20px;right:4px;font-size:10px}
 .bagscreen .kit .slots .slot .mods {max-width:96%;flex-wrap:wrap;justify-content:flex-end;top:2px}
 .bagscreen .kit .slots .slot .mods i {width:20px;height:18px}
@@ -565,7 +557,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 @media(max-width:800px) {
   .bagscreen.narrow-kit .kit-head h1 {display:none}
   .bagscreen.narrow-kit .kit-head .kit-link {padding:4px 5px;letter-spacing:0}
-  .bagscreen.narrow-kit .finds .kit .slots {grid-template-columns:repeat(2,minmax(0,1fr))}
   .bagscreen.narrow-kit .take-note {flex-wrap:wrap;gap:0}
 }
 @media(max-width:600px) {
@@ -626,10 +617,6 @@ body:not(.training) .hud .top:has(.late) {border-color:#f8795a}
 @media(prefers-reduced-motion:reduce){.bagscreen .search-steps i {animation:none}}
 /* Fill each row with revealed gear. The optional full layout keeps named
    drop targets in the same configuration as the player's own equipment. */
-.bagscreen .finds:not(.all-slots) .their .kit .slots {display:flex;flex-wrap:wrap}
-.bagscreen .finds:not(.all-slots) .their .slots .slot {flex:1 0 29%;min-width:0}
-.bagscreen .finds:not(.all-slots) .their .slots .slot:is(.primary,.secondary) {flex-basis:47%}
-.bagscreen .finds:not(.all-slots) .their .slots .slot.sidearm {flex-basis:47%}
 .bagscreen .finds:not(.all-slots) .their .slots .slot.body .class {top:19px;right:4px;background:#04131be0;padding-inline:2px;font-size:10px}
 @media(max-width:800px) {
   .touch .bagscreen .kit .bags {column-gap:7px}
@@ -690,7 +677,10 @@ html:not(.touch) body:not(.training) .hud .top {
 }
 html:not(.touch) body:not(.training) .hud .top:before {
   content:'';grid-area:1/1/3/2;width:36px;height:26px;background:linear-gradient(#ffdb93,#ed922e);
-  clip-path:polygon(0 0,35% 23%,49% 44%,55% 25%,64% 28%,60% 34%,100% 0,90% 30%,67% 46%,87% 38%,76% 55%,58% 63%,67% 95%,50% 84%,33% 95%,42% 63%,24% 55%,13% 38%,33% 46%,10% 30%)
+  -webkit-mask:var(--viper-mark);mask:var(--viper-mark)
+}
+html:not(.touch) body:not(.training) .hud.borrowed .top:before {
+  -webkit-mask:none;mask:none;background:var(--sea);clip-path:polygon(10% 6%,50% 38%,90% 6%,90% 32%,50% 65%,10% 32%)
 }
 html:not(.touch) body:not(.training) .hud .top b {grid-column:2;padding-right:13px;font-size:34px}
 html:not(.touch) body:not(.training) .hud .top span {font-size:17px}
@@ -721,3 +711,62 @@ html:not(.touch) body:not(.training) .hud .top span {font-size:17px}
 .touch .hud .bl .raid-alerts:not(:has(.wound-tag,.status>span:not(.key))) {display:none}
 .touch .hud .bl .raid-alerts .status:not(:has(span:not(.key))) {display:none}
 .touch .hud:has(.bl .raid-alerts :is(.wound-tag,.status>span:not(.key))) .mates {top:calc(var(--head) + 166px)}
+
+/* The throw hint and route list share a column. No canvas coordinates to
+   synchronize when changing fonts, controllers or the number of exits. */
+html:not(.touch) .hud .raid-navigation {
+  position:absolute;right:14px;top:16px;display:flex;align-items:flex-end;
+  flex-direction:column;gap:6px
+}
+html:not(.touch) .raid-navigation .exits {position:static}
+.hud .grenade-hint:not([hidden]) {
+  display:flex;align-items:center;gap:6px;padding:6px 9px;
+  background:#081722ed;border-right:3px solid var(--stripe);
+  font:600 13px var(--title);text-transform:uppercase;color:#dbe8ee
+}
+.grenade-hint strong {font:600 15px var(--title);color:var(--stripe);margin:0 6px}
+.hud .grenade-hint kbd {margin:0;padding:2px 4px;min-width:21px;text-align:center;color:#fff}
+.hud .raid-compass {
+  grid-area:1/1/3/2;white-space:pre;font:700 16px/1.3 var(--mono);
+  color:#ffda89;text-align:center;min-width:7ch
+}
+html:not(.touch) body:not(.training) .hud .top:has(.raid-compass:not([hidden])):before {display:none}
+@media(max-width:940px){
+  html:not(.touch) .hud .raid-navigation {top:74px}
+}
+.touch .hud .raid-compass:not([hidden]) {display:inline-block;font-size:12px;margin-left:6px}
+.touch .hud .top:has(.raid-compass:not([hidden])) .local-time {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.touch .touch-controls .tc-exits {
+  position:absolute;right:calc(50% + 40px);bottom:clamp(50px,15dvh,64px);
+  width:52px;height:42px
+}
+.touch .touch-controls button.tc-exits:before {content:'↗';background:none;mask:none;font:700 16px/1 var(--mono);color:#85e5cd}
+.training .tc-exits {visibility:hidden}
+/* Leave the lower right clear for the aim stick on short screens. */
+.touch .hud .raid-navigation .exits:not([hidden]) {width:min(31vw,255px)}
+.touch .hud .raid-navigation .exit-row em {grid-area:1/3;white-space:nowrap}
+.touch .hud .raid-navigation .exit-row span {grid-area:1/2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:360px),(max-width:620px) {
+  .touch .hud .raid-navigation .exits:not([hidden]) {padding:2px 4px;top:calc(var(--head) + 72px)}
+  .touch .hud .raid-navigation .exits .exit-row {min-height:17px;padding:0;grid-template-columns:12px minmax(0,1fr) auto;gap:3px;font-size:12px}
+  .touch .hud .raid-navigation .exits .exit-row em {font:600 12px var(--title)}
+  .touch .touch-controls .tc-exits,.touch .touch-controls .tc-point {width:42px}
+  .touch .touch-controls .tc-use {left:calc(var(--action) * 3 + 6px)}
+  .touch .touch-controls .tc-fire {right:calc(99% - 8px)}
+}
+
+/* Personal supplies stay with the raid clock, outside all three scroll panes. */
+.kit-head .kit-needs {flex:none;width:auto;gap:14px;margin:0;padding:5px 10px;background:#071722e6;border:1px solid var(--rim);font:600 14px var(--mono)}
+.kit-head .kit-needs[hidden] {display:none}
+.kit-needs svg {width:16px;height:16px}
+.kit-needs small {font:600 13px var(--title);letter-spacing:.05em;text-transform:uppercase}
+.kit-needs b {text-align:right;font-variant-numeric:tabular-nums}
+.kit-needs .warn {color:#ffbe62}
+.kit-needs .bad {color:#ff8470}
+.kit-head .kit-clock,.kit-head .kit-links,.kit-head .kit-close {flex:none}
+@media(max-width:1099px){
+  .kit-head .kit-needs {font-size:12px;padding:4px 6px;gap:8px}
+  .kit-head .kit-needs svg {width:13px;height:13px}
+  .kit-head .kit-needs span {gap:2px}
+  .kit-head .kit-needs small {display:none}
+}

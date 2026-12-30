@@ -24,7 +24,7 @@ export function debrief(r,changes,title,why,goalLine,notes,actions,ended=null){
     !rows.length&&h('p.sub',{},'No field updates recorded. Check Tasks for final credit and hand-ins.'),
     rows.map(({q,steps})=>h('article',{'data-track':questTone(q.side,storyQuest(q))},
       h('small',{},series(q).name),h('b',{},q.name),
-      steps.map(({g,text})=>h('div',{},h('span',{},goalLine(g)),h('strong',{},text))))),
+      steps.map(({g,text,label})=>h('div',{},h('span',{},label??goalLine(g)),h('strong',{},text))))),
     !!rows.length&&h('p.sub',{},'Updates since joining this raid. Check Tasks for final credit and hand-ins.'),
     h('h3',{},'After action'),notes);
   const loot=h('section.report-loot',{},h('h3',{},out?'Brought out':'Carried at departure'),

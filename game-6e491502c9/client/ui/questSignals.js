@@ -1,4 +1,36 @@
 import { h } from './dom.js';
+import { objectivePlace } from '../../shared/world/floors.js';
+import { EVIDENCE } from '../../shared/data/evidence.js';
+import { KEYS } from '../../shared/data/fieldwork.js';
+
+// Identify real destinations by ID. Item names, map-wide orders and player
+// text must never be interpreted as pins or HTML.
+export function markedOrder(map,text,goal) {
+  const clue=goal.do==='give' && EVIDENCE.find(e=>e.map===map.id && e.id===goal.item);
+  const key=clue?.lock && KEYS.find(k=>k.id===clue.lock);
+  const locations=[];
+  for(const id of [goal.placeId||goal.zone||clue?.zone,goal.nextPlaceId||key?.zone]){
+    const zone=id && map.zones.find(q=>q.id===id);
+    if(!zone)continue;
+    const full=objectivePlace(map,id);
+    // The brief Deploy card sometimes gives just the name of the pickup.
+    if(clue&&!text.includes(zone.name))text+=(id===key?.zone?' · Key in ':' · ')+full;
+    locations.push([text.includes(full)?full:zone.name,full]);
+  }
+  const via=goal.via && (map.extracts?.find(e=>e.id===goal.via)?.name || goal.via);
+  if(via)locations.push([via,via]);
+  const parts=[];
+  let start=0;
+  locations.sort(([a],[b])=>text.indexOf(a)-text.indexOf(b));
+  for(const [name,label] of locations){
+    const i=text.indexOf(name,start);
+    if(!name||i<0)continue;
+    parts.push(text.slice(start,i),h('mark.order-place',{},label));
+    start=i+name.length;
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
 
 export const storyQuest=q=>!!(q.chapter||q.nightChapter);
 // Which part of which story, for the jobs that are told in parts: shared/data/arcs.js.

@@ -1,4 +1,4 @@
-import { healthBars } from './healthBars.js';
+import { healthBars, foodWater } from './healthBars.js';
 /** Raid panels. Only the server-supplied, already searched part of a body is visible. */
 import { h, mk } from './dom.js';
 import { cap, capFor } from './padGlyph.js';
@@ -83,6 +83,8 @@ function source(box, take, touch, toggle, {all,key}={}) {
 
 export function makeFieldKit(figure, close, touch) {
   const time = h('time.kit-clock',{title:'Time remaining'});
+  const needs=foodWater(true);
+  const supplies=h('div.needs.kit-needs',{hidden:true},needs.food,needs.water);
   const injuries = h('div.injuries'), meters=healthBars();
   const med = h('div.medhint',{},h('div.field-label',{},'Condition'),meters.el,h('div.scanner',{},figure.el),
     injuries,h('p.hint',{},'Match the symbols. Drag medicine onto the injury.'));
@@ -119,7 +121,7 @@ export function makeFieldKit(figure, close, touch) {
     prevKey,shortcut('Gear',()=>gear),shortcut('Pockets',()=>storage),pack,jump,loot,nextKey);
   // Keep the inventory grids still while the player queues more items.
   const transfer=h('div.kit-transfer');
-  const head = h('header.kit-head',{}, h('h1',{},'Inventory'),time,transfer,links,
+  const head = h('header.kit-head',{}, h('h1',{},'Inventory'),time,supplies,transfer,links,
     !touch && h('button.kit-close',{onclick:close},'Close',closeKey));
   const el = h('div.bagscreen',{},head,left,storage,right);
   // Small displays keep the loot pane open beside one scrollable loadout.
@@ -137,7 +139,10 @@ export function makeFieldKit(figure, close, touch) {
   let lastBox, lastHealth;
   return {
     el,
-    update(health,treating,clock,late,blood) {
+    update(health,treating,clock,late,blood,me) {
+      // Eating and drinking can change these while injuries stay identical.
+      supplies.hidden=!me;
+      if(me)needs.update(me);
       if (time.textContent!==clock) time.textContent=clock;
       time.classList.toggle('late',late);
       // Blood can recover without any change to the injury list.
@@ -179,7 +184,7 @@ export function makeFieldKit(figure, close, touch) {
         h('div.kit',{},bags));
       right.classList.toggle('on-ground',!box);
       right.classList.toggle('on-body',!!box?.grid.parts);
-      if(reset)showEmpty(false);
+      if(reset)showEmpty(true);
       right.replaceChildren(...source(box,take,touch,emptySlots,ways).filter(Boolean));
       loot.disabled=!right.querySelector('.their .bags .grid');
       arrange();

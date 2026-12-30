@@ -203,3 +203,58 @@ html body .menuscreen.command .station-strip>:is(.market-switch,.records-head) {
  .command .signal-home .ready-rail {max-height:none}
  .command .signal-home .signal-links {overflow:auto}
 }
+
+/* Current district conditions share a clock with the selected route. */
+.briefing .field-report {min-width:0;max-width:100%}
+.briefing .weather-row {
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:6px;
+  color:#e4eef1;font:600 14px/1.25 var(--title);letter-spacing:.045em;text-transform:uppercase;
+  text-shadow:0 1px 4px #040d16;font-variant-numeric:tabular-nums
+}
+.weather-row .daylight-hours {display:flex;gap:inherit}
+.weather-row strong,.weather-row span {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.weather-row strong {color:#a5e8e3;font-weight:600;gap:7px}
+.weather-row em {color:#e4eef1;font-style:normal}
+.weather-row span {color:#d0dfe9}
+.weather-row span:first-of-type {border-left:1px solid #a6bfcc73;padding-left:12px}
+.weather-row time {color:#fff5df}
+.weather-row svg {width:1.45em;height:1.45em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.weather-row b {font:700 1em system-ui}
+.weather-row em:before {content:'·';margin-right:.5em;color:#83a9b7}
+.weather-row b,.weather-row:is([data-sky="Clear"],[data-sky="Thunderstorm"],[data-sky="Underground"]) svg {color:#ffca75}
+.weather-row span+span b {color:#ff9e78}
+.weather-row:is([data-sky="Moon"],[data-sky="Snow"],[data-sky="Blizzard"]) svg {color:#e2efff}
+.region .weather-row,.with-squad .weather-row {font-size:12px;gap:3px 8px}
+@media(max-width:1120px),(max-height:650px){
+  .briefing .weather-row {font-size:12px;gap:3px 7px;letter-spacing:.02em;margin-top:4px}
+  .weather-row strong,.weather-row span {gap:3px}
+  .weather-row span:first-of-type {padding-left:7px}
+}
+@media(max-width:720px) {
+  .briefing .weather-row {font-size:11px;gap:3px 5px}
+  .weather-row span:first-of-type {padding-left:5px}
+}
+@media(min-width:1121px) and (max-height:820px) {
+  .command .signal-home:not(.with-squad) .signal-route {padding-block:14px}
+}
+@media(max-height:470px) and (orientation:landscape) {
+  .command .signal-home:not(.with-squad) .signal-route .briefing h1 {max-width:none;font-size:clamp(21px,3.7vw,31px)}
+}
+@media(max-width:1120px),(max-height:650px){
+  .command .signal-home.with-squad .signal-route .briefing {grid-column:1/-1}
+  .with-squad .briefing .field-report {flex-shrink:0;max-width:68%}
+  .command .signal-home.with-squad .signal-route .brief-copy {display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .command .signal-home.with-squad .signal-route .briefing .brief-meta {display:flex;margin:0;gap:5px;letter-spacing:.025em}
+  .command .signal-home.with-squad .signal-route .route-objectives {grid-area:2/2/3/3}
+  .command .signal-home.with-squad .signal-route .quest-tally {flex-wrap:wrap;white-space:normal}
+}
+@media(max-width:770px) and (orientation:landscape){
+  .with-squad .briefing .field-report {max-width:100%}
+  .command .signal-home.with-squad .signal-route {grid-template-columns:auto minmax(0,1fr)}
+  .command .signal-home.with-squad .signal-route .briefing .brief-copy {display:block}
+  .command .signal-home.with-squad .signal-route .briefing h1 {max-width:none;margin:0}
+  .command .signal-home.with-squad .signal-route .briefing .brief-meta {font-size:11px}
+  .command .signal-home.with-squad .signal-route .route-summary b {font-size:11px}
+  .command .signal-home.with-squad .signal-route .route-summary .quest-tally {display:inline;line-height:1.5}
+  .command .signal-home.with-squad .signal-route .route-summary .quest-tally span {white-space:nowrap}
+}

@@ -118,3 +118,18 @@
  .menuscreen .tasks.journal .log-toolbar {padding:2px 0}
  .journal .log-filters select {font-size:11px;min-height:28px;padding:2px}
 }
+
+/* The whole history row opens the report. Its separate + keeps the short
+   performance, loadout and combat summary available without leaving Stats. */
+.stats .raid-entry {display:flex;align-items:stretch}
+.stats .raid-row {flex:1;min-width:0;align-items:center}
+.stats .raid-row small {display:block;white-space:nowrap;font:600 13px var(--title);color:#bccfda}
+.stats .raid-row[aria-haspopup] small {color:#ffcd80}
+.stats .raid-summary {flex:none;width:40px;padding:0;border-radius:0;background:#162939;font:600 19px var(--mono)}
+.result.report.saved-report {position:fixed;inset:0;z-index:60}
+@media(max-width:800px){
+  .stats .raid-row {grid-template-columns:auto 1fr;gap:4px 10px;padding:7px}
+  .stats .raid-row span:nth-of-type(n + 2) {display:none}
+  .stats .raid-row em {grid-column:2;text-align:left}
+  .stats .raid-row b {grid-row:span 2}
+}

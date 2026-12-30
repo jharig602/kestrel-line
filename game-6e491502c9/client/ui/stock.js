@@ -35,7 +35,7 @@ export function catalogue(tier,stock,sales,cycle=rotation()) {
   }));
 }
 
-/** Handlers show their stock as pictures or as a list: whichever you last chose, with every handler, and kept on this device. */
+/** Handlers, buybacks and the exchange share one view preference per device. */
 const VIEW='kestrel.shelf';
 let view=null;
 export function shelfView() {
@@ -53,7 +53,12 @@ export function stockPanel({cycle=rotation(),left=3,equip={},state,t,tier,money,
   const wished=id=>!!trade.profile.logistics?.wishes?.[id];
   const shelf=h('div.quote-list'), count=h('span.supply-count'), action=h('div.supply-action');
   const search=h('input.supply-query',{type:'search',value:state.query,placeholder:board?'Find listing':'Search all stock', 'aria-label':board?'Search the exchange':'Search stock or sales',
-    oninput:e=>{state.query=e.target.value;filter();}});
+    oninput:e=>{state.query=e.target.value;filter();},
+    onkeydown:e=>{
+      if(e.key==='Escape'&&state.query&&!e.isComposing){
+        e.preventDefault();e.stopPropagation();state.query=search.value='';filter();
+      }
+    }});
   const select=h('select',{'aria-label':'Category',onchange:e=>{state.group=e.target.value;filter();}},
     ['',...groups].map(name=>h('option',{value:name,selected:state.group===name},name||'All types')));
   const ready=h('button.small.ready-filter',{'aria-pressed':String(!!state.ready),title:'Unlocked items you can afford',
@@ -93,7 +98,7 @@ export function stockPanel({cycle=rotation(),left=3,equip={},state,t,tier,money,
   const sort=choice('Sort by',sortOptions,state.sort,v=>{state.sort=v;filter();});
   const show=choice('Show listings',[['','All listings'],['wish','Wishlist'],['need','Still needed'],
     ...(board?[['player','Players'],['own','My listings']]:[])],state.show,v=>{state.show=v;filter();});
-  const layout=!board&&h('button.small.trade-view',{onclick:()=>{setShelfView(shelfView()==='grid'?'list':'grid');filter();}});
+  const layout=h('button.small.trade-view',{onclick:()=>{setShelfView(shelfView()==='grid'?'list':'grid');filter();}});
   const reset=h('button.small',{onclick:()=>{
     state.query=search.value=state.group=select.value=state.sort=sort.value=state.show=show.value='';
     state.fit=state.ready=false;state.selected=null;
@@ -133,14 +138,16 @@ export function stockPanel({cycle=rotation(),left=3,equip={},state,t,tier,money,
       (state.show!=='own'||r.offer?.mine) && (state.show!=='player'||r.offer?.player) &&
       words.every(w=>r.text.includes(w)||r.offer?.who?.toLowerCase().includes(w))),state.sort);
     count.textContent=visible.length+' / '+rows.length;
-    const grid=!board&&shelfView()==='grid';
-    if(layout)layout.textContent=grid?'List view':'Grid view';
-    shelf.className=grid?'supply-grid':'quote-list';
+    const grid=shelfView()==='grid';
+    layout.textContent=grid?'List view':'Grid view';
+    // Listings keep the seller, exact offer ID and separate transaction button
+    // in either view. Inspecting a card must never buy or withdraw it.
+    shelf.className=grid?(board?'quote-list exchange-grid':'supply-grid'):'quote-list';
     ctx.collapse=null;
     const key=JSON.stringify([t?.id,history,grid,state.query,state.ready,state.fit,state.group,state.show,state.sort]);
     if(key!==state.depthKey){state.depthKey=key;state.depth=batch;}
     let shown=0;
-    const render=grid?tile:r=>tradeRow(r,ctx);
+    const render=grid&&!board?tile:r=>tradeRow(r,ctx);
     shelf.replaceChildren();
     more=null;
     function reveal(depth){

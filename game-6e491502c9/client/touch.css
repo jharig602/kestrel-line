@@ -428,10 +428,9 @@
 
 /* Somebody else's things: guns side by side, then head, body and back, with the pockets and the backpack under them. No scrolling sideways. */
 .touch .bagscreen .their .kit { flex-direction:column }
-.touch .bagscreen .their .slots { width:100%;grid-template-columns:repeat(4,minmax(0,1fr)) }
+.touch .bagscreen .their .slots { width:100% }
 .touch .bagscreen .their .bags { flex-direction:row;flex-wrap:wrap;gap:8px }
 .touch .packwin { max-height:calc(100dvh - 24px) }
-.touch .bagscreen .their .slot.helmet .lab,.touch .bagscreen .their .slot.body .lab { display:none }
 
 /* Bivouac instruments. The map pins and station strip share their symbols. */
 .camp [data-station="water"] {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C9 7 4.8 11 4.8 15a7.2 7.2 0 0 0 14.4 0C19.2 11 15 7 12 2Z M8.4 15q0 3 3.4 3.7' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}

@@ -1,9 +1,10 @@
+import { emptyGear, equipmentGrid, scaleEquippedArt } from './equipmentGrid.js';
 import { isInsured, insuranceMark } from './insurance.js';
 /** All unclaimed items live in the save. Only selection and scroll position are local. */
 import { h, mk, clock } from './dom.js';
 import { icon } from './icons.js';
 import { itemDef } from '../../shared/items/registry.js';
-import { sizeOf, canPlace, EQUIP_SLOTS, fitsSlot, compatibleWear } from '../../shared/items/inventory.js';
+import { allowedIn, locate, makeInvGrid, sizeOf, canPlace, EQUIP_SLOTS, fitsSlot, compatibleWear } from '../../shared/items/inventory.js';
 import { mailItems, mailQuote } from '../../shared/data/haul.js';
 import { trader } from '../../shared/data/traders.js';
 import { wanted } from '../../shared/data/wanted.js';
@@ -14,7 +15,10 @@ const description = it => itemDef(it.id).name + (it.dogtag?' · '+it.dogtag.name
 const wearable = (inv,it) => EQUIP_SLOTS.some(s=>!inv.equip[s] && fitsSlot(s,it) && compatibleWear(inv.equip,s,it));
 const image = it => h('img',{src:icon(it.id,it),alt:'',draggable:false});
 
-export function mailScreen(p, state, { now, send, close, redraw, history }) {
+// A new mouse press also cancels an interrupted drag from a previous screen.
+let cancelMailDrag;
+
+export function mailScreen(p, state, { now, send, close, redraw, history, stashTools }) {
   const ready = mailItems(p,now), pending = p.returns.filter(r=>r.at>now);
   const needs = wanted(p);
   const sources = [...new Set(ready.map(row=>row.source))];
@@ -48,7 +52,7 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
         h('button.go',{disabled:!rows.length,onclick:()=>send('fitMail',{action:'fit',ids:rows.map(row=>row.item.uid)})},'Stash what fits'),
         h('button.sell-all',{disabled:!ids.length || !!state.sending,onclick:()=>review(true)},'Sell all',ids.length ? ' · '+mk(quoted) : ''));
   const pick = rows.find(row=>row.item.uid===state.uid);
-  const existing = p.stash.items.find(e=>e.item.uid===state.uid);
+  const existing = !pick&&state.uid ? locate({inv:p.inv,stash:p.stash},state.uid) : null;
   const current = pick?.item || existing?.item;
   function select(uid, rotation=0) {
     state.uid = state.uid===uid ? null : uid;
@@ -64,7 +68,7 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
   const parcel = ({item,source,op,offer,need}) => {
     const {uid} = item, [w,height] = sizeOf(item), confirming = state.confirm===uid;
     return h('article.enclosure',{'data-selected':String(pick?.item===item)},
-      h('button.parcel-pick',{onclick:()=>select(uid),'aria-pressed':String(pick?.item===item)},
+      h('button.parcel-pick',{onpointerdown:e=>drag(e,item,0),onclick:()=>select(uid),'aria-pressed':String(pick?.item===item)},
         image(item),h('div',{},h('small',{},title(source),'  /  ',w+' × '+height),h('b',{},description(item)),
           need && h('em',{},'Needed for '+need.name),
           item.mag !== undefined && h('span',{},item.mag+' loaded'))),
@@ -91,42 +95,123 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
         onclick:()=>send('buyBack',{id,quoted:price},'Recovered '+description(item))},
         p.money<price?'Need ':'Buy back · ',mk(price))));
   };
-  const grid = p.stash, used = grid.items.reduce((sum,e)=>{const [w,height]=sizeOf(e.item,e.r);return sum+w*height;},0);
-  const space = grid.w*grid.h-used;
-  const position = (x,y,w=1,height=1) => 'grid-column:'+(x+1)+' / span '+w+';grid-row:'+(y+1)+' / span '+height;
-  const places = [];
-  if (current) {
-    for(let y=0;y<grid.h;y++) for(let x=0;x<grid.w;x++) {
-      if (!canPlace(grid,current,x,y,state.r,existing?.item.uid)) continue;
-      places.push(h('button.mail-space',{style:position(x,y),'aria-label':'Place at column '+(x+1)+', row '+(y+1),onclick:()=>{
-        const spot = {x,y,r:state.r};
-        if (pick) send(pick.op,{uid:current.uid,action:'place',...spot},'Stashed '+description(current));
-        else send('move',{uid:current.uid,to:{c:'stash',...spot}},'Moved '+description(current));
-      }}));
+  const rig=p.inv.equip.body;
+  const rigSize=rig&&itemDef(rig.id).grid;
+  const rigGrid=rigSize&&(rig.pack||makeInvGrid(...rigSize));
+  const place=(to,label)=>{
+    if(!current||state.sending)return;
+    const note=description(current)+' → '+label;
+    if(!pick)send('move',{uid:current.uid,to},note);
+    else if(to.c==='stash')send(pick.op,{uid:current.uid,action:'place',x:to.x,y:to.y,r:to.r},note);
+    else send(pick.op,{uid:current.uid,action:'loadout',to},note);
+  };
+  const fits=(slot)=>current&&!p.inv.equip[slot]&&fitsSlot(slot,current)&&compatibleWear(p.inv.equip,slot,current);
+  const equipment=equipmentGrid('mail-slots',(slot,name)=>{
+    const it=p.inv.equip[slot],ok=fits(slot);
+    return h('button.mail-slot.'+slot+(ok?'.mail-target':''),{
+      'data-slot':slot,title:it?description(it):name,'aria-label':name+' · '+(it?description(it):ok?'Equip '+description(current):'Empty'),
+      'aria-pressed':String(!!it&&it===current),disabled:!it&&!ok,
+      onclick:()=>it?select(it.uid):place({c:'equip',slot},name),
+      onpointerdown:e=>it&&drag(e,it,0)
+    },h('small',{},name),it?scaleEquippedArt(image(it),itemDef(it.id)):emptyGear(slot),
+      it&&isInsured(p,it)&&insuranceMark(),it&&h('b',{},itemDef(it.id).name),ok&&h('b',{},'Equip here'));
+  });
+  const area=grid=>grid.w*grid.h-grid.items.reduce((sum,e)=>{const [w,h]=sizeOf(e.item,e.r);return sum+w*h;},0);
+  const position=(x,y,w=1,height=1)=>'grid-column:'+(x+1)+' / span '+w+';grid-row:'+(y+1)+' / span '+height;
+  const [w,height]=current?sizeOf(current,state.r):[];
+  let stashPlaces=0,bodyPlaces=EQUIP_SLOTS.filter(fits).length;
+  function drawGrid(grid,c,label,holder=null){
+    if(!grid||!grid.w||!grid.h)return null;
+    const targets=[],isStash=c==='stash',same=existing?.c===c;
+    const carrying=existing?.c==='equip'&&existing.slot==='backpack'&&p.inv.bag?.items.length;
+    if(current&&allowedIn(c,current,holder)&&c!=='pack:'+current.uid&&
+        !(existing?.slot==='backpack'&&c==='bag')&&!(carrying&&holder)){
+      for(let y=0;y<grid.h;y++)for(let x=0;x<grid.w;x++){
+        if(same && x===existing.entry.x && y===existing.entry.y && !!state.r===!!existing.entry.r)continue;
+        if(!canPlace(grid,current,x,y,state.r,same?current.uid:null))continue;
+        const to={c,x,y,r:state.r||0};
+        // Overlap legal footprints in reading order. A tap anywhere inside
+        // one works, with the exact top-left cell taking precedence.
+        targets.push(h('button.mail-space.mail-target',{
+          style:position(x,y,w,height)+';--sw:'+w+';--sh:'+height,
+          'aria-label':label+' · column '+(x+1)+', row '+(y+1),
+          onclick:()=>place(to,label)
+        }));
+      }
     }
+    if(isStash)stashPlaces=targets.length;
+    else bodyPlaces+=targets.length;
+    const board=h('div.mail-grid',{'data-grid':c,style:'--cols:'+grid.w+';--rows:'+grid.h},
+      grid.items.map(({item,x,y,r})=>{
+        const [iw,ih]=sizeOf(item,r),covered=isInsured(p,item);
+        const title=description(item)+(covered?' · Insured':'');
+        const tile=h('button.mail-stored',{title,'aria-label':title,'aria-pressed':String(existing?.item===item),
+          style:position(x,y,iw,ih),onclick:()=>select(item.uid,r),onpointerdown:e=>drag(e,item,r)},
+          h('img',{alt:'',src:icon(item.id,item),draggable:false,style:r?'transform:rotate(90deg);width:'+(100*ih/iw)+'%;height:'+(100*iw/ih)+'%':''}),
+          covered&&insuranceMark(),item.n>1&&h('small',{},item.n));
+        tile._inventoryUid=item.uid;
+        return tile;
+      }),targets);
+    return isStash?board:h('section.mail-compartment',{'data-ready':String(!!targets.length),style:'--width:'+grid.w},
+      h('div',{},h('b',{},label),h('span',{},area(grid)+' free')),board);
   }
-  const board = h('div.mail-grid',{style:'--cols:'+grid.w+';--rows:'+grid.h},
-    grid.items.map(({item,x,y,r})=>{
-      const [w,height]=sizeOf(item,r);
-      const covered = isInsured(p,item);
-      const label = description(item) + (covered ? ' · Insured' : '');
-      return h('button.mail-stored',{title:label,'aria-label':label,'aria-pressed':String(existing?.item===item),
-        style:position(x,y,w,height),onclick:()=>select(item.uid,r)},
-        h('img',{alt:'',src:icon(item.id,item),draggable:false,style:r?'transform:rotate(90deg);width:'+(100*height/w)+'%;height:'+(100*w/height)+'%':''}),
-        covered && insuranceMark(), item.n>1 && h('small',{},item.n));
-    }),places);
+  const body=h('div.mail-equipped.scroll',{},equipment,
+    h('div.mail-compartments',{},
+      rigGrid&&drawGrid(rigGrid,'pack:'+rig.uid,'Armor pockets',rig),
+      drawGrid(p.inv.pockets,'pockets','Pockets'),
+      drawGrid(p.inv.secure,'secure','Secure'),
+      drawGrid(p.inv.bag,'bag','Backpack')));
+  const board=drawGrid(p.stash,'stash','Stash');
+  // Tap/click uses the exact same destinations as a mouse drag. Keep touch
+  // scrolling native, including when the gesture begins over an item.
+  function drag(e,it,r){
+    if(e.button!==0||e.pointerType!=='mouse'||state.sending)return;
+    cancelMailDrag?.();
+    const {clientX,clientY,pointerId}=e;
+    let ghost,over;
+    const move=v=>{
+      if(v.pointerId!==pointerId)return;
+      if(!ghost){
+        if(Math.hypot(v.clientX-clientX,v.clientY-clientY)<6)return;
+        if(state.uid!==it.uid)select(it.uid,r);
+        ghost=image(it);ghost.className='mail-ghost';document.body.append(ghost);
+      }
+      ghost.style.left=v.clientX+'px';ghost.style.top=v.clientY+'px';
+      over?.classList.remove('drop-here');
+      over=document.elementFromPoint(v.clientX,v.clientY)?.closest('.mailbox .mail-target');
+      over?.classList.add('drop-here');
+    };
+    const cleanup=()=>{
+      cancelMailDrag=null;
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',finish);
+      window.removeEventListener('pointercancel',finish);
+      window.removeEventListener('blur',finish);
+      ghost?.remove();over?.classList.remove('drop-here');
+    };
+    const finish=v=>{
+      if(v.pointerId!=null&&v.pointerId!==pointerId)return;
+      cleanup();
+      if(ghost&&v.type==='pointerup'&&state.uid===it.uid&&over?.isConnected)over.click();
+    };
+    cancelMailDrag=cleanup;
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',finish);
+    window.addEventListener('pointercancel',finish);
+    window.addEventListener('blur',finish);
+  }
   const timers = pending.map(r=>{
     const el = h('time');
     el.tick = time=>{el.textContent='Arrives in '+clock(Math.max(0,(r.at-time)/1000));};
     el.tick(now);
     return h('div.mail-pending',{},h('b',{},r.from==='Marchetti'?'Insurance':title(r.from),' · ',r.items.length),el);
   });
-  const [w,height] = current ? sizeOf(current,state.r) : [];
-  return h('section.mailbox',{role:'dialog','aria-label':'Field mail','aria-modal':'true'},
+
+  return h('section.mailbox.mail-three',{role:'dialog','aria-label':'Field mail','aria-modal':'true'},
     h('header',{},h('h2',{},'Field mail'),h('span',{},'No expiry'),h('strong',{},mk(p.money)),
       h('button.later',{onclick:close},'Close')),
     h('div.mail-body',{},
-      h('div.mail-inbox',{},
+      h('div.mail-inbox',{},h('div.mail-tools',{},h('b',{},'Mail'),h('span',{},ready.length+' ready')),
         h('div.mail-tabs',{},filter(null,ready.length),
           h('button.history',{'aria-pressed':String(!!state.sales),onclick:history},'Buy back',h('span',{},p.buybackCount||0)),
           sources.map(s=>filter(s,ready.filter(row=>row.source===s).length))),
@@ -136,12 +221,12 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
           !state.filter && p.mail.length>0 && h('section.notices',{},h('h3',{},'Messages'),[...p.mail].reverse().map(text=>h('p',{},text))),
           !ready.length && !pending.length && h('p.mail-empty',{},'No items waiting.')),
         actions),
-      h('div.mail-stash',{},
-        h('div.mail-tools',{},h('b',{},'Stash'),h('span',{},space+' free'),
-          current && w!==height && h('button',{onclick:()=>{state.r=state.r?0:1;redraw();}},'Rotate'),
-          h('button',{onclick:()=>send('sort',{},'Stash tidied')},'Tidy')),
-        h('div.mail-scroll.scroll',{},board),
-        h('div.mail-guide',{'aria-live':'polite'},current ? h('button',{onclick:()=>select(current.uid)},
-          description(current)+' · '+w+'×'+height+'  /  '+(places.length?'Choose a green square':'No room')+'  ×') :
-          state.message || 'Select an item to place or move it.'))));
+      h('div.mail-kit',{},h('div.mail-tools',{},h('b',{},'Your Viper'),h('span',{},'Equipped'),
+        current&&w!==height&&h('button',{onclick:()=>{state.r=state.r?0:1;redraw();}},'Rotate')),body),
+      h('div.mail-stash',{},stashTools(board),h('div.mail-scroll.scroll',{},board))),
+    h('div.mail-guide',{'aria-live':'polite'},current?h('button',{onclick:()=>select(current.uid)},
+      description(current)+' · '+w+'×'+height+'   /   '+(bodyPlaces||stashPlaces?
+        (bodyPlaces&&stashPlaces?'Choose a highlighted space on your Viper or in the stash':bodyPlaces?'Choose a highlighted space on your Viper':'Choose a highlighted stash space'):
+        'No open space in this orientation')+'   ×') :
+      state.message||'Select or drag an item from Mail. Choose an open slot on your Viper or a space in the stash.'));
 }

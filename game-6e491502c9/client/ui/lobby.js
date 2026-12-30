@@ -1,3 +1,4 @@
+import { scaleEquippedArt } from './equipmentGrid.js';
 import {symbol} from './navigation.js';
 import { taskTally } from './questSignals.js';
 import { isInsured, insuranceMark } from './insurance.js';
@@ -30,10 +31,10 @@ export function lobby({ lineup,p,lvl,gun,selected,sq,scavSquad,panel,briefing,in
         ' · '+(job.side==='scav'?'Roughneck':'Viper')+(job.q.chapter||job.q.nightChapter?' · Story':'')),
       h('b',{},job.q.name)),symbol('chevron')));
   const weapon = gun && !scavSquad && h('button.ready-weapon',{onclick:gunsmith,title:'Open Gunsmith'},
-    h('img',{src:icon(gun.id,gun),alt:''}),
+    scaleEquippedArt(h('img',{src:icon(gun.id,gun),alt:''}),itemDef(gun.id)),
     h('span',{},h('b',{},isInsured(p,gun) && insuranceMark(),itemDef(gun.id).name),h('em',{},gun.magazine===null ? 'No mag' : gun.mag+' / '+capacityOf(gun))));
   const crew = h('button.crew-link',{onclick:move('crew')},symbol('crew'),'Squad',sq && '  '+sq.members.length+' / '+sq.most);
-  const gear = h('button.edit-kit',{onclick:move('kit')},'Edit kit', h('span',{},carriedWeight(p.inv).toFixed(1)+' kg'));
+  const gear = h('button.edit-kit',{onclick:move('kit')},'Loadout', h('span',{},carriedWeight(p.inv).toFixed(1)+' kg'));
   return h('div.deploy.signal-home'+(lineup?'.with-squad.'+selected.map.id:''),{},
     h('section.signal-scene',{},
       lineup, h('article.signal-route',{},briefing,

@@ -64,3 +64,20 @@ enter();
 for(let i=0;i<Math.ceil(RAID.EXTRACT_SECONDS*SIM.HZ)+2;i++)tickRaid(raid);
 assert(p.over);
 console.log(count+' sites, '+paths+' spawn routes, squad, timing, fees, interruption and extraction passed');
+
+const {heading,exitBriefing}=await import('../client/ui/exfil.js');
+assert.deepEqual([-90,-45,0,45,90,135,180,-135,-90.2,269,270].map(d=>heading(d*Math.PI/180)),
+  ['N 000°','NE 045°','E 090°','SE 135°','S 180°','SW 225°','W 270°','NW 315°','N 000°','N 359°','N 000°']);
+const peek=exitBriefing();
+assert.equal(peek.visible(100,true),false);
+assert.equal(peek.visible(20000,false),true);
+assert.equal(peek.visible(27999,false),true);
+assert.equal(peek.visible(28000,false),false);
+peek.toggle(29000);
+assert.equal(peek.visible(29001,false),true);
+assert.equal(peek.visible(30000,true),false);
+peek.toggle(30100);
+assert.equal(peek.visible(30200,false),false);
+peek.reset();
+assert.equal(peek.visible(30300,false),true);
+console.log('Compass bearings, deployment briefing, timed recall and early dismissal passed.');

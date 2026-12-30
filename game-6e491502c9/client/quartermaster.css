@@ -244,3 +244,61 @@ html:not(.display-labels) .grid .item .name,html:not(.display-hints) .hud .quick
  .locker-tools .locker-nav output,.locker-row .locker-space {font-size:11px}
  .locker-where {font-size:13px}
 }
+
+/* Same toolbar in the stash, handler, exchange and Field Mail. A single
+   sticky parent prevents the search bar from covering the action buttons. */
+.menuscreen .locker-tools.kit-tools {
+  position:sticky;top:0;left:0;z-index:6;flex:none;max-width:100%;width:100%;min-width:0;
+  container:locker / inline-size;background:#101d28;border-bottom:1px solid #527081;
+  box-shadow:0 5px 8px #06101c55;margin-bottom:6px
+}
+/* Cover the pane's top padding so rows disappear behind the toolbar. */
+.stash-pane>.locker-tools::after {
+  content:'';position:absolute;inset:auto 0 100%;height:24px;background:inherit
+}
+.mail-stash .locker-tools.kit-tools {padding:6px 10px;margin:0}
+.stash-actions {display:flex;align-items:center;gap:6px;min-width:0}
+.stash-total {flex:1;min-width:0;display:grid;gap:1px}
+.stash-total b {text-transform:uppercase;color:#ffedcd;font:600 17px/1.2 var(--title);letter-spacing:.06em}
+.stash-total span {color:#b8d4e0;font:11px/1.2 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menuscreen .locker-tools .stash-actions button.small {
+  flex:none;white-space:nowrap;max-width:none;min-height:32px;padding:3px 9px;
+  font:600 14px/1.1 var(--title);letter-spacing:.02em;color:#a5f5db;background:#133334;border:1px solid #477c76
+}
+.menuscreen .locker-tools .stash-actions button.stash-desk {color:#cee0ee;background:#182d3d;border-color:#3b5567}
+.menuscreen .locker-tools .stash-actions button:hover:not(:disabled){background:#275458;color:white;border-color:#78dac3}
+.locker-tools .stash-filter-toggle {display:none}
+.menuscreen .locker-tools .locker-row .locker-query input {min-width:0;width:100%;height:31px}
+.menuscreen .locker-tools .locker-row :is(button,select) {min-width:0;min-height:30px;white-space:nowrap}
+.menuscreen .locker-tools .locker-row .locker-group {min-width:0}
+.mail-stash .mail-grid .mail-stored.dimmed:not(:hover,:focus-visible) {opacity:.32;filter:saturate(.5)}
+.mail-stash .mail-grid .mail-stored.located {outline:2px solid #8ee4c7;outline-offset:-2px}
+.mail-stash .mail-grid .mail-stored.locker-current {outline:3px solid #ffca74;outline-offset:-3px}
+.menuscreen .post-office ~ .modal:has(.dispatch) {z-index:61}
+@container locker (max-width:360px) {
+ .stash-actions {gap:4px}
+ .menuscreen .locker-tools .stash-actions button.small {font-size:13px;padding-inline:6px}
+ .stash-total span {font-size:10px}
+ .menuscreen .locker-tools .locker-row :is(input,select,button) {font-size:12px}
+ .menuscreen .locker-tools .locker-row .locker-query input {padding-left:6px}
+ .locker-query::before {display:none}
+ .locker-space i {display:none}
+ .locker-tools .locker-nav button.locker-jump {width:25px}
+ .locker-tools .locker-nav output {min-width:34px;font-size:10px}
+}
+@container locker (max-width:285px) {
+ .stash-total span {display:none}
+ .stash-total b {font-size:13px}
+ .menuscreen .locker-tools .stash-actions button.small {font-size:12px;padding-inline:4px;letter-spacing:0}
+ .menuscreen .locker-tools .locker-row .locker-pick {max-width:27%}
+ .menuscreen .locker-tools .locker-row .locker-group {max-width:38%}
+ .locker-tools .locker-nav button.locker-clear {padding-inline:2px}
+}
+@media(max-height:510px) {
+ .menuscreen .locker-tools.kit-tools {padding-block:3px;gap:3px}
+ .menuscreen .mail-stash .locker-tools.kit-tools {padding-inline:5px}
+ .menuscreen .locker-tools button.stash-filter-toggle {display:block;max-width:none;width:100%;font-size:12px;padding:2px 5px;min-height:26px;height:26px}
+ .locker-tools:not(.expanded)>:is(.locker-row,.locker-where) {display:none}
+ .menuscreen .locker-tools .stash-actions button.small {min-height:29px}
+ .stash-total b {font-size:14px}
+}

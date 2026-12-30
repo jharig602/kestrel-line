@@ -1,3 +1,5 @@
+import {fieldReport} from '../client/ui/briefing.js';
+import {timeText} from '../shared/world/day.js';
 import {lightsAt} from '../client/render/spotlights.js';
 import {lindens,updateCrowns} from '../client/render/linden.js';
 import assert from 'node:assert/strict';
@@ -84,3 +86,27 @@ for(let i=1;i<may.length;i++)assert.ok(may[i].snow<may[i-1].snow);
 const hourly=t=>climate('relay',129,t).pack;
 assert.ok(Math.abs(hourly(782.5)-(hourly(780)+hourly(785))*.5)<1e-6);
 console.log('Branch/leaf separation, winter shadows and five-minute thaw passed');
+
+// Preview the same sky a raid would start with at this game minute.
+const conditions=new Set(),phases=new Set();
+for(const id of ['checkpoint','freight','blackpine','mill','quarry','relay','resort']){
+ const def={id};
+ for(let day=0;day<365;day+=7)for(let minute=0;minute<1440;minute+=30){
+  const report=fieldReport(def,EPOCH+(day+minute/1440)*DAY_MS);
+  const sky=forecast(def,712,minute,day)(0);
+  assert.equal(report.condition,sky.name);
+  assert.equal(report.temperature,sky.climate.temperature);
+  assert.equal(report.phase,sky.climate.sun.phase);
+  assert.equal(report.sunrise,timeText(Math.round(sky.climate.sun.sunrise)));
+  assert.equal(report.sunset,timeText(Math.round(sky.climate.sun.sunset)));
+  conditions.add(report.condition);phases.add(report.phase);
+ }
+}
+assert.deepEqual(phases,new Set(['Dawn','Day','Dusk','Night']));
+assert.deepEqual(conditions,new Set(['Clear','Rain','Snow','Thunderstorm','Blizzard','Fog','Cloudy']));
+const underground=fieldReport({id:'tunnels'},EPOCH);
+assert.equal(underground.condition,'Underground');
+assert.equal(underground.sunrise,null);
+assert.equal(underground.sunset,null);
+assert.equal(fieldReport({id:'checkpoint'},EPOCH+365*DAY_MS).date,'Jan 1');
+console.log('Deploy weather and solar times match outdoor raids across the year. Tunnel briefing stays underground.');

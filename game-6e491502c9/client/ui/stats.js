@@ -22,7 +22,7 @@ const long = (s) => (s < 60 ? `${Math.round(s || 0)} s` : s < 3600 ? `${Math.flo
 const day = (at) => new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 /** `st` keeps which side and map are picked and which raid is open, so a redraw leaves the page as it was. */
-export function statsPage(data, st, { redraw, save, copy, prepare }) {
+export function statsPage(data, st, { redraw, save, copy, prepare, archived, reviewRaid }) {
   if (!data) return h('div.stats.scroll', {}, h('p.sub', {}, 'Looking it up...'));
   const every = data.raids, maps = [...new Set(every.map((r) => r.map))];
   if (!maps.includes(st.only)) st.only = null;
@@ -87,11 +87,17 @@ export function statsPage(data, st, { redraw, save, copy, prepare }) {
 
   const row = (r) => {
     const open = st.open === r.at, done = r.how !== 'unfinished';
+    const report=done&&reviewRaid&&archived?.has(r.at);
+    const toggle=()=>{st.open=open?null:r.at;redraw();};
+    const summary={ariaExpanded:String(open),onclick:toggle};
     return h(`div.raid${r.how === 'extracted' ? '.out' : ''}${open ? '.open' : ''}`, {},
-      h('button', { ariaExpanded: String(open), onclick: () => { st.open = open ? null : r.at; redraw(); } }, h('b', {}, ended(r)), h('span', {}, `${place(r.map)}${r.role === 'scav' ? ', as a Roughneck' : ''}`), h('span', {}, done ? clock(r.seconds) : ''), h('span', {}, done ? `${r.kills.length} kill${r.kills.length === 1 ? '' : 's'}` : ''), h('span', {}, done ? mk(r.found) : ''), h('em', {}, day(r.at))),
+      h('div.raid-entry',{},
+        h('button.raid-row',report?{'aria-haspopup':'dialog',onclick:e=>reviewRaid(r,e.currentTarget)}:summary,
+          h('b',{},ended(r),h('small',{},report?'Full report  ›':open?'Hide summary':'Summary  ⌄')), h('span', {}, `${place(r.map)}${r.role === 'scav' ? ', as a Roughneck' : ''}`), h('span', {}, done ? clock(r.seconds) : ''), h('span', {}, done ? `${r.kills.length} kill${r.kills.length === 1 ? '' : 's'}` : ''), h('span', {}, done ? mk(r.found) : ''), h('em', {}, day(r.at))),
+        report&&h('button.raid-summary',{...summary,title:'Show or hide raid summary','aria-label':'Summary · '+place(r.map)+' · '+day(r.at)},open?'−':'+')),
       open && detail(r));
   };
-  return h('div.stats.scroll', {}, head, !st.side && [h('div.lab', {}, 'Since the beginning, both sides'), ever, !st.only && lives], h('div.lab', {}, `An average ${st.side ? `${SIDES[st.side].toLowerCase()} ` : ''}raid${st.only ? `, ${place(st.only)}` : ''}`), tiles, sides, together, deaths, smooth, h('div.panel', {}, h('h3', {}, st.side ? `${SIDES[st.side]} raids` : 'Raids'), !some.length && h('p.sub', {}, 'None yet.'), h('div.raids', {}, [...some].reverse().slice(0, st.show).map(row)), some.length > st.show && h('button.small', { onclick: () => { st.show += 100; redraw(); } }, `Show more (${some.length - st.show} older)`)));
+  return h('div.stats.scroll', {}, head, !st.side && [h('div.lab', {}, 'Since the beginning, both sides'), ever, !st.only && lives], h('div.lab', {}, `An average ${st.side ? `${SIDES[st.side].toLowerCase()} ` : ''}raid${st.only ? `, ${place(st.only)}` : ''}`), tiles, sides, together, deaths, smooth, h('div.panel', {}, h('h3', {}, st.side ? `${SIDES[st.side]} raids` : 'Raids'), !some.length && h('p.sub', {}, 'None yet.'), !!some.length&&h('p.sub',{},'Select a raid to review it. Full reports are saved on this device. Older raids may have a summary only.'), h('div.raids', {}, [...some].reverse().slice(0, st.show).map(row)), some.length > st.show && h('button.small', { onclick: () => { st.show += 100; redraw(); } }, `Show more (${some.length - st.show} older)`)));
 }
 
 const line2 = (a, v) => h('div', {}, h('span', {}, a), h('b', {}, v));

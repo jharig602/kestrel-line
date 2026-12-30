@@ -21,32 +21,35 @@ function addShot(groups, dx, dy, age, strength) {
   groups.push({ sector, angle, age, start:age, strength });
 }
 
-function drawRing(g, {w,h}, mark, touch) {
-  // Fixed HUD positions give a broad compass direction and no range or aim point.
-  const t = mark.sector * SECTOR, size = Math.min(w,h);
-  const scale = Math.min(68, size * .078);
-  // Stay inside the sticks and above the grenade control on short screens.
-  const reach = touch ? Math.min(.22*w, .44*h) : Math.min(.32*w, .54*h);
-  const x = w/2 + Math.cos(t) * reach;
-  const low = touch && mark.sector === 2;
-  const limit = h - Math.max(50, Math.min(64, .15*h)) - 42 - scale*1.12 - 6;
-  const y = low ? Math.max(.62*h, Math.min(.76*h, limit))
-                : h/2 + Math.sin(t) * h * (touch ? .21 : .25);
-  const radius = scale * (.78 + .34 * (1 - (1 - mark.start) ** 3));
-  const stroke = Math.max(2.4, scale * .074);
+// One third of a circle, centered on the listener. The entire arc indicates
+// a sector. Nothing is drawn at the shooter's projected position.
+function drawArc(g, x, y, radius, mark) {
+  const angle = mark.sector * SECTOR, half = Math.PI / 3;
+  const r = radius * (.89 + .11 * (1 - (1 - mark.start) ** 3));
+  const stroke = Math.max(3, Math.min(6, r * .025));
   g.save();
   g.globalAlpha = (.73 + .25 * mark.strength) * (1 - mark.age ** 1.45) ** 2;
-  // Warm rim bordered in ink stays visible on snow and in blacked-out rooms.
-  // Empty centre keeps targets and terrain readable.
+  g.lineCap = 'round';
   g.beginPath();
-  g.arc(x, y, radius, 0, 2*Math.PI);
-  g.lineWidth = stroke * 3.8; g.strokeStyle = '#ff792638'; g.stroke();
-  g.lineWidth = stroke + 2.8; g.strokeStyle = '#24130fbf'; g.stroke();
-  g.lineWidth = stroke; g.strokeStyle = '#ff8d52'; g.stroke();
-  g.beginPath();
-  g.arc(x, y, radius - stroke * 1.65, 0, 2*Math.PI);
-  g.lineWidth = 1.4; g.strokeStyle = '#ffdf9ec0'; g.stroke();
+  g.arc(x, y, r, angle - half, angle + half);
+  g.lineWidth = stroke * 3.4; g.strokeStyle = '#ff792636'; g.stroke();
+  g.lineWidth = stroke + 3; g.strokeStyle = '#24130fda'; g.stroke();
+  g.lineWidth = stroke; g.strokeStyle = '#ff914d'; g.stroke();
+  g.lineWidth = 1.25; g.strokeStyle = '#ffe3a9'; g.stroke();
   g.restore();
+}
+
+function distantShots(g, s, groups, touch) {
+  const { w,h } = s.view, { x,y,z } = s.me;
+  const [px,py] = s.view.project(x,y,z,.9);
+  // Keep the arc on screen as the aiming camera leads the player. Leave
+  // room for the timer, touch controls and quick slots on short displays.
+  const size = Math.min(w,h);
+  const radius = size * (touch ? .215 : .30);
+  const margin = radius + Math.min(12, size * .03);
+  const cx = Math.max(margin, Math.min(w-margin, px));
+  const cy = Math.max(margin, Math.min(h-margin, py));
+  for (const mark of groups) drawArc(g, cx, cy, radius, mark);
 }
 
 export function sounds(g, s, touch = false) {
@@ -62,19 +65,33 @@ export function sounds(g, s, touch = false) {
       addShot(groups ??= [], dx, dy, age, ev.strength);
       continue;
     }
-    const [x, y] = s.view.project(ev.x, ev.y, ev.z, 0.2);
-    const m = 34;
-    if (x < m || y < m || x > s.view.w - m || y > s.view.h - m) {
-      if (shot) addShot(groups ??= [], dx, dy, age, ev.strength);
-      continue;
-    }
+    let [x, y] = s.view.project(ev.x, ev.y, ev.z, 0.2);
+    const { w,h } = s.view, m = 34;
+    if (!shot && (x < m || y < m || x > w - m || y > h - m)) continue;
     const col = shot ? '255,140,90' : ev.kind === NOISE.VOICE ? '150,200,255' : '236,206,150';
     const a = (1 - age) ** 1.5 * (0.35 + ev.strength * 0.65);
     // Fainter means less certain, and less certain is drawn wider.
     // With dulled hearing it could be anywhere in here, so this part is to scale.
-    const r = (9 + age * 26) * (0.7 + (1 - ev.strength) * 1.5) + (ev.ears || 0) * EARS.FUZZ * Math.abs(s.view.project(ev.x + 1, ev.y, ev.z, 0.2)[0] - x);
-    g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = shot ? 2.5 : 1.5; g.beginPath(); g.ellipse(x, y, r, r * 0.84, 0, 0, 7); g.stroke();
+    let r = (9 + age * 26) * (0.7 + (1 - ev.strength) * 1.5) + (ev.ears || 0) * EARS.FUZZ * Math.abs(s.view.project(ev.x + 1, ev.y, ev.z, 0.2)[0] - x);
+    if (shot) {
+      // Close reports stay round even just outside the camera. Intersect
+      // the bearing with the safe frame rather than snapping to a corner.
+      r = Math.min(r, Math.min(w,h) * .085, 46);
+      const pad = r + 5;
+      if (x < pad || y < pad || x > w - pad || y > h - pad) {
+        const k = Math.min((w/2-pad)/Math.abs(dx), (h/2-pad)/Math.abs(dy));
+        if (!Number.isFinite(k)) continue;
+        x = w/2 + dx*k;
+        y = h/2 + dy*k;
+      }
+    }
+    g.strokeStyle = `rgba(${col},${a})`;
+    g.lineWidth = shot ? 2.5 : 1.5;
+    g.beginPath();
+    if (shot) g.arc(x, y, r, 0, 2*Math.PI);
+    else g.ellipse(x, y, r, r * .84, 0, 0, 7);
+    g.stroke();
     if (ev.z !== s.me.z) { g.fillStyle = `rgba(${col},${a})`; g.font = '700 12px Consolas, monospace'; g.fillText((ev.z===s.map.basement ? -1 : ev.z) > (s.me.z===s.map.basement ? -1 : s.me.z) ? '▲' : '▼', x, y + 4); }
   }
-  if (groups) for (const mark of groups) drawRing(g, s.view, mark, touch);
+  if (groups) distantShots(g, s, groups, touch);
 }

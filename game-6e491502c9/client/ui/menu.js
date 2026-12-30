@@ -74,6 +74,7 @@ import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
 import { ui, audio, setVolume, inShelter } from '../audio.js';
 import { going, seats, crewFor } from '../../shared/data/crew.js';
 import { KIND_NAME } from '../kinds.js';
+import { readReport, reportDates } from './reportArchive.js';
 import { statsPage } from './stats.js';
 import { makeCare } from './care.js';
 import { loadingScreen } from './loading.js';
@@ -181,7 +182,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     });
   }
   function go(tab,panel=null,stashPane='stash') {
-    if(tab==='deploy'&&panel==='kit'){tab='stash';panel=null;}
+    if(tab==='deploy'&&panel==='kit'){tab='stash';panel=null;stashPane='kit';}
     if(tab==='stash' && st.tab!=='stash')st.stashPane=stashPane;
     if(trail.length){trail=[];stashFilter={};closePack();}
     if(tab!==st.tab){stashFilter={};market=browse();}
@@ -192,6 +193,13 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     draw();
   }
   function navigate(id) {
+    if(id==='loadout'||id==='stash'){
+      st.stashPane=id==='loadout'?'kit':'stash';
+      go('stash',null,st.stashPane);
+      if(id==='stash')page.querySelector('.locker-tools')?.openSearch();
+      else page.querySelector('.dump-head button')?.focus({preventScroll:true});
+      return;
+    }
     if(id==='care')return tend();
     if(id==='settings')return openSettings();
     if(id==='mail')return openMail();
@@ -212,7 +220,6 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     else if(id==='flea'||destinations.some(([key])=>key===id)){
       if(id==='tasks'){resetFilters(journal);st.finished=false;st.task=null;}
       if(id==='traders'){market=browse();if(st.trader===TAILOR.id)st.trader='vessel';}
-      if(id==='stash'){stashFilter={};st.stashPane='stash';}
       go(id);
     }else{
       if(id==='craft')st.craftReady=false;
@@ -311,6 +318,32 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     },
   };
 
+  let arranging=false;
+  async function runStashAction(action) {
+    if(arranging || state?.sending)return;
+    const sync=()=>dom.querySelectorAll('.stash-actions button').forEach(b=>{b.disabled=arranging;});
+    arranging=true;
+    sync();
+    try { await action(); }
+    finally { arranging=false; sync(); }
+  }
+  async function tidyStash() {
+    const before=p.stash.items.length;
+    const r=await want('sort');
+    if(!r.err) note('Stash sorted · '+Math.max(0,before-p.stash.items.length)+' fewer loose stacks','good');
+  }
+  function stashControls(grid,filter,guide=false) {
+    return locker(p.inv,p.stash,grid,filter,guide?uid=>openBench(base,uid):null,base.insured,{
+      total:mk([...everyItem({stash:p.stash})].reduce((n,it)=>n+valueOf(it),0)),
+      kit:()=>runStashAction(kitUp),tidy:()=>runStashAction(tidyStash),
+      desk:()=>desk('Stash'),busy:arranging
+    });
+  }
+  function stashPane(name,...context) {
+    const grid=gridEl(p.stash,'stash');
+    const {tools}=stashControls(grid,stashFilter);
+    return h('div.col.scroll.stash-pane.'+name,{},tools,...context,grid);
+  }
   /**
    * Dress from the stash: the best of each thing you own, rounds for the gun, and something to
    * stop a bleed. Ordinary moves, one at a time, so the server applies its usual rules.
@@ -374,7 +407,17 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     }
   }
   let box = null;
-  function closeModal() { box?.querySelector('.dispatch')?.dispose?.(); box?.querySelector('.kit-view')?.dispose(); box?.querySelector('.arcade-box')?.stop(); box?.remove(); box = null; }
+  function closeModal() {
+    if(!box)return;
+    box.querySelector('.dispatch')?.dispose?.();
+    box.querySelector('.kit-view')?.dispose();
+    box.querySelector('.arcade-box')?.stop();
+    const source=box.reportSource;
+    box.dispose?.();
+    box.remove();box=null;
+    source?.focus({preventScroll:true});
+    inbox?.focus?.({preventScroll:true});
+  }
   function playCabinet() {
     modal(cabinet(p.pastimes?.drive?.best || 0,score=>want('gameRecord',{id:'drive',score},null),closeModal));
   }
@@ -402,21 +445,37 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       symbol('mail'),h('span',{},'Mail'),badge(count,'deliveries and unread messages'));
   };
   function closeMail() {
+    const returnToMail=inbox?.contains(document.activeElement);
     inbox?.remove(); inbox=null; state=null;
+    if(returnToMail)top.querySelector('.mail-link')?.focus({preventScroll:true});
   }
   function redrawMail(reset=false) {
     if (!inbox) return;
     const list = inbox.querySelector('.mail-list')?.scrollTop || 0;
     const grid = inbox.querySelector('.mail-scroll')?.scrollTop || 0;
+    const offset = inbox.querySelector('.mail-body')?.scrollLeft || 0;
+    const body = inbox.querySelector('.mail-equipped')?.scrollTop || 0;
     const tabs = inbox.querySelector('.mail-tabs')?.scrollLeft || 0;
-    inbox.replaceChildren(mailScreen(p,state,{now:mailNow(),history:showSales,send:sendMail,close:closeMail,redraw:redrawMail}));
+    const input=inbox.querySelector('.locker-search');
+    const caret=input&&input===document.activeElement?[input.selectionStart,input.selectionEnd]:null;
+    const refocus=inbox.contains(document.activeElement);
+    inbox.replaceChildren(mailScreen(p,state,{now:mailNow(),history:showSales,send:sendMail,close:closeMail,redraw:redrawMail,
+      stashTools:board=>stashControls(board,state.stashFilter??={}).tools}));
+    if(caret){
+      const next=inbox.querySelector('.locker-search');
+      next.focus({preventScroll:true});
+      next.setSelectionRange(...caret);
+    }
+    if(refocus&&!caret)inbox.focus({preventScroll:true});
     inbox.querySelector('.mail-list').scrollTop=reset?0:list;
     inbox.querySelector('.mail-scroll').scrollTop=grid;
+    inbox.querySelector('.mail-equipped').scrollTop=body;
+    inbox.querySelector('.mail-body').scrollLeft=offset;
     inbox.querySelector('.mail-tabs').scrollLeft=tabs;
   }
   async function sendMail(op,args,message) {
     const current = state;
-    if (!current || current.sending) return;
+    if (!current || current.sending || arranging) return;
     current.review = null;
     current.sending = true;
     const result = await want(op,args,args.action==='sell'?'cash':'move');
@@ -446,8 +505,15 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     closeMenu(); hideTip();
     if (!inbox) {
       state={filter:null,uid:null,r:0};
-      inbox=h('div.modal.post-office');
+      inbox=h('div.modal.post-office',{tabIndex:-1,onkeydown:e=>{
+        if(box||!dismissKey(e))return;
+        if(state.review||state.confirm||state.uid!=null){
+          state.review=state.confirm=state.uid=null;
+          state.message='';redrawMail();
+        }else closeMail();
+      }});
       dom.append(inbox);
+      inbox.focus?.({preventScroll:true});
     }
     for (const {item} of mailItems(p,mailNow())) seen.add(item.uid);
     if (history === true) { showSales(); return; }
@@ -497,11 +563,20 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   const ops=()=>({p,ask,want,modal,close:closeModal,note});
   const kits=()=>h('button.small.ops-open',{onclick:()=>kitMenu(ops())},'Presets');
   const contractButton=()=>h('button.small.ops-open',{onclick:()=>contractMenu(ops())},st.tab==='tasks'?'Daily & weekly':'Contracts');
-  function modal(content) { closeModal(); box = h('div.modal', { onclick: (e) => { if (e.target === box) closeModal(); },
-    onkeydown:e=>{
-      if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||document.querySelector('.gs-wrap,.packwin,.menu,.planning,.padpage'))return;
-      e.stopPropagation();closeModal();
-    } }, h('div.card', {}, content, h('button.x', { onclick: closeModal }, 'Close'))); dom.append(box); }
+  function dismissKey(e){
+    if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.repeat||
+      document.querySelector('.gs-wrap,.packwin,.menu,.planning,.padpage,.crew-inspector'))return false;
+    e.preventDefault();e.stopPropagation();
+    return true;
+  }
+  function modal(content) {
+    closeModal();
+    box=h('div.modal',{tabIndex:-1,onclick:e=>{if(e.target===box)closeModal();},
+      onkeydown:e=>{if(dismissKey(e))closeModal();}
+    },h('div.card',{},content,h('button.x',{onclick:closeModal},'Close')));
+    dom.append(box);
+    box.focus?.({preventScroll:true});
+  }
 
   /** Everything they have that is money. Marks are what things cost; the rest can be changed into them. */
   function moneyBox() {
@@ -530,14 +605,37 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         roll.available ? `${roll.treated<roll.missing?'Partial repair':'Armourer Roll'} · Use ${roll.spend} pts · ${Math.round(roll.after)} / ${Math.round(roll.max)} condition` : 'Armourer Roll · None available')));
   }
 
-  let statsRequest=0;
+  let statsRequest=0, archived=new Set();
+  async function reviewRaid(row,source){
+    const token=p.token, entry=await readReport(token,row);
+    if(!source.isConnected||token!==p.token||st.tab!=='stats'||box)return;
+    try{
+      if(entry){
+        const report=resultScreen(entry.result,entry.changes,closeModal,null,null,shelter?.inspect,null,true);
+        report.classList.add('modal','saved-report');
+        report.setAttribute('role','dialog');
+        report.setAttribute('aria-label','Saved raid report');
+        report.setAttribute('aria-modal','true');
+        report.reportSource=source;
+        report.onkeydown=e=>{if(dismissKey(e))closeModal();};
+        box=report;
+        dom.append(report);
+        report.querySelector('footer button').focus({preventScroll:true});
+        return;
+      }
+    }catch{ /* Even a retired item or map must leave the summary usable. */ }
+    archived.delete(row.at);
+    st.look.open=row.at;
+    draw();
+    note('Full report unavailable. Showing the raid summary.','bad');
+  }
   async function loadStats() {
     const request=++statsRequest;
     st.statsError=null;
-    const r=await ask('report');
+    const [r,dates]=await Promise.all([ask('report'),reportDates(p.token)]);
     if(request!==statsRequest)return;
     if(r.err){st.statsError=r.err;if(st.stats && st.tab==='stats')note(r.err,'bad');}
-    else st.stats=r.data;
+    else {st.stats=r.data;archived=dates;}
     if(st.tab==='stats')draw();
   }
   /** The raid log, to keep or to send to whoever is tuning the difficulty. */
@@ -701,7 +799,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           if(q) { resetFilters(journal); st.finished=false; st.side=q.side || 'contractor'; st.task=q.id; }
           go('tasks');
         },alerts.tasks,routes[0],st);
-      if (st.panel==='region') return stationPage('Locations',back,
+      if (st.panel==='region') return stationPage('Choose map',back,
         h('section.region'+(st.cards?'.cards':''),{},
         routeKey(routes[0].anywhere,()=>{
           const list=page.querySelector('.any-jobs');
@@ -727,10 +825,10 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           h('span.foes', {}, threatText(m)[0]));
         }))),work());
       if (st.panel==='jobs') return stationPage(def.name,back,work());
-      if (st.panel==='crew') return stationPage('Team',back,deskButton('Team',sq?.trade?'Review trade · Supply desk':'Inspect gear & trade with squad'),squadPanel,crewLine(),contractButton(),
+      if (st.panel==='crew') return stationPage('Squad',back,deskButton('Team',sq?.trade?'Review trade · Supply desk':'Inspect gear & trade with squad'),squadPanel,crewLine(),contractButton(),
         sq && h('button.small',{onclick:playCabinet},'Arcade'));
       if (st.panel==='keys') return stationPage('Controls',back,
-        h('div.keys', {}, (keyOf('use') ? [['Left stick', 'move, including on stairs'], ['Light tilt', 'move quietly'], ['Right stick', 'aim'], ...JOBS.map((j) => [keyOf(j.id), j.label.toLowerCase()])] : [['WASD', 'move, including on stairs'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, interact'], ['Tab', 'your bag'], ['H', 'treat wounds, eat, drink'], ['R', 'reload'], ['M', 'map'], ['P', 'full screen'], ...(seats(p.stations) ? [['T', 'your crew: stay here or follow'], ['Y', 'your crew: hold fire']] : [])]).map(([k, t]) => h('div', {}, keyOf('use') ? cap(k) : h('kbd', {}, k), t))));
+        h('div.keys', {}, (keyOf('use') ? [['Left stick', 'move, including on stairs'], ['Light tilt', 'move quietly'], ['Right stick', 'aim'], ...JOBS.map((j) => [keyOf(j.id), j.label.toLowerCase()])] : [['WASD', 'move, including on stairs'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, interact'], ['Tab', 'your bag'], ['H', 'treat wounds, eat, drink'], ['R', 'reload'], ['M', 'map'], ['O', 'show or hide exits'], ['Q', 'cycle grenades'], ['G', 'hold to aim, release to throw'], ['P', 'full screen'], ...(seats(p.stations) ? [['T', 'your crew: stay here or follow'], ['Y', 'your crew: hold fire']] : [])]).map(([k, t]) => h('div', {}, keyOf('use') ? cap(k) : h('kbd', {}, k), t))));
       if(sq){
         lineup??=muster(sq,shelter?.inspect,(op,args)=>want(op,args,null));
         lineup.refresh(sq.members);
@@ -753,8 +851,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             gear:()=>panel('kit'),care:tend,repair:repairBox,clean:service,
             stock:group=>{
               go('stash');
-              const picker=page.querySelector('.locker-group');
-              if(picker){picker.value=group;picker.onchange();picker.focus({preventScroll:true});}
+              page.querySelector('.locker-tools')?.openSearch(group);
             },
             bench:uid=>openBench(base,uid)
           }),
@@ -778,14 +875,10 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         shelter?.inspect && h('button.inspect-kit',{onclick:()=>modal(inspectKit(p,shelter.inspect,closeModal))},'Inspect'),
         gun && h('button.gs-open',{onclick:()=>openBench(base,gun.uid)},'Gunsmith'));
       const grid=gridEl(p.stash,'stash');
-      const {tools,guide}=locker(p.inv,p.stash,grid,stashFilter,uid=>openBench(base,uid),base.insured);
+      const {tools,guide}=stashControls(grid,stashFilter,true);
       const kit=kitEl(p.inv);
       if(guide)kit.append(guide);
-      const stash = h('div.col.scroll', {}, h('div.lab.top', {}, 'Stash', h('span', {}, mk([...everyItem({ stash: p.stash })].reduce((n, it) => n + valueOf(it), 0))), h('button.small.auto-equip', { onclick: kitUp, title:'Automatically equip available gear and supplies from your stash' }, 'Auto equip'), h('button.small', { title:'File loose gear in matching cases and sort the stash', onclick: async () => {
-        const before=p.stash.items.length;
-        const r=await want('sort');
-        if(!r.err) note('Stash sorted · '+Math.max(0,before-p.stash.items.length)+' fewer loose stacks','good');
-      } }, 'Tidy')), deskButton('Stash','Supply desk · wishlist & surplus'), tools, grid);
+      const stash = h('div.col.scroll.stash-pane',{},tools,grid);
       // Wherever the mouse is on this page, the wheel moves the stash, unless what is under it has further to go itself.
       const wheel = (e) => { const c = e.target.closest('.scroll'); if (c && c.scrollHeight > c.clientHeight + 1) return; stash.scrollTop += e.deltaY * (e.deltaMode ? 32 : 1); };
       // Preserve both grids for drag and drop. On short screens either can take
@@ -829,7 +922,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           h('div',{},h('small.contact-rank',{},'Loyalty '+l),h('b',{},t.name),h('p.quote',{},greeting(p,t)))), counter(t, h('div.counter', {}, h('span', {}, `Drop something here to sell it to ${t.name}`))),
           !market.history && next && h('div.loyalty-note', {}, `Loyalty ${l + 1} · ${mk(Math.max(0,next.spent-s.spent))} more trade${s.rep<next.rep?' · '+(next.rep-s.rep)+' more reputation':''}`),
           stockPanel({cycle,trade:tradeInfo(cycle),left:remaining(p,cycle),equip:p.inv.equip,state:market,t,tier:l,money:p.money,total:p.buybackCount||0,wants,flip:flipStock,order})),
-        !sews && h('div.col.scroll.handler-stash', {}, h('div.lab', {}, 'Your stash', h('span', {}, touchLayout ? `Drag to ${t.name} · Tap for best price` : `Shift-click for ${t.name} · Right-click for best price`)), gridEl(p.stash, 'stash')));
+        !sews && stashPane('handler-stash',h('div.lab',{},touchLayout ? `Drag to ${t.name} · Tap for best price` : `Shift-click for ${t.name} · Right-click for best price`)));
     },
 
     flea() {
@@ -860,8 +953,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       return h('div.two.exchange-layout', {}, h('div.col.scroll.exchange-pane', {},
         stockPanel({cycle,trade:tradeInfo(cycle),equip:p.inv.equip,state:exchange,offers:st.flea,
           money:p.money,wants,order,refresh:loadFlea})),
-      h('div.col.scroll', {}, deskButton('Trade','Shipments · trade history'), sel ? h('div.listing', {}, itemTile(sel), h('div', {}, h('b', {}, itemDef(sel.id).name), listingGuide(sel,st.flea,p,cycle), h('div', {}, 'Ask ', price, ' mk, 6% fee up front'), h('button.go', { onclick: async () => { const r = await want('fleaList', { uid: sel.uid, price: Number(price.value) }, 'cash'); if (!r.err) { st.selling = null; st.quote = null; loadFlea(); } } }, 'Put it on the board'), h('button.small', { onclick: () => { st.selling = null; draw(); } }, 'Never mind'))) : h('p.hint', {}, touchLayout ? 'Tap a ✓ item to list it. ' : 'Shift-click a ✓ item to list it. ',
-          sq ? 'Your squad can buy here. Unsold listings follow you home.' : 'Unsold items return by mail after an hour.'), gridEl(p.stash, 'stash')));
+      stashPane('exchange-stash',deskButton('Trade','Shipments · trade history'), sel ? h('div.listing', {}, itemTile(sel), h('div', {}, h('b', {}, itemDef(sel.id).name), listingGuide(sel,st.flea,p,cycle), h('div', {}, 'Ask ', price, ' mk, 6% fee up front'), h('button.go', { onclick: async () => { const r = await want('fleaList', { uid: sel.uid, price: Number(price.value) }, 'cash'); if (!r.err) { st.selling = null; st.quote = null; loadFlea(); } } }, 'Put it on the board'), h('button.small', { onclick: () => { st.selling = null; draw(); } }, 'Never mind'))) : h('p.hint', {}, touchLayout ? 'Tap a ✓ item to list it. ' : 'Shift-click a ✓ item to list it. ',
+          sq ? 'Your squad can buy here. Unsold listings follow you home.' : 'Unsold items return by mail after an hour.')));
     },
 
     tasks() {
@@ -953,7 +1046,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     stats() {
       setHost(base,draw);
       if(!st.stats && st.statsError)return retry(st.statsError,()=>go('stats'));
-      return statsPage(st.stats,st.look,{redraw:()=>{ui('click');draw();},save:saveLog,copy:copyLog,prepare:()=>go('deploy')});
+      return statsPage(st.stats,st.look,{archived,reviewRaid,redraw:()=>{ui('click');draw();},save:saveLog,copy:copyLog,prepare:()=>go('deploy')});
     },
 
     bivouac() {
@@ -1043,7 +1136,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     strip.replaceChildren(...(section ? [section] : []));
     const focused = (st.tab==='stash' || st.tab === 'flea' || st.tab==='traders') && document.activeElement;
     const refocus = focused && page.contains?.(focused) && focused.tagName === 'INPUT'
-      ? [focused.type, focused.selectionStart, focused.selectionEnd] : null;
+      ? [focused.type, focused.selectionStart, focused.selectionEnd, focused.classList.contains('locker-search')] : null;
     const next=pages[st.tab]();
     if(trail.length){
       const from=trail.at(-1);
@@ -1068,8 +1161,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       pane.replaceChildren(...replacement.children);
     }else page.replaceChildren(next);
     if (refocus) {
-      const [type, start, end] = refocus;
-      const input = page.querySelector(st.tab==='stash'?'.locker-search':type === 'search' ? '.supply-query' : type === 'number' ? '.listing input' : '.lab input');
+      const [type, start, end, stashSearch] = refocus;
+      const input = page.querySelector(stashSearch?'.locker-search':type === 'search' ? '.supply-query' : type === 'number' ? '.listing input' : '.lab input');
       input?.focus({ preventScroll: true });
       if (type === 'text' || type==='search') input?.setSelectionRange(start, end);
     }
@@ -1147,7 +1240,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
 }
 
 /** The page after a raid. It has one job: you must be able to say what happened. */
-export function resultScreen(r, before, onDone, onWatch = null, onDump = null, openStudio = null, onPrepare = null) {
+export function resultScreen(r, before, onDone, onWatch = null, onDump = null, openStudio = null, onPrepare = null, saved = false) {
   const out = r.how === 'extracted', d = r.detail, s = r.stats;
   const title = out ? 'YOU GOT OUT' : r.how === 'missing' ? 'LEFT BEHIND' : 'YOU DIED';
   let why = '';
@@ -1176,9 +1269,9 @@ export function resultScreen(r, before, onDone, onWatch = null, onDump = null, o
     r.levelUp > 0 && h('p.lvl', {}, `${r.role === 'scav' ? 'Roughneck' : 'Viper'} level ${r.levelUp} · ${rankOf(r.levelUp)}`),
     !!r.rep && h('p.sub', {}, r.rep > 0 ? `Your reputation with the others went up by ${r.rep}.` : `Your reputation with the others went down by ${-r.rep}. You killed one of them.`),
     !out && r.role !== 'scav' && h('p.sub', {}, `Everything you wore is on the ground out there. Your secure items lost the raid-find stamp${d.insured ? `, and ${d.insured} insured item${d.insured > 1 ? 's' : ''} may come back. Insure returned gear again before deploying` : ''}.`),
-    out && r.role === 'scav' && h('p.sub', {}, 'Next, say what you want to keep. Maren at the canteen buys the rest.'),
+    !saved && out && r.role === 'scav' && h('p.sub', {}, 'Next, say what you want to keep. Maren at the canteen buys the rest.'),
     d.crew?.length > 0 && h('p.sub', {}, d.crew.map((q) => q.name + (q.home ? ' got home' : ` was left behind and misses ${q.out} raid${q.out === 1 ? '' : 's'}`)).join('. ') + '.'),
-  ],[
+  ],saved?[h('button.go.link-back',{onclick:onDone},'‹  Back to Stats')]:[
     out && onDump && h('button.dump-result',{onclick:onDump},r.role==='scav'?'Move haul to stash':'Choose gear to stash'),
     onWatch && h('button.watch', { onclick: onWatch }, 'Watch your squad'),
     onPrepare && !(out && r.role==='scav')
