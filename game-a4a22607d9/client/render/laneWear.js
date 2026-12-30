@@ -83,3 +83,32 @@ export function laneWear(g,lines,id){
   }
   g.restore();
 }
+
+// The northern siding is tagged as metal for footsteps. It is exposed
+// ballast, not a diamond-plate indoor floor. Follow the survey in metres
+// before the linear snow texture is uploaded, including under the cars.
+export function crossingBallast(map,z,base,snow,layer){
+  if(z || map.id!=='checkpoint')return;
+  const {w,h}=map.floors[0];
+  for(const {kind,points} of map.land?.lines||[]){
+    if(kind!=='rail')continue;
+    for(let j=1;j<points.length;j++){
+      const [x,y]=points[j-1],[u,v]=points[j],slope=(v-y)/(u-x);
+      if(!(u>x))continue;
+      for(let col=Math.max(0,x);col<Math.min(w,u);col++){
+        const mid=y+(col-x)*slope;
+        for(let row=Math.max(0,Math.ceil(mid-3.1));row<=Math.min(h-1,mid+3.1);row++){
+          const i=row*w+col;
+          if(base[i]!==layer.metal && base[i]!==layer.road && base[i]!==layer.rock)continue;
+          const d=Math.abs(row-mid)/Math.hypot(1,slope);
+          const t=Math.min(1,Math.max(0,(d-.86)/2.18));
+          // Beyond the sleepers, fade back to the surrounding yard.
+          const edge=Math.min(1,Math.max(0,(d-2.05)/1.05));
+          const cover=32+158*t*t*(3-2*t);
+          snow[i]=Math.round(cover+(Math.max(snow[i],72)-cover)*edge);
+          if(base[i]===layer.metal)base[i]=layer.road;
+        }
+      }
+    }
+  }
+}
