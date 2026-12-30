@@ -1,4 +1,5 @@
 import {plantBrush,screenedPost} from './brush.js';
+import {installWalls} from '../wallProfiles.js';
 import {MAT} from '../../sim/materials.js';
 import { installBorder } from '../border.js';
 import { clearDoors } from '../doorways.js';
@@ -52,6 +53,7 @@ export function loadMap(id){
   }
   installBorder(map);
   plantBrush(map);
+  installWalls(map);
   if(id==='blackpine'){
     // Place the rotating patrol on connected ground behind cover, away from insertions.
     const homes=[[30,67],[84,26],[154,40],[51,95],[185,67],[107,91],[42,121],[178,121],[71,54]];

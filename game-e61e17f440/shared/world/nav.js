@@ -24,7 +24,7 @@ export function navFor(map) {
   const links=new Map();
   map.floors.forEach((f, z) => {
     // Never guide players or route patrols through a lethal border.
-    const safeGrid=f.walls.border?{w,h,cells:f.walls.cells}:f.walls;
+    const safeGrid=f.walls.border?{...f.walls,border:null}:f.walls;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = z * n + y * w + x;
       walk[i] = circleFits(safeGrid, x + 0.5, y + 0.5, BODY.RADIUS) ? 1 : 0;

@@ -695,71 +695,79 @@ function wallGeometry(map, z, id) {
         for(let i=0;i<5;i++)caps.box(x+.247+i*.081,h+.062,y+.418,.043,.013,i===1?.15:.238,'#d3c9a3');
       }
     }
-    (lid ? tops : caps).quad([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], lid ? paint : cap);
-    const built = id !== MAT.ROCK, lip = COPING[id];
-    const side = (nx, ny, a, b, u0, k) => {
-      const low = heightOf(map, z, x + nx, y + ny);
-      if (low >= h - 0.01) return;
-      if (built) {
-        // A coping along every edge, so a wall reads as a wall and not as a grey slab.
-        caps.box(x + 0.5 + nx * 0.47, h - 0.05, y + 0.5 + ny * 0.47, nx ? 0.13 : 1.02, 0.09, nx ? 1.02 : 0.13, lip, 0, 0);
-        if(lid){
-          const trim=(t,y0,width,depth,height,c)=>caps.box(x+.5+nx*.494+ny*t,y0,y+.5+ny*.494+nx*t,nx?depth:width,height,nx?width:depth,c);
-          for(const sign of [-1,1])trim(sign*.453,h+.032,.095,.16,.057,'#cca052');
-          if(ny===1) {
-            trim(0,.04,.99,.11,.136,'#444242');
-            trim(.32,.19,.052,.098,h-.3,'#9a9178');
-            trim(.21,.81,.239,.133,.064,'#c7be9e');
+    const cuts=f.walls.parts?.[y*f.w+x];
+    for (const {x0,y0,x1,y1} of cuts||[{x0:x,y0:y,x1:x+1,y1:y+1}]) {
+      (lid ? tops : caps).quad([x0,h,y1], [x1,h,y1], [x1,h,y0], [x0,h,y0], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], lid ? paint : cap);
+      const built = id !== MAT.ROCK, lip = COPING[id];
+      const side = (nx, ny, a, b, u0, k) => {
+        const edge=nx>0?x1===x+1:nx<0?x0===x:ny>0?y1===y+1:y0===y;
+        const low = edge ? heightOf(map,z,x+nx,y+ny) : 0;
+        const length=nx?y1-y0:x1-x0;
+        const midX=(x0+x1+nx*(x1-x0))/2, midY=(y0+y1+ny*(y1-y0))/2;
+        if (low >= h - 0.01) return;
+        if (built) {
+          // A coping along every edge, so a wall reads as a wall and not as a grey slab.
+          const trimWidth=cuts?.length ? .045 : .13;
+          caps.box(midX-nx*trimWidth*.4,h-.05,midY-ny*trimWidth*.4,
+            nx?trimWidth:length,.09,nx?length:trimWidth,lip,0,0);
+          if(lid){
+            const trim=(t,y0,width,depth,height,c)=>caps.box(x+.5+nx*.494+ny*t,y0,y+.5+ny*.494+nx*t,nx?depth:width,height,nx?width:depth,c);
+            for(const sign of [-1,1])trim(sign*.453,h+.032,.095,.16,.057,'#cca052');
+            if(ny===1) {
+              trim(0,.04,.99,.11,.136,'#444242');
+              trim(.32,.19,.052,.098,h-.3,'#9a9178');
+              trim(.21,.81,.239,.133,.064,'#c7be9e');
+            }
+          }
+          // Recessed service joints, end posts and flashing. All static pieces
+          // are batched with the wall. Keep the opening and sight lines clear.
+          const lead = u0 + (nx ? x : y);
+          if (length>.95 && low<.05 && h>1.25 && lead%4===0) {
+            const faceX=midX+nx*.01, faceY=midY+ny*.01;
+            const post=(bottom,len,width,depth,color)=>caps.box(faceX,bottom,faceY,nx?depth:width,len,nx?width:depth,color,0,0);
+            const width=id===MAT.BRICK?.24:id===MAT.SHEET?.095:.155;
+            post(.02,h-.03,width,.11,id===MAT.BRICK?'#69483c':id===MAT.PLYWOOD?'#574231':'#38434b');
+            post(.03,.27,width+.07,.15,'#272e34');
+            post(h-.34,.29,width+.065,.147,enamel);
+            post(h-.19,.055,width+.07,.16,brass);
+            post(h+.002,.032,width+.062,.18,'#77838b');
+          }
+          const under = length>.95 && z === 0 && outdoors ? surfaceAt(map, x + 0.5 + nx, y + 0.5 + ny, z) : '';
+          // Service downpipes and weathered intake grilles on long exterior runs.
+          if ((under==='snow'||under==='road') && low<.05 && h>1.5 && lead%4===2) {
+            const panel=(along,up,depth,width,height,tint)=>{
+              const px=midX+nx*depth/2+ny*along,py=midY+ny*depth/2+nx*along;
+              caps.box(px,up,py,nx?depth:width,height,nx?width:depth,tint);
+            };
+            const detail=hash(x+16,y-12);
+            if(detail<.32) {
+              panel(-.26,.12,.11,.092,h-.17,'#475258');
+              for(const v of [.24,h-.52])panel(-.26,v,.134,.142,.059,'#9b8d74');
+              panel(-.26,.051,.176,.139,.141,'#343c41');
+            } else if(detail>.69) {
+              panel(0,.96,.058,.73,.44,'#222b30');
+              for(let i=0;i<4;i++)panel(0,1+i*.102,.082,.68,.041,'#7b8988');
+              panel(0,1.4,.13,.78,.047,brass);
+            }
+          }
+          // Short uneven snow caps on exposed masonry, batched with existing trim.
+          if (!thawed(map) && (under === 'snow' || under === 'road') && hash(x+ny,y+nx) > .42) {
+            const len = .33 + .63 * hash(x+19,y+7);
+            caps.box(midX-nx*.08,h+.009,midY-ny*.08,nx ? .21 : len,.038,nx?len:.21,'#a2bbd0',0,0);
+          }
+          if (!thawed(map) && (under === 'snow' || under === 'road') && ny > 0) for (let k = 0; k < 5; k++) {
+            const q = hash(x * 5 + k, y + 13); if (q < 0.45) continue;
+            const len = 0.08 + (q - 0.45) * 0.55; caps.box(x + (k + 0.5) / 5, h - 0.05 - len, midY + .035, 0.035, len, 0.035, '#d6e8f5', 0.78, -0.2);
           }
         }
-        // Recessed service joints, end posts and flashing. All static pieces
-        // are batched with the wall. Keep the opening and sight lines clear.
-        const lead = u0 + (nx ? x : y);
-        if (low<.05 && h>1.25 && lead%4===0) {
-          const faceX=x+.5+nx*.51, faceY=y+.5+ny*.51;
-          const post=(bottom,len,width,depth,color)=>caps.box(faceX,bottom,faceY,nx?depth:width,len,nx?width:depth,color,0,0);
-          const width=id===MAT.BRICK?.24:id===MAT.SHEET?.095:.155;
-          post(.02,h-.03,width,.11,id===MAT.BRICK?'#69483c':id===MAT.PLYWOOD?'#574231':'#38434b');
-          post(.03,.27,width+.07,.15,'#272e34');
-          post(h-.34,.29,width+.065,.147,enamel);
-          post(h-.19,.055,width+.07,.16,brass);
-          post(h+.002,.032,width+.062,.18,'#77838b');
-        }
-        const under = z === 0 && outdoors ? surfaceAt(map, x + 0.5 + nx, y + 0.5 + ny, z) : '';
-        // Service downpipes and weathered intake grilles on long exterior runs.
-        if ((under==='snow'||under==='road') && low<.05 && h>1.5 && lead%4===2) {
-          const panel=(along,up,depth,width,height,tint)=>{
-            const px=x+.5+nx*(.5+depth/2)+ny*along,py=y+.5+ny*(.5+depth/2)+nx*along;
-            caps.box(px,up,py,nx?depth:width,height,nx?width:depth,tint);
-          };
-          const detail=hash(x+16,y-12);
-          if(detail<.32) {
-            panel(-.26,.12,.11,.092,h-.17,'#475258');
-            for(const v of [.24,h-.52])panel(-.26,v,.134,.142,.059,'#9b8d74');
-            panel(-.26,.051,.176,.139,.141,'#343c41');
-          } else if(detail>.69) {
-            panel(0,.96,.058,.73,.44,'#222b30');
-            for(let i=0;i<4;i++)panel(0,1+i*.102,.082,.68,.041,'#7b8988');
-            panel(0,1.4,.13,.78,.047,brass);
-          }
-        }
-        // Short uneven snow caps on exposed masonry, batched with existing trim.
-        if (!thawed(map) && (under === 'snow' || under === 'road') && hash(x+ny,y+nx) > .42) {
-          const len = .33 + .63 * hash(x+19,y+7);
-          caps.box(x+.5+nx*.42,h+.009,y+.5+ny*.42,nx ? .21 : len,.038,nx?len:.21,'#a2bbd0',0,0);
-        }
-        if (!thawed(map) && (under === 'snow' || under === 'road') && ny > 0) for (let k = 0; k < 5; k++) {
-          const q = hash(x * 5 + k, y + 13); if (q < 0.45) continue;
-          const len = 0.08 + (q - 0.45) * 0.55; caps.box(x + (k + 0.5) / 5, h - 0.05 - len, y + 1.035, 0.035, len, 0.035, '#d6e8f5', 0.78, -0.2);
-        }
-      }
-      const p = (q, yy) => [q[0], yy, q[1]];
-      faces.quad(p(a, low), p(b, low), p(b, h), p(a, h), [nx, 0, ny], [[u0 / 2, low / 2], [(u0 + 1) / 2, low / 2], [(u0 + 1) / 2, h / 2], [u0 / 2, h / 2]], lid?paint.map(t=>t*.36):tint(low ? 0.6 : 0.1, k), lid?paint:tint(1, k));
-    };
-    side(0, 1, [x, y + 1], [x + 1, y + 1], x, 1);
-    side(0, -1, [x + 1, y], [x, y], -x, 1);
-    side(1, 0, [x + 1, y + 1], [x + 1, y], -y, 0.92);
-    side(-1, 0, [x, y], [x, y + 1], y, 0.92);
+        const p = (q, yy) => [q[0], yy, q[1]];
+        faces.quad(p(a, low), p(b, low), p(b, h), p(a, h), [nx, 0, ny], [[u0 / 2, low / 2], [(u0 + length) / 2, low / 2], [(u0 + length) / 2, h / 2], [u0 / 2, h / 2]], lid?paint.map(t=>t*.36):tint(low ? 0.6 : 0.1, k), lid?paint:tint(1, k));
+      };
+      side(0,1,[x0,y1],[x1,y1],x,1);
+      side(0,-1,[x1,y0],[x0,y0],-x,1);
+      side(1,0,[x1,y1],[x1,y0],-y,.92);
+      side(-1,0,[x0,y0],[x0,y1],y,.92);
+    }
   }
   return [faces, caps, tops];
 }
@@ -868,13 +876,26 @@ function* furnish(map, z, { props, glass, fence, wild }) {
       }
       else pillar(props, cx, cy);
     } else if (m === MAT.GLASS) {
-      const across = wallish(at(x - 1, y)) || wallish(at(x + 1, y));
+      const parts=f.walls.parts?.[y*f.w+x];
+      const p=parts?.[0];
+      const across=p ? p.x1-p.x0>p.y1-p.y0 : wallish(at(x-1,y))||wallish(at(x+1,y));
+      const depth=p ? Math.min(p.x1-p.x0,p.y1-p.y0) : 1;
+      // A corner or divider meeting a glazed cell needs a full return.
+      if(parts?.length>1){
+        for(const r of parts){
+          const w=r.x1-r.x0,d=r.y1-r.y0,u=(r.x1+r.x0)/2,v=(r.y1+r.y0)/2;
+          props.box(u,0,v,w,.75,d,'#8d8f94');
+          props.box(u,WALL_H-.12,v,w,.12,d,'#3b424b');
+          glass.box(u,.75,v,w>d?w:.05,WALL_H-.87,w>d?.05:d,'#a8d8ee',0,0);
+        }
+        continue;
+      }
       if(map.id==='resort'&&z===0&&y===18&&x>=63&&x<=134&&across){
         // Bright inner sash set into a stone reveal. The panes retain the
         // glass pass and its alpha so actors remain visible through them.
-        const oak='#754d31',cream='#ead4a7',iron='#383333',front=y+.945;
-        props.box(cx,0,cy,1,.5,1,'#897764');
-        props.box(cx,.493,cy,1.055,.077,1.213,cream);
+        const oak='#754d31',cream='#ead4a7',iron='#383333',front=cy+depth/2-.055;
+        props.box(cx,0,cy,1,.5,depth,'#897764');
+        props.box(cx,.493,cy,1.055,.077,depth+.1,cream);
         props.box(cx,.571,front,.998,.053,.139,oak);
         for(const s of [-1,1]){
           props.box(cx+s*.452,.55,front,.089,1.345,.142,oak);
@@ -890,12 +911,12 @@ function* furnish(map, z, { props, glass, fence, wild }) {
         continue;
       }
       const base = map.light === 'dark' ? '#3a4048' : '#8d8f94';
-      props.box(cx, 0, cy, 1, 0.75, 1, base);
+      props.box(cx,0,cy,across?1:depth,.75,across?depth:1,base);
       props.box(cx, WALL_H - 0.12, cy, across ? 1 : 0.24, 0.12, across ? 0.24 : 1, '#3b424b');
       props.box(across ? x + 0.03 : cx, 0.75, across ? cy : y + 0.03, 0.06, WALL_H - 0.75, 0.06, '#3b424b', 0, 0);
       // Recessed transom, stone sill and bronze drip edge.
       const frame=(h,depth,t,c)=>props.box(cx,h,cy,across?1:depth,t,across?depth:1,c,0,.1);
-      frame(.74,1.08,.065,'#b1ac9f');
+      frame(.74,depth+.08,.065,'#b1ac9f');
       frame(.805,.16,.035,'#62574a');
       frame(.847,.085,.025,'#151f21');
       frame(WALL_H-.47,.1,.027,'#8f9997');

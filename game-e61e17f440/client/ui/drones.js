@@ -33,7 +33,12 @@ function thermal(canvas,map,d) {
     g.fillRect(x,y,1.04,1.04);
     g.fillStyle='rgba(14,36,37,'+((x*17+y*23)%7/65+.14)+')';
     g.fillRect(x,y,.96,.96);
-    if(solidAt(grid,x,y)){g.fillStyle='#92b4aa';g.fillRect(x,y,1,1);}
+    if(solidAt(grid,x,y)){
+      g.fillStyle='#92b4aa';
+      const parts=grid.parts?.[y*grid.w+x];
+      if(parts) for(const p of parts)g.fillRect(p.x0,p.y0,p.x1-p.x0,p.y1-p.y0);
+      else g.fillRect(x,y,1,1);
+    }
   }
   if(itemDef(d.id).strike) {
     g.strokeStyle='#ffc287b0';g.lineWidth=.09;g.setLineDash([.3,.26]);

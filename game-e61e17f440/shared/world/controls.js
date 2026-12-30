@@ -1,3 +1,4 @@
+import { faceInset, panel } from './wallProfiles.js';
 import { MAT } from '../sim/materials.js';
 import { DECK } from '../sim/deck.js';
 import { BODY } from '../tuning.js';
@@ -64,6 +65,15 @@ export function fixtures(map) {
       panels.push(p);break mount;
     }
   }
+  // Keep the fixture-selection order stable. Recess hardware to the actual
+  // wall face only after the original reservation tests have run.
+  for (const p of panels) {
+    const dx=p.horizontal?0:-p.side, dy=p.horizontal?-p.side:0;
+    const offset=faceInset(map.floors[p.z].walls,Math.floor(p.x)+dx,Math.floor(p.y)+dy,dx,dy);
+    p.x+=dx*offset;
+    p.y+=dy*offset;
+  }
+  for (const d of doors) d.depth=.20; // matches the physical shutter ribs
   for (const obj of [...doors,...panels]) byId.set(obj.id,obj);
   const layout = {doors,panels,byId};
   layouts.set(map,layout);
@@ -71,8 +81,8 @@ export function fixtures(map) {
 }
 
 export function overlaps(d,a,r=BODY.RADIUS) {
-  return (a.z||0)===d.z && Math.abs(a.x-d.x)<r+(d.horizontal?d.width:1)/2
-    && Math.abs(a.y-d.y)<r+(d.horizontal?1:d.width)/2;
+  return (a.z||0)===d.z && Math.abs(a.x-d.x)<r+(d.horizontal?d.width:d.depth??1)/2
+    && Math.abs(a.y-d.y)<r+(d.horizontal?d.depth??1:d.width)/2;
 }
 
 // Aim for the near face of the door. Casting to the centre of a shut
@@ -81,7 +91,7 @@ export function handleAt(d,a) {
   if (a.z!==d.z || Math.abs(a.x-d.x)>4 || Math.abs(a.y-d.y)>4) return null;
   if (d.kind==='breaker') return d;
   const along = v => Math.max(.16-d.width/2,Math.min(d.width/2-.16,v));
-  const face = v => Math.sign(v)*.54;
+  const face = v => Math.sign(v)*(d.depth/2+.04);
   return {x:d.x+(d.horizontal?along:face)(a.x-d.x),
           y:d.y+(d.horizontal?face:along)(a.y-d.y),z:d.z};
 }
@@ -133,7 +143,11 @@ export function setControl(map,d,active) {
   }
   const g=map.floors[d.z].walls;
   if (g.cells===map.baseMap.floors[d.z].walls.cells) g.cells=g.cells.slice();
-  for (const i of d.gap) g.cells[i]=active?MAT.SHEET:MAT.OPEN;
+  if (g.parts===map.baseMap.floors[d.z].walls.parts) g.parts=g.parts?.slice()||new Array(g.cells.length);
+  for (const i of d.gap) {
+    g.cells[i]=active?MAT.SHEET:MAT.OPEN;
+    g.parts[i]=active?[panel(i%g.w,Math.floor(i/g.w),d.horizontal,d.depth)]:undefined;
+  }
 }
 
 export function syncControls(map,ids,outage=null) {
