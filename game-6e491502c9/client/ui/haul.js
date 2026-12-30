@@ -18,7 +18,7 @@ const image = it => h('img',{src:icon(it.id,it),alt:'',draggable:false});
 // A new mouse press also cancels an interrupted drag from a previous screen.
 let cancelMailDrag;
 
-export function mailScreen(p, state, { now, send, close, redraw, history }) {
+export function mailScreen(p, state, { now, send, close, redraw, history, stashTools }) {
   const ready = mailItems(p,now), pending = p.returns.filter(r=>r.at>now);
   const needs = wanted(p);
   const sources = [...new Set(ready.map(row=>row.source))];
@@ -145,10 +145,12 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
       grid.items.map(({item,x,y,r})=>{
         const [iw,ih]=sizeOf(item,r),covered=isInsured(p,item);
         const title=description(item)+(covered?' · Insured':'');
-        return h('button.mail-stored',{title,'aria-label':title,'aria-pressed':String(existing?.item===item),
+        const tile=h('button.mail-stored',{title,'aria-label':title,'aria-pressed':String(existing?.item===item),
           style:position(x,y,iw,ih),onclick:()=>select(item.uid,r),onpointerdown:e=>drag(e,item,r)},
           h('img',{alt:'',src:icon(item.id,item),draggable:false,style:r?'transform:rotate(90deg);width:'+(100*ih/iw)+'%;height:'+(100*iw/ih)+'%':''}),
           covered&&insuranceMark(),item.n>1&&h('small',{},item.n));
+        tile._inventoryUid=item.uid;
+        return tile;
       }),targets);
     return isStash?board:h('section.mail-compartment',{'data-ready':String(!!targets.length),style:'--width:'+grid.w},
       h('div',{},h('b',{},label),h('span',{},area(grid)+' free')),board);
@@ -159,7 +161,7 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
       drawGrid(p.inv.pockets,'pockets','Pockets'),
       drawGrid(p.inv.secure,'secure','Secure'),
       drawGrid(p.inv.bag,'bag','Backpack')));
-  const board=drawGrid(p.stash,'stash','Stash'), free=area(p.stash);
+  const board=drawGrid(p.stash,'stash','Stash');
   // Tap/click uses the exact same destinations as a mouse drag. Keep touch
   // scrolling native, including when the gesture begins over an item.
   function drag(e,it,r){
@@ -221,10 +223,7 @@ export function mailScreen(p, state, { now, send, close, redraw, history }) {
         actions),
       h('div.mail-kit',{},h('div.mail-tools',{},h('b',{},'Your Viper'),h('span',{},'Equipped'),
         current&&w!==height&&h('button',{onclick:()=>{state.r=state.r?0:1;redraw();}},'Rotate')),body),
-      h('div.mail-stash',{},
-        h('div.mail-tools',{},h('b',{},'Stash'),h('span',{className:free?'':'mail-full'},free?free+' free':'Full'),
-          h('button',{onclick:()=>send('sort',{},'Stash tidied')},'Tidy')),
-        h('div.mail-scroll.scroll',{},board))),
+      h('div.mail-stash',{},stashTools(board),h('div.mail-scroll.scroll',{},board))),
     h('div.mail-guide',{'aria-live':'polite'},current?h('button',{onclick:()=>select(current.uid)},
       description(current)+' · '+w+'×'+height+'   /   '+(bodyPlaces||stashPlaces?
         (bodyPlaces&&stashPlaces?'Choose a highlighted space on your Viper or in the stash':bodyPlaces?'Choose a highlighted space on your Viper':'Choose a highlighted stash space'):

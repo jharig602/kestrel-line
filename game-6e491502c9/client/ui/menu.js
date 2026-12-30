@@ -311,6 +311,32 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     },
   };
 
+  let arranging=false;
+  async function runStashAction(action) {
+    if(arranging || state?.sending)return;
+    const sync=()=>dom.querySelectorAll('.stash-actions button').forEach(b=>{b.disabled=arranging;});
+    arranging=true;
+    sync();
+    try { await action(); }
+    finally { arranging=false; sync(); }
+  }
+  async function tidyStash() {
+    const before=p.stash.items.length;
+    const r=await want('sort');
+    if(!r.err) note('Stash sorted · '+Math.max(0,before-p.stash.items.length)+' fewer loose stacks','good');
+  }
+  function stashControls(grid,filter,guide=false) {
+    return locker(p.inv,p.stash,grid,filter,guide?uid=>openBench(base,uid):null,base.insured,{
+      total:mk([...everyItem({stash:p.stash})].reduce((n,it)=>n+valueOf(it),0)),
+      kit:()=>runStashAction(kitUp),tidy:()=>runStashAction(tidyStash),
+      desk:()=>desk('Stash'),busy:arranging
+    });
+  }
+  function stashPane(name,...context) {
+    const grid=gridEl(p.stash,'stash');
+    const {tools}=stashControls(grid,stashFilter);
+    return h('div.col.scroll.stash-pane.'+name,{},tools,...context,grid);
+  }
   /**
    * Dress from the stash: the best of each thing you own, rounds for the gun, and something to
    * stop a bleed. Ordinary moves, one at a time, so the server applies its usual rules.
@@ -411,7 +437,15 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     const offset = inbox.querySelector('.mail-body')?.scrollLeft || 0;
     const body = inbox.querySelector('.mail-equipped')?.scrollTop || 0;
     const tabs = inbox.querySelector('.mail-tabs')?.scrollLeft || 0;
-    inbox.replaceChildren(mailScreen(p,state,{now:mailNow(),history:showSales,send:sendMail,close:closeMail,redraw:redrawMail}));
+    const input=inbox.querySelector('.locker-search');
+    const caret=input&&input===document.activeElement?[input.selectionStart,input.selectionEnd]:null;
+    inbox.replaceChildren(mailScreen(p,state,{now:mailNow(),history:showSales,send:sendMail,close:closeMail,redraw:redrawMail,
+      stashTools:board=>stashControls(board,state.stashFilter??={}).tools}));
+    if(caret){
+      const next=inbox.querySelector('.locker-search');
+      next.focus({preventScroll:true});
+      next.setSelectionRange(...caret);
+    }
     inbox.querySelector('.mail-list').scrollTop=reset?0:list;
     inbox.querySelector('.mail-scroll').scrollTop=grid;
     inbox.querySelector('.mail-equipped').scrollTop=body;
@@ -420,7 +454,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   }
   async function sendMail(op,args,message) {
     const current = state;
-    if (!current || current.sending) return;
+    if (!current || current.sending || arranging) return;
     current.review = null;
     current.sending = true;
     const result = await want(op,args,args.action==='sell'?'cash':'move');
@@ -782,14 +816,10 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         shelter?.inspect && h('button.inspect-kit',{onclick:()=>modal(inspectKit(p,shelter.inspect,closeModal))},'Inspect'),
         gun && h('button.gs-open',{onclick:()=>openBench(base,gun.uid)},'Gunsmith'));
       const grid=gridEl(p.stash,'stash');
-      const {tools,guide}=locker(p.inv,p.stash,grid,stashFilter,uid=>openBench(base,uid),base.insured);
+      const {tools,guide}=stashControls(grid,stashFilter,true);
       const kit=kitEl(p.inv);
       if(guide)kit.append(guide);
-      const stash = h('div.col.scroll', {}, h('div.lab.top', {}, 'Stash', h('span', {}, mk([...everyItem({ stash: p.stash })].reduce((n, it) => n + valueOf(it), 0))), h('button.small.auto-equip', { onclick: kitUp, title:'Automatically equip available gear and supplies from your stash' }, 'Auto equip'), h('button.small', { title:'File loose gear in matching cases and sort the stash', onclick: async () => {
-        const before=p.stash.items.length;
-        const r=await want('sort');
-        if(!r.err) note('Stash sorted · '+Math.max(0,before-p.stash.items.length)+' fewer loose stacks','good');
-      } }, 'Tidy')), deskButton('Stash','Supply desk · wishlist & surplus'), tools, grid);
+      const stash = h('div.col.scroll.stash-pane',{},tools,grid);
       // Wherever the mouse is on this page, the wheel moves the stash, unless what is under it has further to go itself.
       const wheel = (e) => { const c = e.target.closest('.scroll'); if (c && c.scrollHeight > c.clientHeight + 1) return; stash.scrollTop += e.deltaY * (e.deltaMode ? 32 : 1); };
       // Preserve both grids for drag and drop. On short screens either can take
@@ -833,7 +863,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           h('div',{},h('small.contact-rank',{},'Loyalty '+l),h('b',{},t.name),h('p.quote',{},greeting(p,t)))), counter(t, h('div.counter', {}, h('span', {}, `Drop something here to sell it to ${t.name}`))),
           !market.history && next && h('div.loyalty-note', {}, `Loyalty ${l + 1} · ${mk(Math.max(0,next.spent-s.spent))} more trade${s.rep<next.rep?' · '+(next.rep-s.rep)+' more reputation':''}`),
           stockPanel({cycle,trade:tradeInfo(cycle),left:remaining(p,cycle),equip:p.inv.equip,state:market,t,tier:l,money:p.money,total:p.buybackCount||0,wants,flip:flipStock,order})),
-        !sews && h('div.col.scroll.handler-stash', {}, h('div.lab', {}, 'Your stash', h('span', {}, touchLayout ? `Drag to ${t.name} · Tap for best price` : `Shift-click for ${t.name} · Right-click for best price`)), gridEl(p.stash, 'stash')));
+        !sews && stashPane('handler-stash',h('div.lab',{},touchLayout ? `Drag to ${t.name} · Tap for best price` : `Shift-click for ${t.name} · Right-click for best price`)));
     },
 
     flea() {
@@ -864,8 +894,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       return h('div.two.exchange-layout', {}, h('div.col.scroll.exchange-pane', {},
         stockPanel({cycle,trade:tradeInfo(cycle),equip:p.inv.equip,state:exchange,offers:st.flea,
           money:p.money,wants,order,refresh:loadFlea})),
-      h('div.col.scroll', {}, deskButton('Trade','Shipments · trade history'), sel ? h('div.listing', {}, itemTile(sel), h('div', {}, h('b', {}, itemDef(sel.id).name), listingGuide(sel,st.flea,p,cycle), h('div', {}, 'Ask ', price, ' mk, 6% fee up front'), h('button.go', { onclick: async () => { const r = await want('fleaList', { uid: sel.uid, price: Number(price.value) }, 'cash'); if (!r.err) { st.selling = null; st.quote = null; loadFlea(); } } }, 'Put it on the board'), h('button.small', { onclick: () => { st.selling = null; draw(); } }, 'Never mind'))) : h('p.hint', {}, touchLayout ? 'Tap a ✓ item to list it. ' : 'Shift-click a ✓ item to list it. ',
-          sq ? 'Your squad can buy here. Unsold listings follow you home.' : 'Unsold items return by mail after an hour.'), gridEl(p.stash, 'stash')));
+      stashPane('exchange-stash',deskButton('Trade','Shipments · trade history'), sel ? h('div.listing', {}, itemTile(sel), h('div', {}, h('b', {}, itemDef(sel.id).name), listingGuide(sel,st.flea,p,cycle), h('div', {}, 'Ask ', price, ' mk, 6% fee up front'), h('button.go', { onclick: async () => { const r = await want('fleaList', { uid: sel.uid, price: Number(price.value) }, 'cash'); if (!r.err) { st.selling = null; st.quote = null; loadFlea(); } } }, 'Put it on the board'), h('button.small', { onclick: () => { st.selling = null; draw(); } }, 'Never mind'))) : h('p.hint', {}, touchLayout ? 'Tap a ✓ item to list it. ' : 'Shift-click a ✓ item to list it. ',
+          sq ? 'Your squad can buy here. Unsold listings follow you home.' : 'Unsold items return by mail after an hour.')));
     },
 
     tasks() {
@@ -1047,7 +1077,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     strip.replaceChildren(...(section ? [section] : []));
     const focused = (st.tab==='stash' || st.tab === 'flea' || st.tab==='traders') && document.activeElement;
     const refocus = focused && page.contains?.(focused) && focused.tagName === 'INPUT'
-      ? [focused.type, focused.selectionStart, focused.selectionEnd] : null;
+      ? [focused.type, focused.selectionStart, focused.selectionEnd, focused.classList.contains('locker-search')] : null;
     const next=pages[st.tab]();
     if(trail.length){
       const from=trail.at(-1);
@@ -1072,8 +1102,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       pane.replaceChildren(...replacement.children);
     }else page.replaceChildren(next);
     if (refocus) {
-      const [type, start, end] = refocus;
-      const input = page.querySelector(st.tab==='stash'?'.locker-search':type === 'search' ? '.supply-query' : type === 'number' ? '.listing input' : '.lab input');
+      const [type, start, end, stashSearch] = refocus;
+      const input = page.querySelector(stashSearch?'.locker-search':type === 'search' ? '.supply-query' : type === 'number' ? '.listing input' : '.lab input');
       input?.focus({ preventScroll: true });
       if (type === 'text' || type==='search') input?.setSelectionRange(start, end);
     }

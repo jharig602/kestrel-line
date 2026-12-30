@@ -30,14 +30,14 @@ function inGroup(key,item,insured) {
 
 // All predicates must hold on one item. A policy on a bag does not cover its contents.
 // Each hit points back to the existing grid tile. Searching never moves an item.
-export function locker(inv, stash, grid, state, open, insured) {
+export function locker(inv, stash, grid, state, open, insured, actions) {
   const guns=WEAPON_SLOTS.map(k=>inv.equip[k]).filter(Boolean);
   const gun=guns.find(i=>i.uid===state.uid) || guns[0];
   if (!gun) state.fit=false;
   const slots=stash.w*stash.h;
   const used=stash.items.reduce((n,{item,r})=>{const [w,h]=sizeOf(item,r);return n+w*h;},0);
   const space=h('div.locker-space',{title:(slots-used)+' of '+slots+' stash cells free. Items need a clear rectangle.'},
-    h('span',{},(slots-used)+' free cells'),
+    h('span',{},slots===used?'Stash full':(slots-used)+' free cells'),
     h('i',{'aria-hidden':'true'},h('b',{style:'width:'+Math.min(100,100*used/slots)+'%'})));
   const matches=h('output',{'aria-live':'polite'});
   const search=h('input.locker-search',{type:'search',placeholder:state.need?needName(state.need):'Gear, caliber or injury',value:state.text || '',
@@ -63,10 +63,26 @@ export function locker(inv, stash, grid, state, open, insured) {
   const where=h('div.locker-where',{'aria-live':'polite'});
   const nav=h('div.locker-nav',{},prev,matches,next,clear);
   const guide=h('aside.load-guide');
-  const tools=h('div.kit-tools.locker-tools',{},
+  // A single sticky surface keeps actions above both the filters and grid.
+  const buttons=h('div.stash-actions',{},
+    h('div.stash-total',{},h('b',{},'Stash'),h('span',{},actions.total)),
+    h('button.small.stash-desk',{onclick:actions.desk,title:'Wishlist and surplus'},'Supply desk'),
+    h('button.small.auto-equip',{disabled:actions.busy,onclick:actions.kit,title:'Fill empty slots and take supplies from the stash'},'Kit up'),
+    h('button.small.tidy-stash',{disabled:actions.busy,onclick:actions.tidy,title:'File loose items in cases and sort the stash'},'Tidy up'));
+  const toggle=h('button.small.stash-filter-toggle',{onclick:()=>{
+    state.expanded=!state.expanded;
+    disclosure();
+  }});
+  const tools=h('div.kit-tools.locker-tools',{},buttons,toggle,
     h('div.locker-row',{},h('label.locker-query',{style:glyph('inspect')},search),fit,pick),
     h('div.locker-row',{},group,space,nav),where);
-  const byUid=new Map([...grid.children].map(el=>[el._inventoryUid,el]));
+  function disclosure(){
+    const active=!!(state.need||state.text||state.group||state.fit);
+    toggle.setAttribute('aria-expanded',String(!!state.expanded));
+    toggle.textContent=(state.expanded?'Hide filters':'Search & filters')+(active?' · Active':'');
+    tools.classList.toggle('expanded',!!state.expanded);
+  }
+  const byUid=new Map([...grid.children].filter(el=>el._inventoryUid!=null).map(el=>[el._inventoryUid,el]));
   const ordered=[...stash.items].sort((a,b)=>a.y-b.y||a.x-b.x);
   let hits=[],index=-1;
   function reset(){
@@ -94,13 +110,14 @@ export function locker(inv, stash, grid, state, open, insured) {
     const pane=grid.closest('.scroll');
     if(!pane)return;
     const box=pane.getBoundingClientRect(),tile=hit.el.getBoundingClientRect();
-    const top=box.top+tools.getBoundingClientRect().height;
+    const top=box.top+(pane.contains(tools)?tools.getBoundingClientRect().height:0);
     if(tile.top<top || tile.bottom>box.bottom){
       const spare=Math.max(0,box.bottom-top-tile.height);
       pane.scrollTop+=tile.top-top-spare/2;
     }
   }
   function update(reveal=false){
+    disclosure();
     const target=guns.find(i=>i.uid===pick?.value) || gun;
     const words=(state.text || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
     const active=!!(state.need || words.length || state.fit || state.group);
@@ -132,7 +149,7 @@ export function locker(inv, stash, grid, state, open, insured) {
     prev.disabled=next.disabled=hits.length<2;
     prev.hidden=next.hidden=!hits.length;
     show(!hits.length?-1:reveal?0:Math.max(0,hits.findIndex(t=>t.uid===state.result)),reveal);
-    if(target && guide.dataset.gun!==target.uid){
+    if(open && target && guide.dataset.gun!==target.uid){
       guide.dataset.gun=target.uid;
       const def=weapon(target.id), fx=modEffects(target,itemDef);
       const parts=Object.values(target.mods || {}).filter(Boolean);
@@ -153,5 +170,5 @@ export function locker(inv, stash, grid, state, open, insured) {
   }
   update();
   tools.reveal=()=>show(index,true);
-  return {tools,guide:gun && guide};
+  return {tools,guide:open && gun && guide};
 }
