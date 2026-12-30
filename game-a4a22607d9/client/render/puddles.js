@@ -40,7 +40,12 @@ if(uStorey==0. && kWater>.001){
   // darker than its bed and carries a slim edge of reflected skylight.
   vec4 catchment=texture2D(uReflection,vW.xz/uSize);
   float drain=catchment.r*(1.-smoothstep(.002,.12,catchment.a));
-  float level=bed-.095*(a.a-.5)+.208*kWater+.19*(drain-.55)+.082*(mid-.5);
+  // A flat stretch of road drains between showers. The low aggregate
+  // and the verge collect water first, especially in a sheltered hollow.
+  float rut=1.-smoothstep(.28,.48,a.a);
+  float shoulder=4.*asphalt*(1.-asphalt);
+  float level=bed+.071*kWater+.21*(drain-.55)+.082*(mid-.5)
+              +.058*shoulder+.055*rut-.064*(a.a-.42);
   float edge=smoothstep(.621,.674,level);
   float paint=smoothstep(.14,.42,max(marks.r,marks.g))*marks.a;
   float mask=kWater*(1.-.76*paint)*asphalt*smoothstep(.04,.46,drain);
@@ -49,7 +54,7 @@ if(uStorey==0. && kWater>.001){
   a.rgb*=1.-.46*pond-.45*darkRim;
   a.rgb+=vec3(.043,.058,.064)*darkRim;
   kSlope*=1.-.92*pond;
-  kPool=max(kPool,pond);
+  kPool=max(kPool*(1.-smoothstep(.0,.25,kWater)),pond);
   kRough=mix(kRough,.084,pond);
   kWater=pond;
 }
@@ -82,9 +87,12 @@ if(kWater>.012 && uStorey==0. && seen.g>.01){
     glow+=bounce.rgb*(1.-bounce.a)*reach*(.07+.23*uStorm.w);
   }
   float angle=1.-clamp(dot(eye,kN),0.,1.);
-  vec3 reflected=mirror+min(glow,vec3(.46));
-  float mixR=clamp(kWater*(.54+.36*angle)*seen.g*open,0.,.91);
-  outgoingLight=mix(outgoingLight,reflected,mixR);
+  // Schlick reflectance for air/water. At gameplay angles almost all
+  // the light comes through the water from the road bed beneath it.
+  float fresnel=.02+.98*pow(angle,5.);
+  float coverage=kWater*seen.g*open;
+  outgoingLight=mix(outgoingLight,mirror,fresnel*coverage);
+  outgoingLight+=min(glow,vec3(.46))*coverage*(.21+.49*fresnel);
 }
 #endif
 `;

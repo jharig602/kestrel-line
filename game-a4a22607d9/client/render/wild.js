@@ -204,14 +204,13 @@ function fir(seed, { H, R, rows, snow }) {
   return b.build();
 }
 
-// A spray of small folded leaves at the end of a live shoot. Use the
-// existing two-sided instance and shadow pass, including its sight fade.
+// Seasonal foliage colours, in linear space.
 const LEAF = rgb('#657332'), HONEY = rgb('#d2a444'), BUD = rgb('#abb456');
 // Wood keeps the original solid UV. Separate the leaf indices so the
 // depth pass drops exactly the same leaves as the colour pass.
 const seasonalMeshes=new Set();
-function tagLeaf(b,first,rank){
-  for(let k=first;k<first+4;k++)b.uv[2*k]=.25+.75*rank;
+function tagLeaf(b,first,rank,cutout=false){
+  if(!cutout)for(let k=first;k<first+4;k++)b.uv[2*k]=.25+.75*rank;
   (b.blades??=[]).push({rank,indices:b.i.splice(-6)});
 }
 function deciduousMesh(b,shrub){
@@ -231,19 +230,26 @@ export function updateShoots(c){
   }
 }
 
-function spray(b, [x,y,z], angle, span, autumn) {
-  for(let i=0;i<6;i++){
+// Each tip carries three small sprays at different angles. Share the
+// broadleaf cutout and keep all UVs clear of the atlas's solid bark strip.
+function birchSprays(b,[x,y,z],angle,autumn){
+  for(let i=0;i<3;i++){
     const a=angle+i*2.4, dx=Math.cos(a), dz=Math.sin(a);
-    const l=span*(.71+.26*Math.sin(a*4)), w=l*(.32+.079*Math.cos(a*2));
-    const light=(.65+.53*hash(x+angle,y))*(.81+.33*hash(i,a));
-    const tip=mix(BUD,HONEY,autumn).map(c=>c*light);
-    const base=LEAF.map(c=>c*light*.53);
-    const root=vert(b,x,y,z,0,1,0,base);
-    const wing=s=>vert(b,x+dx*l*.56-s*w*dz,y+l*(.16+.09*s),z+dz*l*.56+s*w*dx,dx,.75,dz,mix(base,tip,.47+.17*s));
-    const left=wing(-1), right=wing(1);
-    const end=vert(b,x+dx*l,y+l*(.12+.81*Math.sin(a)),z+dz*l,dx,.84,dz,tip);
-    b.i.push(root,left,right,left,end,right);
-    tagLeaf(b,root,hash(x+i+z,y+angle));
+    const rank=hash(x+i+z,y+angle);
+    const span=.45+.19*hash(i+a,x-z);
+    const slope=.58*Math.sin(a*3.3)-.12, roll=.49*Math.cos(a*2.);
+    const tint=mix(BUD,HONEY,autumn),light=.66+.52*rank;
+    const first=b.p.length/3;
+    for(const u of [0,1])for(const v of [0,1]){
+      const along=(u-.31)*span, across=(v-.5)*span*.81;
+      const tone=mix(LEAF,tint,.23+.42*u+.14*v).map(c=>c*light);
+      const n=vert(b,x+dx*along-dz*across,y+along*slope+across*roll,
+        z+dz*along+dx*across,-dx*slope+dz*roll,1,-dz*slope-dx*roll,tone);
+      b.uv[2*n]=.101+.89*u;
+      b.uv[2*n+1]=v;
+    }
+    b.i.push(first,first+1,first+2,first+1,first+3,first+2);
+    tagLeaf(b,first,rank,true);
   }
 }
 
@@ -254,7 +260,7 @@ function birch(seed, H, bark) {
     if(depth===3)trunk(b,seed,B,t,bark,true);
     else stick(b,A,B,t,depth?t*.62:0,depth>1?bark:mix(bark,BARK,.7));
     if (!depth) {
-      spray(b,B,dir[0]*5+len,.37,seed===5?.93:.18);
+      birchSprays(b,B,dir[0]*5+len,seed===5?.53:.18);
       return;
     }
     for (let k = 0; k < (depth === 3 ? 5 : 3); k++) {
@@ -434,8 +440,9 @@ export class Wild {
     const mats = {}, tint = new THREE.Color();
     for (const { geo, kind, at } of this.beds.values()) {
       const big = kind==='linden'||kind === 'fir' || kind === 'birch';
-      const leafy = kind==='grove'||kind==='linden'||kind === 'fir' || kind === 'juniper';
-      mats[kind] ||= skin(matte({ side: kind === 'stone' ? THREE.FrontSide : THREE.DoubleSide, ...(leafy ? { map: (kind==='grove'||kind==='linden')?leaves():sprigTexture(), alphaTest: 0.32, alphaToCoverage: true } : {}) }), { ...opts, veil: big, sway: kind !== 'stone', glint: !this.bare });
+      const broadleaf=kind==='grove'||kind==='linden'||kind==='birch';
+      const leafy = broadleaf||kind === 'fir' || kind === 'juniper';
+      mats[kind] ||= skin(matte({ side: kind === 'stone' ? THREE.FrontSide : THREE.DoubleSide, ...(leafy ? { map: broadleaf?leaves():sprigTexture(), alphaTest: 0.32, alphaToCoverage: true } : {}) }), { ...opts, veil: big, sway: kind !== 'stone', glint: !this.bare });
       const flags=mats[kind].defines;
       if(kind==='linden'||kind==='grove')flags.LINDEN=1;
       if(flags.LINDEN||kind==='birch'||kind==='thicket')flags.DECIDUOUS=1;

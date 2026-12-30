@@ -86,6 +86,7 @@ varying vec3 vP; varying float vKind;                      // where on the body,
 #ifdef ROOF
 varying vec2 kColour;                                     // metres from the eaves, and which way it runs
 #endif
+float kRainRoad=0.;
 #ifdef GROUND
 uniform sampler2D uReflection; uniform sampler2D uBase; uniform sampler2D uSnow; uniform sampler2D uMarks;
 uniform float uHasPool; uniform sampler2D uPool,uLines; uniform vec4 uRegion; uniform float uStorey;
@@ -324,6 +325,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     kSlope+=vec2(.009,.018)*kPool*sin(vW.x*7.+vW.z*24.+mid*13.+uTime*1.7);
     #ifdef GROUND
     bool frozenRink=uRegionID==5. && vW.x>45. && vW.x<76. && vW.z>90. && vW.z<107.;
+    kRainRoad=frozenRink?0.:rainFilm*asphalt*smoothstep(.5,2.,uClimate.y)*(1.-uYear.z)*float(uStorey==0.);
     kWater=frozenRink?0.:uSettled.x*(1.-texture2D(uLamp,vW.xz/uSize).a)
       *smoothstep(.5,2.,uClimate.y)*(1.-uYear.z)*float(uStorey==0.);
     ${fillBasins}
@@ -382,7 +384,9 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     float paintWear=smoothstep(.21,.57,dot(dry,vec3(.29,.58,.13)))*road;
     dry*=1.-paintWear*(.05+.43*smoothstep(.08,.38,abs(gravel))+.12*grain);
     dry*=1.+bitumen*clamp(.95*(mixFine.r-mixGrain.r),-.23,.2);
-    a.rgb=mix(dry,a.rgb,uStorm.x*.67);
+    // Keep the same regional aggregate under a wet film. Retain the
+    // verge's seasonal palette and the original pigment of road paint.
+    a.rgb=mix(dry,a.rgb,uStorm.x*.67*(1.-road));
     kRough=mix(.87,kRough,uStorm.x);
     kPool*=uStorm.x;
     kSlope*=.49;
@@ -439,6 +443,14 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   }
   ${deckShader}
   ${groundFinish}
+  #ifdef GROUND
+  if(base==1. && uStorey==0.){
+    // Absorption belongs after the detail passes that replace the
+    // asphalt, but before snow. Leave sheltered and painted areas alone.
+    float porous=(1.-smoothstep(.14,.42,max(marks.r,marks.g))*marks.a);
+    a.rgb*=1.-porous*(.23*kRainRoad+.18*kWater);
+  }
+  #endif
   ${seasonGround}
   ${soakHollows}
   #if COUNTRY == 2
@@ -1117,7 +1129,12 @@ const LIGHT = /* glsl */`
   // samples; keep the visibility mask and the underground lighting intact.
   float grazing = 1. - clamp(dot(kN,eye),0.,1.);
   vec3 bounce = vec3(.13,.19,.27) * (1.-.74*uNight) * open * shiny * shiny;
-  outgoingLight += diffuseColor.rgb * extra + gleam + bounce * (.13 + grazing*grazing);
+  // Wet asphalt and filled hollows share one sky reflection budget.
+  // Keep the original environment on ice, roofs, walls and river water.
+  float wetRoad=smoothstep(.0,.27,kRainRoad);
+  float poolRay=smoothstep(.0,.04,kWater);
+  float oldSky=(1.-wetRoad)*(1.-poolRay);
+  outgoingLight += diffuseColor.rgb * extra + gleam + bounce * (.13 + grazing*grazing)*oldSky;
 
   // Directional environment response without rendering a second camera.
   // This projects the shared weather field only. It cannot reflect unseen actors.
@@ -1141,7 +1158,8 @@ const LIGHT = /* glsl */`
     #endif
     #endif
     float sheen=shiny*shiny;
-    outgoingLight+=env*sheen*(.11+fresnel+.56*filmWet);
+    float roadFilm=wetRoad*(1.-poolRay)*(.02+.98*pow(grazing,5.));
+    outgoingLight+=env*sheen*((.11+fresnel+.56*filmWet)*oldSky+roadFilm);
     #ifdef GRIME
       float horizon=1.-smoothstep(.018,.11,abs(reflectedRay.y+.15*(cloudBand-.5)));
       outgoingLight+=env*(kGlaze*(.07+.29*horizon)+kCoat*(.026+.18*horizon));
@@ -1184,7 +1202,10 @@ const LIGHT = /* glsl */`
   // Reflected skylight breaks into ripples at the shallow edges.
   float reflectedSky=texture2D(uCloud,vW.xz*.09+kSlope*.5).r;
   vec3 skyColour=mix(vec3(.008,.022,.034),vec3(.092,.141,.185),smoothstep(.33,.7,reflectedSky));
-  outgoingLight+=kPool*((1.-.71*uNight)*open*skyColour*(.45+.66*max(0.,dot(eye,kN)))+fire*.21);
+  // Standing water has its own reflected ray. Only use this inexpensive
+  // sky term on other glossy surfaces, including rivers and indoor tiles.
+  float skyPool=kPool*oldSky;
+  outgoingLight+=(1.-.71*uNight)*open*skyColour*skyPool*(.45+.66*max(0.,dot(eye,kN)))+kPool*fire*.21;
   ${puddleReflection}
   // Worn floor patches pick up the warm colour of nearby lamps.
   outgoingLight += fire * shiny*shiny * (.065 + .23*max(0.,kN.y)) * (.48 + .52*lean);
