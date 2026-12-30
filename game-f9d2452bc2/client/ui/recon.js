@@ -11,7 +11,7 @@ export function frame(map,z=0,roofs=true){
 }
 
 // Only the current overheads are registered. Old storey photos predate
-// these districts. Ground interiors and other levels use the live deck grid.
+// these districts. Upper storeys now share a separate strip in cutaway.js.
 export const pixelsPerMetre=8;
 export function hasRecon(map,z=0){
   return !z && !!map.land?.entries && !!map.id && map.id!=='practice' && typeof Image!=='undefined';
@@ -21,14 +21,20 @@ export function hasRecon(map,z=0){
 const recent=new Map();
 export function survey(map,z=0,roofs=true){
   if(!roofs || !hasRecon(map,z))return null;
-  const spec=frame(map),key=spec.file;
+  return plate(frame(map));
+}
+
+export function plate(spec){
+  const key=spec.file;
   const hit=recent.get(key);
   if(hit){
     recent.delete(key);recent.set(key,hit);return hit;
   }
   const image=new Image(),chart={...spec};
   recent.set(key,chart);
-  if(recent.size>2)recent.delete(recent.keys().next().value);
+  // Keep two districts, with optional interior photos for each.
+  const same=[...recent.keys()].filter(file=>file.endsWith('-levels.webp')===key.endsWith('-levels.webp'));
+  if(same.length>2)recent.delete(same[0]);
   image.decoding='async';
   chart.ready=new Promise(resolve=>{
     const fail=()=>{

@@ -1384,6 +1384,13 @@ section.loading::before {inset:0 0 auto;height:max(45dvh,33.333vw);background:li
 .atlas .rally button.small {margin:0;min-height:35px;white-space:normal;overflow-wrap:anywhere;border-color:#598780;color:#b6f2de}
 .atlas .chart-bar button {color:#a8e8dc;background:#142d35;border:1px solid #507477;font:600 13px var(--title);letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;min-height:29px}
 .atlas .chart-bar button[hidden] {display:none}
+.atlas .chart-level {color:#adffed;background:#122d33;border:1px solid #547a78;border-radius:4px;
+  width:auto;min-width:0;padding:2px 8px;min-height:28px;font:600 15px var(--title)}
+.atlas .chart-level:focus-visible {outline:2px solid #ffdb84}
+@container (max-width: 520px){
+  .atlas .chart-bar:has(.chart-level) b {display:none}
+  .atlas .chart-level {font-size:13px;padding:1px 4px;min-height:24px}
+}
 @container (max-width: 389px){
   .atlas .chart-bar {padding:0 5px;white-space:nowrap;gap:4px;letter-spacing:0;font-size:11px}
   .atlas .chart-bar button {padding:2px 5px;min-height:25px;font-size:11px}
@@ -1651,3 +1658,16 @@ mark.order-place {
 .planning .legend button.plan-job[aria-current=location] {
   background:#223542;border-color:#ffe28c;box-shadow:inset 3px 0 #ffe28c
 }
+
+/* Numbers in the roster key match the color and position used for squad ink. */
+.planning .plan-players,.planning .plan-owners {display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 0}
+.planning .plan-players:empty {display:none}
+.planning .plan-players button,.planning .plan-owners small {
+  display:inline-flex;align-items:center;gap:5px;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+  color:#e0ecf2;font:600 14px/1.2 var(--title);letter-spacing:.01em;text-transform:none
+}
+.planning .plan-players button {padding:5px 8px;border:1px solid #385363;background:#0c1f2b;min-height:32px}
+.planning .plan-players button[aria-pressed=true] {color:#ffe3af;background:#412e1e;border-color:#ffbf62}
+.planning .plan-owners small {font-size:13px;margin-right:5px}
+.planning .plan-number {display:inline-grid;place-items:center;width:18px;height:18px;flex:none;background:var(--player);
+  border-radius:50%;font:700 12px var(--mono);color:#07131c}

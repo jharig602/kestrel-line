@@ -1,3 +1,4 @@
+import { fieldPlan } from '../shared/data/logistics.js';
 import { inspection } from './roster.js';
 // This raid has terrain and assigned exits, but no running clock or inputs.
 // The server releases the whole squad on the first tick at or after zero.
@@ -12,6 +13,7 @@ export function assemble(raid,total,onCancel,leaderId) {
     const left=gate.start ? Math.max(0,gate.start-Date.now()) : null;
     const list=[...raid.players.values()];
     const team=list.map(p=>({name:p.name,leader:p.profileId===leaderId,loaded:loaded.has(p),ready:ready.has(p),
+      plan:total>1&&raid.mapId&&p.conn.profile?fieldPlan(p.conn.profile,raid.mapId,p.role==='scav'):undefined,
       card:p.conn.profile && inspection(p.conn.profile,p.role==='scav',p.inv,undefined,p.actor)}));
     const hires=(raid.bots||[]).filter(b=>b.employer).map(b=>({
       name:b.name,card:inspection(null,b.role==='scav',b.inv,b.actor?.level,b.actor)

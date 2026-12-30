@@ -4,8 +4,10 @@ import { THREE as T, U } from '../client/render/surface.js';
 import { buildLevel } from '../client/render/level.js';
 import { loadMap } from '../shared/world/maps/index.js';
 import { frame,pixelsPerMetre } from '../client/ui/recon.js';
+import {slices,outline} from '../client/ui/cutaway.js';
 
-export async function photograph(id,save){
+// Pass interiors=true to capture only the upper floors and basement.
+export async function photograph(id,save,interiors=false){
   const map=loadMap(id);
   await document.fonts.ready;
   const gl=new T.WebGLRenderer({preserveDrawingBuffer:true});
@@ -31,8 +33,9 @@ export async function photograph(id,save){
       g.save();g.setTransform(c.width/map.w,0,0,c.height/map.h,0,0);
       c.drawLines(g);g.restore();
     }
-    // One north-up plate per district. Other levels use live floor plans.
-    const floors=[id==='tunnels'?0:null];
+    const spec=slices(map),strip=document.createElement('canvas');
+    if(interiors){strip.width=spec.w*pixelsPerMetre;strip.height=spec.h*pixelsPerMetre;}
+    const floors=interiors?map.floors.map((_,z)=>z).slice(1):[id==='tunnels'?0:null];
     for(const z of floors){
       const bounds=frame(map,z??0,z===null);
       const {w,h}=bounds,x=bounds.x+w/2,y=bounds.y+h/2;
@@ -46,10 +49,24 @@ export async function photograph(id,save){
       Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:.1,far:1000});
       sun.shadow.camera.updateProjectionMatrix();
       gl.render(scene,cam);
+      if(interiors){
+        if(gl.getContext().isContextLost())throw Error('Capture failed');
+        const g=strip.getContext('2d'),box=spec.levels[z];
+        g.save();g.scale(scale,scale);g.translate(-box.x,box.top-box.y);
+        g.clip(outline(map.floors[z]).mask);
+        g.drawImage(gl.domElement,box.x,box.y,w,h);
+        g.restore();continue;
+      }
       const photo=gl.domElement.toDataURL('image/webp',.78);
       if(gl.getContext().isContextLost()||!photo.startsWith('data:image/webp'))throw Error('Capture failed');
       if(!save)return photo;
       await save(bounds.file,photo);
+    }
+    if(interiors&&floors.length){
+      const photo=strip.toDataURL('image/webp',.88);
+      if(!photo.startsWith('data:image/webp'))throw Error('Capture failed');
+      if(!save)return photo;
+      await save(spec.file,photo);
     }
   }finally{
     level.dispose();gl.dispose();white.dispose();gl.forceContextLoss();
