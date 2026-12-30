@@ -922,7 +922,8 @@ function findNearest() {
     }
     consider(c.id,c.x,c.y,c.z,job?job.name+' · '+name:pickup?'★ '+pickup+' · '+name:name,job?.stage===1?'Transmit · 6s':game.searched.has(c.id)?'Open':'Search',null,null,c.host?{height:c.tall?1.5:.8}:undefined,c.host?c:undefined);
   }
-  for (const c of game.map.furniture) consider(c.id, c.x, c.y, c.z, c.name, game.searched.has(c.id) ? 'Open' : 'Search', null, null, { height: c.tall ? 1.5 : 0.8 }, c);
+  // The practice range is compiled without the district furniture pass.
+  for (const c of game.map.furniture ?? []) consider(c.id, c.x, c.y, c.z, c.name, game.searched.has(c.id) ? 'Open' : 'Search', null, null, { height: c.tall ? 1.5 : 0.8 }, c);
   for (const [id, l] of view.loose) { const d = l.userData, def = itemDef(d.item); consider(id, d.x, d.y, d.z, def.stack > 1 ? `${def.name} x${d.n}` : def.name, 'Take', game.wants({ id: d.item, fir: true }), def, {itemId:d.item}); }
   for (const [id, c] of view.corpses) if (c.owner !== pred.youId) consider(id, c.at.x, c.at.y, c.at.z, 'the body', game.searched.has(id) ? 'Open' : 'Search',null,null,{body:true});
   if (game.map.fixtures) for (const d of game.map.fixtures.byId.values()) {
