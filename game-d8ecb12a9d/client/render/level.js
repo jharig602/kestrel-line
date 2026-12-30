@@ -512,6 +512,7 @@ export function bakeLight(map, z, lanterns, mood, texture=null, dirty=null) {
   }
   const acc = new Float32Array(W * H * 3);
   const g = f.walls;
+  const cover=(u,v)=>g.cells[Math.floor(v)*f.w+Math.floor(u)]===MAT.LOW;
   for (const l of lanterns) {
     if (l.off||l.spot) continue;
     const x0 = Math.max(0, Math.floor((l.x - l.r) * P - X)), x1 = Math.min(W - 1, Math.ceil((l.x + l.r) * P - X));
@@ -530,8 +531,22 @@ export function bakeLight(map, z, lanterns, mood, texture=null, dirty=null) {
         const along=(wx-l.x)*(l.dx||0)+(wy-l.y)*(l.dy||0);
         const drop=Math.max(0,1-(d/l.r)**4);
         const cone=street ? 1+.56*along/(h+d) : l.bracket ? .52+.74*Math.max(0,front) : 1;
-        const distance2=street ? d*d-.54*along*along : d*d;
+        // Centre the interior pool just ahead of the bracket. Wall
+        // occlusion and the original cutoff still bound its footprint.
+        const lateral=(wx-l.x)*(l.dy||0)-(wy-l.y)*(l.dx||0);
+        const distance2=street ? d*d-.54*along*along : l.spread
+          ? (along-l.throw)**2+lateral*lateral*l.spread : d*d;
         flux=cone*drop*drop / (1+distance2/(h*h*1.45))**1.5;
+      }
+      // Contact shade behind low cover. A knee-high object casts a
+      // short shadow across the floor without blocking sight or AI.
+      if(l.fixture&&d>.65&&l.up<2.4){
+        const span=Math.min(.74,d*.27)/d;
+        const sx=(l.x-wx)*span, sy=(l.y-wy)*span;
+        if(!cover(wx,wy)){
+          if(cover(wx+sx,wy+sy))flux*=.79;
+          if(cover(wx+sx*.5,wy+sy*.5))flux*=.81;
+        }
       }
       const k=flux*l.power*mood.lamp, i = (y * W + x) * 3;
       acc[i] += l.colour[0] * k; acc[i + 1] += l.colour[1] * k; acc[i + 2] += l.colour[2] * k;

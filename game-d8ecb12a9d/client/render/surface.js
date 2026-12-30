@@ -1047,6 +1047,10 @@ const LIGHT = /* glsl */`
   vec3 fire = lamp.rgb * max(lamp.r, max(lamp.g, lamp.b)) * (6.8 + .5 * emberBay * sin(uTime * 7.3 + floor(vW.x * .14) * 2.1) * sin(uTime * 4.1 + floor(vW.z * .14) * 1.7)) + lamp.rgb * .55, extra = fire * face;
   float shiny = 1. - kRough, tight = mix(6., 130., shiny * shiny);
   vec3 gleam = fire * pow(max(dot(kN, normalize(toLamp + eye)), 0.), tight) * shiny * shiny * 1.9;
+  // Soft indirect return on the opposing wall. Use only the visible,
+  // circuit-controlled light field, never a neighbour across a wall.
+  float wallReturn=(1.-abs(kN.y))*(1.-max(dot(kN,toLamp),0.));
+  extra+=lamp.rgb*vec3(.225,.194,.16)*lamp.a*wallReturn;
   float mine = seen.r;
   float beamLight=0.;
   vec3 md = vec3(uMe.x, vW.y + .9, uMe.y) - vW;
@@ -1161,7 +1165,7 @@ const LIGHT = /* glsl */`
   #if defined(GROUND) || COUNTRY == 2
   // Low, broken highlights on wet ground, following the actual lamp gradient.
   float streakGlint=pow(max(0.,dot(kN,normalize(toLamp+eye))),11.);
-  outgoingLight+=fire*(filmWet*filmWet*shiny)*(.14+.88*streakGlint)*smoothstep(.25,.91,kN.y);
+  outgoingLight+=fire*(filmWet*filmWet*shiny)*(.11+(.72+.49*lean)*streakGlint)*smoothstep(.25,.91,kN.y);
   // Reflected skylight breaks into ripples at the shallow edges.
   float reflectedSky=texture2D(uCloud,vW.xz*.09+kSlope*.5).r;
   vec3 skyColour=mix(vec3(.008,.022,.034),vec3(.092,.141,.185),smoothstep(.33,.7,reflectedSky));

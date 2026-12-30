@@ -109,6 +109,24 @@ function mount(f,u,v,dx,dy,reach,short=false){
   return {x:u+.5+dx*(.5+reach),y:v+.5+dy*(.5+reach),dx,dy,bracket:[-dx,-dy]};
 }
 
+// Match the installed bulb and its reflector. Long strips spread along
+// the wall, enamel shades concentrate on the floor, cages wash both ways.
+// Vary the bulb by bracket (including on rebakes), never by frame.
+function interiorLamp(light,room){
+  const {fixture,x,y,colour}=light;
+  const unit=((Math.floor(x)*19+Math.floor(y)*7+room.z*13)%17)/16;
+  const shade=fixture==='shade', strip=fixture==='strip';
+  const gate=room.id==='ranger'||room.id==='ranger-level-2';
+  const studio=room.id==='broadcast-level-4'||room.id==='cinema';
+  const bridge=room.id==='bridge-level-3'||room.id==='switchman-level-2';
+  const tint=studio?[1,.442,.199]:bridge?[.35,.78,.92]:colour;
+  light.colour=gate?colour:[Math.min(1,tint[0]*(1.036-.064*unit)),tint[1],Math.min(1,tint[2]*(.91+.18*unit))];
+  light.power*=(.90+.17*unit)*(studio?.74:strip?.94:shade?1.04:1);
+  light.spread=strip?.52:shade?1.36:fixture==='sconce'?.82:1;
+  light.throw=strip?.57:shade?.38:fixture==='sconce'?.66:.22;
+  return light;
+}
+
 function interiors(map,f,q,blocked,add){
   const [fixture,colour,up]=lightType(map,q,f);
   // The hotel subrooms end at the inside face of the containing room.
@@ -157,6 +175,7 @@ function interiors(map,f,q,blocked,add){
     const {score,...l}=best;
     const light={...l,fixture,colour,up,zone:q.id,kind:balcony?'ambient':'interior',exterior:balcony,
       r:fixture==='shade'?6.18:fixture==='strip'?8.47:7.39,power:fixture==='shade'?.79:.963};
+    if(!balcony)interiorLamp(light,q);
     if(add(light,3.35))chosen.push(light);
     else candidates.splice(candidates.indexOf(best),1);
   }
