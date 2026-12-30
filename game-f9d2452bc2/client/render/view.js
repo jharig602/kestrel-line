@@ -33,7 +33,9 @@ import { gunUp, makeSights } from './sights.js';
 import { lampOn, nightSight } from '../../shared/sim/beams.js';
 import { makeGlow } from './glow.js';
 import { VISION, VIEW } from '../../shared/tuning.js';
-import { castRay } from '../../shared/sim/grid.js';
+import { castRay, lineOfSight } from '../../shared/sim/grid.js';
+import { obscured } from '../../shared/sim/throws.js';
+import { searchRank, lootAura } from './lootAura.js';
 import { bodyVisible } from '../../shared/sim/vision.js';
 import { isOpaque } from '../../shared/sim/materials.js';
 import { wallsOf, surfaceAt } from '../../shared/world/floors.js';
@@ -578,9 +580,22 @@ export function makeView(canvas) {
     // and full actor perception were checked separately.
     view.fx.resolveFlames(now,(x,y)=>bodyVisible(grid,eye.x,eye.y,x,y));
     for (const c of view.corpses.values()) { c.update(c.at, dt); c.root.position.y+=heightAt(map,c.at.x,c.at.y); c.root.visible = inSight(c.at.x, c.at.y, c.at.z); }
-    for (const l of view.loose.values()) { l.position.y=l.userData.z*FLOOR_H+.01+heightAt(map,l.position.x,l.position.z);l.visible = inSight(l.userData.x, l.userData.y, l.userData.z); if(l.visible){
-        if(l.userData.glow)l.userData.glow.material.opacity=.19+.047*Math.sin(now/630+l.position.x*3);
-      } }
+    const rank=searchRank(me.training);
+    for (const l of view.loose.values()) {
+      const d=l.userData;
+      l.position.y=d.z*FLOOR_H+.01+heightAt(map,d.x,d.y);
+      l.visible=inSight(d.x,d.y,d.z);
+      if(!l.visible)continue;
+      // The close-range visibility allowance for the object must never
+      // let its halo shine through a wall, floor or smoke.
+      const show=rank>0 && d.z===me.z && !me.dazzled && !obscured(me,d,me.clouds)
+        && lineOfSight(grid,eye.x,eye.y,d.x,d.y);
+      if(show && d.glowRank!==rank)fitLootGlow(l,map,rank);
+      if(d.glow){
+        d.glow.visible=show;
+        if(show)d.glow.material.opacity=d.brightness*(1+.09*Math.sin(now/750+d.x*3));
+      }
+    }
 
     // --- lasers and lamps, from the glass on the gun ---
     const near = others.filter((o) => o.alive !== false && o.z === me.z && !buried.has(o.id));
@@ -742,13 +757,27 @@ function looseMesh(g, level) {
   root.add(m);
   const reach=m.geometry.boundingBox.getSize(new THREE.Vector3());
   const wide=Math.max(reach.x,reach.z);
-  // Preserve the original screen proportions at the fixed camera tilt.
-  const w=.65+wide*.63+d.rarity*.096, depth=(.56+wide*.35+d.rarity*.076)/Math.sin(LOOK.tilt);
-  const patch=haloPatch(level.map,g.x,g.y,w,depth);
-  const glow = new THREE.Mesh(patch,new THREE.MeshBasicMaterial({ map: glowTex(), color: RARITY_GLOW[d.rarity] || RARITY_GLOW[0], transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
-  glow.position.y=.012;root.add(glow);
   root.position.set(g.x, g.z * FLOOR_H + 0.01, g.y);
-  root.userData = { z: g.z, x: g.x, y: g.y, id: g.id, item: g.item, n: g.n, glow };
+  root.userData = { z:g.z, x:g.x, y:g.y, id:g.id, item:g.item, n:g.n, wide, rarity:d.rarity };
   return root;
+}
+
+// Build only for a trained viewer. Recut the footprint at a new rank
+// instead of stretching vertices away from a slope. dropLoose owns disposal.
+function fitLootGlow(root,map,rank) {
+  const d=root.userData, style=lootAura(rank,d.wide,d.rarity);
+  const patch=haloPatch(map,d.x,d.y,style.width,style.depth/Math.sin(LOOK.tilt));
+  if(d.glow){
+    d.glow.geometry.dispose();
+    d.glow.geometry=patch;
+  }else{
+    const mat=new THREE.MeshBasicMaterial({map:glowTex(),color:RARITY_GLOW[d.rarity]||RARITY_GLOW[0],
+      transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+    d.glow=new THREE.Mesh(patch,mat);
+    d.glow.position.y=.012;
+    root.add(d.glow);
+  }
+  d.glowRank=rank;
+  d.brightness=style.opacity;
 }
 export { RARITY_GLOW, RARITY, WALL_H };

@@ -50,7 +50,7 @@ import { wanted } from '../shared/data/wanted.js';
 import { connect } from './net.js';
 import { installTouch, touchLayout } from './touch.js';
 import { remotePanel } from './ui/drones.js';
-import { throwControls } from './ui/grenades.js';
+import { throwControls, visibleClouds } from './ui/grenades.js';
 import { throwView } from '../shared/sim/grenades.js';
 import { NOISE } from '../shared/sim/sound.js';
 import { interactionFocus,shownTarget } from './ui/interactionFocus.js';
@@ -1156,6 +1156,7 @@ function renderOnce(now) {
   }
   // What night vision strengthens is the light in the picture. Who is in it is still the server's to say.
   me.gear = eyes ? null : game.inv?.equip; if (eyes) me.nvg = false;
+  me.clouds ??= visibleClouds(grenades);
   pace.run('draw', () => view.draw(me, others, cursor, dt, now));
   if(!training&&!game.result) sound.weatherSound(view.weather,view.inside,
     game.map.light==='dark'||me.z===game.map.basement);

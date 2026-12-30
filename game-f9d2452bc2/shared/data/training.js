@@ -21,7 +21,7 @@ export const SKILLS = {
   marksman:{name:'Marksmanship',text:'Tighten base spread by 2% on every gun',source:'Hit targets in raids or at the range',per:260},
   reload:{name:'Reloading',text:'Reduce reload time by 1.5% on every gun',source:'Complete reloads in raids or at the range',per:40},
   medic:{name:'First Aid',text:'Reduce treatment time by 3%',source:'Treat wounds',per:140},
-  scavenge:{name:'Scavenging',text:'Reduce search time by 3.5%',source:'Search containers and bodies',per:12},
+  scavenge:{name:'Scavenging',text:'Reduce search time by 3.5% and increase the glow around loose loot',source:'Search containers and bodies',per:12},
   ...Object.fromEntries(Object.entries(classes).map(([id,name])=>[id,{name,per:100,
     text:'Reduce recoil buildup by 2% and reload time by 0.5%',source:'Land hits or reload this class'}])),
 };
@@ -31,7 +31,7 @@ export const modelLevel=xp=>Math.min(10,Math.floor(Math.sqrt(Math.max(0,xp||0)/6
 export const skillName=id=>SKILLS[id]?.name||(id.startsWith('model/')&&WEAPONS[id.slice(6)]?.name)||id;
 export function trainingOf(skills={}) {
   const level=k=>skillLevel(skills[k]||0,k);
-  return {wear:1-.03*level('maintenance'),speed:1+.006*level('speed'), aim:1-.02*level('marksman'), reload:1-.015*level('reload'),
+  return {scavenge:level('scavenge'),wear:1-.03*level('maintenance'),speed:1+.006*level('speed'), aim:1-.02*level('marksman'), reload:1-.015*level('reload'),
     models:Object.fromEntries(Object.keys(WEAPONS).filter(id=>skills[modelKey(id)]>=60).map(id=>[id,modelLevel(skills[modelKey(id)])])),
     mastery:Object.fromEntries(Object.keys(classes).map(k=>[k,level(k)]))};
 }
