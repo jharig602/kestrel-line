@@ -1658,3 +1658,16 @@ mark.order-place {
 .planning .legend button.plan-job[aria-current=location] {
   background:#223542;border-color:#ffe28c;box-shadow:inset 3px 0 #ffe28c
 }
+
+/* Numbers in the roster key match the color and position used for squad ink. */
+.planning .plan-players,.planning .plan-owners {display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 0}
+.planning .plan-players:empty {display:none}
+.planning .plan-players button,.planning .plan-owners small {
+  display:inline-flex;align-items:center;gap:5px;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+  color:#e0ecf2;font:600 14px/1.2 var(--title);letter-spacing:.01em;text-transform:none
+}
+.planning .plan-players button {padding:5px 8px;border:1px solid #385363;background:#0c1f2b;min-height:32px}
+.planning .plan-players button[aria-pressed=true] {color:#ffe3af;background:#412e1e;border-color:#ffbf62}
+.planning .plan-owners small {font-size:13px;margin-right:5px}
+.planning .plan-number {display:inline-grid;place-items:center;width:18px;height:18px;flex:none;background:var(--player);
+  border-radius:50%;font:700 12px var(--mono);color:#07131c}

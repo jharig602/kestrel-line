@@ -1,3 +1,4 @@
+import { squadPins,playerBadges } from './squadPins.js';
 import { cutaway } from './cutaway.js';
 import { questInk } from './questSignals.js';
 import { bossAreas,highlights,skulls } from './bossAreas.js';
@@ -115,10 +116,24 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   const selectedPriority=5;
   const chosen=t=>board?!!board.target&&board.target===t?.at:t?.kind==='quest'&&t.pin?.pinned;
   const target=board?.target||tasks.find(chosen)?.pin;
+  const team=board?.orders?.some(t=>t.owners);
+  const occupied=new Set();
+  if(team){
+    for(const marker of squadPins(board.orders,z,screen,target)){
+      const {p,task,rows}=marker;
+      const site=map.zones.find(q=>q.id===(task.placeId||task.zone));
+      for(const t of rows)occupied.add(t.placeId||t.zone);
+      objectives.push(marker);
+      reserve(p.x,p.y,24,24);
+      labels.push({p,rows,name:marker.cluster?marker.cluster+' stops':task.via||(site&&mapLabel(map,site))||task.name,
+        priority:chosen(task)?selectedPriority:3,c:questInk(task),offset:32});
+    }
+  }
   for(const q of map.zones){
+    if(occupied.has(q.id))continue;
     if(q.id?.startsWith('out-')||q.id?.startsWith('outer-')||sector&&(sector.axis==='x'?q.x0:q.y0)>=sector.edge)continue;
     if(!q.name||(q.z||0)!==z)continue;
-    const stops=tasks.filter(t=>t.zone===q.id&&!t.done&&!t.held&&!t.delivery);
+    const stops=team?[]:tasks.filter(t=>t.zone===q.id&&!t.done&&!t.held&&!t.delivery);
     const pins=stops.filter(t=>t.pin&&!t.pin.watch);
     const task=stops.find(chosen)||stops.find(t=>t.pin?.pinned)||pins.find(t=>t.story)||pins[0]||stops.find(t=>t.stop)||stops[0];
     const p=screen(task?.stop || {x:(q.x0+q.x1+1)/2,y:(q.y0+q.y1+1)/2});
@@ -150,7 +165,7 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   if(names&&!overviewNames&&(k>=4||zoom>=1.3))for(const m of map.marks||[])if((m.z||0)===z){
     labels.push({p:screen({x:m.x+m.w/2,y:m.y+m.h/2}),name:m.name,priority:0,c:'#f3cc91',offset:14+m.h*k/2});
   }
-  for (const t of tasks) if (t.via && t.at && !t.done && !t.held && !t.delivery && !t.exitId && (t.at.z||0)===z) {
+  if(!team)for (const t of tasks) if (t.via && t.at && !t.done && !t.held && !t.delivery && !t.exitId && (t.at.z||0)===z) {
     const p=screen(t.at);
     objectives.push({p,task:t});reserve(p.x,p.y,22,22);
     labels.push({p,peers:[t],name:t.via,priority:chosen(t)?selectedPriority:3,c:t.kind==='quest'?questInk(t):'#ffd084',offset:24});
@@ -191,6 +206,12 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
       button(p.x+11,p.y-9,7,'#f6f5da');
       text(peers.length,p.x+11,p.y-9,'#08121e','bold 10px sans-serif');
     }
+  }
+  if(team)for(const marker of objectives){
+    if(!marker.players||!visible(marker.p,0))continue;
+    const tag=playerBadges(g,marker,small,w,h,busy,chosen(marker.task));
+    reserve(tag.x,tag.y,tag.w,tag.h);
+    hits.push({...tag,rows:marker.rows},{...marker.p,rows:marker.rows});
   }
   exits.forEach((e,i)=>{
     if((e.z||0)!==z)return;
@@ -235,7 +256,7 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   skulls(g,badges,busy,labels,names,w,h,cam,map);
   if(!z&&chart.sites)borderLabels(g,chart.sites,cam,w,h,busy);
   labels.sort((a,b)=>b.priority-a.priority||b.area-a.area);
-  for(const {p,c,name,priority,offset,peers} of labels){
+  for(const {p,c,name,priority,offset,peers,rows} of labels){
     if(!visible(p,0))continue;
     const font=(priority===0?'500 ':'bold ')+(priority===0?size-1:size)+'px Arial,sans-serif';
     g.font=font;
@@ -258,6 +279,7 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
       reserve(x,y,a,b);
       g.fillStyle=selected?'#ffe28c':priority>1?'#07161eeb':'#07161ebf';g.beginPath();g.roundRect(x-a/2,y-b/2,a,b,3);g.fill();
       text(name,x,y+.5,selected?'#111b23':c,font);
+      if(rows)hits.push({rows,x,y,w:a,h:b});
       if(!board&&peers?.some(t=>t.pin&&!t.pin.watch))hits.push({peers,x,y,w:a,h:b});
       break;
     }
@@ -429,8 +451,8 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
       bg.setTransform(dpr,0,0,dpr,0,0);
       step=scenery(bg,w,h,cam,chart,map,sector);backdrop={chart,key};
     }
-    const marks=board||!scope.value?tasks:tasks.filter(t=>t.pin?.pinned||
-      (scope.value==='pinned'?t.starred:scope.value==='quests'?t.kind==='quest':t.kind!=='quest'));
+    const marks=board?.orders??(!scope.value?tasks:tasks.filter(t=>t.pin?.pinned||
+      (scope.value==='pinned'?t.starred:scope.value==='quests'?t.kind==='quest':t.kind!=='quest')));
     hits=draw(g,w,h,cam,chart,map,z,me,exits,paths.get(picked),marks,mates,zoom,names,board,showBoss?areas:[],!z&&loaded);
     scale.textContent=step<1?Math.round(step*100)+' cm':step+' m';scale.style.width=step*cam.k+'px';
     ratio.textContent=Number(zoom.toFixed(1))+'×';
@@ -446,7 +468,12 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
   }
   const local=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
   canvas.onwheel=e=>{e.preventDefault();move(local(e),local(e),Math.exp(-e.deltaY*.002));};
-  canvas.ondblclick=e=>{const p=local(e);if(!hitTargets(hits,p).length&&!hits.some(q=>distance(p,q)<18))move(p,p,1.85);};
+  function jobAt(p){
+    if(!board)return;
+    return (hits.find(q=>q.w&&Math.abs(p.x-q.x)<=q.w/2&&Math.abs(p.y-q.y)<=q.h/2)||
+      hits.filter(q=>!q.w&&distance(q,p)<17).sort((a,b)=>distance(a,p)-distance(b,p))[0])?.rows;
+  }
+  canvas.ondblclick=e=>{const p=local(e);if(!jobAt(p)&&!hitTargets(hits,p).length&&!hits.some(q=>distance(p,q)<18))move(p,p,1.85);};
   canvas.panMap=(x,y)=>move({x,y},{x:0,y:0},1);
   if(board) {
     board.refresh=()=>{dirty=true;redraw();};
@@ -456,6 +483,11 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
   let writing=null;
   let tap;
   function pinAt(p){
+    if(board){
+      const rows=jobAt(p);
+      if(rows)board.pick(rows);
+      return;
+    }
     const choices=hitTargets(hits,p);
     if(!choices.length)return;
     const next=choices[(choices.indexOf(picked)+1)%choices.length];

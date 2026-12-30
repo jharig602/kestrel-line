@@ -8,11 +8,16 @@ import { h } from './dom.js';
 import { colourOf } from './squad.js';
 import { mapSheet } from './raidAtlas.js';
 import { taskPin, pinAction } from './courier.js';
-import { leftHere } from '../../shared/data/quests.js';
+import { itemDef } from '../../shared/items/registry.js';
+import { leftHere,questsFor,goalText } from '../../shared/data/quests.js';
 import { whose } from '../../shared/data/sides.js';
 
 export function postTasks(map,p,side,status) {
   const run=side==='contractor' && postRun(p,map.id);
+  return circuitOrders(map,run,side,status);
+}
+
+function circuitOrders(map,run,side,status){
   if(!run)return [];
   const name='Postmaster · Circuit '+run.round;
   return [...run.stops.map(id=>{
@@ -23,12 +28,56 @@ export function postTasks(map,p,side,status) {
     count:(status?.count||0).toLocaleString()+'/'+run.target.toLocaleString(),reached:status?.ready}];
 }
 
+function mission(map,p,side,line,q,g,have,n) {
+  const z=map.zones.find(a=>a.id===g.zone),e=g.via&&map.extracts.find(a=>a.id===g.via);
+  const action=pinAction(q,g);
+  const at=action&&g.zone?taskPin(map,{zone:g.zone,action:g.do,side}):
+    z?{x:(z.x0+z.x1+1)/2,y:(z.y0+z.y1+1)/2,z:z.z||0}:e;
+  return {key:q.id+'/'+q.goals.indexOf(g),name:q.name,kind:'quest',story:storyQuest(q),text:line(g),
+    count:have+'/'+n,handIn:g.do==='give',zone:g.zone,action,side,at,via:e?.name,...evidenceTask(map,p,side,g)};
+}
+
+function circuitPins(map,orders){
+  return orders.map(t=>({...t,key:t.name+'/'+(t.zone||'total'),at:taskPin(map,t)}));
+}
+
 export function objectives(map,p,side,line) {
-  return leftHere(side,whose(p,side).quests,map.id).map(({q,g,have,n})=>{
-    const z=map.zones.find(a=>a.id===g.zone), e=g.via && map.extracts.find(a=>a.id===g.via);
-    const at=z ? {x:(z.x0+z.x1+1)/2,y:(z.y0+z.y1+1)/2,z:z.z||0} : e;
-    return {name:q.name,kind:'quest',story:storyQuest(q),text:line(g),count:have+'/'+n,zone:g.zone,action:pinAction(q,g),side,at:pinAction(q,g) && g.zone ? taskPin(map,{zone:g.zone,action:g.do,side}) : at,via:e?.name,...evidenceTask(map,p,side,g)};
-  }).concat(postTasks(map,p,side).map(t=>({...t,at:taskPin(map,t)})));
+  return leftHere(side,whose(p,side).quests,map.id).map(({q,g,have,n})=>mission(map,p,side,line,q,g,have,n))
+    .concat(circuitPins(map,postTasks(map,p,side)));
+}
+
+// Resolve references against the local quest catalogue. Never need a teammate's
+// profile or inventory. A shared step can have different counts for each owner.
+export function squadOrders(map,side,team,own){
+  const catalog=new Map(questsFor(side).map(q=>[q.id,q]));
+  const line=g=>goalText(g,id=>itemDef(id).name,()=>map.name,(_,zone)=>objectivePlace(map,zone),false);
+  const rows=new Map();
+  function add(t,i){
+    if(!rows.has(t.key))rows.set(t.key,{...t,at:t.at&&{...t.at},owners:[]});
+    const row=rows.get(t.key);
+    if(!row.owners.some(o=>o.i===i))row.owners.push({i,name:team[i].name,count:t.count});
+  }
+  const me=team.findIndex(m=>m.you);
+  if(me>=0)for(const t of own){
+    // A local hand-in at base and a teammate's outstanding field pickup
+    // can belong to the same step without sharing a location.
+    add(t.handIn&&!t.at?{...t,key:t.key+'/base'}:t,me);
+  }
+  team.forEach(({you,here,plan},i)=>{
+    if(you||here===false||!plan)return;
+    for(const j of [...(plan.jobs||[]),...(plan.pickups||[])]){
+      const q=catalog.get(j.id),g=q?.goals[j.step];
+      if(!g||(g.map&&g.map!==map.id)||j.n<=0)continue;
+      const n=g.n||1,key=q.id+'/'+j.step;
+      const t=rows.get(key);
+      add(t?{...t,count:(n-j.n)+'/'+n}:mission(map,{},side,line,q,g,n-j.n,n),i);
+    }
+    if(plan.post&&side==='contractor'){
+      for(const t of circuitPins(map,circuitOrders(map,plan.post,side)))add(t,i);
+    }
+  });
+  for(const row of rows.values())row.owners.sort((a,b)=>a.i-b.i);
+  return [...rows.values()].sort((a,b)=>Number(!!b.at)-Number(!!a.at)||b.owners.length-a.owners.length);
 }
 
 // Every coordinate is a tenth of a metre on a named floor. Screen size, pan,
@@ -80,6 +129,7 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     const available=team.length+hires.length>1;
     showLine.hidden=!available;
     roster.update(team,hires,locked);
+    updateJobs(team);
     if(launch){
       launch.textContent=ready.textContent;
       launch.disabled=ready.disabled;
@@ -87,11 +137,18 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     if(available&&view===undefined)choose(!!send);
     if(!available&&view)choose(false);
   }
-  let selected;
+  const filter=h('div.plan-players',{'aria-label':'Filter objectives by player'});
+  const list=h('div.plan-orders');
+  let selected,signature='',rosterKey='',who=-1;
+  const entries=new Map();
+  const badge=i=>h('i.plan-number',{style:'--player:'+colourOf(i)},String(i+1));
   function order(t) {
+    const sharedCount=t.owners?.some(o=>o.count!==t.count);
     const row=h(t.at?'button.plan-job':'div.plan-job',{},
-      h('b',t.kind==='quest'?{'data-track':questTone(t.side,t.story)}:{},(t.story?'★ ':t.at?'◆ ':'')+t.name+' · '+t.count),
-      h('span',{},markedOrder(map,t.text,t)));
+      h('b',t.kind==='quest'?{'data-track':questTone(t.side,t.story)}:{},(t.story?'★ ':t.at?'◆ ':'')+t.name+(sharedCount?'':' · '+t.count)),
+      h('span',{},markedOrder(map,t.text,t)),
+      t.owners&&h('div.plan-owners',{},t.owners.map(o=>h('small',{},badge(o.i),o.name+(sharedCount?' · '+o.count:'')))));
+    entries.set(t,row);
     if(t.at){
       row.title='Show on map';
       row.onclick=()=>{
@@ -104,6 +161,48 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     }
     return row;
   }
+  function showJobs(rows){
+    entries.clear();
+    list.replaceChildren(...(rows.length?rows.map(order):[h('p',{},'No active tasks here.')]));
+  }
+  function updateJobs(team){
+    if(!shared)return;
+    // Ready state, gear and countdown packets must not reset a selection.
+    const next=JSON.stringify(team.map(m=>[m.seat,m.name,m.you,m.here,m.plan?.jobs,m.plan?.pickups,m.plan?.post]));
+    if(signature===next)return;
+    signature=next;
+    const members=JSON.stringify(team.map(m=>[m.seat,m.name,m.you]));
+    if(members!==rosterKey)who=-1;
+    rosterKey=members;
+    const multi=team.length>1;
+    const all=multi?squadOrders(map,scav?'scav':'contractor',team,tasks):tasks;
+    const buttons=[];
+    function apply(index){
+      who=index;
+      const rows=index<0?all:all.filter(t=>t.owners.some(o=>o.i===index));
+      const previous=board.orders?.find(t=>t.at&&t.at===board.target);
+      const keep=previous&&rows.find(t=>t.key===previous.key&&t.at);
+      board.target=keep?.at;
+      board.orders=rows.map(t=>({...t,stop:t.action?t.at:null}));
+      showJobs(board.orders);
+      selected=keep&&entries.get(board.orders.find(t=>t.key===keep.key));
+      selected?.setAttribute('aria-current','location');
+      buttons.forEach(({btn,i})=>btn.setAttribute('aria-pressed',String(i===index)));
+      board.refresh();
+    }
+    function option(i,name){
+      const btn=button('',()=>apply(i));
+      btn.append(...(i<0?[]:[badge(i)]),name);
+      buttons.push({btn,i});
+    }
+    if(multi){
+      option(-1,'Everyone');
+      team.forEach((m,i)=>{if(m.here!==false&&(m.you||m.plan))option(i,m.you?'You':m.name);});
+    }
+    filter.replaceChildren(...buttons.map(q=>q.btn));
+    apply(buttons.some(q=>q.i===who)?who:-1);
+  }
+  showJobs(tasks);
   const side=h('aside.legend',{},
     h('div.plan-title',{},h('b',{},shared?'Squad plan':'Route plan'),exit),
     !send && h('h3',{},map.name),
@@ -112,8 +211,7 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     actions,
     h('div.plan-floors',{},floorsBar),
     h('div.lab',{},'Field orders'),
-    !tasks.length && h('p',{},'No active tasks here.'),
-    tasks.map(order),
+    filter,list,
     h('p',{},'Drag to pan. Pinch or scroll to zoom.'+(send?'':' Drawings carry into deployment'+(shared?' and will be shared with your squad.':'.')) ));
   function receive(edit) {
     const {tool,n,z}=edit;
@@ -132,6 +230,11 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     return [Math.round(10*Math.max(0,Math.min(p.x,map.w))),Math.round(10*Math.max(0,Math.min(p.y,map.h)))];
   }
   const board={side,z:0,sector:sectorFor(map,scav?'scav':'pmc'),
+    pick(rows){
+      const current=rows.findIndex(t=>t.at===board.target);
+      const row=entries.get(rows[(current+1)%rows.length]);
+      row?.click();row?.scrollIntoView?.({block:'nearest'});
+    },
     down(p,z) {
       if(!pen||locked) return false;
       draft={n:me,z,points:point(p)};

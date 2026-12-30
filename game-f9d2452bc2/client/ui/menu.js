@@ -1264,7 +1264,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     },
     live(s,url=null) { live = s; link=url; if (dom.style.display !== 'none') draw(); },
     get team(){return sq;},
-    squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code) { closePreview();route=null; }sq = now; preview?.showRoster(sq?.members||[]); box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
+    squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code || now?.role!==sq?.role) { closePreview();route=null; }sq = now; preview?.showRoster(sq?.members||[]); box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
     loading: (o) => {
       const lines=route?.map===o.map ? route.lines : [];
       route=null;

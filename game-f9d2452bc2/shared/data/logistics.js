@@ -1,6 +1,8 @@
 // Personal lists stay on the owner. Only shortfalls and active objectives
 // leave this module for squadmates. Never include profile or inventory IDs.
-import { everyItem, gridsIn, WEAPON_SLOTS, sizeOf } from '../items/inventory.js';
+import { EVIDENCE } from './evidence.js';
+import { postRun } from './postmaster.js';
+import { canGive, everyItem, gridsIn, WEAPON_SLOTS, sizeOf } from '../items/inventory.js';
 import { itemDef, hasItem, valueOf, weightOf, fitsMag } from '../items/registry.js';
 import { AMMO } from '../items/ammo.js';
 import { WEAPONS } from '../items/weapons.js';
@@ -60,10 +62,21 @@ export function readiness(inv) {
   if(!items.some(it=>itemDef(it.id).type==='med'&&!itemDef(it.id).revive&&!itemDef(it.id).buff&&it.left!==0))warnings.push('No medical supplies');
   return warnings;
 }
+// Public objective references only. Resolve descriptions and coordinates on
+// the receiving client. A hand-in is relevant only while its pickup is missing.
+export function fieldPlan(p,map,scav,includeNames=false){
+  const side=scav?'scav':'contractor',jobs=[],pickups=[];
+  for(const {q,g,n,have} of leftHere(side,(scav?p.scav:p)?.quests||{},map)){
+    const job={id:q.id,step:q.goals.indexOf(g),n:n-have};
+    if(g.do!=='give')jobs.push(includeNames?{...job,name:q.name,zone:g.zone||''}:job);
+    else if(EVIDENCE.some(e=>e.id===g.item&&e.side===side&&e.map===map)&&!canGive(p,g.item))pickups.push(job);
+  }
+  const run=!scav&&postRun(p,map);
+  const post=run?{round:run.round,stops:run.stops,text:run.text,target:run.target}:undefined;
+  return {jobs,pickups,post};
+}
 export function sharePlan(p,map,scav) {
-  const jobs=leftHere(scav?'scav':'contractor',scav?p.scav.quests:p.quests,map)
-    .filter(t=>t.g.do!=='give').map(({q,g,n,have})=>({id:q.id,step:q.goals.indexOf(g),name:q.name,zone:g.zone||'',n:n-have}));
-  return {jobs,needs:shortages(p),warnings:scav?[]:readiness(p.inv)};
+  return {...fieldPlan(p,map,scav,true),needs:shortages(p),warnings:scav?[]:readiness(p.inv)};
 }
 export function labels(p,sq,it,own) {
   const rows=[];
