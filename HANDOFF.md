@@ -2329,3 +2329,19 @@ Claude, from main at `043a08b`.
 - `client/render/studio.js`: a card with `own: true` is drawn as your own body. No model changes.
 - No new save fields, no map changes, and kits are as good as they were.
 - `levelOf()` in `shared/data/traders.js` stops counting at 100,000,000 XP. A damaged save made it count almost forever, and the page would have hung.
+
+## v2.39 • Supplies and squadmates • game-45fede912c
+
+Claude, from main at `8fc74bc`.
+
+### Changed
+
+- `server/supplies.js` is new and counts the two restocked places of a raid for each side. `restocked` in the welcome message is now `[{id, have, n}]`, not a list of ids. A note may carry `supply` with the same rows.
+- `client/main.js` keeps those rows, and `activityOrders()` in `client/ui/raidOrders.js` gets zones with `have` and `n`. A finished place is no longer passed to it.
+- `SUPPLY_REPORT` in `shared/tuning.js`: 150 XP for each of the squad. What is in the containers has not changed.
+- `server/squads.js`: in a Roughneck squad every member's `card` now has the gear and face of their next borrowed kit, from `server/coat.js`. `client/ui/roster.js` needed only new words for somebody without a kit, and `client/ui/squad.js` names the gun.
+- No new save fields and no map changes.
+- `server/raid.js`: loot requests wait (`later()`, `takeWaiting()`) instead of answering "Your hands are busy". The relay container opens after sending. Opening a container already searched stops a search or transmission elsewhere.
+- `shared/items/inventory.js`: `pourable()` and `topped()` for medicine, `cashOn()`, and `partsFound()` with `usePart()` in place of `foundInStash()`.
+- `client/ui/inv.js` has the combine row and drop. `client/ui/bivouac.js` and `client/ui/supplies.js` show ready Roughneck upgrades. `client/main.js` sends a held reload button once while a container is open.
+

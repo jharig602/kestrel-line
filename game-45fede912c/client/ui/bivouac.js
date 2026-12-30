@@ -1,0 +1,286 @@
+import { supplies } from './preflight.js';
+import { construction, shopping } from './supplies.js';
+import { dossier, gym } from './training.js';
+import { rangeBonus } from '../../shared/data/training.js';
+import { buildable } from './notices.js';
+import { games, visiblePrize } from '../../shared/data/diversions.js';
+import { workshop } from './workshop.js';
+import { h, mk } from './dom.js';
+import { STATIONS } from '../../shared/data/traders.js';
+import { CORNER, handedIn, inCorner } from '../../shared/data/projects.js';
+import { partsFound } from '../../shared/items/inventory.js';
+import { cabin } from './cabin.js';
+import { icon } from './icons.js';
+import { mined } from '../../shared/data/miner.js';
+import { away, seats, hurryCost, crewFor, going, SCAV_VETERAN } from '../../shared/data/crew.js';
+
+// Immediate loading view and WebGL share the same orthographic layout.
+const anchors = {water:[385.538,351.977],intel:[698.944,375.065],recycler:[815.602,487.203],gym:[213.649,412.539],tub:[245.077,188.893],coach:[388.337,192.918],pantry:[377.578,436.378],press:[934.701,406.159],sewing:[802.502,622.020],armory:[928.106,494.705],shelves:[908.693,628.843],infirmary:[141.279,510.981],stove:[485.428,374.907],radio:[596.219,378.241],bench:[835.804,395.607],miner:[699.580,463.300],crew:[260.838,519.729],rack:[159.006,611.029],range:[522.592,211.873]};
+// 3:2 crops of the five dedicated station models in the finished shelter.
+import {stationStrip} from './stationStrip.js';
+const extraTiles=['water','intel','recycler','miner','crew'];
+const tiles='skills gym range tub coach arcade pantry press sewing armory shelves infirmary stove bench radio rack'.split(' ');
+function illustration(id) {
+  const column=extraTiles.indexOf(id);
+  if(column>=0)return h('i.lodge-art.station-photo',{'aria-hidden':'true',style:'background-image:url('+stationStrip+');background-position:'+column*25+'% 50%;background-size:500% 100%'});
+  const index=tiles.indexOf(({build:'bench',craft:'bench',corner:'rack'})[id]||id);
+  return h('i.lodge-art',{'aria-hidden':'true',style:'--u:'+(index%4)*100/3+'%;--v:'+Math.floor(index/4)*100/3+'%'});
+}
+const nextStep = {
+  water:['Run a hose to the cistern.','Fit a mixing valve.'],
+  intel:['Wire the district receivers.','Decode transmissions in house.'],
+  recycler:['Mount a manual press.','Install a powered cutter.'],
+  gym:['Lay a rubber floor and set up the barbell, rower and shuttle markers.','Add a rack and extra plates.','Install a pulley and cable tower.'],
+  tub:['Connect the cedar plunge tub.','Fit the circulation pump and chiller.'],
+  coach:['Mount a spotting scope and score board.','Install a second screen for reviewing shots.'],
+  pantry:['Fit a drying cupboard and storage jars.','Add the preserving kettle and a bottle rack.'],
+  press:['Bolt the manual press onto a trestle.','Fit a motor and a sorting tray.'],
+  sewing:['Install a treadle machine and spool stand.','Add a powered stitcher and rolls of heavy fabric.'],
+  armory:['Install a vise and a parts board.','Fit a second tool rail and an inspection lamp.'],
+  range:['Set up steel plates and extend the lane.','Install the powered target rail.'],
+  shelves:['Build the first storage rack.','Add a second rack and floor locker.','Fill the upper tier with supply cases.'],
+  infirmary:['Replace the bedroll with a field cot.','Install a monitor and IV stand.'],
+  stove:['Fit an oven plate and hang a stock pot.','Add a water barrel and a larder.'],
+  bench:['Build a tool wall and a solid wood bench.','Add a press, task light and tool chest.'],
+  rack:['Hang a rail with a few decent coats.','Add boots, a mirror and a shelf of finds.','Put up a second rail and a locked trunk.'],
+  miner:['Bolt one rig to a frame and run a cable.','Add a second rig and a bigger fan.','Fill the frame and duct the heat outside.'],
+  crew:['Put up a bunk and hand somebody the gear to start with.','Add the top bunk and a second set of gear.','Fit a weapon rack and hand over the good armor.'],
+  radio:['Set up a receiver and signal monitor.','Install an aerial and a second receiver.'],
+};
+
+export function bivouac(p, state, want, record, onRange, gunsmith, care, now, shelter, playCabinet, careGuns, desk, find) {
+  const canvas=h('canvas',{'aria-label':'Cutaway of your winter shelter'});
+  const stage=h('div.camp-stage',{},canvas);
+  let illustrated=!shelter;
+  const aside=h('div.camp-info.scroll'), detail=h('div.camp-detail'), overview=h('div.camp-overview');
+  const menu=h('div.camp-tabs');
+  const pins=new Map(),unplaced=new Set(), levels=p.stations;
+  const ready=buildable(p), readyStations=STATIONS.filter(k=>ready.has(k.id)).length, readyTracks=CORNER.filter(k=>ready.has(k.id)), readyCorner=readyTracks.length;
+  const level=k=>levels[k.id] || 0;
+  const built=STATIONS.reduce((sum,k)=>sum+level(k),0), max=STATIONS.reduce((sum,k)=>sum+k.cost.length,0);
+  const count=id=>partsFound(p,id);
+  /** The next level: what it does, what it takes, and what has been handed in. The same for a station and for the Roughnecks' corner. */
+  function nextLevel(k,step) {
+    const n=level(k), cost=k.cost[n];
+    if(!cost)return h('div.camp-complete',{},'Fully upgraded');
+    const needs=supplies(cost[1],count,handedIn(p,k.id)), ok=ready.has(k.id);
+    const give=item=>want('addParts',{id:k.id,item},'good');
+    const kinds=needs.parts.filter(q=>q.done<q.need&&q.stock>0).length;
+    return h('div.camp-next',{},h('small',{},'Level '+(n+1)+' · '+(ok?'Ready':needs.owned+' / '+needs.total+' parts')),h('b',{},k.text[n+1]),
+      step && h('p',{},step),h('small',{},'✓ Raid finds · What you hand in stays'),
+      shopping(needs,find,true,give),
+      kinds>1 && !ok && h('button.recipe-link',{onclick:e=>{e.currentTarget.disabled=true;give();}},'Hand in everything you have ›'),
+      h('button.camp-build',{disabled:!ok,onclick:async e=>{
+        const button=e.currentTarget;button.disabled=true;
+        try {await want('upgrade',{id:k.id},'good');} finally {button.disabled=false;}
+      }},n?'Upgrade':'Build',h('span',{},mk(cost[0]))),
+      cost[0]>p.money && h('small',{},mk(cost[0]-p.money)+' short'));
+  }
+  /** What the Roughnecks teach you. One is open at a time. */
+  function corner() {
+    return h('section.corner',{},h('button.station-return',{onclick:()=>select('build')},'‹  Station overview'),
+      h('header.lodge-title',{},illustration('corner'),h('div.camp-label',{},'Roughneck raids only'),h('h2',{},'Roughneck Corner')),
+      h('p.hint',{},'These work when you go in as a Roughneck, alongside the Coat Rack. Your Viper gets nothing from them.'),
+      CORNER.map(k=>{
+        const n=level(k), open=state.corner===k.id;
+        return h('article.corner-track'+(ready.has(k.id)?'.can-build':''),{},
+          h('button.corner-head',{'aria-expanded':String(open),onclick:()=>{const at=aside.scrollTop;state.corner=open?'':k.id;select('corner');aside.scrollTop=at;}},
+            h('strong',{},k.name),h('span.camp-progress',{'aria-label':'Level '+n+' of '+k.cost.length},k.cost.map((_,i)=>h(i<n?'i.on':'i'))),h('small',{},k.text[n])),
+          open && nextLevel(k));
+      }));
+  }
+  /** What the miner has made, and when the next one is due. */
+  function coins() {
+    const m=mined(p.miner,levels.miner,now()), min=Math.ceil(m.next/60000), of=m.next ? m.done%1 : 1;
+    return h('div.camp-miner',{},h('div.camp-need',{},h('img',{src:icon('l-eth'),alt:''}),'Ethereum ready',h('b'+(m.ready?'.enough':''),{},m.ready+' / '+m.holds)),
+      h('div.xp',{},h('u',{style:'width:'+Math.round(of*100)+'%'})),
+      h('small',{},m.next ? 'Next one in '+(min>=60 ? Math.floor(min/60)+' h '+min%60+' min' : min+' min')+'. It runs while you are away' : 'Full. It has stopped until you collect'),
+      h('button.camp-enter',{disabled:!m.ready,onclick:()=>want('coins',{},'good')},'Collect to the stash'));
+  }
+  /** Who sleeps here, how they are, and whether they come along. */
+  function crew() {
+    if(!seats(levels))return null;
+    function roster(scav){
+      const role=scav?'scav':'pmc', chosen=going(p,1,scav);
+      return h('div.camp-crew',{},
+        h('strong.crew-available',{},scav?'Roughnecks · Rep '+p.scav.rep:'Vipers',h('span',{},chosen.length+' available solo')),
+        crewFor(p,scav).slice(0,seats(levels)).map((q,n)=>{
+          const status=q.out?'Recovering · Misses '+q.out+(q.out>1?' raids':' raid')
+            :q.stay?'Stays home':chosen.includes(q)?'Available':p.scav.rep<0?'Needs rep 0':'Reserve · Rep +1 for two';
+          return h('div.camp-need.bunk-person',{'data-status':q.out?'out':chosen.includes(q)?'in':'rest'},
+            h('span',{},h('strong',{},q.name),h('small',{},' '+status)),
+            h('b.enough',{},q.out ? h('button.small',{disabled:p.money<hurryCost(q),onclick:()=>want('crewCare',{n,role},'good')},'Ridgeway · '+mk(hurryCost(q)))
+              : h('button.small',{'aria-pressed':String(!q.stay),onclick:()=>want('crewStay',{n,role,on:!q.stay})},q.stay?'Bring along':'Leave home')));
+        }));
+    }
+    return h('div.camp-crew',{},roster(false),roster(true),
+      h('button.recipe-link',{onclick:()=>select('infirmary')},'Sick Bay · Recovery after loss · '+away(levels)+(away(levels)===1?' raid':' raids')+' ›'),
+      h('p.hint',{},'Roughneck rep 0 unlocks one companion, +1 unlocks a second bunk if built, and +'+SCAV_VETERAN+' improves gear and medicine.'),
+      h('p.hint',{},'Up to two solo, one in a duo, none with three or more players. Crew keep their kits. Only raids on their own side count toward recovery. Sick Bay speeds it up.'));
+  }
+  function prize(game) {
+    const {id,name,rule,goal}=game, best=p.pastimes?.[id]?.best || 0;
+    const visible=visiblePrize(p,id);
+    return h('div.trophy-game',{},
+      h('div',{},h('strong',{},name),h('small',{},'Best '+best+' / '+goal)),
+      h('p',{},rule),
+      h('div',{},h('span',{},game.prize),
+        best>=goal && h('button.small',{onclick:()=>want('gameRecord',{id,hidden:visible})},visible?'Hide':'Display'),
+        id!=='drive' && h('button.small',{onclick:()=>onRange(null,name)},'Play ›')));
+  }
+  // Scale the cached frame around the selected station. No extra GL pass.
+  const zoom=h('button.camp-zoom',{onclick:()=>{state.closeup=!state.closeup;focusStation();}});
+  function focusStation() {
+    const id=state.station, target=id==='arcade'?cabinet:unplaced.has(id)?null:pins.get(id);
+    const x=parseFloat(target?.style.left) || 50,y=parseFloat(target?.style.top) || 50;
+    const origin=v=>Math.min(100,Math.max(0,v*2-50));
+    stage.style.transformOrigin=origin(x)+'% '+origin(y)+'%';
+    stage.classList.toggle('lodge-focus',!!state.closeup);
+    visibility.hidden=!!state.closeup;
+    zoom.textContent=state.closeup?'Zoom out':'Zoom in';
+    zoom.setAttribute('aria-pressed',String(!!state.closeup));
+    for(const [key,pin] of pins) pin.hidden=!!(state.hidePins||state.closeup||unplaced.has(key));
+  }
+  function select(id) {
+    if(inCorner(id)){state.corner=id;id='corner';}
+    state.station=id;
+    focusStation();
+    const chosen=[...menu.children].find(el=>el.value===id);
+    requestAnimationFrame(()=>{if(chosen?.isConnected && state.station===id)
+      menu.scrollLeft=chosen.offsetLeft-(menu.clientWidth-chosen.offsetWidth)/2;});
+    for(const [key,pin] of pins) pin.setAttribute('aria-pressed',String(key===id));
+    for(const e of menu.children) e.setAttribute('aria-pressed',String(e.value===id));
+    const k=STATIONS.find(s=>s.id===id);
+    if(illustrated) cabin(canvas,levels,id,p);
+    record.hidden=!!k;detail.hidden=!k;
+    aside.scrollTop=0;
+    if(id==='skills'){
+      record.hidden=true;detail.hidden=false;
+      detail.replaceChildren(dossier(p,state,select,illustration(id)));return;
+    }
+    if(id==='arcade'){
+      record.hidden=true; detail.hidden=false;
+      detail.replaceChildren(h('header.lodge-title',{},illustration(id),h('div.camp-label',{},'Free play · 3 lives'),h('h2',{},'Night Shift')),
+        h('button.camp-enter',{onclick:playCabinet},'Play arcade  ›'),
+        h('p.hint',{},'Steer with the arrows or A / D. Finish a run to save your score.'),
+        prize(games[2]),h('button.recipe-link',{onclick:()=>select('range')},'Range challenges ›'));
+      return;
+    }
+    if(id==='corner'){
+      record.hidden=true;detail.hidden=false;
+      state.corner??=(CORNER.find(k=>ready.has(k.id))||CORNER[0]).id;
+      detail.replaceChildren(corner());
+      return;
+    }
+    if(id==='build'){
+      record.hidden=true;detail.hidden=false;
+      detail.replaceChildren(construction(STATIONS,level,count,p.money,ready,state,illustration,(to,track)=>{if(to==='corner')state.corner=track||readyTracks[0]?.id||state.corner;select(to);},id=>handedIn(p,id),readyTracks));
+      return;
+    }
+    if(id==='craft'){
+      record.hidden=true;detail.hidden=false;
+      detail.replaceChildren(workshop(p,state,want,select,find));
+      return;
+    }
+    if (!k) return;
+    const n=level(k);
+    const bar=h('div.camp-progress',{},k.cost.map((_,i)=>h(i<n?'i.on':'i')));
+    detail.replaceChildren(...[
+      h('button.station-return',{onclick:()=>select('build')},'‹  Station overview'),
+      h('header.lodge-title',{},illustration(id),h('div.camp-label',{},n?'Level '+n:id==='range'?'Open for practice':'Not installed',bar),
+      h('h2',{},k.name)),
+      id==='gym' && gym(p,want,now,select),
+      id==='tub' && h('button.recipe-link',{onclick:()=>select('gym')},'Train at the gym  ›'),
+      id==='coach' && h('button.recipe-link',{onclick:()=>select('range')},'Shooting range  ›'),
+      id==='range' && h('section.training',{},
+        h('p',{},'Land hits to train Marksmanship. Finish reloads to train Reloading. Both improve the gun class you used. Practice ammo is free.'),
+        h('button.recipe-link',{onclick:()=>{state.skillsTab='arms';select('skills');}},'Weapon skills  ›'),
+        h('button.recipe-link',{onclick:()=>select('coach')},'Coaching · '+100*rangeBonus(p)+'% XP  ›')),
+      id==='range' && h('button.camp-enter',{onclick:()=>onRange()},'Enter range  ›'),
+      id==='range' && h('div.challenges',{},prize(games[0]),prize(games[1]),
+        h('button.recipe-link',{onclick:()=>select('arcade')},'Arcade cabinet ›')),
+      (k.group || ['rack','bench','stove','infirmary'].includes(id)) && h('button.recipe-link',{onclick:()=>{
+        state.recipeGroup=k.group || {rack:'Armor',bench:'Guns',stove:'Meals',infirmary:'Medical'}[id];select('craft');
+      }},'Craft from stash ›'),
+      desk && ['water','intel','recycler','armory','pantry'].includes(id) && h('button.camp-enter',{onclick:desk},'Supply desk  ›'),
+      id==='bench' && careGuns && h('button.camp-enter',{onclick:careGuns},'Weapon care  ›'),
+      id==='bench' && gunsmith && h('button.camp-enter',{onclick:gunsmith},'Open Gunsmith  ›'),
+      (n || ['range','shelves','infirmary','stove'].includes(id)) ? h('div.camp-bonus',{},h('small',{},'Current · Lv '+n),(k.group || ['range','bench','radio'].includes(id) ? k.text.slice(id==='range'?0:1,n+1) : [k.text[n]]).join(' · ')) : null,
+      id==='miner' && n>0 && coins(),
+      id==='crew' && n>0 && crew(),
+      nextLevel(k,nextStep[id][n]),
+      (id==='infirmary' || id==='stove') && care()].filter(Boolean));
+  }
+  for(const k of STATIONS) {
+    const [x,y]=[anchors[k.id][0]/11,anchors[k.id][1]/7.6];
+    const pin=h('button.camp-pin'+(ready.has(k.id)?'.can-build':''),{'data-station':k.id, title:k.name+(ready.has(k.id)?' · Ready to build':''),
+      'aria-label':k.name + (level(k) ? ', level '+level(k) : ''), style:'left:'+x+'%;top:'+y+'%',onclick:()=>select(k.id)},
+      h('i',{},ready.has(k.id)?'↑':level(k)|| (k.id==='range'?'›':'+')));
+    stage.append(pin); pins.set(k.id,pin);
+  }
+  const cabinet=h('button.camp-machine',{'data-station':'arcade',title:'Play Night Shift','aria-label':'Play Night Shift',onclick:()=>{select('arcade');playCabinet();}});
+  stage.append(cabinet);
+  for(const [value,title] of [['skills','Skills'],['corner','Roughneck'],['gym','Gym'],['range','Range'],['craft','Craft'],['arcade','Arcade'],['record','You'],['tub','Recovery'],['coach','Coaching'],['water','Water'],['intel','Intel'],['recycler','Recycle'],['pantry','Pantry'],['press','Press'],['sewing','Sewing'],['armory','Armory'],['shelves','Storage'],['infirmary','Sick Bay'],['stove','Stove'],['bench','Bench'],['radio','Radio'],['rack','Coats'],['miner','Miner'],['crew','Bunks']])
+    menu.append(h('button'+(ready.has(value)||value==='corner'&&readyCorner?'.can-build':''),{'data-station':value,value,onclick:()=>select(value)},title,value==='corner'&&readyCorner>0&&h('i.notice-count',{},readyCorner)));
+  if(desk)menu.prepend(h('button.supply-symbol',{onclick:desk},'Supply desk'));
+  const visibility=h('button.camp-visibility',{onclick:()=>{
+    state.hidePins=!state.hidePins;
+    updatePins();
+  }});
+  function updatePins() {
+    visibility.textContent=state.hidePins?'Show markers':'Hide markers';
+    focusStation();
+  }
+
+  visibility.textContent=state.hidePins?'Show markers':'Hide markers';
+  const step=(dir)=>menu.scrollBy?.({left:dir*menu.clientWidth*.75});
+  const dock=h('div.lodge-dock',{},h('button',{'aria-label':'Previous stations',onclick:()=>step(-1)},'‹'),
+    menu,h('button',{'aria-label':'More stations',onclick:()=>step(1)},'›'));
+  overview.append(h('div.camp-head',{},h('strong',{},'Bivouac'),h('button.module-open'+(readyStations?'.can-build':''),{onclick:()=>select('build')},'Build modules',readyStations>0 && h('i.notice-count',{},readyStations)),
+    // The number on the Bivouac tab counts these as well, and nothing on the page said where the last one was.
+    readyCorner>0 && h('button.module-open.can-build',{onclick:()=>{state.corner=readyTracks[0].id;select('corner');}},'Roughneck upgrades',h('i.notice-count',{},readyCorner)),
+    h('span',{},built+' / '+max+' upgrades'),visibility,
+    h('div.camp-meter',{'aria-hidden':'true',style:'width:'+100*built/max+'%'})),
+    h('div.camp-view',{},stage,zoom),dock);
+  aside.append(detail,record);
+  select(state.station || 'build');
+  const root=h('div.camp',{},overview,aside);
+  if (state.built!=null && state.built<built) {
+    root.classList.add('camp-upgraded');
+    const pin=pins.get(state.station);
+    if (pin) {
+      const badge=h('div.camp-toast',{role:'status'},'Installed · Level '+levels[state.station]);
+      stage.append(badge);setTimeout(()=>badge.remove(),2400);
+    }
+  }
+  // The illustrated view stays usable while the 3D frame loads, or if it fails.
+  if (shelter) {
+    stage.setAttribute('aria-busy','true');
+    // A cached frame resolves before the next task. Skip painting the
+    // placeholder entirely in that case, including on return from the range.
+    const fallback=setTimeout(()=>{
+      if(!canvas.isConnected) return;
+      illustrated=true;
+      cabin(canvas,levels,state.station,p);
+    },0);
+    shelter(canvas,p).then(points=>{
+      if(!points) return;
+      clearTimeout(fallback);
+      illustrated=false;
+      if(points.arcade) {
+        cabinet.style.left=points.arcade[0]+'%'; cabinet.style.top=points.arcade[1]+'%';
+      }
+      for(const [key,pin] of pins) {
+        // A new module can precede its 3D prop. Keep it on the dock and
+        // in the overview without pointing at an unrelated part of the scene.
+        if(!points[key]){unplaced.add(key);continue;}
+        const [x,y]=points[key];
+        pin.style.left=x+'%';pin.style.top=y+'%';
+      }
+      stage.classList.add('camp-3d');focusStation();
+    }).catch(error=>console.warn('Shelter view unavailable',error))
+      .finally(()=>stage.removeAttribute('aria-busy'));
+  }
+  state.built=built;
+  return root;
+}
