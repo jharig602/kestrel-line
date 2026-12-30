@@ -89,3 +89,35 @@ export function forestFloor(g,map,P,at){
   for(const q of map.land.brush||[])stamp(Math.floor(q.x),Math.floor(q.y),true);
   g.restore();
 }
+
+// Wind catches litter against the foot of a wall. Leave doors, interiors
+// and open decks clear, and never place a search target in this paint.
+export function wallLitter(g,map,P,at,wall) {
+  if(map.light==='dark'||!thawed(map))return 0;
+  const f=map.floors[0],r=makeRng(f.w*213+f.h*778).next;
+  const walls=new Set([MAT.CONCRETE,MAT.BRICK,MAT.SHEET,MAT.PLYWOOD]);
+  const edges=[[1,0],[0,1],[-1,0],[0,-1]],ink=['#5d4837ae','#b38951a4','#75663dbd','#362f2b88'];
+  let count=0;
+  g.save();g.scale(P,P);
+  for(let y=1;y<f.h-1;y++)for(let x=1;x<f.w-1;x++){
+    if(wall(x,y)!==MAT.OPEN || (at(x,y)!=='snow' && at(x,y)!=='road'))continue;
+    for(const [dx,dy] of edges){
+      if(!walls.has(wall(x+dx,y+dy)))continue;
+      const edgeX=x+.5+dx*.5,edgeY=y+.5+dy*.5;
+      g.save();g.translate(edgeX,edgeY);g.rotate(Math.atan2(dy,dx));
+      g.fillStyle='#15161745';g.fillRect(-.12,-.5,.12,1);
+      g.fillStyle='#241f1a24';g.fillRect(-.26,-.5,.26,1);
+      if(r()<(dx>0?.43:dy>0?.21:.085)){
+        const anchor=r()*.5-.25;
+        for(let i=0,n=5+Math.floor(8*r());i<n;i++){
+          const u=-.06-.44*r()**2,v=anchor+.4*(r()-.5);
+          g.fillStyle=ink[Math.floor(r()*ink.length)];
+          g.beginPath();g.ellipse(u,v,.044+.048*r(),.024+.016*r(),r()*Math.PI,0,tau);g.fill();
+        }
+        count++;
+      }
+      g.restore();
+    }
+  }
+  g.restore();return count;
+}

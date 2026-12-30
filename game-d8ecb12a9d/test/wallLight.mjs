@@ -1,0 +1,30 @@
+import { returnLight } from '../client/render/wallLight.js';
+import { MAT } from '../shared/sim/materials.js';
+import assert from 'node:assert/strict';
+const w=14,g={w,h:w,cells:new Uint8Array(w*w)},l={kind:'interior',x:4.5,y:5.5,r:8,colour:[1,1,1]};
+function bake() {
+  const rgb=new Float32Array(w*w*3);returnLight(g,l,1,rgb,1,0,0,w,w);return rgb;
+}
+assert(!bake().some(Boolean));
+for(let y=0;y<w;y++)g.cells[y*w+6]=MAT.BRICK;
+const field=bake(), i=(5*w+4)*3;
+assert(field[i]>field[i+1]&&field[i+1]>field[i+2]);
+for(let y=0;y<w;y++)for(let x=6;x<w;x++)assert.equal(field[(y*w+x)*3],0);
+g.cells[5*w+6]=MAT.OPEN;
+assert(!bake().some(Boolean));
+g.cells[5*w+6]=MAT.SHEET;
+assert(bake()[i+2]>bake()[i]);
+l.kind='street';assert(!bake().some(Boolean));
+console.log('Bounce colour, power footprint, doorway, wall and exterior isolation passed.');
+import {groundReturn} from '../client/render/wallLight.js';
+import {wallLitter} from '../client/render/forestFloor.js';
+const f={w,h:w,surface:new Uint8Array(w*w)},out={setRGB(r,g,b){Object.assign(this,{r,g,b})}};
+for(let j=0;j<w;j++)for(let i=7;i<w;i++)f.surface[j*w+i]=2;
+const sample=(x,pack=0)=>{assert(groundReturn(f,x,5,pack,out));return out.r};
+assert(sample(4)<sample(7)&&sample(7)<sample(10)&&sample(10)<sample(10,1));
+assert(Math.abs(sample(7.0001)-sample(6.9999))<.0001);
+assert(!groundReturn(f,-10,-10,0,out));
+const ctx=new Proxy({},{get:(o,k)=>()=>{}});
+const litter=(floor,surface)=>wallLitter(ctx,{id:'mill',floors:[f]},32,()=>surface,(x,y)=>x===7?floor:MAT.OPEN);
+assert(litter(MAT.BRICK,'road')>0);
+assert.equal(litter(MAT.OPEN,'road'),0);assert.equal(litter(MAT.BRICK,'tile'),0);

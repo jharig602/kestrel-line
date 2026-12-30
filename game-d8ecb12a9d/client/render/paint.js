@@ -1,7 +1,7 @@
 import {clipRoads} from "./roadLayout.js";
 import {districtPatina} from './districtPatina.js';
 import {streetPaint} from "./quayside.js";
-import {forestFloor} from './forestFloor.js';
+import {forestFloor,wallLitter} from './forestFloor.js';
 import {lanePaint} from './lanePaint.js';
 import {icePaint} from './outdoors.js';
 import {roadPaint,roadLines} from "./roadwork.js";
@@ -260,6 +260,7 @@ export function paintFloor(map, z, exits) {
 
   patina(g,map,z,P,wall,at);
   winterWear(g,map,z,P,wall,at);
+  if(!z)wallLitter(g,map,P,at,wall);
   if (!z) districtPaint(g,map,P);
   if(!z&&map.id==='checkpoint'){lanePaint(g,map,P);interiors(g,map,z,P)}
   if(!z&&map.id==='resort')icePaint(g,P);

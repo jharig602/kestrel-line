@@ -87,7 +87,11 @@ if(uClimate.w>.5) {
       leaf=mix(vec3(.064,.045,.034),leaf,max(uYear.x,max(uYear.w,uYear.y)));
       #endif
     #elif defined(PINE)
-      leaf=vec3(.024,.068,.038)+uYear.w*vec3(.049,.079,.003);
+      // Keep the instance tint and warm outer tips through the seasonal
+      // recolour. The separate rime blend below stays neutral.
+      float growth=clamp(1.65*vColor.r/max(.001,vColor.r+vColor.b)-.19,0.,1.);
+      leaf=mix(vec3(.016,.053,.042),vec3(.058,.084,.026),growth)
+          +uYear.w*vec3(.049,.079,.003);
       coating*=smoothstep(.17,.59,scatter);
     #endif
     float lum=.34+min(2.2,lightness*4.9);

@@ -1,3 +1,4 @@
+import { returnLight } from './wallLight.js';
 import {exitFurniture} from './exitFurniture.js';
 import {roadBed} from './laneWear.js';
 import { personalSites, buildPersonal } from './personalSites.js';
@@ -516,6 +517,7 @@ export function bakeLight(map, z, lanterns, mood, texture=null, dirty=null) {
   const g = f.walls;
   for (const l of lanterns) {
     if (l.off||l.spot) continue;
+    returnLight(g,l,l.power*mood.lamp,acc,P,X,Y,W,H);
     const x0 = Math.max(0, Math.floor((l.x - l.r) * P - X)), x1 = Math.min(W - 1, Math.ceil((l.x + l.r) * P - X));
     const y0 = Math.max(0, Math.floor((l.y - l.r) * P - Y)), y1 = Math.min(H - 1, Math.ceil((l.y + l.r) * P - Y));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {

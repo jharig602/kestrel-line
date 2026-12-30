@@ -38,22 +38,65 @@ function sprigTexture() {
   if (sprig) return sprig;
   const S = 256, c = document.createElement('canvas'); c.width = S * 2; c.height = S; const g = c.getContext('2d',{willReadFrequently:true}), rng = makeRng(91);
   const twigs = [];
-  // The stem runs left to right; twigs sweep forward off it, long in the middle and short at the tip.
-  for (let x = 10; x < S - 16; x += 21) for (const s of [-1, 1]) { const t = x / S, len = (S * 0.5) * Math.sin(Math.PI * Math.min(0.97, 0.24 + t * 0.7)) ** 0.8 * rng.range(0.43, 1.1); twigs.push([x + (s > 0 ? 8 : 0), S / 2, x + len * 0.62, S / 2 + s * len * 0.84]); }
-  twigs.push([0, S / 2, S - 4, S / 2]);
-  g.lineCap = 'round';
-  for (const pass of [0, 1, 2]) for (const [x0, y0, x1, y1] of twigs) {
-    const l = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / l, uy = (y1 - y0) / l;
-    if (!pass) { g.strokeStyle = '#4a3a2c'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
-    for (let d = 0; d < l; d += 2.6) for (const s of [-1, 1]) {
-      const q = rng.range(0.5, 0.95) * s, n = rng.range(8, 15) * (1 - d / l * 0.45), v = rng.next(), dx = ux * Math.cos(q) - uy * Math.sin(q), dy = ux * Math.sin(q) + uy * Math.cos(q);
-      g.strokeStyle = `rgb(${[[25, 54, 55], [66, 112, 94], [187, 206, 132]][pass].map((k) => Math.round(k * (.47 + v * .55 + .43*d/l))).join()})`; g.lineWidth = pass === 2 ? 1.18 : 2.15; g.beginPath(); g.moveTo(x0 + ux * d, y0 + uy * d); g.lineTo(x0 + ux * d + dx * n, y0 + uy * d + dy * n); g.stroke();
+  // Leave gaps between neighbouring fans wide enough to survive the mip
+  // levels seen in play. Older needles are dull and new tips catch the sun.
+  for(const side of [-1,1]){
+    for(let x=rng.range(7,19);x<213;x+=rng.range(25,42)){
+      const span=Math.min(239-x,109*Math.sin(1.04+x*.008)*rng.range(.63,1.08));
+      const dx=span*rng.range(.41,.78),dy=side*span;
+      const light=rng.range(.58,1.13);
+      for(const sign of [-1,1]){
+        const f=rng.range(.28,.62),u=x+dx*f,v=128+dy*f;
+        const fork=rng.range(.21,.49)*span;
+        twigs.push([u,v,u+fork*(.55+sign*.64),v+side*fork*(.76-sign*.41),light*.84]);
+      }
+      twigs.push([x,128,x+dx,128+dy,light]);
     }
   }
-  // Snow: soft lumps strung along the twigs, whitest in the middle.
-  for (const [r0, v] of [[7, 200], [5.2, 228], [3.2, 250]]) for (const [x0, y0, x1, y1] of twigs) {
-    const l = Math.hypot(x1 - x0, y1 - y0); const r2 = makeRng(Math.round(x0 * 7 + y1 * 13));
-    for (let d = 4; d < l * 0.93; d += 5) { if (r2.next() < 0.34) continue; const r = r0 * r2.range(0.6, 1.1) * (1 - d / l * 0.4); g.fillStyle = `rgb(${v * 0.95 | 0},${v * 0.98 | 0},${v})`; g.beginPath(); g.arc(S + x0 + (x1 - x0) * d / l, y0 + (y1 - y0) * d / l, r, 0, 7); g.fill(); }
+  twigs.push([0,128,243,128,.79]);
+  g.lineCap='round';
+  const line=(x,y,u,v,width,color)=>{
+    g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
+  };
+  for(const [x,y,u,v] of twigs)line(x,y,u,v,3,'#55432e');
+  for(const [x,y,u,v,light] of twigs){
+    const len=Math.hypot(u-x,v-y),a=Math.atan2(v-y,u-x);
+    for(let d=0;d<len;d+=rng.range(1.4,2.8)){
+      const t=d/len,cx=x+(u-x)*t,cy=y+(v-y)*t;
+      for(const side of [-1,1]){
+        const q=a+side*rng.range(.29,1.13),l=rng.range(6,15)*(1-.34*t);
+        const dx=Math.cos(q)*l,dy=Math.sin(q)*l;
+        const shade=light*(.71+.47*t)*rng.range(.66,1.27);
+        const ink=(r,g,b)=>`rgb(${r*shade|0},${g*shade|0},${b*shade|0})`;
+        line(cx,cy,cx+dx,cy+dy,2.48,ink(67,99,82));
+        line(cx+dx*.32,cy+dy*.32,cx+dx,cy+dy,1.51,ink(141+41*t,173+28*t,132));
+      }
+    }
+  }
+  // The trunk and sticks sample this solid texel, independent of needle coverage.
+  g.fillStyle='#fbf6ec';g.fillRect(2,125,8,6);
+  // Broken ridges of settled snow follow the same forks. Offset the
+  // thinner, bright crest so each patch has a shaded lower lip.
+  const caps=[];
+  for(const [x,y,u,v] of twigs){
+    const len=Math.hypot(u-x,v-y),dx=(u-x)/len,dy=(v-y)/len;
+    for(let d=rng.range(3,8);d<len*.93;){
+      const end=Math.min(d+rng.range(5,23),len*.94);
+      const width=rng.range(7,15)*(1-.46*d/len);
+      for(let j=d;j<end;j+=3){
+        const offset=rng.range(-1.7,1.7);
+        caps.push([S+x+dx*j-dy*offset,y+dy*j+dx*offset,width*rng.range(.36,.61)]);
+      }
+      d=end+rng.range(2,14);
+    }
+  }
+  for(const [scale,ink] of [[1,'#afc4d8'],[.74,'#d7e1e9'],[.41,'#f7fafb']]){
+    g.fillStyle=ink;
+    for(const [x,y,r] of caps){
+      g.beginPath();
+      g.arc(x,y+(scale-1)*r*.64,r*scale,0,Math.PI*2);
+      g.fill();
+    }
   }
   // Colour runs out under the edges, or every needle would have a black outline at a distance.
   const img = g.getImageData(0, 0, S * 2, S), p = img.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] < 200) { const snow = (i / 4) % (S * 2) >= S; const k = p[i + 3] / 200; p[i] = p[i] * k + (snow ? 214 : 112) * (1 - k); p[i + 1] = p[i + 1] * k + (snow ? 224 : 142) * (1 - k); p[i + 2] = p[i + 2] * k + (snow ? 236 : 120) * (1 - k); }
@@ -64,6 +107,9 @@ function sprigTexture() {
 /** One bough: a card bent along its length and folded down either side of the stem, with its snow above it. */
 function bough(b, rng, { a, y, len, drop, wide, dark, snow, from = 0.03, steps = 3 }) {
   const dx = Math.cos(a), dz = Math.sin(a), sx = -dz, sz = dx, roll = rng.range(-0.18, 0.18);
+  // Mirror alternate fans including the matching snow. Shade the tucked
+  // side of the fold and let the other side reach past its neighbour.
+  const flip=hash(a,y)<.5?-1:1, bias=.22*Math.sin(a*7+y*3);
   const card = (lift, c, u0, size) => {
     const base = b.p.length / 3;
     for (let k = 0; k <= steps; k++) {
@@ -73,15 +119,15 @@ function bough(b, rng, { a, y, len, drop, wide, dark, snow, from = 0.03, steps =
       const curl=.11*Math.sin(a*3+y*5)*len*s*s;
       const rise=drop*1.4*s**.4-.56*s**3;
       for(const q of [-1,0,1]){
-        const spread=wide*(1-.57*s*s)*size;
+        const spread=wide*(1-.57*s*s)*size*(1+q*bias);
         const w=q*spread+curl;
         b.p.push(dx*x+sx*w,h+spread*(q*roll-.35*Math.abs(q)),dz*x+sz*w);
         const cross=q*.61-roll;
         const nx=dx*rise+sx*cross,nz=dz*rise+sz*cross,l=Math.hypot(nx,1,nz);
         b.n.push(nx/l,1/l,nz/l);
-        const v=(.32+s)*(.95+.16*q*roll+.125*Math.cos(2*a+y+q));
+        const v=(.25+1.39*s)*(.92+.16*q*roll+.125*Math.cos(2*a+y+q)+q*bias);
         b.c.push(c[0]*v*(.82+.28*s),c[1]*v,c[2]*v*(1.19-.33*s));
-        b.uv.push((u0+.004+s*.992)/2,.5+q*.498);
+        b.uv.push((u0+.004+s*.992)/2,.5+q*flip*.498);
       }
     }
     for (let k = 0; k < steps; k++) for (const q of [0, 1]) { const i = base + k * 3 + q; b.i.push(i, i + 1, i + 4, i, i + 4, i + 3); }
@@ -136,16 +182,22 @@ function trunk(b,seed,tip,radius,bark,paper=false){
 function fir(seed, { H, R, rows, snow }) {
   const b = new Builder(), rng = makeRng(seed);
   trunk(b,seed,[0,H*.9,0],.15,BARK);
+  // Drooping tiers on the tall spruce, spreading lower skirts on the short
+  // trees. Share the same branch count and mirrored sprig between them.
+  const slender=H/R>3.5;
+  const arch=slender ? .085 : -.031;
+  const taper=slender ? .93 : H/R<2.8 ? .58 : .74;
   // Short secondary sprays fill gaps while leaving the trunk visible.
   for(let j=0;j<rows*2;j++){
     const t=j/(rows*2),r=R*(.57-.4*t);
     bough(b,rng,{a:j*2.4+seed,y:.65+t*(H-.85),len:r,wide:r*.55,drop:.42-t*.6,dark:.5+t*.3,snow:snow*.45,steps:t>.39?1:2});
   }
   for (let k = 0; k < rows; k++) {
-    const t = k / (rows - 1), y = .87 + (H - 1) * t ** .91, reach = R * (1 - t) ** .76 * (.91+.12*Math.sin(seed+k*2.3)) + .105, n = Math.round(10 - t * 5), turn = rng.next() * 6.3;
+    const t = k / (rows - 1), y = .87 + (H - 1) * t ** .91, reach = R * (1 - t) ** taper * (.91+.15*Math.sin(seed+k*2.3)) + .105, n = Math.round(10 - t * 5), turn = rng.next() * 6.3;
     for (let i = 0; i < n; i++) bough(b, rng, {
-      a: turn + .12*Math.sin(k*2.4+seed)+(i + rng.range(-0.33, 0.33)) * 6.283 / n, y: y + rng.range(-0.06, 0.06), len: reach * rng.range(.61, 1.24), drop: .37 - t * .68 + .09*Math.cos(i+turn),
-      wide: .067 + reach * (.31+.092*Math.sin(i+turn)), dark: .45 + t * 1.04 + .14*Math.sin(i+seed), snow, steps: t > .83 ? 1 : 2,
+      a: turn + .12*Math.sin(k*2.4+seed)+(i + rng.range(-0.33, 0.33)) * 6.283 / n, y: y + rng.range(-.13,.13)*(1-.73*t), len: reach * rng.range(.59,1.26),
+      drop: .37 - t * .68 + .15*Math.cos(i+turn)+arch,
+      wide: .061 + reach * (.30+.085*Math.sin(i+turn)), dark: .46 + t * 1.13 + .19*Math.sin(i+seed+k), snow, steps: t > .83 ? 1 : 2,
     });
   }
   bough(b, rng, { a: 1, y: H - 0.12, len: 0.12, drop: -2.4, wide: 0.09, dark: 1, snow: snow ? 1 : 0, steps: 2 });
@@ -183,9 +235,11 @@ function spray(b, [x,y,z], angle, span, autumn) {
   for(let i=0;i<6;i++){
     const a=angle+i*2.4, dx=Math.cos(a), dz=Math.sin(a);
     const l=span*(.71+.26*Math.sin(a*4)), w=l*(.32+.079*Math.cos(a*2));
-    const tip=mix(BUD, HONEY,autumn);
-    const root=vert(b,x,y,z,0,1,0,LEAF);
-    const wing=s=>vert(b,x+dx*l*.56-s*w*dz,y+l*(.16+.09*s),z+dz*l*.56+s*w*dx,dx,.75,dz,mix(LEAF,tip,.48));
+    const light=(.65+.53*hash(x+angle,y))*(.81+.33*hash(i,a));
+    const tip=mix(BUD,HONEY,autumn).map(c=>c*light);
+    const base=LEAF.map(c=>c*light*.53);
+    const root=vert(b,x,y,z,0,1,0,base);
+    const wing=s=>vert(b,x+dx*l*.56-s*w*dz,y+l*(.16+.09*s),z+dz*l*.56+s*w*dx,dx,.75,dz,mix(base,tip,.47+.17*s));
     const left=wing(-1), right=wing(1);
     const end=vert(b,x+dx*l,y+l*(.12+.81*Math.sin(a)),z+dz*l,dx,.84,dz,tip);
     b.i.push(root,left,right,left,end,right);
@@ -244,7 +298,8 @@ function thicket(seed,H,n) {
         const dx=Math.cos(q),dz=Math.sin(q);
         const len=leaves.range(.095,.171)*(1.14-.51*t);
         const half=len*leaves.range(.21,.33),lift=leaves.range(-.16,.85);
-        const tone=mix(LEAF,BUD,leaves.range(.06,.28)+t*.49);
+        const exposure=.54+.68*y/H+.14*side;
+        const tone=mix(LEAF,BUD,leaves.range(.06,.28)+t*.49).map(c=>c*exposure);
         const blade=(s,r,k)=>vert(b,x+dx*s*len-dz*r*half,
           y+len*(lift*s+.09*Math.abs(r)+.06*r),w+dz*s*len+dx*r*half,
           -dx*lift-dz*r*.48,1,-dz*lift+dx*r*.48,tone.map(v=>v*k));
@@ -388,7 +443,15 @@ export class Wild {
       if(kind==='fir'||kind==='juniper')flags.PINE=1;
       if(kind==='stone')flags.STONE=1;
       const m = new THREE.InstancedMesh(geo, mats[kind], at.length);
-      at.forEach(([where, v, warm], i) => { m.setMatrixAt(i, where); m.setColorAt(i, tint.setRGB(v * (.81 + warm * .43), v, v * (1.13 - warm * .46))); });
+      at.forEach(([where,v,warm],i)=>{
+        m.setMatrixAt(i,where);
+        // Each tree keeps its own waxy blue or olive cast throughout a raid.
+        if(flags.PINE){
+          const hue=warm+(kind==='juniper' ? .24 : 0);
+          tint.setRGB(v*(.72+.78*hue),v*(.83+.33*warm),v*(1.27-.57*hue));
+        }else tint.setRGB(v*(.81+warm*.43),v,v*(1.13-warm*.46));
+        m.setColorAt(i,tint);
+      });
       fitPatch(m,kind!=='stone');
       m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
       group.add(m); disposables.push({ dispose: () => m.dispose() });

@@ -1,3 +1,4 @@
+import {groundReturn} from './wallLight.js';
 import {surfaceClimate} from '../accumulation.js';
 import {mirrorField} from './puddles.js';
 import {stormPulse} from '../storm.js';
@@ -328,12 +329,18 @@ export function makeView(canvas) {
     sun.color.lerp(blend.set(0xfff7e7),day*.52);
     mix(hemi.color,0x92b9ee,palette[1],0x91bbed);
     mix(hemi.groundColor,0x48485f,palette[2],0x805865);
+    const deck=area.floors[view.fx.storey];
+    if(deck && groundReturn(deck,view.target.x,view.target.z,cover,blend)){
+      blend.multiply(sun.color);hemi.groundColor.lerp(blend,.36*day*(1-.78*cloud));
+    }
     fill.color.copy(hemi.color);
     U.uNight.value=1-day;
     // The existing shadow light follows the moon at night. Under clouds
     // trade its directional contrast for a softer sky, retaining path detail.
     const moon=Math.max(0,-Math.sin(hour));
     const overcast=cloud*cloud;
+    // Keep contact shadows legible at noon, soften them under low sun and cloud.
+    sun.shadow.radius=(touchLayout?1.85:2.25)+.82*overcast+.48*(1-noon);
     sun.color.lerp(blend.set(0xc4d3e4),overcast*.58);
     // Night is dark enough to want a lamp or night vision. Snow and a high moon still give something back.
     sun.intensity=(.74+.62*moon+2.58*day+.71*noon)*(1-.82*overcast);

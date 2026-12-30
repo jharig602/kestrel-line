@@ -843,8 +843,42 @@ export function initPeople(lampFor) {
 
 const PLAIN = [0, 'scav', null, null, null, null, null, 1, [], 0];
 
+// Two world headings let the shoulders follow small aim changes without
+// spinning both boots. On a larger turn the leading foot steps, then the
+// trailing foot catches up. Bound the twist on abrupt network corrections.
+function pivot(turn, aim, dt) {
+  const feet = turn.feet;
+  if (!turn.ready) {
+    feet[0] = feet[1] = aim;
+    turn.ready = true;
+    turn.lead = -1;
+  }
+  for (let k = 0; k < 2; k++) {
+    feet[k] = aim + THREE.MathUtils.clamp(angleDelta(aim, feet[k]), -.62, .62);
+  }
+  if (turn.lead < 0) {
+    const right = Math.abs(aim - feet[0]), left = Math.abs(aim - feet[1]);
+    if (Math.max(right, left) > .32 || Math.abs(feet[0] - feet[1]) > .15) {
+      turn.lead = right === left ? (aim > feet[0] ? 0 : 1) : right > left ? 0 : 1;
+      turn.from = feet[turn.lead];
+      turn.to = aim;
+      turn.time = 0;
+    }
+  }
+  turn.lift = 0;
+  if (turn.lead >= 0) {
+    const t = turn.time = Math.min(1, turn.time + dt / .165);
+    const heading = turn.from + angleDelta(turn.from, turn.to) * t * t * (3 - 2 * t);
+    feet[turn.lead] = aim + THREE.MathUtils.clamp(angleDelta(aim, heading), -.62, .62);
+    turn.lift = 4 * t * (1 - t);
+    if (t === 1) turn.lead = -1;
+  }
+  return (feet[0] + feet[1]) * .5 - aim;
+}
+
 export function makePerson(scene, look, { me = false, studio = null } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bones = BIND.map(() => new THREE.Bone());
+  const turn = {feet:[0, 0], ready:false};
   const [hips, chest, head, gun] = bones, legs = LEG.map((k) => bones.slice(k, k + 3));
   root.add(body); body.add(hips, chest); chest.add(head, gun, ...bones.slice(10,14)); gun.add(bones[14]);
   head.position.set(0.01, 0.45, 0); gun.position.set(0, 0.2, 0);
@@ -935,6 +969,10 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
       p.legYaw=yaw;
     }else p.legYaw = damp(p.legYaw, yaw * (go > 0 ? 1 : 0), 10, dt);
     const action=sensed || a.alive===false ? null : a.gesture;
+    const planted = !studio && !climb && !action && speed < .02 && a.alive !== false
+      && p.prone < .025 && dt < .25 && (turn.ready || Math.abs(p.legYaw) < .04);
+    if (planted) p.legYaw = pivot(turn, a.aim, dt);
+    else turn.ready = false;
     const stoop=bend(action)*(1-go)*(1-p.prone);
     const low = Math.max(p.crouch * (1 - p.prone),stoop*.86), run = Math.min(1, Math.max(0, (speed - 2.6) / 2.4)), reach = 0.21 + run * 0.13 - low * 0.04;
     // One stride covers the ground it appears to cover, so feet do not skate.
@@ -947,9 +985,14 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     // Transfer weight onto the planted leg. The pelvis leads the shoulders
     // slightly and settles over the feet as the stride shortens.
     const shift = Math.sin(p.walk) * go * (1 - p.prone);
-    hips.position.set(0, hipY, shift * .021);
-    hips.rotation.set(-shift * .038, -p.legYaw - Math.cos(p.walk) * go * .045 * back, 0);
+    const weight = planted ? (turn.lead ? 1 : -1) * turn.lift * .023 : 0;
+    hips.position.set(0, hipY, shift * .021 + weight);
+    // Once horizontal, pelvis yaw would turn a strafe into a vertical
+    // scissor. A crawler keeps the hips behind the shoulders instead.
+    const stride = Math.cos(p.walk);
+    hips.rotation.set(-shift * .038, -(p.legYaw + stride * go * .045 * back) * (1 - p.prone), 0);
     legs.forEach((leg, k) => {
+      if (leg[2].rotation.y) leg[2].rotation.y = 0;
       if(climb && p.prone<.5){
         // One boot stays fixed at the tread centre. The other clears the
         // nose and lands two treads ahead. Reversing retraces this pose.
@@ -964,13 +1007,37 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
         leg[0].rotation.x=0;leg[0].rotation.y=0;
         return;
       }
-      // Planted for half the cycle, then lifted and swung through. Standing still, one foot leads.
-      const w = p.walk + k * Math.PI, sweep = Math.cos(w), lift = Math.max(0, -Math.sin(w)), still = 1 - go;
-      const x = (sweep * reach) * go + (k ? 0.1 : -0.09) * still * (1 + low * 1.3), y = hipY - 0.055 - lift * (0.085 + run * 0.13) * go * (back > 0 ? 1 : 0.7) - (k === 0 && low > 0.5 ? 0.05 * still : 0);
+      // Keep the centre of the planted step travelling at ground speed.
+      // The slope at mid-stance matches the 1.32 cadence above. Ease into
+      // heel contact and push off the toe near the limits of leg reach.
+      const side = k ? -1 : 1, c = side * stride, c2 = c * c;
+      const sweep = c * (1.32 - c2 * (.16 + .16 * c2));
+      const lift = Math.max(0, -side * Math.sin(p.walk));
+      const moving = Math.min(1, speed / 1.3), still = 1 - moving;
+      const roll = Math.max(0, (Math.abs(c) - .58) / .42);
+      const toe = ((c > 0 ? .2 : -.30) * roll * (1 - lift) - lift * .42) * moving;
+      const sole = .046 + (toe < 0 ? -.16 : .055) * toe;
+      let x = sweep * reach * moving + (k ? .1 : -.09) * still * (1 + low * 1.3);
+      let y = hipY - sole - lift * (.085 + run * .13) * moving * (back > 0 ? 1 : .7);
+      let bank = -side * (.025 + .024 * still + low * .055);
+      if (planted && (turn.lift || turn.feet[0] !== turn.feet[1])) {
+        // Counter the pelvis rotation at the planted ankle. In the small
+        // pivot arc the thigh's outward tilt controls lateral reach.
+        const delta = turn.feet[k] - a.aim - p.legYaw;
+        const spread = side * HIP_Z - bank * y + side * .09 * x;
+        const c = Math.cos(delta), s = Math.sin(delta);
+        bank += (weight - s * x + (1 - c) * spread) / y;
+        x = c * x - s * spread;
+        if (turn.lead === k) y -= turn.lift * .057;
+        leg[2].rotation.y = -delta;
+      }
       const tend=action?.part?.startsWith(k ? 'left' : 'right') ? stoop : 0;
       const liftBoot=action?.part?.endsWith('Foot') ? .23 : .08;
-      step(leg, x+(.38-x)*tend, y-liftBoot*tend, (lift * -0.55 + Math.max(0, sweep) * 0.22 * (1 - lift)) * go);
-      leg[0].rotation.x = (k ? -1 : 1) * (0.05 * still + low * 0.16); leg[0].rotation.y = (k ? 0.22 : -0.22) * still;
+      step(leg, x+(.38-x)*tend, y-liftBoot*tend, toe);
+      // Open the knees over the boots. Inward rotation used to cross
+      // the ankles in a crouch and merge both legs at normal raid zoom.
+      leg[0].rotation.x = bank;
+      leg[0].rotation.y = -side * .09 * still;
     });
 
     const breath = Math.sin(p.age * 1.7) * (1 - go) * 0.5 + 0.5;
@@ -1011,7 +1078,18 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     body.rotation.set(0, 0, -p.prone * 1.42); body.position.set(-p.prone * 0.75, p.prone * 0.2, 0);
     if (p.prone > 0.02) {
       gun.rotation.z += p.prone * 1.36; gun.position.y += p.prone * 0.12; head.rotation.z += p.prone * 0.9;
-      legs.forEach(([thigh, shin, foot], k) => { const s = Math.sin(p.walk + k * Math.PI) * go * 0.5; for (const [bone, v] of [[thigh, 0.1 + Math.max(0, s)], [shin, -0.16 - Math.max(0, s) * 1.6], [foot, -0.9]]) bone.rotation.z += (v - bone.rotation.z) * p.prone; thigh.rotation.x += (k ? 1 : -1) * 0.2 * p.prone; });
+      // Brace one boot while the other knee draws up and out. The
+      // supporting leg stays long, even when crawling across the aim.
+      legs.forEach(([thigh, shin, foot], k) => {
+        const side = k ? -1 : 1;
+        const tuck = Math.max(0, side * Math.sin(p.walk)) * Math.min(1, speed / .6);
+        const bend = tuck * .21 + (k ? .034 : 0);
+        thigh.rotation.z += (.19 + bend - thigh.rotation.z) * p.prone;
+        shin.rotation.z += (-.16 - bend * 2.45 - shin.rotation.z) * p.prone;
+        foot.rotation.z += (-.9 - foot.rotation.z) * p.prone;
+        thigh.rotation.x += (-side * (.095 + bend * .7) - thigh.rotation.x) * p.prone;
+        thigh.rotation.y *= 1 - p.prone;
+      });
     }
 
     if (p.prone && action?.part && /Calf|Foot/.test(action.part)) {

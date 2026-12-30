@@ -18,7 +18,9 @@ function audit(map,z,record=false){
     rotate(angle){const s=Math.sin(angle),r=Math.cos(angle),[a,b,c,d,u,v]=t;t=[r*a+s*c,r*b+s*d,r*c-s*a,r*d-s*b,u,v]},
     scale(x,y){const [a,b,c,d,u,v]=t;t=[x*a,x*b,y*c,y*d,u,v]},
     createLinearGradient:gradient,createRadialGradient:gradient,
-    beginPath(){},stroke(){},
+    beginPath(){},stroke(){},fill(){},closePath(){},
+    moveTo(x,y){this.fillRect(x-.023,y-.023,.046,.046)},
+    lineTo(x,y){this.moveTo(x,y)},
     arc(x,y,r){this.fillRect(x-r,y-r,r*2,r*2)},
     fillRect(x,y,w,h){
       if(record)ops.push([t,x,y,w,h,this.fillStyle.stops??this.fillStyle]);
@@ -45,7 +47,20 @@ function audit(map,z,record=false){
   assert.deepEqual(t,[1,0,0,1,0,0]);
   return {samples,patches,ops};
 }
-let total=0;
+// Replay the same stations with only the model changed. A desk can
+// leave forms, a rack leaves torn card, and a motor leaks oil instead.
+const mill=loadMap('mill');
+const fittings=mill.fittings.filter(f=>f.venue==='mill-level-4');
+for(const [model,expected] of [['screen','paper'],['rack','packing'],['engine','oil'],['meal','food'],['ward','dust']]){
+  const map={...mill,fittings:fittings.map(f=>({...f,model}))};
+  const {ops,patches}=audit(map,3,true);
+  assert(patches>0);
+  const colors=new Set(ops.map(op=>op.at(-1)));
+  for(const [kind,tint] of Object.entries({paper:'#a6bbc6f0',packing:'#a46c3af0',oil:'#160e0abb',food:'#82431b83'})){
+    assert.equal(colors.has(tint),expected===kind,model+' left unexpected '+kind+' residue');
+  }
+}
+let total=0,paper=0,packing=0;
 for(const id of mapIds()){
   const map=loadMap(id);
   let n=0;
@@ -55,7 +70,12 @@ for(const id of mapIds()){
     assert.deepEqual(a,audit(map,z,true));
     assert.deepEqual(f.walls.cells,cells);assert.deepEqual(f.deck,deck);assert.deepEqual(f.surface,surface);
     n+=a.patches;
+    for(const op of a.ops){
+      if(op.at(-1)==='#a6bbc6f0')paper++;
+      if(op.at(-1)==='#a46c3af0')packing++;
+    }
   }
   assert(n>0,id);total+=n;console.log(id,n);
 }
+console.log(paper,'paper clusters and',packing,'packing clusters');
 console.log(total,'station finishes checked for bounds and deterministic placement');
