@@ -1,3 +1,5 @@
+import {clipRoads,roadSurface} from './roadLayout.js';
+import {turbineApron} from './gallery.js';
 import {districtPatina} from './districtPatina.js';
 import {streetPaint} from "./quayside.js";
 import {lanePaint} from './lanePaint.js';
@@ -109,14 +111,14 @@ export function paintFloor(map, z, exits) {
   // The same rug in the same room every time: people learn a place by its stains.
   rng.restore(map.w * 7919 + map.h * 131 + z);
   const bare = thawed(map);
-  const f = map.floors[z], P = GROUND_PX;
+  const f = map.floors[z], surface = roadSurface(map,z), P = GROUND_PX;
   // Cap the total texture budget as the maps grow. Sparse upper and basement
   // storeys share the same footprint but only need half-resolution decoration.
   const limit = z ? 1536 : 4096;
   const size = Math.min(P, Math.floor(limit / Math.max(f.w,f.h)));
   const [c,g] = canvas(f.w*size,f.h*size,{willReadFrequently:true});
   g.scale(size/P,size/P);
-  const at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? 'rock' : SURFACES[f.surface[y * f.w + x]]);
+  const at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? 'rock' : SURFACES[surface[y * f.w + x]]);
   const wall = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? MAT.ROCK : f.walls.cells[y * f.w + x]);
 
   if(!z && map.trails?.length) {
@@ -295,6 +297,7 @@ export function paintFloor(map, z, exits) {
     // Tyre scrub and fluid under the parked vehicles, baked below the route paint.
     const r=makeRng(map.w*93+27).next;
     g.save();g.scale(P,P);
+    clipRoads(g,map);
     for (const m of map.marks) {
       if(m.z || !['bus','coach','lorry','ambulance','groomer','dumper','skidder'].includes(m.kind))continue;
       g.save();g.translate(m.x+m.w*.5,m.y+m.h*.5);
@@ -393,6 +396,7 @@ function districtPaint(g,map,P) {
   g.save();g.scale(P,P);
   const amber='#f4b856b0', bone='#eee4c39c', black='#111a23bc';
   if(map.id==='tunnels'){
+    clipRoads(g,map);
     for(const sign of [-1,1]){
       const side=sign*1.78;
       line(124,61.5+side,141.5+.63*side,61.5+.78*side,amber,.15);
@@ -442,7 +446,9 @@ function districtPaint(g,map,P) {
       for(let i=0;i<8;i++){
         const a=i*Math.PI/4,u=Math.cos(a),v=Math.sin(a);
         line(x+u*4,y+v*4,x+u*9,y+v*9,bone,.14);
-      }break;
+      }
+      if(!telescope)turbineApron(g);
+      break;
     }
   }
   g.restore();

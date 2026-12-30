@@ -1,3 +1,4 @@
+import {galleryRail} from './galleryRail.js';
 import {millWheel} from './districtLandmarks.js';
 import {refit,monument} from './specimen.js';
 import {landmarkDetail} from './landmarksDetail.js';
@@ -148,7 +149,7 @@ export function structures(m){
     case 'blackpine':at('tower',tower);break;
     case 'quarry':conveyor(b);break;
     case 'relay':at('scope',observatory);at('dish',transmitter);break;
-    case 'tunnels':at('rotor',turbine);break;
+    case 'tunnels':at('rotor',turbine);galleryRail(b,m);break;
   }
   localWorks(b,m);
   landmarkDetail(b,m);

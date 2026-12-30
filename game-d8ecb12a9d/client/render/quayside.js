@@ -1,3 +1,4 @@
+import {clipRoads,roadLayout} from './roadLayout.js';
 // Street fittings are attached to the same cutaway as their building.
 // Nothing at pedestrian height extends into an open tile beyond the sill.
 import {THREE,matrixAt} from './surface.js';
@@ -89,7 +90,7 @@ export function moorings(b){
 // Baked marks are clipped to paved areas. Random appearance is tied to
 // survey coordinates so a raid and its route chart show the same paint.
 export function streetPaint(g,map,P){
- g.save();g.scale(P,P);
+ g.save();g.scale(P,P);clipRoads(g,map);
  function line(pts,c,w,d=[]){
   g.setLineDash(d);g.strokeStyle=c;g.lineWidth=w;g.beginPath();
   pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
@@ -114,7 +115,7 @@ export function streetPaint(g,map,P){
     for(let i=-2;i<=2;i++)line([[x-.25,z+i*.11],[x+.25,z+i*.11]],'#8d8e89',.044);
    }
  }else{
-   for(const {kind,points,r} of map.land.lines)if(kind==='road'){
+   for(const {kind,points,r} of roadLayout(map))if(kind==='road'){
      line(points,'#0f17202c',r*1.58);
      line(points,'#e7d7a99a',.136,[2.4,2.7]);
    }

@@ -299,6 +299,15 @@ export function dressTrade(b,f,map){
      C(drum,x,1.436,.262,.054,.048,.054,j===0?red:ochre,42);
    }
  }
+ if(name==='Pressure gauges'){
+   B(0,1.385,-.181,1.56,.36,.104,ink,42);
+   for(const j of [-1,0,1]){
+     const x=j*.46;
+     B(x,1.399,-.113,.402,.045,.027,j===1?red:j===0?ochre:hue,42);
+     C(dial,x,1.589,-.089,.257,.257,.072,paper,40);
+     rod([x,1.589,-.044],[x+.067*j,1.671,-.044],.017,red);
+   }
+ }
  if(name==='Seed storage bench'){
    for(let j=-2;j<=2;j++)B(j*f.w*.164,.85,-.224,.233,.239,.206,paper,40);
  }else if(name==='Germination bench'){
