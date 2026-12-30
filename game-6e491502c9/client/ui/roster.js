@@ -1,3 +1,4 @@
+import { issuesFor } from './fieldNotes.js';
 import { equipmentGrid, scaleEquippedArt } from './equipmentGrid.js';
 import { preparation } from './preparation.js';
 import { partName } from '../../shared/items/body.js';
@@ -189,7 +190,9 @@ function lineup(openStudio,select){
     const f=row.figure;
     f.button.disabled=!card;
     f.button.dataset.ready=member.here&&!member.raid&&(member.leader||member.ready)?'yes':'no';
-    f.button.setAttribute('aria-label','Inspect '+name);
+    const flags=issuesFor(card);
+    f.button.title=flags.join(' · ');
+    f.button.setAttribute('aria-label','Inspect '+name+(flags.length?' · '+f.button.title:''));
     f.button.style.setProperty('--member',card?.role==='hire'?'#edc581':colourOf(index));
     f.button.style.order=index;
     const angle=-Math.PI/2+(total===1 ? .27 : .37*(1-2*index/(total-1)));
@@ -207,7 +210,7 @@ function lineup(openStudio,select){
     const label=[you&&'You',leader&&'Leader',status.textContent==='Planning'&&leader&&band.parentNode?.classList.contains('roll-call')?'':status.textContent].filter(Boolean).join(' · ');
     f.tag.replaceChildren(
       h('span.crew-ident',{},h('strong',{},name),card&&h('small',{},'Lv '+card.level)),
-      h('span.crew-duty',{},label),...(card?.vitals?[gauges(card.vitals)]:[]));
+      h('span.crew-duty',{},label,flags.length>0&&h('b.check-flag',{},' ! '+flags.length)),...(card?.vitals?[gauges(card.vitals)]:[]));
   };
   return band;
 }

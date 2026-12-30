@@ -39,10 +39,10 @@ export async function archiveReport(token,at,r,changes,goalLine){
   try{
     // Snapshot only the debrief. Quest definitions can include callbacks.
     const {map,role,how,detail,stats,story,seconds,training,distinctions,
-      levelUp,rep,courier,bounties,badge,team}=r;
+      levelUp,rep,courier,bounties,badge,team,ledger}=r;
     const entry=JSON.parse(JSON.stringify({
       result:{map,role,how,detail,stats,story,seconds,training,distinctions,
-        levelUp,rep,courier,bounties,badge,team},
+        levelUp,rep,courier,bounties,badge,team,ledger},
       changes:changes.map(({q:{name,side,chapter,nightChapter,arc},steps})=>
         ({q:{name,side,chapter,nightChapter,arc},steps:steps.map(({g,text})=>({label:goalLine(g),text}))}))
     }));
@@ -58,6 +58,7 @@ export async function reportDates(token){
   const dates=new Set();
   if(!token)return dates;
   for(const [at,row] of recent)if(row.token===token)dates.add(at);
+  if(typeof indexedDB==='undefined')return dates;
   try{
     const id=await owner(token);
     const range=IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER]);

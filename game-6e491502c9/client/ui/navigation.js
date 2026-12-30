@@ -18,6 +18,7 @@ const paths={
   aid:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
   tools:'M14 3a6 6 0 0 0-6 8l-6 6 5 5 6-6a7 7 0 0 0 8-8l-4 4-5-5 4-4z',
   map:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15',
+  bell:'M5 10a7 7 0 0114 0v4l2 3H3l2-3zM10 20q2 2 4 0',
   chevron:'M9 5l7 7-7 7',
   grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   shield:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-6'
@@ -33,7 +34,7 @@ export function symbol(id) {
 export const destinations=[
   ['deploy','Deploy'],['stash','Stash'],['traders','Trade'],['tasks','Tasks'],['bivouac','Bivouac'],['stats','Records']
 ];
-export function menuBar({tab,panel,money,alerts,mail,select,find,settings,wallet,badge}){
+export function menuBar({tab,panel,money,alerts,mail,updates,select,find,settings,wallet,badge}){
   const active=tab==='flea'?'traders':tab;
   const utility=(id,label,icon,fn)=>h('button.'+id,{onclick:fn,title:label,'aria-label':label,'aria-haspopup':'dialog'},symbol(icon),h('span',{},label));
   return [
@@ -45,7 +46,7 @@ export function menuBar({tab,panel,money,alerts,mail,select,find,settings,wallet
         title:id==='traders'?'Handlers and Line Exchange':id==='stats'?'Statistics and achievements':name},
         symbol(id),h('span',{},name),count);
     }),capFor('next')),
-    h('div.utilities',{},utility('open-finder','Find','search',find),mail,
+    h('div.utilities',{},utility('open-finder','Find','search',find),updates,mail,
       h('button.money',{title:'Wallet and exchange rates',onclick:wallet,'aria-label':'Wallet · '+mk(money)},mk(money)),
       utility('settings-open','Settings','settings',settings),fullButton())
   ];

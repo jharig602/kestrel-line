@@ -24,8 +24,8 @@ import { gameRecord } from '../shared/data/diversions.js';
 import { S2C } from '../shared/net/protocol.js';
 import { build } from './builds.js';
 import { service } from '../shared/items/magazines.js';
-import { itemDef, newUid } from '../shared/items/registry.js';
-import { sizeOf, makeInventory, moveItem, topUp, locate, stow, everyItem, takeItem, takeCash } from '../shared/items/inventory.js';
+import { itemDef, newUid, valueOf } from '../shared/items/registry.js';
+import { carriedValue, sizeOf, makeInventory, moveItem, topUp, locate, stow, everyItem, takeItem, takeCash } from '../shared/items/inventory.js';
 import { mapIds, mapDef } from '../shared/world/maps/index.js';
 import { levelOf } from '../shared/data/traders.js';
 import { newProfile, loadProfile, saveProfile, hasSave, perksOf } from './profiles.js';
@@ -356,6 +356,8 @@ function deploy(conn, m) {
   for (const kinds of [...quests.eventsWanted(p, side, raid.mapId), ...(scav ? [] : missionEvents(p))]) promise(raid, kinds);
   const commit=()=>{
     if(!scav) {
+      player.entryWorth=carriedValue(player.inv);
+      player.entryGear=Object.values(player.inv.equip).filter(Boolean).map(it=>({uid:it.uid,id:it.id,worth:valueOf(it)}));
       p.lastKit=capture(p.inv,'Previous deployment');
       player.lightRun=!p.inv.equip.body;
     }
@@ -423,6 +425,7 @@ function ended(player, r) {
   // Notes are only notes out there. Dead, that leaves what was in the secure container.
   r.detail.banked = takeCash(out ? [player.inv.pockets, player.inv.bag, player.inv.secure] : scav ? [] : [player.inv.secure]);
   p.money += r.detail.banked;
+  const fee=out&&!scav?Math.min(p.money,r.detail.fee||0):0;
   if (out) {
     if (scav) {
       // Borrowed clothes come home with you. It all waits until they have said what to keep.
@@ -463,6 +466,13 @@ function ended(player, r) {
     p.insured = p.insured.filter(uid => !player.own.uids.has(uid) || kept.has(uid));
     p.body = broughtHome(player.actor, Date.now());
   }
+  // Value retained items after banking loose cash, before rewards. Borrowed
+  // equipment costs nothing to deploy. Never send inventory instances or IDs.
+  const retained=scav?(out?player.inv:null):p.inv;
+  const keptIds=new Set(retained?[...everyItem({inv:retained})].map(it=>it.uid):[]);
+  const ledger={start:player.entryWorth||0,kept:retained?carriedValue(retained):0,
+    cash:r.detail.banked,fee,ammo:player.ammoSpent||0,
+    lost:(player.entryGear||[]).filter(it=>!keptIds.has(it.uid)).map(({id,worth})=>({id,worth}))};
   settleContracts(p,player,r);
   r.role=player.role;
   recordRun(p,r);
@@ -487,7 +497,7 @@ function ended(player, r) {
   try { record.ended(p, player, r); } catch (e) { console.error('[record]', e); }
   // Send the guest their updated save before they can leave the results screen.
   player.conn.flushSave?.();
-  player.conn.send({ t: S2C.RESULT, recordAt: player.recordAt, objective, r: story ? { ...p.last, story } : p.last, haulIds });
+  player.conn.send({ t: S2C.RESULT, ledger, recordAt: player.recordAt, objective, r: story ? { ...p.last, story } : p.last, haulIds });
 }
 
 /** Take off the delivery whatever is no longer on the body: somebody else is wearing it. */

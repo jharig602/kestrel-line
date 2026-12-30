@@ -93,12 +93,31 @@ async function play(name, dress, seed) {
     menu.go('traders');
     const layout=ui.querySelector('.trade-view');
     const original=layout.textContent;
-    layout.click();
+    const offer=ui.querySelectorAll('.goods').find(el=>!el.classes.includes('locked')&&!el.classes.includes('short'));
+    assert(offer);
+    offer.click();await beat();await beat();
+    assert(asked.has('buy'));
+    ui.querySelector('.trade-view').click();
+    // Exercise the exchange even if the random clicks prefer notifications.
+    assert(put(p,'l-tape'));
+    const tape=p.stash.items.at(-1).item;
+    const listing=await send('fleaList',{uid:tape.uid,price:100});
+    assert(!listing.err,listing.err);
     menu.go('flea');await beat();await beat();
     const exchange=ui.querySelector('.trade-view');
     assert.notEqual(exchange.textContent,original);
     exchange.click();
     assert.equal(exchange.textContent,original);
+    const takeDown=ui.querySelector('.quote-row.mine .quote-buy');
+    assert(takeDown&&!takeDown.disabled);
+    takeDown.click();await beat();await beat();
+    assert(asked.has('fleaBuy'));
+    menu.go('bivouac');
+    ui.querySelector('.camp-pin.can-build').click();
+    const build=ui.querySelector('.camp-build');
+    assert(build&&!build.disabled);
+    build.click();await beat();await beat();
+    assert(asked.has('upgrade'));
     menu.go('deploy');
   }
   // Exercise the individual collection paths before the general sweep can press Stash what fits.
@@ -200,6 +219,10 @@ const STORY = { seconds: 61, at: { x: 20, y: 20, z: 0 }, foes: [{ name: 'Olek', 
     setHost({ ctx: () => ({ inv }), menu: () => [], move() {}, quick() {}, drop() {}, wanted: () => [] }, () => {}); const f = figure(); f.update(conn.raid.players.get(conn.id).actor.health.parts); body.replaceChildren(f.el, kitEl(inv), gridEl(inv.pockets, 'loot', 'A box', 'take')); read(`${where}: the bag (${!!kit})`);
     const going = conn.raid, me = going.players.get(conn.id); ask(conn, { op: 'leave', i: 2 }); for (let i = 0; i < 90 && !me.over; i++) tickRaid(going); const result = sent.findLast((q) => q.t === S2C.RESULT);
     assert(Number.isSafeInteger(result?.recordAt) && result.recordAt===me.recordAt);
+    const {start,kept:retained,cash,ammo,fee,lost}=result.ledger;
+    assert([start,retained,cash,ammo,fee].every(Number.isFinite),where+' has a valid ledger');
+    assert(role==='scav'?start===0&&lost.length===0:start>0);
+    assert(!('ledger' in p.last));
     const r=result.r; assert(r, `${where} has a result`); ask(conn, { op: 'leave', i: 3 }); assert(!conn.raid, `${where}: and they are home`);
     const hits = ['scav', 'contractor', 'guard', 'boss', 'player'].map((kind) => ({ by: { name: 'Olek', kind }, part: 'leftCalf', metres: 31, weapon: 'carbine-line', ammo: '545-standard' }));
     for (const [how, detail] of [[r.how, r.detail], ['killed', { by: { name: 'Olek', kind: 'contractor' }, part: 'thorax', metres: 9, story: STORY }], ['missing', {}], ['killed', { away: true }], ['killed', { bled: true, by: null, part: 'thorax' }], ['killed', { own: true, by: { name: 'Goer', kind: 'player' }, weapon: 'g-frag', part: 'thorax', metres: 3 }], ['killed', { by: { name: 'Ann', kind: 'player' }, weapon: 'g-frag', part: 'thorax', metres: 9 }], ['extracted', { name: 'North Gate', fee: 500, banked: 900 }], ...hits.map((d) => ['killed', d])]) {

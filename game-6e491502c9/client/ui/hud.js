@@ -107,6 +107,7 @@ export function figure() {
   };
 }
 
+import { bindHud } from './hudLayout.js';
 export function makeHud(root, fieldKit) {
   const canvas = h('canvas.overlay'), g = canvas.getContext('2d');
   const body = figure(), meters=healthBars();
@@ -135,6 +136,7 @@ export function makeHud(root, fieldKit) {
       h('div.rounds', {}, el.mag, el.capacity, el.res), el.gaugeMag, el.mode)),
     el.prompt, el.act, el.out, el.feed, el.quick, el.net, el.waybill);
   root.append(dom);
+  bindHud(dom);
   let W = 0, H = 0, lastSlow = 0;
 
   const hud = {
@@ -340,12 +342,21 @@ export function makeHud(root, fieldKit) {
 
       el.fallen.style.display = s.down ? '' : 'none';
       if (s.down) { el.fallen.children[0].textContent = s.down.helped ? 'They have got you' : 'You are down'; el.fallen.children[1].textContent = s.down.helped ? '' : s.down.left; el.fallen.children[2].textContent = s.down.helped ? 'Hold on' : s.watching ? '' : `Crawl to cover. ${s.key?.('mark') || (touchLayout ? 'Mark' : 'V')} shows them where you are`; }
+      const multiple=s.near?.count>1&&!(s.buttons&BTN.ADS);
       const size = s.near?.footprint;
       const badge = size && h('span.loot-size', {}, h('i', {style:`width:${size.w*4+1}px;height:${size.h*4+1}px`}), size.w+'×'+size.h);
       const pr = s.near ? [...(badge ? [badge] : []),`${s.near.verb} `, h('b', {}, s.near.name), ...marks(s.near.wants || [])] : null;
       el.prompt.style.display = pr && !s.action && !s.bagOpen && !s.dead ? '' : 'none';
       const press = s.key?.('use');
-      if (pr) el.prompt.replaceChildren(press ? cap(press) : h('kbd', {}, touchLayout ? 'Tap' : 'F'), ...pr);
+      if(pr){
+        const cycle=multiple&&!press;
+        el.prompt.replaceChildren(press?cap(press):h('kbd',{},touchLayout?'Tap':'F'),...pr);
+        if(cycle)el.prompt.append(h('span.next-target',{},touchLayout?'Tap to cycle':'Z · Next', ' ('+s.near.count+')'));
+        if(touchLayout){
+          el.prompt.style.pointerEvents=cycle?'auto':'none';
+          el.prompt.onpointerdown=cycle?e=>{e.stopPropagation();e.preventDefault();s.nextTarget?.();}:null;
+        }
+      }
       el.net.textContent = s.debug || ''; el.net.style.display = s.debug ? '' : 'none';
       el.quick.style.display = s.bagOpen ? 'none' : '';
       const keys = [['Tab', 'bag'], ['M', 'map'], ...(!s.key?.('map')?[['O','exits']]:[]), ['H', 'heal'], ['B', 'fire mode', 'mode'], ['1 2 3', 'weapon', 'swap'], ...(s.mates.some((m) => !m.hired) ? [['V', 'point', 'mark']] : []), ...(s.mates.some((m) => m.hired) ? [['T', 'crew', s.mates.some((m) => !m.hired) ? 'none' : 'mark'], ['Y', 'hold fire', 'none']] : [])].map(([k, t, job]) => [s.key?.(job || t) || k, t, !!s.key?.(job || t)]), saysKeys = keys.join() + style();
@@ -414,7 +425,7 @@ function places(g, s) {
     g.restore();
   }
   // Something lying about that you need, by the same marks as in the bag.
-  if (s.wants) for (const l of view.loose.values()) {
+  if (!(s.buttons&BTN.ADS)&&s.wants) for (const l of view.loose.values()) {
     const c = l.userData; if (!l.visible || c.z !== me.z || s.near?.id === c.id) continue;
     const d = Math.hypot(c.x - me.x, c.y - me.y); if (d > 6.5) continue;
     const why = s.wants({ id: c.item, fir: true }); if (!why.length || obscured(me,c,clouds) || !bodyVisible(wallsOf(map, me.z), me.x, me.y, c.x, c.y)) continue;
@@ -424,7 +435,7 @@ function places(g, s) {
     else { g.fillStyle = '#7cc4ff'; g.beginPath(); for (const [px, py] of [[0, -6], [6, 0], [4, 0], [4, 6], [-4, 6], [-4, 0], [-6, 0]]) g.lineTo(px, py); g.closePath(); g.stroke(); g.fill(); }
     g.restore();
   }
-  for (const c of map.containers) {
+  if(!(s.buttons&BTN.ADS))for (const c of map.containers) {
     if (c.z !== me.z) continue;
     const d = Math.hypot(c.x - me.x, c.y - me.y);
     if (d > 6.5 || s.near?.id === c.id || obscured(me,c,clouds) || !bodyVisible(wallsOf(map, me.z), me.x, me.y, c.x, c.y)) continue;

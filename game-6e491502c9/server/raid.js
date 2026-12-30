@@ -1792,6 +1792,8 @@ function stepPlayer(raid, p) {
   p.wasReloading = !!(w && w.reloading > 0);
   if (w && w.justFired) {
     p.stats.shots++;
+    // Report the ammunition actually fired, including mixed magazines.
+    p.ammoSpent=(p.ammoSpent||0)+itemDef(w.firedAmmo || w.ammoId).price;
     p.kg = Math.max(0, p.kg - itemDef(w.firedAmmo || w.ammoId).kg);
     if (w.firedAmmo && w.firedAmmo !== w.ammoId && !itemDef(w.id).magId && a.reserve !== null)
       a.reserve = countCarried(p.inv,w.ammoId);

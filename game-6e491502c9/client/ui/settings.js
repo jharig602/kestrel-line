@@ -1,3 +1,4 @@
+import { layoutPanel } from './hudLayout.js';
 import { displayPanel } from './display.js';
 import { h } from './dom.js';
 import { movementPanel } from './movement.js';
@@ -53,7 +54,7 @@ function mouseRow() {
 export function settings({pads,editControls,onMovement,aimSetting}) {
   const group=h('div.settings-tabs'),page=h('div.settings-content');
   const views={
-    Audio:mixer,Display:displayPanel,
+    Audio:mixer,Display:displayPanel,HUD:layoutPanel,
     Movement:()=>movementPanel(onMovement),
     Controls:()=>h('div.settings-input',{},
       h('button.go',{onclick:pads},'Controller settings  ›'),

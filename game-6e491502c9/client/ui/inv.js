@@ -24,7 +24,7 @@ import { touchLayout } from '../touch.js';
 import { h, mk } from './dom.js';
 import { icon, CELL, RARITY_COLOUR, RARITY } from './icons.js';
 import { capacityOf, fitsMag, fitsPart, itemDef, valueOf, weightOf } from '../../shared/items/registry.js';
-import { everyItem, stackable, pourable, topped, roomForStack, fitsOpenPack, isFull, sizeOf, canPlace, findSpot, accepts, walletUnits, roomIn, entryAt, allowedIn, holderOf, inPack, makeInvGrid, locate, fitsSlot, WEAPON_SLOTS } from '../../shared/items/inventory.js';
+import { compatibleWear, everyItem, stackable, pourable, topped, roomForStack, fitsOpenPack, isFull, sizeOf, canPlace, findSpot, accepts, walletUnits, roomIn, entryAt, allowedIn, holderOf, inPack, makeInvGrid, locate, fitsSlot, WEAPON_SLOTS } from '../../shared/items/inventory.js';
 import { openBench } from './gunsmith.js';
 import { playerWeapon, weapon, modEffects } from '../../shared/items/weapons.js';
 import { ARMOUR_ITEMS } from '../../shared/items/armour.js';
@@ -50,6 +50,7 @@ export function itemTile(item, r = 0, extra = {}) {
   const el = h('div.item', { style: `width:${w * CELL}px;height:${hh * CELL}px;--rare:${RARITY_COLOUR[d.rarity]}` });
   const img = h('div.pic', { style: `width:${d.w * CELL}px;height:${d.h * CELL}px;background-image:url(${icon(item.id,item)});${r ? `transform:translate(${w * CELL / 2 - d.w * CELL / 2}px,${hh * CELL / 2 - d.h * CELL / 2}px) rotate(90deg)` : ''}` });
   el.dataset.kind=d.type;
+  tileItems.set(el,item);
   const covered = host?.insured?.(item);
   el.setAttribute('aria-label', d.name + (covered ? ', insured' : ''));
   if (hh===1) el.classList.add('shallow');
@@ -417,7 +418,7 @@ window.addEventListener('pointerup', e => {
 // ---------------------------------------------------------------------------
 
 let menu = null, menuFor = null;
-export function closeMenu() { menu?.remove(); menu = menuFor = null; }
+export function closeMenu() { clearFits();menu?.remove(); menu = menuFor = null; }
 window.addEventListener('keydown', (e) => { if (menu && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); closeMenu(); } }, true);
 window.addEventListener('pointerdown', (e) => { if (menu && !menu.contains(e.target)) closeMenu(); }, true);
 
@@ -425,6 +426,7 @@ window.addEventListener('pointerdown', (e) => { if (menu && !menu.contains(e.tar
 function openMenu(e, item, finger = false) {
   closeMenu(); hideTip();
   if (!host) return;
+  showCompatibility(item);
   menuFor = { uid: item.uid, x: e.clientX, y: e.clientY, said: null };
   menu = h('div.menu'); const since = performance.now(); let same = finger;
   menu.addEventListener('pointerdown', () => { same = false; }, true);
@@ -549,8 +551,45 @@ function positionMenu() {
   menu.style.left = `${Math.max(8, Math.min(menuFor.x, innerWidth - b.width - 8))}px`; menu.style.top = `${menuFor.y}px`;
 }
 
+const tileItems=new WeakMap(), lit=new Set();
+function clearFits(){
+  for(const el of lit)el.classList.remove('compatible-item');
+  lit.clear();
+}
+
+export function pairFits(a,b){
+  const da=itemDef(a.id),db=itemDef(b.id);
+  if(da.type==='weapon')return matchesGun(a,b);
+  if(db.type==='weapon')return matchesGun(b,a);
+  if(da.type==='magazine'&&db.type==='ammo')return matchesGun({id:da.gunId},b);
+  if(db.type==='magazine'&&da.type==='ammo')return matchesGun({id:db.gunId},a);
+  return false;
+}
+
+function showCompatibility(item){
+  clearFits();
+  const equip=host?.ctx?.()?.inv?.equip;
+  if(!equip)return;
+  for(const el of document.querySelectorAll('.item,.slot[data-slot]')){
+    const it=tileItems.get(el),slot=el.dataset.slot;
+    if(it?it!==item&&pairFits(item,it):slot&&!el.dataset.from&&equip[slot]!==item&&fitsSlot(slot,item)&&compatibleWear(equip,slot,item)){
+      el.classList.add('compatible-item');lit.add(el);
+    }
+  }
+}
+
+function mouseWays(el,item){
+  if(touchLayout||!el.oncontextmenu||!host?.quick||!el._inventoryUid)return null;
+  const at=locate(host.ctx(),item.uid);
+  if(!at)return null;
+  const into=openFor(item.uid);
+  const action=into?'Put in '+itemDef(into.id).name:at.root==='loot'?'Take':
+    (typeof host.across==='function'?host.across():host.across)||(host.ctx().stash?(at.root==='stash'?'Move to kit':'Move to stash'):'Move across');
+  return h('div.tip-ways.mouse-ways',{},'Right-click · Actions',h('span',{},'Shift-click · '+action),
+    item.n>1&&h('span',{},'Ctrl-drag · Split'),itemDef(item.id).w!==itemDef(item.id).h&&h('span',{},'Drag + R · Rotate'));
+}
 let tip = null;
-export function hideTip() { tip?.remove(); tip = null; }
+export function hideTip() { clearFits();tip?.remove(); tip = null; }
 /** What the buttons of a controller do with it, at the foot of its card. */
 function padWays(el) {
   if (!capFor('press') || !el.oncontextmenu) return null;
@@ -560,8 +599,10 @@ function padWays(el) {
 export function showTip(item, el, label) {
   hideTip();
   const d=itemDef(item.id);
-  tip = h('div.tip', {style:'--grade:'+RARITY_COLOUR[d.rarity]},h('div.tip-image',{},h('img',{src:icon(d.id,item),alt:''})),describe(item), (label || host?.price) && h('div.price', {}, label || host.price(item)), padWays(el));
+  tip = h('div.tip', {style:'--grade:'+RARITY_COLOUR[d.rarity]},h('div.tip-image',{},h('img',{src:icon(d.id,item),alt:''})),describe(item), (label || host?.price) && h('div.price', {}, label || host.price(item)), padWays(el)||mouseWays(el,item));
+  showCompatibility(item);
   document.body.append(tip);
+  if(tip.offsetHeight>innerHeight-14)tip.classList.add('dense-tip');
   const a = el.getBoundingClientRect(), b = tip.getBoundingClientRect();
   // With a controller the thing beside it is where you go next, so the card stands beside the whole box, not beside the thing.
   const g = document.documentElement.classList.contains('padded') && el.closest?.('.finds .grid,.packwin'), c = g ? g.getBoundingClientRect() : a;
@@ -575,6 +616,13 @@ const bar = (label, f, text) => h('div.stat', {}, h('span', {}, label), h('i', {
 /** What you need to know to decide whether to carry it. */
 export function describe(item) {
   const d = itemDef(item.id), out = [h('div.t', { style: `color:${RARITY_COLOUR[d.rarity]}` }, d.name), h('div.sub', {}, `${RARITY[d.rarity]} · ${sizeOf(item).join('×')} · ${weightOf(item).toFixed(2)} kg · worth ${mk(valueOf(item))}`)];
+  const ctx=host?.ctx?.(),comparisons=compare(ctx?.inv,item);
+  if(ctx?.inv){
+    let owned=0;
+    for(const it of everyItem({inv:ctx.inv,stash:ctx.stash}))if(item.id===it.id)owned+=it.n||1;
+    out.push(h('div.loot-yield',{},h('b',{},comparisons.shift().replace(' · base value','')),
+      h('span',{},(ctx.stash?'Kit + stash':'Carrying')+' × '+owned.toLocaleString('en-US'))));
+  }
   const armor=ARMOUR_ITEMS[item.id];
   if(armor || d.type==='backpack'){
     const penalty=Number(((armor || d).bulk*100).toFixed(1));
@@ -596,7 +644,7 @@ export function describe(item) {
       if(delta.length)out.push(h('div.gs-deltas',{},delta.map(c=>h(c.better?'span.gain':'span.cost',{},c.label+' '+c.value))));
     }
   }
-  for(const line of compare(host?.ctx?.()?.inv,item))out.push(h('div.sub',{},line));
+  for(const line of comparisons)out.push(h('div.sub',{},line));
   for(const line of host?.extras?.(item)||[])out.push(h('div.dispatch-request',{},line));
   if(host?.locked?.(item))out.push(h('div.dispatch-request',{},'Locked · protected at home'));
   if (host?.insured?.(item)) out.push(h('div.sub', {}, insuranceMark(), 'Insured until lost · Marchetti'));

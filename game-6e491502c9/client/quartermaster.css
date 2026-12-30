@@ -302,3 +302,80 @@ html:not(.display-labels) .grid .item .name,html:not(.display-hints) .hud .quick
  .menuscreen .locker-tools .stash-actions button.small {min-height:29px}
  .stash-total b {font-size:14px}
 }
+
+/* Field notes and post-raid review */
+html body .menuscreen.command .command-bar .utilities button.updates-open {width:35px;min-width:32px;padding:0}
+.command-bar .utilities .updates-open .ui-symbol {display:block;width:18px;height:18px}
+@media(max-width:1370px){.command-bar .utilities .open-finder>span,.command-bar .utilities .mail-link>span{display:none}}
+.update-list {width:min(465px,81vw);display:grid;gap:6px}
+.update-list h3,.check-team h3 {margin:0;font:600 20px var(--title);color:#ffcf82;text-transform:uppercase;letter-spacing:.05em}
+.update-list .hint,.layout-tools p,.screen-options p {margin:2px 0 7px;line-height:1.45}
+.update-list .update-row {display:grid;grid-template-columns:6em minmax(0,1fr) 12px;gap:10px;padding:10px;text-align:left;align-items:center;background:#112533;border:1px solid #2e4b5b;color:#e2edf2;font:500 14px/1.4 system-ui}
+.update-row small,.check-team h3 small {font:600 14px var(--title);color:#8ddfc6}
+.update-row span,.cost-line,.check-team b {overflow-wrap:anywhere}
+.update-row b {color:#ffc673;font-size:20px}
+.update-actions,.layout-profiles,.layout-reset {display:flex;gap:6px;margin:4px 0}
+.update-actions button,.layout-profiles button,.layout-reset button {flex:1}
+.check-team {border-left:3px solid #70dbc1;background:#091b28;padding:10px;margin:8px 0}
+.check-team h3,.cost-line {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.check-team .sq-who {margin-top:6px;font:500 14px/1.35 system-ui}
+.check-team .sq-who>span,.check-team .sq-who>.attention {grid-column:2/-1}
+.check-team .sq-who>.attention {grid-row:3}
+.check-team .sq-who>b {min-width:0}
+.check-team small {font-size:13px;color:#b4c9d5}
+.check-team .attention,.crew-duty .check-flag {color:#ffcc7b}
+.crew-duty .check-flag {padding:0 4px;background:#34251a;border-radius:2px}
+.raid-balance .net {font:600 32px var(--title);color:#89edcf;display:block;margin-bottom:10px}
+.raid-balance .net.loss {color:#ff9e91}
+.raid-balance .cost-line {padding:7px 0;border-bottom:1px solid #2a4152}
+.result.report .rebuild-kit {border-color:#e6ab63;color:#ffcf88}
+.result.report .report-tabs button {min-width:0;padding-inline:5px}
+.result.report .report-columns:has(.raid-balance:not([hidden])) {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.report-columns:has(.raid-balance:not([hidden])) .report-combat {display:none}
+.raid-balance .report-numbers {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px),(max-height:460px){
+ .result.report .card .report-tabs {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:3px}
+ .result.report .card .report-tabs button {font:600 13px/1.15 var(--title);padding:3px 1px;min-height:28px}
+ .result.report .card footer {gap:4px;padding:4px 6px}
+ .result.report .card footer button {min-width:0;padding:3px;font:600 13px/1.2 var(--title)}
+}
+.item.compatible-item,.slot.compatible-item {outline:2px solid #7cfee3!important;outline-offset:-2px;box-shadow:inset 0 0 14px #27f3bf77;opacity:1}
+.loot-yield {display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;border-block:1px solid #426070;padding:5px 0;margin:6px 0;color:#e1edf5;font:500 13px system-ui}
+.loot-yield b {color:#ffce86}
+.tip .mouse-ways {display:flex;gap:5px 10px;flex-wrap:wrap;border-top:1px solid #466070;margin-top:6px;padding-top:5px;color:#b8cfdc;font:500 12px system-ui}
+html:not(.display-hints) .mouse-ways {display:none}
+.tip:has(.loot-yield) {width:min(344px,96vw)}
+.tip.dense-tip .tip-image {display:none}
+.tip.dense-tip {font-size:12px;padding:6px 9px}
+.tip.dense-tip .sub {font-size:12px;margin:3px 0}
+@media(max-height:480px){.tip.dense-tip .stat {display:none}}
+/* HUD layout editor. Its draggable labels are proxies, never input surfaces. */
+.settings .settings-tabs {overflow:auto}
+.settings .settings-tabs button {min-width:0;padding-inline:5px}
+.layout-tools {display:grid;gap:6px;padding:3px}
+.layout-tools p.hint {margin:1px 0;max-width:none}
+.layout-tools select,.screen-options select {background:#102639;color:#ffdb9c;padding:7px;border:1px solid #456274;font:600 15px var(--title)}
+.layout-profiles button[aria-pressed=true] {background:#ffc677;color:#081725}
+.layout-tools .hud-plan {height:clamp(104px,18vh,152px);position:relative;background:linear-gradient(#7191a21a 1px,transparent 1px),linear-gradient(90deg,#7191a21a 1px,transparent 1px),radial-gradient(#234456,#0a1a26);background-size:10% 20%,10% 20%,cover;border:1px solid #476578}
+.hud-plan:before {position:absolute;content:'+';inset:0;display:grid;place-items:center;font:20px var(--mono);color:#d5e3e966}
+.settings .hud-plan button {touch-action:none;cursor:grab;position:absolute;white-space:nowrap;min-width:0;min-height:0;width:auto;height:auto;font:600 11px var(--title);letter-spacing:.02em;padding:.45em .74em;line-height:1.25;margin:0;border-radius:2px;background:#132735;border:1px solid #6d8fa3;color:#e1ecf6}
+.settings .hud-plan button[aria-pressed=true] {border-color:#ffcc7d;background:#503923;color:#ffda9b;z-index:2}
+.layout-sliders label,.size-choice {display:grid;grid-template-columns:5em 1fr 4em;align-items:center;gap:7px;padding:4px 8px;background:#152b3c;font:500 14px system-ui}
+.layout-sliders output {text-align:right;font-family:var(--mono);color:#92e7d2}
+@media(min-width:880px){.layout-sliders {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}}
+.layout-sliders input {min-width:0;width:100%;accent-color:#f7bc65;cursor:pointer}
+.size-choice {grid-template-columns:1fr 6em}
+.display-patterns [data-wound=heavy]:not(path) {background:repeating-linear-gradient(135deg,#622133 0 4px,#33192c 4px 8px);color:white;border:2px double #fff}
+.display-patterns [data-wound=light]:not(path) {border:2px dashed #ffda81;color:#fff3c6}
+.display-patterns [data-wound=fracture]:not(path) {border:2px dotted #ffe3ff;color:#efd8ff}
+.display-patterns [data-wound=hurt]:not(path) {border-bottom:3px solid #7cd9ff;color:#d2f5ff}
+.display-patterns .compatible-item {outline:3px dashed #fff!important}
+.display-patterns .needs .warn {text-decoration:underline dashed}
+.display-patterns .needs .bad {text-decoration:underline double;color:#ffb563}
+:root.scaled-reading :is(.menuscreen,.result,.modal,.bagscreen,.tip) :is(p.sub,p.hint,.check-team>div,.screen-option small,.update-row,.report-log article>div,.dispatch-request) {font-size:calc(14px * var(--read-size));line-height:1.4}
+:root.scaled-menu :is(.settings-content,.modal .ops,.update-list,.report-tabs,.station-strip .actions,.journal .log-filters,.stash-actions,.desk-actions) {zoom:var(--menu-size)}
+html:not(.display-steady) :is(.update-row,.screen-option,.layout-profiles button,.report-tabs button,.kit-link,.stash-actions button) {transition:background-color .13s,border-color .13s,color .13s}
+.update-list .update-row:hover {background:#203a4b;border-color:#ebbe75}
+@media(prefers-reduced-motion:reduce){:is(.update-row,.screen-option,.layout-profiles button,.report-tabs button,.kit-link,.stash-actions button){transition:none!important}}
+.hud .prompt .next-target {display:inline-block;margin-left:8px;padding:3px 6px;border:1px solid #618387;border-radius:3px;font:600 13px/1.25 var(--title);color:#94e9cf;background:#112b36}
+.touch .hud .prompt:has(.next-target) {touch-action:none;min-height:34px;cursor:pointer}
