@@ -41,7 +41,7 @@ export function orderPanel(tasks,pins,picked,choose,exitList,initial,renderIcon,
       if(step.timer)clocks.push(()=>{time.textContent=step.timer();});
       const action=pin && h('button.small',{type:'button',onclick:()=>choose(pin)});
       const prefix=step.done?'✓ Done':step.held?'Reached':step.delivery?'At base':
-        j===i?(step.kind==='event'?'Live':'Next'):'Also';
+        step.step?'Stop '+step.step+' ·':j===i?(step.kind==='event'?'Live':'Next'):'Also';
       const picture=renderIcon && step.itemId && h('img.order-item',{src:renderIcon(step.itemId),alt:itemDef(step.itemId).name});
       const jump=pin&&!pin.watch&&step.kind==='quest';
       const line=jump?h('button.order-line.go-to-quest',{type:'button',title:'Show on map',

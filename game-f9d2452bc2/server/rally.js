@@ -1,5 +1,6 @@
 // Send only to members of this raid squad. A member's vote never changes
 // another player's pin, starts a countdown or changes exit requirements.
+import {fieldPlan} from '../shared/data/logistics.js';
 import { supplyRequest } from './aid.js';
 import { SIM } from '../shared/tuning.js';
 import { S2C } from '../shared/net/protocol.js';
@@ -27,6 +28,19 @@ export function suggestExit(raid,p,id) {
   return null;
 }
 
+// One public, filtered objective list per human per second at most.
+// No unsearched loot, inventory, profile ids or other teams' plans.
+function outstanding(raid,q){
+  if(q.over||q.awayAt||!q.actor.alive||!q.conn?.profile||!raid.mapId)return;
+  if(q.briefing&&raid.world.tick<q.briefing.until)return q.briefing.plan;
+  const profile=q.conn.profile;
+  const plan=fieldPlan({...profile,inv:q.inv||profile.inv},raid.mapId,q.role==='scav');
+  plan.jobs=plan.jobs.filter(t=>!q.pendingVisits?.some(([id,i])=>id===t.id&&i===t.step));
+  if(plan.post)plan.post.stops=plan.post.stops.filter(id=>!q.stats?.zones?.has?.(id));
+  q.briefing={until:raid.world.tick+SIM.HZ,plan};
+  return plan;
+}
+
 // Cache per socket, including the caller. A rejoin needs a fresh copy.
 // Share leg numbers and eligibility, never the next location.
 export function sendRally(raid,p){
@@ -36,8 +50,10 @@ export function sendRally(raid,p){
     id:q.actor.id,supply:supplyRequest(raid,q),stage:q.courier?.stage,closed:!!q.courier?.closed,
     ready:atDispatch(raid,q),away:!!q.awayAt,exit:destination(raid,q)?.id??null
   })):[];
-  const stamp=JSON.stringify(rows);
+  const objectives=team.length?[p,...team].map(q=>({n:q.place,name:q.name,you:q===p,plan:outstanding(raid,q)}))
+    .sort((a,b)=>a.n-b.n):[];
+  const stamp=JSON.stringify([rows,objectives]);
   if(p.rallySent===stamp)return;
   p.rallySent=stamp;
-  p.conn.send({t:S2C.NOTE,rally:rows});
+  p.conn.send({t:S2C.NOTE,rally:rows,objectives});
 }

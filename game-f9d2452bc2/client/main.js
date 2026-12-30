@@ -1,3 +1,4 @@
+import { fieldRoute } from './ui/fieldRoute.js';
 import {startLog,fieldLog} from './ui/missionIndex.js';
 import { pointerAim, bearingPitch } from './bodyAim.js';
 import { reserveAt } from '../shared/items/lineSupply.js';
@@ -323,7 +324,7 @@ const net = connect({
     [S2C.WATCH]: watching,
     [S2C.KIT]: (m) => {
       game.inv = m.inv; game.hand = m.hand; game.kg = m.kg; game.wants = menu.p ? wanted(menu.p, m.inv) : () => []; game.needs=menu.p?shortages(menu.p,m.inv):[];
-      if(game.mode==='raid' && (game.tracked?.kind==='quest'||paper.firstChild)) refreshOrders();
+      if(game.mode==='raid'&&!training) refreshOrders();
       holdWeapon(pred, m.inv.equip[m.hand] || null, m.inv.equip[m.hand]?.cooldown || 0);
       const e = m.inv.equip, w = e[m.hand];
       if (!game.watching) view.setLook(operatorLook(pred.youId, game.role, menu.p, e, w));
@@ -345,6 +346,12 @@ const net = connect({
       if(m.squallEnd)game.squallEnd=m.squallEnd;
       if(m.incident?.kind==='blizzard')game.squallEnd=m.incident.until;
       if(m.rally){
+        if(m.objectives&&game.mode==='raid'&&game.fieldRoute){
+          const key=JSON.stringify(m.objectives);
+          if(key!==game.crewKey){
+            game.crewKey=key;game.fieldRoute.crew(m.objectives);refreshOrders();
+          }
+        }
         const changed=m.rally.length!==game.rally?.length||m.rally.some((r,i)=>r.id!==game.rally[i].id||r.supply?.number!==game.rally[i].supply?.number);
         game.rally=m.rally;
         if(changed&&game.bagOpen&&!game.dead)drawBag();
@@ -414,7 +421,10 @@ const net = connect({
           if(dump && m.r.role!=='scav')menu.openDump();
           setMode('menu');
           if(next==='rebuild')menu.rebuild();
-          else menu.go(next);
+          else {
+            if(next==='deploy'&&m.r.role!=='scav')menu.st.showCheck=true;
+            menu.go(next);
+          }
         };
         showOver(resultScreen(m.r,fieldChanges,()=>done(),
           friends().some(q=>q.how===0||q.how===3)?()=>net.ask('watch'):null,()=>done(true),shelter.inspect,()=>done(false,'deploy'),false,
@@ -617,6 +627,9 @@ function enterRaid(m) {
   nearest = null; targets.reset(); touch?.near(null);
   if (input.pad) input.pad.aim = pred.me.aim;
   gamepad.face(pred.me.aim);
+  game.crewKey=null;
+  game.fieldRoute=fieldRoute(game.map,m.role==='scav'?'scav':'contractor',loading?.page?.stops||[],pred.me.sector);
+  game.fieldRoute.update(tasksHere());
   game.joined = true;
   pace.start();
   sound.musicScene(game.map.id);
@@ -898,15 +911,16 @@ function findNearest() {
   const styles = containerStyles(game.map);
   for (const c of game.map.containers) {
     const job=game.courier?.id===c.id?game.courier:null;
+    const pickup=!training&&game.fieldRoute?.pickups.get(c.id);
     const label=styles.get(c.id)?.name || c.name;
     const name=reserveAt(game.map.id,c)?label+' · Reserve':label;
     if(game.map.outage && c.kind==='safe'){
       consider(c.id,c.x,c.y,c.z,'Safe · Grid offline','Inspect');
       continue;
     }
-    consider(c.id,c.x,c.y,c.z,job?job.name+' · '+name:name,job?.stage===1?'Transmit · 6s':game.searched.has(c.id)?'Open':'Search');
+    consider(c.id,c.x,c.y,c.z,job?job.name+' · '+name:pickup?'★ '+pickup+' · '+name:name,job?.stage===1?'Transmit · 6s':game.searched.has(c.id)?'Open':'Search');
   }
-  for (const [id, l] of view.loose) { const d = l.userData, def = itemDef(d.item); consider(id, d.x, d.y, d.z, def.stack > 1 ? `${def.name} x${d.n}` : def.name, 'Take', game.wants({ id: d.item, fir: true }), def); }
+  for (const [id, l] of view.loose) { const d = l.userData, def = itemDef(d.item); consider(id, d.x, d.y, d.z, def.stack > 1 ? `${def.name} x${d.n}` : def.name, 'Take', game.wants({ id: d.item, fir: true }), def, {itemId:d.item}); }
   for (const [id, c] of view.corpses) if (c.owner !== pred.youId) consider(id, c.at.x, c.at.y, c.at.z, 'the body', game.searched.has(id) ? 'Open' : 'Search',null,null,{body:true});
   if (game.map.fixtures) for (const d of game.map.fixtures.byId.values()) {
     const handle=handleAt(d,me);
@@ -960,7 +974,7 @@ function tasksHere() {
   const side = game.role === 'scav' ? 'scav' : 'contractor';
   const ticks=()=>game.total-pred.ticksLeft;
   const e=game.incident, timer=()=>clock(Math.max(0,e.until-ticks()*SIM.DT));
-  const live=e&&{name:e.name,text:e.text,count:timer(),timer,...(e.point?{at:e.point,via:e.name,area:e.area}:{})};
+  const live=e&&{name:e.name,text:e.text,count:timer(),timer,expired:()=>e.until<=ticks()*SIM.DT,...(e.point?{at:e.point,via:e.name,area:e.area}:{})};
   const activities=activityOrders(courierTask(game.courier,ticks),live,postTasks(game.map,menu.p,side,game.post),
     (game.restocked||[]).filter(r=>r.have<r.n).map(r=>({...game.map.zones.find(z=>z.id===r.id),have:r.have,n:r.n})),game.stay,ticks);
   const jobs=questOrders(game.map,menu.p,side,game.inv,game.reached,exitsNow());
@@ -972,22 +986,27 @@ function tasksHere() {
 function refreshOrders(){
   const rows=tasksHere();
   if(game.tracked?.order){
-    const target=continueOrder(game.map,rows,game.tracked);
+    const remote=game.tracked.id?.startsWith('squad/');
+    if(remote)game.fieldRoute?.update(rows);
+    const list=remote&&game.fieldRoute?game.fieldRoute.chart(rows,game.pin):rows;
+    const target=continueOrder(game.map,list,game.tracked);
     trackDestination(target);
     for(const t of rows)t.pinned=t.track===game.pin;
   }
+  game.fieldRoute?.update(rows);
   const sheet=paper.firstChild;
   if(sheet){
     const exits=exitsNow();
     if(sheet.exitIds!==exits.map(e=>e.id).join())openChart(sheet.section?.());
-    else sheet.refreshOrders?.(rows);
+    else sheet.refreshOrders?.(game.fieldRoute?.chart(rows,game.pin)||rows);
   }
   return rows;
 }
 function openChart(section){
   const channel=!training&&!game.dead&&friends().length?
     {rows:()=>game.rally,disabled:()=>game.dead||!!game.down,vote:id=>doing('suggestExit',{id})}:null;
-  paper.replaceChildren(mapSheet(game.map,pred.me,exitsNow(),tasksHere(),game.mates,trackDestination,
+  const rows=tasksHere(),list=!training&&game.fieldRoute?game.fieldRoute.chart(rows,game.pin):rows;
+  paper.replaceChildren(mapSheet(game.map,pred.me,exitsNow(),list,game.mates,e=>{trackDestination(e);game.fieldRoute?.update(tasksHere());},
     view.level?.floors,null,channel,section,icon));
 }
 
@@ -1184,6 +1203,7 @@ function renderOnce(now) {
     floor: game.floor, view, pred, me, others, mates: training ? [] : game.mates || [], throws, grenades, devices, map: game.map, cursor, now, buttons: game.buttons, near: prompt, nextTarget, wants: game.wants, key: keyOf, action: game.action, kg: game.kg, fx: view.fx,
     inv: game.inv, role: game.role,
     gunInsured: !training && !eyes && bagHost.insured(w),
+    fieldRoute:training?null:game.fieldRoute,
     waybill:training?null:game.waybill, tracked:training?null:game.tracked,courier:training?null:game.courier,
     total:game.total,tools:!eyes&&!training&&game.tools,vitals:game.vitals,incident:game.incident,stay:game.stay,practice:training?.sim, exits, searched: game.searched, bagOpen: game.bagOpen || !!paper.firstChild || !!pause.firstChild, dead: game.dead && !eyes, down: training ? null : game.down, watching: eyes, marks: training ? [] : game.marks, friend: !training && !eyes && game.mates.length > 0 && friendAhead(me, game.mates, others),
     route: !training && !eyes && !game.dead && game.guide ? game.guide(me,now) : null,

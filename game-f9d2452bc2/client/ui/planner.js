@@ -1,3 +1,4 @@
+import { routePicker } from './routePicker.js';
 import { storyQuest, questTone, markedOrder } from './questSignals.js';
 import { rosterPanel } from './roster.js';
 import { objectivePlace } from '../../shared/world/floors.js';
@@ -82,7 +83,7 @@ export function squadOrders(map,side,team,own){
 
 // Every coordinate is a tenth of a metre on a named floor. Screen size, pan,
 // zoom and the selected level never change another player's drawing.
-export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false,scav=false,lines=[]}={}) {
+export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false,scav=false,lines=[],stops=[]}={}) {
   let me=0, pen=false, mine=false, leader=false, locked=false, draft=null;
 
   const button=(s,click)=>h('button',{type:'button',onclick:click},s);
@@ -142,6 +143,13 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
   let selected,signature='',rosterKey='',who=-1;
   const entries=new Map();
   const badge=i=>h('i.plan-number',{style:'--player:'+colourOf(i)},String(i+1));
+  const picker=routePicker(map,stops,send,t=>{
+    if(t){
+      if(entries.has(t))entries.get(t).click();
+      else {selected?.removeAttribute('aria-current');board.target=t.at;board.jump(t.at.z||0);}
+    }else if(mounted)board.refresh();
+  });
+  let mounted=false;
   function order(t) {
     const sharedCount=t.owners?.some(o=>o.count!==t.count);
     const row=h(t.at?'button.plan-job':'div.plan-job',{},
@@ -159,10 +167,10 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
         board.jump(t.at.z||0);
       };
     }
-    return row;
+    return picker.wrap(t,row);
   }
   function showJobs(rows){
-    entries.clear();
+    entries.clear();picker.reset();
     list.replaceChildren(...(rows.length?rows.map(order):[h('p',{},'No active tasks here.')]));
   }
   function updateJobs(team){
@@ -183,8 +191,10 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
       const previous=board.orders?.find(t=>t.at&&t.at===board.target);
       const keep=previous&&rows.find(t=>t.key===previous.key&&t.at);
       board.target=keep?.at;
-      board.orders=rows.map(t=>({...t,stop:t.action?t.at:null}));
+      for(const t of rows)t.stop=t.action?t.at:null;
+      board.orders=rows;
       showJobs(board.orders);
+      picker.update(all,!send||team.length===expected);
       selected=keep&&entries.get(board.orders.find(t=>t.key===keep.key));
       selected?.setAttribute('aria-current','location');
       buttons.forEach(({btn,i})=>btn.setAttribute('aria-pressed',String(i===index)));
@@ -202,6 +212,7 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     filter.replaceChildren(...buttons.map(q=>q.btn));
     apply(buttons.some(q=>q.i===who)?who:-1);
   }
+  let expected=0;
   showJobs(tasks);
   const side=h('aside.legend',{},
     h('div.plan-title',{},h('b',{},shared?'Squad plan':'Route plan'),exit),
@@ -210,7 +221,7 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     scav && sectorFor(map,"scav") && h('p',{},'Snipers fire on Roughnecks beyond the amber line. Vipers can cross.'),
     actions,
     h('div.plan-floors',{},floorsBar),
-    h('div.lab',{},'Field orders'),
+    picker.el, h('div.lab',{},'Field orders'),
     filter,list,
     h('p',{},'Drag to pan. Pinch or scroll to zoom.'+(send?'':' Drawings carry into deployment'+(shared?' and will be shared with your squad.':'.')) ));
   function receive(edit) {
@@ -229,7 +240,7 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
   function point(p) {
     return [Math.round(10*Math.max(0,Math.min(p.x,map.w))),Math.round(10*Math.max(0,Math.min(p.y,map.h)))];
   }
-  const board={side,z:0,sector:sectorFor(map,scav?'scav':'pmc'),
+  const board={side,stops,z:0,sector:sectorFor(map,scav?'scav':'pmc'),
     pick(rows){
       const current=rows.findIndex(t=>t.at===board.target);
       const row=entries.get(rows[(current+1)%rows.length]);
@@ -259,6 +270,16 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
       board.refresh();
     },
     draw(g,cam,z) {
+      const path=stops.map(key=>(board.orders||tasks).find(t=>t.key===key)?.at);
+      g.save();g.strokeStyle='#ffe09e';g.lineWidth=2;g.setLineDash([5,5]);
+      g.beginPath();
+      path.forEach((at,i)=>{
+        if(!at||(at.z||0)!==z)return;
+        const p=cam.screen(at);
+        if(i&&path[i-1]&&(path[i-1].z||0)===z)g.lineTo(p.x,p.y);
+        else g.moveTo(p.x,p.y);
+      });
+      g.stroke();g.restore();
       board.z=z;
       floorsBar.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===z)));
       g.save();
@@ -278,6 +299,8 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     },
   };
   const sheet=mapSheet(map,null,[],tasks,[],()=>{},floors,board);
+  mounted=true;
+  picker.update(tasks,!shared);
   sheet.classList.add('planning');
   sheet.append(parade);
   const dispose=sheet.dispose;
@@ -286,6 +309,7 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
   sheet.message=m=>{
     if (m.edit) { receive(m.edit);return; }
     if (!m.team) return;
+    expected=m.total;
     me=m.me; mine=m.team[me].ready; locked=m.left!=null;
     leader=m.team[me].leader;
     ready.disabled=leader ? !locked && m.count!==m.total : locked;
@@ -296,6 +320,7 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
     actions.hidden=locked;
     if(locked) { pen=false;draft=null; }
     members(m.team.map((q,i)=>({...q,you:i===me})),m.hires);
+    picker.status(m);
     info.textContent=locked ? '' : leader
       ? (m.count===m.total ? 'Start the 10-second countdown when you’re ready.' : 'Waiting for the squad to be ready.')
       : mine ? 'Waiting for the leader to start.' : 'Choose Ready when you’re done planning.';

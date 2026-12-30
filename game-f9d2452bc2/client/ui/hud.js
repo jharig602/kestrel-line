@@ -1,3 +1,4 @@
+import { objectiveHud } from './objectiveHud.js';
 import { cap } from './padGlyph.js';
 import { style } from '../padmap.js';
 import { healthBars, gauge, foodWater } from './healthBars.js';
@@ -6,7 +7,7 @@ import {drawSupply} from './deployed.js';
 import { insuranceMark } from './insurance.js';
 import { containerStyles } from '../render/containerStyles.js';
 import { bandAt,MINES } from '../../shared/world/border.js';
-import { countCarried } from '../../shared/items/inventory.js';
+import { countCarried, findSpot } from '../../shared/items/inventory.js';
 import { exitBriefing, heading, exitBand, exitDistance, drawWalk, drawExit, exitRow } from './exfil.js';
 import { timeText, phase } from '../../shared/world/day.js';
 /**
@@ -114,7 +115,7 @@ export function makeHud(root, fieldKit) {
   const body = figure(), meters=healthBars();
   const stamina = h('b'), ammoCue = h('span.ammo-cue',{role:'status'});
   const alerts = h('div.raid-alerts');
-  const briefing = exitBriefing();
+  const briefing = exitBriefing(), orders=objectiveHud();
   const compass = h('output.raid-compass',{hidden:true,'aria-label':'Aim bearing','aria-live':'off'});
   const grenade = h('div.grenade-hint',{hidden:true},h('kbd'),'Cycle',h('strong'),h('kbd'),'Throw');
   const bearing = h('div.lab.exit-heading');
@@ -129,7 +130,7 @@ export function makeHud(root, fieldKit) {
   el.needs = h('div.needs', {}, heart, needs.food, needs.water);
   alerts.append(el.status,el.wounds);
   const dom = h('div.hud', {}, canvas,
-    h('div.top', {}, el.local, el.clock, el.zone, compass), h('div.raid-navigation',{},grenade,el.exits), el.mates, el.fallen,
+    h('div.top', {}, el.local, el.clock, el.zone, compass), h('div.raid-navigation',{},grenade,el.exits), h('div.field-column',{},orders.el,el.mates), el.fallen,
     h('div.bl', {}, alerts, h('div.body-readout', {}, body.el, el.kg),
       h('div.raid-vitals', {}, meters.el,
         h('div.stam-label', {}, 'Stamina', h('div.stam', {}, el.stam), stamina), el.needs)),
@@ -313,22 +314,14 @@ export function makeHud(root, fieldKit) {
         const aim=heading(me.aim);
         if(compass.textContent!==aim)compass.textContent=aim;
       }
-      const navigating=!covered && !s.throws.active();
-      const showExits=briefing.visible(s.now,!navigating) && s.exits.length>0;
-      // Keep an explicit navigation order when the general briefing folds up.
-      const order=s.tracked;
+      const navigating=!covered&&!s.throws.active()&&!(s.buttons&BTN.ADS)&&!me.ads;
+      const open=briefing.visible(s.now,!navigating);
+      const showExits=open&&s.exits.length>0;
       const pinned=s.exits.find(e=>e.pinned);
-      el.exits.hidden=!navigating || !(showExits || order || pinned);
+      orders.draw(s,navigating,open,pinned,touchLayout);
+      el.exits.hidden=!navigating||!(showExits||pinned);
       if(!el.exits.hidden){
         const rows=[];
-        if(order && !(touchLayout && showExits)){
-          const label=order.kind==='quest'?'◆ Quest':order.kind==='event'?'● Event':'● Activity';
-          const route=order.exitId && s.exits.find(e=>e.id===order.exitId);
-          rows.push(h('section.follow-order.'+order.kind,{},
-            h('b',{},label+' · '+order.title),h('div',{},order.instruction),
-            !order.summary && h('small',{},route?.blocked || order.timer?.() || order.progress)));
-          if(!order.watch)rows.push(exitRow(order,-1,me,s.route));
-        }
         if(showExits || pinned){
           const key=s.key?.('map');
           const title=showExits?'Exits':'Tracked exit';
@@ -347,7 +340,11 @@ export function makeHud(root, fieldKit) {
       if (s.down) { el.fallen.children[0].textContent = s.down.helped ? 'They have got you' : 'You are down'; el.fallen.children[1].textContent = s.down.helped ? '' : s.down.left; el.fallen.children[2].textContent = s.down.helped ? 'Hold on' : s.watching ? '' : `${s.floor ? 'You can use your pistol, but then they will shoot at you. ' : 'Crawl to cover. '}${s.key?.('mark') || (touchLayout ? 'Mark' : 'V')} shows them where you are`; }
       const multiple=s.near?.count>1&&!(s.buttons&BTN.ADS);
       const size = s.near?.footprint;
-      const badge = size && h('span.loot-size', {}, h('i', {style:`width:${size.w*4+1}px;height:${size.h*4+1}px`}), size.w+'×'+size.h);
+      // Ground loot only. This checks free space in the worn bag, including
+      // rotation, without predicting auto-equip or other storage destinations.
+      const check=size&&s.near.itemId&&size.w*size.h>=3&&!(size.stack>1)&&!size.grid;
+      const fit=check?(!s.inv?.bag?'No pack':findSpot(s.inv.bag,{id:s.near.itemId})?'Fits pack':'No pack space'):'';
+      const badge = size && h('span.loot-size', {}, h('i', {style:`width:${size.w*4+1}px;height:${size.h*4+1}px`}), size.w+'×'+size.h+(fit?' · '+fit:''));
       const pr = s.near ? [...(badge ? [badge] : []),`${s.near.verb} `, h('b', {}, s.near.name), ...marks(s.near.wants || [])] : null;
       el.prompt.style.display = pr && !s.action && !s.bagOpen && !s.dead ? '' : 'none';
       const press = s.key?.('use');
@@ -362,7 +359,7 @@ export function makeHud(root, fieldKit) {
       }
       el.net.textContent = s.debug || ''; el.net.style.display = s.debug ? '' : 'none';
       el.quick.style.display = s.bagOpen ? 'none' : '';
-      const keys = [['Tab', 'bag'], ['M', 'map'], ...(!s.key?.('map')?[['O','exits']]:[]), ['H', 'heal'], ['B', 'fire mode', 'mode'], ['1 2 3', 'weapon', 'swap'], ...(nightSight(s.me.gear) ? [['N', s.me.nvg ? 'night vision off' : 'night vision', 'none']] : []), ...(hasBeam(s.me.weapon) ? [['L', s.me.weapon.dark ? 'light on' : 'light off', 'none']] : []), ...(s.mates.some((m) => !m.hired) ? [['V', 'point', 'mark']] : []), ...(s.mates.some((m) => m.hired) ? [['T', 'crew', s.mates.some((m) => !m.hired) ? 'none' : 'mark'], ['Y', 'hold fire', 'none']] : [])].map(([k, t, job]) => [s.key?.(job || t) || k, t, !!s.key?.(job || t)]), saysKeys = keys.join() + style();
+      const keys = [['Tab', 'bag'], ['M', 'map'], ...(!s.key?.('map')?[['O','objectives + exits','exits']]:[]), ['H', 'heal'], ['B', 'fire mode', 'mode'], ['1 2 3', 'weapon', 'swap'], ...(nightSight(s.me.gear) ? [['N', s.me.nvg ? 'night vision off' : 'night vision', 'none']] : []), ...(hasBeam(s.me.weapon) ? [['L', s.me.weapon.dark ? 'light on' : 'light off', 'none']] : []), ...(s.mates.some((m) => !m.hired) ? [['V', 'point', 'mark']] : []), ...(s.mates.some((m) => m.hired) ? [['T', 'crew', s.mates.some((m) => !m.hired) ? 'none' : 'mark'], ['Y', 'hold fire', 'none']] : [])].map(([k, t, job]) => [s.key?.(job || t) || k, t, !!s.key?.(job || t)]), saysKeys = keys.join() + style();
       if (el.quick.dataset.says !== saysKeys) el.quick.dataset.says = saysKeys, el.quick.replaceChildren(...keys.map(([k, t, drawn]) => h('span', {}, drawn ? cap(k) : h('kbd', {}, k), t)));
     },
     progress(s) {
