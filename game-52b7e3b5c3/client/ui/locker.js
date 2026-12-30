@@ -69,8 +69,10 @@ export function locker(inv, stash, grid, state, open, insured, actions) {
   const buttons=h('div.stash-actions',{},
     h('div.stash-total',{},h('b',{},'Stash'),h('span',{},actions.total)),
     h('button.small.stash-desk',{onclick:actions.desk,title:'Wishlist and surplus'},'Supply desk'),
+    actions.edit&&h('button.small.stash-sections',{disabled:actions.busy,onclick:actions.edit,
+      title:'Draw storage areas for Tidy up','data-active':actions.sectionCount?'yes':'no'},'Sections'),
     h('button.small.auto-equip',{disabled:actions.busy,onclick:actions.kit,title:'Fill empty slots and take supplies from the stash'},'Kit up'),
-    h('button.small.tidy-stash',{disabled:actions.busy,onclick:actions.tidy,title:'File loose items in cases and sort the stash'},'Tidy up'));
+    h('button.small.tidy-stash',{disabled:actions.busy,onclick:actions.tidy,title:actions.sectionCount?'Sort by section and file unassigned gear in cases':'File loose items in cases and sort the stash'},'Tidy up'));
   const toggle=h('button.small.stash-filter-toggle',{onclick:()=>{
     state.expanded=!state.expanded;
     disclosure();

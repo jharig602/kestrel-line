@@ -1,3 +1,4 @@
+import { sectionPlan } from '../items/sections.js';
 import { BIVOUAC, rung } from '../tuning.js';
 import { itemDef, hasItem, valueOf } from '../items/registry.js';
 import { RECIPES } from './workshop.js';
@@ -55,7 +56,7 @@ export function logOf(p){
   const list=(v,max)=>Array.isArray(v)?v.slice(0,max):[];
   const recipe=id=>RECIPES.some(r=>r.id===id);
   const counts=(v)=>Object.fromEntries(Object.entries(v||{}).filter(([k,n])=>hasItem(k)&&Number.isSafeInteger(n)&&n>0));
-  return {locks:list(l.locks,500),wishes:counts(l.wishes),pins:list(l.pins,12).filter(recipe),
+  return {sections:sectionPlan(l.sections,p.stash)||[],locks:list(l.locks,500),wishes:counts(l.wishes),pins:list(l.pins,12).filter(recipe),
     queue:list(l.queue,8).filter(recipe),seen:list(l.seen,3000).filter(hasItem),kills:counts(l.kills),
     maps:list(l.maps,50),history:list(l.history,80).filter(r=>r&&hasItem(r.id)&&r.n>0&&r.price>0),records:l.records||{},weekly:l.weekly,
     delivery:l.delivery?.used?l.delivery:null,intel:l.intel,readyAt:l.readyAt||0};

@@ -3,6 +3,7 @@ import { forecastPrice } from '../shared/data/dispatch.js';
 import { itemDef, hasItem, makeItem } from '../shared/items/registry.js';
 import { locate, addToGrid, consume, takeItem } from '../shared/items/inventory.js';
 import { RECIPES } from '../shared/data/workshop.js';
+import { sectionPlan } from '../shared/items/sections.js';
 import { consolidate, locked, fixed, surplus } from '../shared/data/logistics.js';
 import { logOf, prizes, shipments, salvage, weekly, weekOf, dayMs } from '../shared/data/dispatch.js';
 import { sellBest } from './economy.js';
@@ -74,6 +75,12 @@ export function logistics(p,m,now=Date.now()){
     return null;
   };
   switch(m.op){
+    case 'stashSections':{
+      const plan=sectionPlan(m.sections,p.stash);
+      if(!plan)return 'Check the sections for overlap or cells outside your stash';
+      log.sections=plan;
+      return null;
+    }
     case 'lockItem':{
       const at=locate(p,m.uid);
       if(!at?.entry&&at?.c!=='equip')return 'Select gear or a stack first';
@@ -144,4 +151,4 @@ export function logistics(p,m,now=Date.now()){
     default:return 'Unknown supply action';
   }
 }
-export const actions=Object.fromEntries(['lockItem','wish','combineSupplies','surplus','pinRecipe','queueRecipe','unqueue','startBatch','shipment','recycle','intel'].map(op=>[op,(p,m)=>logistics(p,m)]));
+export const actions=Object.fromEntries(['stashSections','lockItem','wish','combineSupplies','surplus','pinRecipe','queueRecipe','unqueue','startBatch','shipment','recycle','intel'].map(op=>[op,(p,m)=>logistics(p,m)]));

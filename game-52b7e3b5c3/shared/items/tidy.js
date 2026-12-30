@@ -1,3 +1,4 @@
+import { arrangeSections, sectionKind, sectionPlan } from './sections.js';
 import { fixed, locked } from '../data/logistics.js';
 import { findSpot } from './inventory.js';
 import { itemDef } from './registry.js';
@@ -41,6 +42,8 @@ export function tidyPack(p,uid) {
 }
 export function tidy(p) {
   const stash=structuredClone(p.stash);
+  const plan=sectionPlan(p.logistics?.sections,stash)||[];
+  const assigned=new Set(plan.map(s=>s.kind));
   const anchors=stash.items.filter(e=>fixed(p,e.item)||p.insured?.includes(e.item.uid));
   const movable=stash.items.filter(e=>!anchors.includes(e));
   // A box that stays where it is still takes what belongs in it, unless it is the box itself you locked.
@@ -49,7 +52,9 @@ export function tidy(p) {
   const left=[];
   for(const entry of [...movable].sort(biggest)) {
     const it=entry.item;
-    if(!['case','backpack'].includes(itemDef(it.id).type)) {
+    // A marked category explicitly asks to keep loose items on the shelf.
+    // Do not empty cases or bags when an owner adds a section.
+    if(!assigned.has(sectionKind(it))&&!['case','backpack'].includes(itemDef(it.id).type)) {
       for(const box of boxes) {
         if(!allowedIn('pack:'+box.uid,it,box)) continue;
         const grid=box.pack ||= makeInvGrid(...itemDef(box.id).grid);
@@ -74,15 +79,19 @@ export function tidy(p) {
   }
   // If a tightly packed stash cannot be compacted, keep the surviving items
   // in their original cells. Never discard a successful transfer to a case.
-  const compact=makeInvGrid(stash.w,stash.h);
-  compact.items.push(...anchors);
-  const fits=left.every(e=>{
-    if(!anchors.length)return addToGrid(compact,{...e.item});
-    const slot=findSpot(compact,e.item);
-    if(slot)compact.items.push({item:e.item,...slot});
-    return !!slot;
-  });
-  stash.items=fits ? compact.items : [...anchors,...left];
+  if(plan.length){
+    stash.items=arrangeSections(stash,plan,anchors,left);
+  }else{
+    const compact=makeInvGrid(stash.w,stash.h);
+    compact.items.push(...anchors);
+    const fits=left.every(e=>{
+      if(!anchors.length)return addToGrid(compact,{...e.item});
+      const slot=findSpot(compact,e.item);
+      if(slot)compact.items.push({item:e.item,...slot});
+      return !!slot;
+    });
+    stash.items=fits ? compact.items : [...anchors,...left];
+  }
   p.stash=stash;
   for(const e of stash.items)if(e.item.pack&&!locked(p,e.item))e.item.pack.items=sorted(p,e.item.pack);
   return null;
