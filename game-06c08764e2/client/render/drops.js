@@ -1,3 +1,7 @@
+import {stores15Models} from './stores15.js';
+import {kit15Models} from './kit15.js';
+import {works15Models} from './works15.js';
+import {field15Models} from './field15.js';
 import {kitModels} from './kit14.js';
 import {gearModels} from './gear14.js';
 import {cabinetModels} from './cabinet12.js';
@@ -55,7 +59,7 @@ const narrowFloorSpans={
   'reserve-pistol-adler':.284,'reserve-pistol-gilt':.284,'reserve-pistol-union':.284,
   'key-job-cellar':.33,'key-job-plates':.33
 };
-const retailModels={...broadcastModels,...keepsakeModels,...curioModels,...lodgeModels,...forgeModels,...relayModels,...cabinetModels,...benchModels,...kitModels,...gearModels};
+const retailModels={...broadcastModels,...keepsakeModels,...curioModels,...lodgeModels,...forgeModels,...relayModels,...cabinetModels,...benchModels,...kitModels,...gearModels,...field15Models,...kit15Models,...works15Models,...stores15Models};
 const sizes={
   ...signalSpans,
   ...marketSpans,
