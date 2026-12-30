@@ -1203,7 +1203,7 @@ function renderOnce(now) {
   me.clouds ??= visibleClouds(grenades);
   pace.run('draw', () => view.draw(me, others, cursor, dt, now));
   if(!training&&!game.result) sound.weatherSound(view.weather,view.inside,
-    game.map.light==='dark'||me.z===game.map.basement);
+    game.map.light==='dark'||me.z===game.map.basement,game.map,me);
   if (bearing != null) {
     // Project after the camera moves so the reticle stays on the shot line.
     const reach = me.ads ? 10 : 6;
@@ -1245,7 +1245,14 @@ function body(me, dt) {
   if (speed > 0.4) {
     stride += speed * dt;
     const step = me.sprinting ? 1.5 : 0.95;
-    if (stride > step) { stride = 0; sound.footstep(under, me.sprinting ? 0.7 : me.stance > 0 || game.buttons & BTN.WALK ? 0.12 : 0.32); if (under === 'snow') view.fx.puff(me.x, me.y, me.z); }
+    if (stride > step) {
+      stride = 0;
+      const level = me.sprinting ? 0.7 : me.stance > 0 || game.buttons & BTN.WALK ? 0.12 : 0.32;
+      sound.footstep(under, level, null, {
+        exposed: !view.inside && me.z !== game.map.basement, running: me.sprinting
+      });
+      if (under === 'snow') view.fx.puff(me.x, me.y, me.z);
+    }
   }
   if ((breath -= dt * (me.winded ? 2.4 : me.sprinting ? 1.7 : 1)) < 0) { breath = 2.6; if (!view.level.bare && game.map.light !== 'dark') view.fx.breath(view.me ? view.me.root.position.clone().setY(view.me.root.position.y + 1.65) : view.target, me.aim); }
   const parts = Object.values(pred.health || {}), bleed = Math.max(0, ...parts.map((q) => q.bleed || 0));

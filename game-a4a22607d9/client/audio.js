@@ -1,3 +1,5 @@
+import { fieldAudio } from './fieldAudio.js';
+import { bootContact } from './bootAudio.js';
 import { soundtrack } from './score.js';
 import { weatherAudio } from './weatherAudio.js';
 import { footSurface } from '../shared/world/day.js';
@@ -12,7 +14,7 @@ import { footSurface } from '../shared/world/day.js';
 import { MAT } from '../shared/sim/materials.js';
 import { NOISE, WOUND } from '../shared/sim/sound.js';
 import { angleDelta } from '../shared/core/mathx.js';
-import { surfaceAt } from '../shared/world/floors.js';
+import { surfaceAt, indoors } from '../shared/world/floors.js';
 import { makeRng } from '../shared/core/rng.js';
 import { EARS } from '../shared/tuning.js';
 import { HUSHED, WEAPONS } from '../shared/items/weapons.js';
@@ -37,7 +39,7 @@ export const audio = {
   landscape: savedLevel('kestrel.landscape',.12), boss: savedLevel('kestrel.boss',.17)
 };
 
-let weather;
+let weather, field, wetGround = 0;
 let score, cue='lobby', shelter=false, theme=null, close=1;
 export function syncMusic() { score?.select(cue);score?.lair(theme,close); }
 /** A boss's own music, a live event's, or null. */
@@ -102,6 +104,7 @@ export function wake(touch = false) {
   for (const name of Object.keys(rooms)) { const g = ac.createGain(); g.gain.value = name === 'valley' ? 0.6 : 0; wet.connect(g); g.connect(rooms[name].into); rooms[name].mine = g; }
   soft = ac.createGain(); soft.connect(out);
   weather=weatherAudio(ac,soft,noiseBuf,mobile);
+  field=fieldAudio(ac,soft,mobile);
   score=soundtrack(ac,out,audio);
   stock();
   // Decode once. Until then the complete procedural mix remains playable.
@@ -134,8 +137,16 @@ const put = (key, fn, x) => {
 function stock() {
   const jobs = mobile ? [] : Object.keys(rooms).map((name) => [name, 'place', [name]]); for (let k = 0; k < (mobile ? 2 : TAKES); k++) for (const [key, [fn, ...args]] of RECIPES) jobs.push([key, fn, args]);
   const w = new Worker(new URL('./synthwork.js', import.meta.url), { type: 'module' });
+  // Give rooms and the first set of weapon sounds priority, then fill the
+  // field without waiting for every alternative take of every weapon.
+  const firstPass = (mobile ? 0 : Object.keys(rooms).length) + RECIPES.size;
+  jobs.splice(firstPass, 0, ...field.jobs);
   let left = jobs.length;
-  w.onmessage = ({ data }) => { put(data.key, data.fn, data.x); if (!--left) w.terminate(); };
+  w.onmessage = ({ data }) => {
+    if (data.fn === 'field') field.put(data.key,data.x[0]);
+    else put(data.key,data.fn,data.x);
+    if (!--left) w.terminate();
+  };
   w.postMessage({ rate: ac.sampleRate, jobs });
 }
 
@@ -164,10 +175,15 @@ export function dull(ears) {
 export function setVolume(v) { if (!Number.isFinite(v) || v<0 || v>1) return; audio.volume = v; localStorage.setItem('kestrel.vol', v); if (out) out.gain.setTargetAtTime(v, ac.currentTime, 0.05); syncMusic(); }
 export function ambience(level) {
   weather?.ambience(level);
+  field?.reset();
+  wetGround = 0;
 }
 
-export function weatherSound(sky,inside,below){
+export function weatherSound(sky,inside,below,map,me){
   weather?.update(sky,inside,below);
+  wetGround = map?.light === 'dark' ? 0 : Math.min(1, Math.max(
+    sky.wet || 0, sky.rain || 0, sky.deposits?.water || 0, sky.climate?.moisture || 0));
+  if (map && me) field?.update(map,me,sky,inside,below);
 }
 
 /** A burst of filtered noise. The building block for almost everything. */
@@ -256,18 +272,14 @@ function gunshot(tag, map, at, ear, pan, near, behind = 1) {
     hiss(t, .105+.064*spec.burn, {type:'bandpass',f:1130,f2:330,q:.8,g:.16,a:.006}, air);
   }
   // The procedural voice already includes its weapon-specific action.
+  if (!quiet && !space.delay) field.heard(t);
   if (!quiet && !space.delay) { const dip = 1 - 0.75 * near; soft.gain.cancelAndHoldAtTime ? soft.gain.cancelAndHoldAtTime(t) : soft.gain.cancelScheduledValues(t); soft.gain.setTargetAtTime(dip, t, 0.004); soft.gain.setTargetAtTime(1, t + 0.12, 0.35); }   // the ear shuts, then opens
 }
 
-const STEP = { grass: [620, .1, 'lowpass', .53], gravel: [1800, .085, 'bandpass', .55], snow: [900, 0.13, 'lowpass', 0.5], road: [1700, 0.06, 'lowpass', 0.4], wood: [420, 0.09, 'lowpass', 0.8], tile: [2300, 0.05, 'bandpass', 0.5], metal: [1300, 0.13, 'bandpass', 0.9], rock: [1400, 0.07, 'lowpass', 0.4] };
-export function footstep(surface, k, dest = null) {
+export function footstep(surface, k, dest = null, {exposed=false, running=false} = {}) {
   if (!ac) return;
-  const [f, d, type, g] = STEP[surface] || STEP.road, t = ac.currentTime, to = dest || place((Math.random() - 0.5) * 0.15, 0.5, 8000, 0.03);
-  hiss(t, d, { type, f: f * (0.85 + Math.random() * 0.3), f2: f * 0.4, g: g * k, a: 0.004 }, to);
-  if (surface === 'gravel') hiss(t+.033,.046,{ type:'bandpass',f:3300,f2:1350,q:.8,g:.13*k },to);
-  if (surface === 'snow') hiss(t + 0.045, 0.09, { type: 'bandpass', f: 2600, f2: 1500, q: 0.6, g: 0.18 * k }, to);
-  if (surface === 'wood') play('thud', to, { g: 0.3 * k });
-  if (surface === 'metal') play('mag', to, { g: 0.12 * k });
+  const to = dest || place((Math.random() - .5)*.15, .5, 8000, .03);
+  bootContact(surface,k,ac.currentTime,to,exposed ? wetGround : 0,!dest && running,hiss,play);
 }
 
 /**
@@ -334,7 +346,13 @@ export function hearWorld(ev, me, map, climate) {
   switch (ev.kind) {
     case NOISE.BLAST: detonation(ev.tag,pan,s); break;
     case NOISE.GUNSHOT: gunshot(ev.tag, map, ev, me, pan, Math.min(0.99, s), behind); break;
-    case NOISE.FOOTSTEP: footstep(footSurface(map.id,surface,climate), 0.35 + s * 0.8, place(pan, 0.2 + s * 0.8, muffle * 0.8, 0.05)); break;
+    case NOISE.FOOTSTEP: {
+      const floor = map.floors[ev.z];
+      const exposed = floor && ev.z !== map.basement && !indoors(floor,ev.x,ev.y,map.w);
+      footstep(footSurface(map.id,surface,climate), 0.35 + s * 0.8,
+        place(pan, 0.2 + s * 0.8, muffle * 0.8, 0.05), {exposed});
+      break;
+    }
     case NOISE.IMPACT: strike(ev.tag, place(pan, s * 0.55, muffle, 0.08)); break;
     case NOISE.DOOR: {
       const p=place(pan,.18+s*.58,muffle,.1);
