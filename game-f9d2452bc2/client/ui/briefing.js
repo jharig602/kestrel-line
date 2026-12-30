@@ -81,7 +81,7 @@ export function briefing(def, number,open,access) {
 // Cache the small chart so a squad status change costs just one blit.
 const charts = new Map();
 function survey(def,open) {
-  if (def.land || !def.contour) return h('button.survey-chart',{onclick:open,title:'View terrain, objectives and floor plans'},h('span',{},def.id==='tunnels'?'Tunnel map':'Satellite map'));
+  if (def.land || !def.contour) return h('button.survey-chart',{onclick:open,title:'View the map, objectives and building levels'},h('span',{},def.id==='tunnels'?'Tunnel map':'Satellite map'));
   const rows=def.floors[0], hgt=rows.length, w=rows[0].length;
   if(!charts.has(def.id)){
     const tile=h('canvas',{width:w*2,height:hgt*2});

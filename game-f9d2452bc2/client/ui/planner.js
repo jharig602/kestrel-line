@@ -32,7 +32,7 @@ export function objectives(map,p,side,line) {
 }
 
 // Every coordinate is a tenth of a metre on a named floor. Screen size, pan,
-// zoom and the crop around a basement never change another player's drawing.
+// zoom and the selected level never change another player's drawing.
 export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false,scav=false,lines=[]}={}) {
   let me=0, pen=false, mine=false, leader=false, locked=false, draft=null;
 
@@ -55,7 +55,7 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
   const floorsBar=map.floors.map((f,z)=>button(z===map.basement?'Basement':z?'Floor '+(z+1):'Ground',()=>{
     selected?.removeAttribute('aria-current');
     selected=null;board.target=null;
-    board.jump(z,null,1);
+    board.jump(z);
   }));
   const actions=h('div.plan-tools',{},mode,undo,clear);
   let view;
@@ -99,7 +99,7 @@ export function planner(map,tasks,{send,close,floors,studio,prepare,shared=false
         selected=row;
         row.setAttribute('aria-current','location');
         board.target=t.at;
-        board.jump(t.at.z||0,t.at,3.6);
+        board.jump(t.at.z||0);
       };
     }
     return row;

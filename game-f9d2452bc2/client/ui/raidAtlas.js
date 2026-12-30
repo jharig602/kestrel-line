@@ -1,6 +1,7 @@
+import { cutaway } from './cutaway.js';
 import { questInk } from './questSignals.js';
 import { bossAreas,highlights,skulls } from './bossAreas.js';
-import { survey,frame,hasRecon,hazardSigns,mapLabel,approachName,plotBorder,borderLabels } from './recon.js';
+import { survey,frame,hazardSigns,mapLabel,approachName,plotBorder,borderLabels } from './recon.js';
 import { rallyPanel } from './rally.js';
 import { focusFor } from './raidOrders.js';
 import { orderPanel } from './orderPanel.js';
@@ -37,10 +38,19 @@ export function camera(bounds,w,h,zoom=1,focus=null){
   return {k,x,y,dx,dy,screen:p=>({x:p.x*k+dx,y:p.y*k+dy}),world:p=>({x:(p.x-dx)/k,y:(p.y-dy)/k})};
 }
 
+// Intersect the centre-to-objective ray with the viewport. An off-screen
+// quest points the way without moving the map under the player's finger.
+export function indicator(p,w,h){
+  const a=w/2,b=h/2,dx=p.x-a,dy=p.y-b;
+  if(Math.abs(dx)<=a&&Math.abs(dy)<=b)return {...p,outside:false};
+  const t=Math.min(Math.max(0,a-16)/(Math.abs(dx)||.001),Math.max(0,b-16)/(Math.abs(dy)||.001));
+  return {x:a+dx*t,y:b+dy*t,angle:Math.atan2(dy,dx),outside:true};
+}
+
 // Reproject scenery only when the camera or floor changes.
-function scenery(g,w,h,cam,chart,map,z,sector){
+function scenery(g,w,h,cam,chart,map,sector){
   const {k,dx,dy}=cam;
-  const river=!z&&['freight','mill','blackpine'].includes(map.id);
+  const river=['freight','mill','blackpine'].includes(map.id);
   const bg=g.createLinearGradient(0,0,w,h);
   bg.addColorStop(0,river?'#163e49':'#172933');bg.addColorStop(1,river?'#0a222f':'#09141b');
   g.fillStyle=bg;g.fillRect(0,0,w,h);
@@ -49,7 +59,8 @@ function scenery(g,w,h,cam,chart,map,z,sector){
     for(let y=0;y<h;y+=7)for(let x=(y*137)%69;x<w;x+=53)g.fillRect(x,y,4+(23*x+y)%18,.8);
   }
   if(chart.canvas)g.drawImage(chart.canvas,dx+k*chart.x,dy+k*chart.y,k*chart.w,k*chart.h);
-  if(!z)plotBorder(g,map,cam,w,h);
+  plotBorder(g,map,cam,w,h);
+  chart.slice?.draw(g,cam);
   if(sector){
     const east=sector.axis==='x',line=(east?dx:dy)+k*sector.edge;
     g.save();g.fillStyle='#210b11aa';
@@ -102,7 +113,8 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   // The selected order must win label placement even if two tasks are at
   // the same site. The route plan is local and never changes squad drawings.
   const selectedPriority=5;
-  const chosen=t=>!!board?.target && board.target===t?.at;
+  const chosen=t=>board?!!board.target&&board.target===t?.at:t?.kind==='quest'&&t.pin?.pinned;
+  const target=board?.target||tasks.find(chosen)?.pin;
   for(const q of map.zones){
     if(q.id?.startsWith('out-')||q.id?.startsWith('outer-')||sector&&(sector.axis==='x'?q.x0:q.y0)>=sector.edge)continue;
     if(!q.name||(q.z||0)!==z)continue;
@@ -111,7 +123,7 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
     const task=stops.find(chosen)||stops.find(t=>t.pin?.pinned)||pins.find(t=>t.story)||pins[0]||stops.find(t=>t.stop)||stops[0];
     const p=screen(task?.stop || {x:(q.x0+q.x1+1)/2,y:(q.y0+q.y1+1)/2});
     const area=(q.x1-q.x0)*(q.y1-q.y0);
-    if(!task&&(!names||overviewNames&&!q.openAir&&area<(small?240:172)))continue;
+    if(!task&&(!names||!z&&overviewNames&&!q.openAir&&area<(small?240:172)))continue;
     if(task){
       objectives.push({p,task,peers:pins.filter(t=>!t.stop||distance(screen(t.stop),p)<=10)});
       reserve(p.x,p.y,22,22);
@@ -122,12 +134,13 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
         }
       }
     }
-    labels.push({p,peers:pins,name:mapLabel(map,q),priority:chosen(task)?selectedPriority:task?3:1,c:task?(task.kind==='quest'?questInk(task):'#ffd084'):'#fffbed',area,offset:task?26:0});
+    labels.push({p,peers:pins,name:mapLabel(map,q),priority:chosen(task)?selectedPriority:task?3:1,c:task?(task.kind==='quest'?questInk(task):'#ffd084'):'#fffbed',area,offset:task?32:z?Math.min(h/2,(q.y1-q.y0+1)*k/2+14):0});
   }
-  if(names&&!z)for(const site of map.land?.sites||[]){
+  if(names&&(!z||!small&&zoom<1.3))for(const site of map.land?.sites||[]){
     if(!site.name||sector&&site[sector.axis]>=sector.edge)continue;
     if(labels.some(l=>l.name===site.name))continue;
-    labels.push({p:screen(site),name:site.name,priority:1,c:'#fff1d1',area:500,offset:0});
+    if(z&&map.floors[z].deck[Math.floor(site.y)*map.w+Math.floor(site.x)])continue;
+    labels.push({p:screen(site),name:site.name,priority:z?0:1,c:z?'#c7d5d9':'#fff1d1',area:500,offset:0});
   }
   if(names&&!z&&zoom>=2)for(const q of map.land?.cover||[]){
     if(q.start<0)continue;
@@ -142,10 +155,17 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
     objectives.push({p,task:t});reserve(p.x,p.y,22,22);
     labels.push({p,peers:[t],name:t.via,priority:chosen(t)?selectedPriority:3,c:t.kind==='quest'?questInk(t):'#ffd084',offset:24});
   }
-  for(const s of chart.stairs){
+  const flights=[];
+  if(!z||k>=2)for(const s of chart.stairs){
     const p=screen(s);
+    if(!visible(p,10))continue;
+    const near=flights.find(q=>distance(q,p)<(small?15:19));
+    if(near){if(near.up!==s.up)near.both=true;continue;}
+    flights.push({...p,up:s.up});
+  }
+  for(const p of flights){
     button(p.x,p.y,small?7:9,'#143638','#94e9da');
-    text(s.up?'↑':'↓',p.x,p.y,'#adffef','bold '+(small?13:16)+'px sans-serif');
+    text(p.both?'↕':p.up?'↑':'↓',p.x,p.y,'#adffef','bold '+(small?13:16)+'px sans-serif');
   }
   // Keep numbered exit hits separate from a quest that requires that exit.
   for(const t of tasks)if(t.exitId&&t.at&&t.pin&&!t.pin.watch&&(t.at.z||0)===z){
@@ -172,15 +192,6 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
       text(peers.length,p.x+11,p.y-9,'#08121e','bold 10px sans-serif');
     }
   }
-  if(board?.target && (board.target.z||0)===z){
-    const p=screen(board.target);
-    g.save();
-    g.beginPath();g.arc(p.x,p.y,17,0,Math.PI*2);
-    g.strokeStyle='#07161e';g.lineWidth=6;g.stroke();
-    g.strokeStyle='#ffe28c';g.lineWidth=3;g.stroke();
-    g.restore();
-    reserve(p.x,p.y,36,36);
-  }
   exits.forEach((e,i)=>{
     if((e.z||0)!==z)return;
     const p=screen(e),r=small?10:12;
@@ -206,6 +217,20 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
     button(0,0,small?10:12,'#e67c22','#131d21',p);g.strokeStyle='#fff8dd';g.lineWidth=1.3;g.stroke();
     g.beginPath();g.moveTo(9,0);g.lineTo(-5,-6);g.lineTo(-2,0);g.lineTo(-5,6);g.closePath();
     g.fillStyle='#fff';g.fill();g.restore();
+  }
+  if(target&&!target.watch&&(target.z||0)===z){
+    const pin=objectives.find(q=>chosen(q.task));
+    const p=pin?.p||screen(target);
+    const {x,y,outside,angle}=indicator(p,w,h);
+    g.save();g.translate(x,y);
+    g.beginPath();
+    if(outside){
+      g.rotate(angle);g.moveTo(11,0);g.lineTo(-8,-8);g.lineTo(-5,0);g.lineTo(-8,8);g.closePath();
+      g.fillStyle='#ffe28c';g.fill();
+    }else g.arc(0,0,18,0,Math.PI*2);
+    g.strokeStyle='#07161e';g.lineWidth=outside?4:7;g.stroke();
+    g.strokeStyle='#ffe28c';g.lineWidth=outside?1.5:3;g.stroke();
+    g.restore();reserve(x,y,40,40);
   }
   skulls(g,badges,busy,labels,names,w,h,cam,map);
   if(!z&&chart.sites)borderLabels(g,chart.sites,cam,w,h,busy);
@@ -268,18 +293,19 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
   const button=(title,s,onclick)=>h('button',{type:'button',title,'aria-label':title,onclick},s);
   const base=h('canvas',{'aria-hidden':'true'}),bg=base.getContext('2d');
   let aerial,backdrop,step;
-  const bounds=hasRecon(map)?frame(map):null;
+  const bounds=map.land?frame(map):{x:0,y:0,w:map.w,h:map.h};
   const hasDanger=!!map.grid.border?.field?.some(Boolean);
   const sites=hasDanger?hazardSigns(map):[];
-  let photo=!!bounds;
-  const layer=button('Switch between aerial image and floor plan','Floor plan',()=>{
-    photo=aerial?.failed||!photo;chart=null;dirty=true;redraw();
-  });
-  layer.hidden=true;
+  const floorName=i=>i===map.basement?'Basement':i?'Floor '+(i+1):'Ground';
+  const levels=!board&&map.floors.length>1&&h('select.chart-level',{'aria-label':'Map floor',
+    onchange:()=>{z=Number(levels.value);dirty=true;redraw();}},
+    map.floors.map((_,i)=>h('option',{value:String(i)},floorName(i))));
+  const retry=button('Retry satellite image','Retry',()=>{chart=null;dirty=true;redraw();});
+  retry.hidden=true;
   const minus=button('Zoom out','−',()=>change(zoom/1.7));
   const plus=button('Zoom in','+',()=>change(zoom*1.7));
   const home=button('Center on player','Locate',()=>{z=me?.z||0;change(Math.max(zoom,2.4),me);});
-  const reset=button('Show whole map','Fit',()=>{z=me?.z||0;change(1);});
+  const reset=button('Show whole map','Fit',()=>change(1));
   const toggle=button('Toggle place names','Names',()=>{
     names=!names;toggle.setAttribute('aria-pressed',String(names));dirty=true;redraw();
   });
@@ -321,7 +347,7 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
   if(!board)panel=orderPanel(tasks,pins,picked,choose,exitList,section,renderIcon,options);
   const sheet=h('div.sheet.atlas',{},
     h('section.chart',{},
-      h('div.chart-bar',{},h('strong',{},'↑ N'),level,layer,scale),
+      h('div.chart-bar',{},h('strong',{},'↑ N'),level,levels,retry,scale),
       canvas,base,
       h('div.chart-controls',{},minus,ratio,plus,reset,!board&&home,toggle,areas.length>0&&boss)),
     board?.side || h('aside.legend',{},
@@ -358,8 +384,6 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     picked=picked===e&&!reveal?null:e;
     if(picked?.kind==='quest'&&!picked.watch){
       z=picked.z||0;
-      focus=picked;
-      zoom=Math.max(zoom,3.6);
     }
     exits.forEach(q=>q.pinned=q===picked);
     pins.forEach(p=>{if(p)p.pinned=p===picked;});
@@ -367,19 +391,17 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     if(picked?.task)measure();
     onPick(picked);update();dirty=true;redraw();
   }
+  let fallback;
   function selectFrame(){
-    const shot=aerial=survey(map,z,photo);
-    const floor=z;
-    const showPhoto=()=>{chart={...shot,stairs:chartStairs(map.floors[floor]),sites,floorIndex:floor};};
-    if(shot?.canvas){showPhoto();return;}
-    // Draw a usable plan immediately, even offline. A late image can only
-    // replace this exact selection, never a different level or the manual plan.
-    chart={...terrainChart(map,z,floors[z]?.chartPaint),sites:z?[]:sites,floorIndex:z};
-    const pending=chart;
-    if(shot)shot.ready.then(ok=>{
-      if(chart!==pending||aerial!==shot||!canvas.isConnected||floor!==z)return;
-      if(ok)showPhoto();
-      dirty=true;redraw();
+    const shot=aerial=survey(map),slice=cutaway(map,z,floors[z]?.chartPaint);
+    const ground=()=>shot?.canvas?shot:(fallback??=terrainChart(map,0,floors[0]?.chartPaint));
+    const pending=chart={...ground(),slice,stairs:chartStairs(map.floors[z]),sites,floorIndex:z};
+    // Images can finish in either order. Invalidate the cached backdrop
+    // only for this selection, without changing zoom, position or drawings.
+    for(const image of [shot,slice?.photo])if(image&&!image.canvas)image.ready.then(()=>{
+      if(chart!==pending||!canvas.isConnected)return;
+      if(image===shot&&shot.canvas){Object.assign(chart,shot);fallback=null;}
+      backdrop=null;dirty=true;redraw();
     });
   }
   function redraw(){
@@ -395,19 +417,17 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     g.setTransform(dpr,0,0,dpr,0,0);
     if(!chart||chart.floorIndex!==z)selectFrame();
     const loaded=!!aerial?.canvas;
-    layer.hidden=!!z||!bounds;
+    retry.hidden=!(aerial?.failed||chart.slice?.photo?.failed);
     const title=map.id==='tunnels'?'Tunnel scan':'Satellite';
-    layer.textContent=aerial?.failed?'Retry photo':photo?'Floor plan':title;
-    layer.title=aerial?.failed?'Retry photo':'Show '+layer.textContent.toLowerCase();
-    layer.setAttribute('aria-label',layer.title);
-    const ground=loaded?title:aerial&&!aerial.failed?'Loading photo…':'Ground plan';
-    level.textContent=z===map.basement?'Basement':z?'Floor '+(z+1):ground;
-    cam=camera(!z&&bounds?bounds:chart,w,h,zoom,focus);focus=cam;
+    const source=loaded?title:aerial&&!aerial.failed?'Loading…':'Offline map';
+    if(levels)levels.value=String(z);
+    level.textContent=board&&z?source+' · '+floorName(z):source;
+    cam=camera(bounds,w,h,zoom,focus);focus=cam;
     const sector=me?.sector||board?.sector;
     const key=[w,h,dpr,cam.dx,cam.dy,cam.k,sector?.edge,sector?.axis].join('/');
     if(backdrop?.chart!==chart||backdrop.key!==key){
       bg.setTransform(dpr,0,0,dpr,0,0);
-      step=scenery(bg,w,h,cam,chart,map,z,sector);backdrop={chart,key};
+      step=scenery(bg,w,h,cam,chart,map,sector);backdrop={chart,key};
     }
     const marks=board||!scope.value?tasks:tasks.filter(t=>t.pin?.pinned||
       (scope.value==='pinned'?t.starred:scope.value==='quests'?t.kind==='quest':t.kind!=='quest'));
@@ -426,11 +446,11 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
   }
   const local=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
   canvas.onwheel=e=>{e.preventDefault();move(local(e),local(e),Math.exp(-e.deltaY*.002));};
-  canvas.ondblclick=e=>{const p=local(e);if(!hits.some(q=>distance(p,q)<18))move(p,p,1.85);};
+  canvas.ondblclick=e=>{const p=local(e);if(!hitTargets(hits,p).length&&!hits.some(q=>distance(p,q)<18))move(p,p,1.85);};
   canvas.panMap=(x,y)=>move({x,y},{x:0,y:0},1);
   if(board) {
     board.refresh=()=>{dirty=true;redraw();};
-    board.jump=(floor,p,v)=>{z=floor;change(v,p);};
+    board.jump=floor=>{z=floor;dirty=true;redraw();};
   }
   const pointers=new Map();
   let writing=null;
@@ -488,7 +508,7 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     nextFrame=now+125;
     panel?.tick();
     me=player;mates=team;
-    if(me&&(me.z||0)!==playerFloor){playerFloor=z=me.z||0;focus=me;zoom=1;dirty=true;}
+    if(me&&(me.z||0)!==playerFloor){playerFloor=z=me.z||0;dirty=true;}
     const position=p=>[Math.round(p.x*5),Math.round(p.y*5),p.z,p.how,p.n,p.name];
     const signature=JSON.stringify([me&&position(me),Math.round((me?.aim||0)*30),mates.map(position)]);
     let changed=key!==signature;

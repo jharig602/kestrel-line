@@ -1384,6 +1384,13 @@ section.loading::before {inset:0 0 auto;height:max(45dvh,33.333vw);background:li
 .atlas .rally button.small {margin:0;min-height:35px;white-space:normal;overflow-wrap:anywhere;border-color:#598780;color:#b6f2de}
 .atlas .chart-bar button {color:#a8e8dc;background:#142d35;border:1px solid #507477;font:600 13px var(--title);letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;min-height:29px}
 .atlas .chart-bar button[hidden] {display:none}
+.atlas .chart-level {color:#adffed;background:#122d33;border:1px solid #547a78;border-radius:4px;
+  width:auto;min-width:0;padding:2px 8px;min-height:28px;font:600 15px var(--title)}
+.atlas .chart-level:focus-visible {outline:2px solid #ffdb84}
+@container (max-width: 520px){
+  .atlas .chart-bar:has(.chart-level) b {display:none}
+  .atlas .chart-level {font-size:13px;padding:1px 4px;min-height:24px}
+}
 @container (max-width: 389px){
   .atlas .chart-bar {padding:0 5px;white-space:nowrap;gap:4px;letter-spacing:0;font-size:11px}
   .atlas .chart-bar button {padding:2px 5px;min-height:25px;font-size:11px}

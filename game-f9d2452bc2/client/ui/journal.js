@@ -1,7 +1,8 @@
 import { h } from './dom.js';
 import { EVIDENCE } from '../../shared/data/evidence.js';
 import { icon } from './icons.js';
-import { survey } from './recon.js';
+import { cutaway } from './cutaway.js';
+import { survey,frame as bounds,pixelsPerMetre } from './recon.js';
 import { terrainChart } from './terrainChart.js';
 import { loadMap, mapIds, mapDef } from '../../shared/world/maps/index.js';
 import { deliveryGrids, foundInGrids } from '../../shared/items/inventory.js';
@@ -88,15 +89,21 @@ export function journalMap(q){
     if(on===index)return;
     buttons[index].setAttribute('aria-pressed','true');
     const map=loadMap(s.map), point=s.spot||s.exit, z=point?.z||0;
-    const {canvas,x,y,w,h:height}=terrainChart(map,z);
+    const {x,y,w,h:height}=bounds(map),k=pixelsPerMetre;
+    const canvas=h('canvas',{width:w*k,height:height*k}),g=canvas.getContext('2d');
     const frame=h('div.log-chart',{},canvas);
-    const shot=survey(map,z);
-    if(shot)shot.ready.then(ok=>{
-      if(!ok||frame.parentNode!==view)return;
-      const g=canvas.getContext('2d');
-      g.save();g.setTransform(canvas.width/w,0,0,canvas.height/height,0,0);
-      g.drawImage(shot.canvas,shot.x-x,shot.y-y,shot.w,shot.h);
-      g.restore();
+    const shot=survey(map),slice=cutaway(map,z);
+    let fallback;
+    function paint(){
+      const base=shot?.canvas?shot:(fallback??=terrainChart(map,0));
+      if(shot?.canvas)fallback=null;
+      g.clearRect(0,0,canvas.width,canvas.height);
+      g.drawImage(base.canvas,(base.x-x)*k,(base.y-y)*k,base.w*k,base.h*k);
+      slice?.draw(g,{dx:-x*k,dy:-y*k,k});
+    }
+    paint();
+    for(const image of [shot,slice?.photo])if(image&&!image.canvas)image.ready.then(ok=>{
+      if(ok&&frame.parentNode===view)paint();
     });
     if(point){
       const px=point.x??(point.x0+point.x1+1)/2,py=point.y??(point.y0+point.y1+1)/2;
