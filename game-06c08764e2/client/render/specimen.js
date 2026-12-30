@@ -50,6 +50,7 @@ export const containerSkins={
   firstAid:[15,28,8],cold:[22,34,11],toolbox:[5,39,7],tote:[29,43,8],pail:[12,38,7],
   roll:[14,45,11],case:[20,37,9],locker:[23,40,6],single:[23,37,4],cage:[17,48,5],
   wardrobe:[4,33,7],cabinet:[22,30,6],mail:[12,36,4],archive:[30,29,4],card:[26,33,5],
+  gunSafe:[17,42,9],pistolCase:[20,43,14],
   safe:[17,44,10],vault:[16,48,14],cash:[17,35,6]
 };
 // Sample nearby occluders in a small object-local height grid. No persistent

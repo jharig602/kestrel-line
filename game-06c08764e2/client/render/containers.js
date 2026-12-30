@@ -1,3 +1,4 @@
+import {gunSafe,pistolCase} from './armsContainers.js';
 import {containerSkins} from './specimen.js';
 import { THREE, matrixAt } from './surface.js';
 const tube=new THREE.CylinderGeometry(.5,.5,1,12);
@@ -51,6 +52,8 @@ export function container(b,c,a,model=c.kind) {
   };
   const start=b.p.length;
   switch(model) {
+    case 'gunSafe': gunSafe({part,round,cylinder,seal,serial}); break;
+    case 'pistolCase': pistolCase({part,round,roll,cylinder,seal}); break;
     // Canvas webbing follows the rounded ends. The medic's bag has side
     // pockets, reflective tape and a first-aid patch instead of a top zip.
     case 'duffel': case 'trauma': {

@@ -57,8 +57,8 @@ const rooms = {
   bank: { safe:'vault', cabinet:'card' },
   outfit: { crate:'pack' }, rental: { locker:'cage' },
 };
-// Stand-ins until they have models of their own.
-const arms = { safe:{model:'safe',name:'Gun Safe',height:1.62}, pistol:{model:'case',name:'Pistol Case',height:.33} };
+// Keep these out of the ordinary random style pools.
+const arms = { safe:{model:'gunSafe',name:'Gun Safe',height:1.62}, pistol:{model:'pistolCase',name:'Pistol Case',height:.33} };
 const layouts = new WeakMap();
 export function containerStyles(map) {
   if (layouts.has(map)) return layouts.get(map);
