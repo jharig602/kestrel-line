@@ -1,7 +1,7 @@
 import {startLog,fieldLog} from './ui/missionIndex.js';
 import { pointerAim, bearingPitch } from './bodyAim.js';
 import { reserveAt } from '../shared/items/lineSupply.js';
-import { forecast } from './weather.js';
+import { surfaceForecast } from './accumulation.js';
 import { questOrders, activityOrders, continueOrder, progressNote } from './ui/raidOrders.js';
 import { postTasks } from './ui/planner.js';
 import { raidMap, doorSeconds, syncControls, handleAt, overlaps } from '../shared/world/controls.js';
@@ -589,7 +589,7 @@ function enterRaid(m) {
   game.map=raidMap(base);
   game.restocked=m.restocked||[];
   game.squallEnd=m.squallEnd;
-  game.forecast=forecast(base,m.seed,game.startMinute,game.startDay);
+  game.forecast=surfaceForecast(base,m.seed,game.startMinute,game.startDay,m.weatherHistory);
   syncControls(game.map,m.controls,m.outage);
   game.role = m.role; game.total = m.total;
   game.journalStart=startLog(menu.p,m.role);

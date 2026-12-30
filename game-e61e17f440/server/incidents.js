@@ -1,3 +1,4 @@
+import {announceFront} from './weatherHistory.js';
 import { wearEffect } from '../shared/items/lineSupply.js';
 import {climateAfter} from '../shared/world/year.js';
 import {inSector} from '../shared/world/sector.js';
@@ -147,7 +148,7 @@ export function stepIncidents(raid,drop) {
   } else if(next&&!next.warned&&t>=next.at-30){
     next.warned=true;
     // Publish timing only once the shelter warning is public.
-    if(next.kind==='blizzard')raid.squallEnd=next.until;
+    if(next.kind==='blizzard')announceFront(raid,next.until);
     for(const p of raid.players.values())if(!p.over)message(p,bulletinName(raid,next.kind,next)+' in 30 seconds'+(next.kind==='blizzard'?' · Find shelter':''),undefined,next.kind==='blizzard'?next.until:undefined);
   }
   const e=raid.incident;

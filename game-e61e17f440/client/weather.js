@@ -1,4 +1,4 @@
-import {skyAt,climateAfter,skies,PERIOD,YEAR_S,fallBlend,gustAt,precipitation} from '../shared/world/year.js';
+import {skyAt,climate as climateAt,climateAfter,skies,PERIOD,YEAR_S,fallBlend,gustAt,precipitation} from '../shared/world/year.js';
 import {DAY_RATE} from '../shared/world/day.js';
 // A forecast is a pure function of the welcome packet and raid clock.
 // No wall time, local RNG, or simulated history is required on reconnect.
@@ -32,11 +32,33 @@ export function forecast(map,seed,startMinute,startDay){
     if(alpine)return r<(map.id==='relay'?.82:.89)?'Snow':'Blizzard';
     return r<(map.id==='quarry'?.91:.88)?'Rain':'Thunderstorm';
   }
-  return (seconds,squallEnd)=>{
+  // Small fronts travel under the regional cloud deck. Each half of a
+  // cloudy period gets a chance, with enough space for both edges to clear.
+  // The key depends on place and annual time, never on the person's join.
+  let previous=-1,local=null;
+  function passage(clock){
+    const span=PERIOD/2, index=Math.floor(clock/span);
+    if(index!==previous){
+      previous=index;
+      const n=key+Math.imul(index,28351);
+      local=null;
+      if(sample(n+133)<.46){
+        const start=index*span+148+236*sample(n+63);
+        const at=(start+125)*DAY_RATE/60;
+        const temp=climateAt(map.id,Math.floor(at/1440),at%1440).degrees;
+        const charged=temp>10 && sample(n+95)<.72;
+        local={start,life:194+149*sample(n+54),charged,
+          wind:charged?10.4:temp<=.8?10.8:5.6,
+          amount:charged?1:temp<=.8?.91:.54+.18*sample(n+99)};
+      }
+    }
+    return local;
+  }
+  return (seconds,squallEnd,historyOnly=false)=>{
     const t=Math.max(0,seconds),slot=Math.floor((t+offset)/period);
     const clock=seasonal?(t+offset)%YEAR_S:t;
     const age=t+offset-slot*period;
-    const climate=seasonal?climateAfter(map.id,startDay,startMinute,t):null;
+    const climate=seasonal?climateAfter(map.id,startDay,startMinute,t,historyOnly):null;
     const cold=seasonal?climate.degrees<=.8:alpine;
     const from=sky(slot-1),to=sky(slot);
     const a=skies[from],b=skies[to];
@@ -44,14 +66,31 @@ export function forecast(map,seed,startMinute,startDay){
     const building=b[2]>a[2];
     const air=ease((age-(building?0:33))/85);
     const fall=fallBlend(age,building);
-    const cloud=mix(a[0],b[0],air);
-    const fog=mix(a[1],b[1],air);
+    let cloud=mix(a[0],b[0],air);
+    let fog=mix(a[1],b[1],air);
     const gust=seasonal?gustAt(clock):.84+.13*Math.sin(t*.33+offset)+.08*Math.sin(t*.87);
-    const wind=mix(a[3],b[3],ease(age/100))*gust;
-    const amount=seasonal?precipitation(a[2],b[2],age,clock):clamp(mix(a[2],b[2],fall)*(.94+.09*Math.sin(.064*t+offset)+.055*Math.sin(.19*t)));
+    let wind=mix(a[3],b[3],ease(age/100))*gust;
+    let amount=seasonal?precipitation(a[2],b[2],age,clock):clamp(mix(a[2],b[2],fall)*(.94+.09*Math.sin(.064*t+offset)+.055*Math.sin(.19*t)));
+    const band=seasonal&&to==='Cloudy'?passage(clock):null;
+    const phase=band?clock-band.start:0;
+    let localStrike=0;
+    if(band && phase>0 && phase<band.life+90){
+      const front=ease(phase/44)*(1-ease((phase-band.life)/79));
+      const outflow=ease((phase-8)/29)*(1-ease((phase-band.life+34)/69));
+      const drops=ease((phase-32)/42)*(1-ease((phase-band.life+43)/53));
+      cloud=mix(cloud,.995,front);
+      wind=mix(wind,band.wind*gust,outflow);
+      fog=mix(fog,cold?.73:.42,.29*front+.71*drops);
+      amount=Math.max(amount,drops*band.amount*clamp(.76+.25*gust));
+      if(band.charged)localStrike=ease((phase-41)/34)*(1-ease((phase-band.life+54)/46));
+    }
     const rain=cold?0:amount,snow=cold?amount:0;
+    // Replay only the terms used by snow and drainage. Public squalls
+    // still take the full path so they use precisely the same blend.
+    if(historyOnly&&(!squallEnd||t<=squallEnd-120||t>=squallEnd+115))
+      return {rain,snow,wind,climate};
     const wet=Math.max(climate?.moisture??0,cold?0:mix(a[2],b[2],building?ease((age-50)/94):ease(age/245)));
-    const storm=mix(+(from==='Thunderstorm'),+(to==='Thunderstorm'),fall);
+    const storm=Math.max(localStrike,mix(+(from==='Thunderstorm'),+(to==='Thunderstorm'),fall));
     let flash=0,thunder=null;
     // One broad sheet flash at most per cell. Sound arrives at 343 m/s.
     const cell=Math.floor(clock/33), n=key+Math.imul(cell,1543);
@@ -60,8 +99,9 @@ export function forecast(map,seed,startMinute,startDay){
     // Freeze the storm weight at the strike, including when the wave
     // reaches the listener after a slot boundary. The previous slot is
     // already at full strength throughout its last 14 seconds.
-    const atStrike=mix(+(from==='Thunderstorm'),+(to==='Thunderstorm'),
-      fallBlend(age-dt,building));
+    const atStrike=Math.max(mix(+(from==='Thunderstorm'),+(to==='Thunderstorm'),
+      fallBlend(age-dt,building)),band?.charged?
+      ease((phase-dt-41)/34)*(1-ease((phase-dt-band.life+54)/46)):0);
     if(dt>=0&&dt<11&&atStrike>.28&&sample(n+53)>.13){
       const strength=atStrike*(1.1-range/4800);
       flash=strength*ease(dt/.095)*Math.exp(-dt*4.3);

@@ -33,16 +33,28 @@ export function fitDeposit(map,b,material){
   mesh.matrixAutoUpdate=false;
   const base=new Float32Array(p.count);
   for(let i=0;i<p.count;i++)base[i]=p.getY(i);
+  // Fresh powder is independent of packed snow. At most 5 cm in 32
+  // steps keeps the largest single-step rise below 1.6 mm.
+  const steps=32;
   let previous=-1;
-  function settle(pack){
+  function settle(pack,fresh=0){
     const depth=Math.round(Math.min(64,Math.max(0,pack))*4);
-    if(previous===depth)return;
-    previous=depth;
+    const dust=Math.round(Math.min(1,Math.max(0,fresh))*steps);
+    const state=depth*(steps+1)+dust;
+    if(previous===state)return;
+    previous=state;
     const amount=(1-Math.exp(-depth/92))/(1-Math.exp(-64/23));
-    mesh.visible=depth>0;
-    for(let i=0;i<p.count;i++)p.setY(i,base[i]+amount*b.load[i]);
+    const powder=dust/steps;
+    mesh.visible=depth>0||dust>0;
+    for(let i=0;i<p.count;i++){
+      // Respect the authored falloff at finial collars and shedding edges.
+      // Always return to the lifted roof, even after repeated snowfalls.
+      const load=b.load[i];
+      p.setY(i,base[i]+amount*load+powder*Math.min(.05,.25*load));
+    }
     p.needsUpdate=true;
     geo.computeVertexNormals();
+    if(geo.boundingBox)geo.computeBoundingBox();
     geo.computeBoundingSphere();
   }
   settle(0);

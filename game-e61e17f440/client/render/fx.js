@@ -95,6 +95,7 @@ export function makeFx(scene,mobile=false) {
     shake: 0, hurt: 0, hurtDirs: [], hitMark: 0, marker: null, freshMark: false,
     confirm(marker) { fx.marker = marker; fx.hitMark = 1; fx.freshMark = true; },
 
+    clearWeather(){shower.clear();},
     weather(level) {
       terrain=level.map;
       shower.reset(level);
@@ -161,8 +162,8 @@ export function makeFx(scene,mobile=false) {
     },
     puff(x, y, z) { for (let i = 0; i < 2; i++) spark(x + r(0.15, -0.15), z * FLOOR_H + 0.06, y + r(0.15, -0.15), r(0.4, -0.4), r(0.5, 0.2), r(0.4, -0.4), 0.45, 0.13, [0.9, 0.94, 1], 0.28, { g: 1, drag: 2, grow: 0.3 }); },
 
-    update(dt, focus, viewH) {
-      uScale.value = viewH * 1.62; shower.update(dt,focus);
+    update(dt, focus, viewH, below=false) {
+      uScale.value = viewH * 1.62; shower.update(dt,focus,below);
       fx.shake = Math.max(0, fx.shake - dt * 2.6); fx.hurt = Math.max(0, fx.hurt - dt * 0.8);
       if (!fx.freshMark) fx.hitMark = Math.max(0, fx.hitMark - dt / (fx.marker === 'kill' ? .46 : .28));
       fx.freshMark = false;

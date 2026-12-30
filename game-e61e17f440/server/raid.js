@@ -17,9 +17,10 @@ import { schedule, stepIncidents, clearIncident, restartGrid, exposure } from '.
 import { signal, tow, moveMate } from './mates.js';
 import { treatment, actionPose, reloadPose, encodePose } from '../shared/sim/gestures.js';
 import { exitState } from '../shared/world/exfils.js';
-import {raidMinute} from '../shared/world/day.js';
+import {raidMinute,DAY_RATE} from '../shared/world/day.js';
 import { scrub } from './maintenance.js';
-import {calendarAt,raidDay,solar} from '../shared/world/year.js';
+import {pastWeather} from './weatherHistory.js';
+import {calendarAt,raidDay,solar,EPOCH,YEAR_S} from '../shared/world/year.js';
 /**
  * One live raid: the authoritative world, everyone in it, and everything lying about.
  *
@@ -107,9 +108,12 @@ export function createRaid(mapId, seed = randomSeed(), opts = {}) {
   const world = makeWorld({ map, seed });
   world.ticksLeft = map.durationTicks;
 
-  const now=calendarAt();
+  const ms=Date.now(),now=calendarAt(ms);
   const startDay=opts.startDay??now.day,startMinute=opts.startMinute??now.minute;
+  const year=Math.floor((ms-EPOCH)/(1000*YEAR_S));
+  const weatherStart=year*YEAR_S+(startDay*1440+startMinute)*60/DAY_RATE;
   const raid = {
+    weatherStart,weatherHistory:pastWeather(mapId,weatherStart),
     startDay, startMinute, daylight: solar(startDay,startMinute).daylight,
     id: nextRaidId++,
     mapId, seed, map, world, recordHit,
@@ -774,7 +778,7 @@ function greet(raid, p) {
   p.conn.send({
     restocked:supplyReport(raid,p),
     t: S2C.WELCOME, controls:[...raid.map.changed], outage:raid.map.outage, training:p.actor.training, you: p.actor.id, name: p.name, map: raid.mapId, role: p.role,
-    startDay: raid.startDay, startMinute: raid.startMinute, squallEnd: raid.squallEnd, hz: SIM.HZ, snapHz: NET.SNAPSHOT_HZ, tick: raid.world.tick, seed: raid.seed,
+    startDay: raid.startDay, startMinute: raid.startMinute, squallEnd: raid.squallEnd, weatherHistory: raid.weatherHistory, hz: SIM.HZ, snapHz: NET.SNAPSHOT_HZ, tick: raid.world.tick, seed: raid.seed,
     post:p.post && postStatus(p.post,p.stats), courier:dispatchInfo(p), reached: p.pendingVisits, from: p.spawnId, extracts: p.exits.map((e) => e.id), total: raid.map.durationTicks,
   });
   p.dirty = true;

@@ -13,7 +13,12 @@ for (const dir of ['client', 'server', 'shared']) for (const f of readdirSync(ro
 }
 assert(files > 60, `read ${files} files`); assert.deepEqual(bad, []);
 // And something called that was never brought in: only ever found out by whoever opens that page. The raid bag came up empty.
-const bare = (t) => t.replace(/\/\*[^]*?\*\/|(^|\s)\/\/.*$/gm, ' ');
+// A marked, static GLSL block calls the shader built-in clamp. Keep checking
+// every JS call in that same file, including any interpolated templates.
+const shaderBuiltins = t => t.replace(/\/\*\s*glsl\s*\*\/\s*`[^`$]*`/g,
+  block => block.replace(/\bclamp\(/g, 'glslClamp('));
+assert.equal(shaderBuiltins('/* glsl */`clamp(x,0.,1.)`; clamp(y,0,1)'), '/* glsl */`glslClamp(x,0.,1.)`; clamp(y,0,1)');
+const bare = (t) => shaderBuiltins(t).replace(/\/\*[^]*?\*\/|(^|\s)\/\/.*$/gm, ' ');
 const known = new Set(all.flatMap(([, text]) => [...text.matchAll(/^export (?:async )?(?:function\*?|const|let|class) (\w+)/gm)].map((m) => m[1]))), missing = [];
 for (const [name, text, body] of all) {
   const code = bare(body), brought = new Set([...text.matchAll(/^import([^;]*);/gm)].flatMap((m) => m[1].match(/\w+/g)));

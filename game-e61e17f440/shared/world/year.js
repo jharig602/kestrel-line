@@ -96,7 +96,8 @@ function build(id){
    const amount=precipitation(skies[a][2],skies[b][2],sec%PERIOD,sec);
    const snow=t<=.8?amount*(.89+.18*amount)/steps:0;
    const rain=t>.8?amount*(.57+.41*amount)/steps:0;
-   const melt=Math.min(depth,(Math.max(0,t)*.046+.009)/steps+rain*.23);
+   // Subzero dry air preserves the entire pack until the next thaw.
+   const melt=Math.min(depth,(Math.max(0,t)*.046+.009*clamp(t))/steps+rain*.23);
    depth=Math.min(64,depth+snow-melt);
    water=clamp(water*drying+melt*.44+rain*.55);
  }
@@ -106,10 +107,12 @@ const history=id=>cache.get(id)||build(id);
 export function skyAt(id,slot){
   return history(id).sky[wrap(slot,hours/4)];
 }
-export function climate(id,day,minute){
+export function climate(id,day,minute,thermalOnly=false){
  const {temp,cover,wet}=history(id);
  const h=wrap(day*24+minute/60,hours),i=Math.floor(h),j=(i+1)%hours;
  const read=a=>mix(a[i],a[j],h-i);
+ // The history replay needs the same air temperature but no solar or foliage work.
+ if(thermalOnly)return {degrees:read(temp)};
  const portion=h*steps,k=Math.floor(portion);
  // Within a five-minute step, restrict gains to the part of the
  // step that actually has flakes. A front can start or end mid-step,
@@ -138,6 +141,6 @@ export function climate(id,day,minute){
  return {...dateAt(day),minute,sun:solar(day,minute),degrees,pack,snow,green,leaf,bloom,
    moisture:budget(wet),temperature:Math.round(degrees)+'°C'};
 }
-export function climateAfter(id,startDay,startMinute,elapsed){
- return climate(id,raidDay(startDay,startMinute,elapsed),raidMinute(startMinute,elapsed));
+export function climateAfter(id,startDay,startMinute,elapsed,thermalOnly=false){
+ return climate(id,raidDay(startDay,startMinute,elapsed),raidMinute(startMinute,elapsed),thermalOnly);
 }

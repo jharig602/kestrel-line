@@ -1,3 +1,6 @@
+import {surfaceClimate} from '../accumulation.js';
+import {mirrorField} from './puddles.js';
+import {stormPulse} from '../storm.js';
 import {roofSnowIndices} from './roofs.js';
 import {updateShoots} from './wild.js';
 import {updateCrowns} from './linden.js';
@@ -239,6 +242,7 @@ export function makeView(canvas) {
   };
   function installLevel(level){
     view.level=level;
+    U.uReflection.value=mirrorField(THREE,level.map);
     scene.add(view.level.root);
     initPeople(view.level.floors.map((f) => f.lamp));
     view.fx.setMap(view.level);
@@ -257,10 +261,13 @@ export function makeView(canvas) {
     if (!force && weather===view.weather && Math.abs(view.minute-minute)<.025) return;
     view.weather=weather;
     const area=view.level.map;
-    const c=view.climate=area.light==='dark'||area.id==='practice'?null:weather.climate??climate(area.id,calendarAt().day,minute);
+    const priorClimate=area.light==='dark'||area.id==='practice'?null:weather.climate??climate(area.id,calendarAt().day,minute);
+    const load=priorClimate?weather.deposits:null;
+    const c=view.climate=surfaceClimate(priorClimate,load);
+    U.uSettled.value.set(load?.water??0,load?.powder??0);
     updateCrowns(c);
     updateShoots(c);
-    if(view.level.roofDeposits)for(const settle of view.level.roofDeposits)settle(c?.pack??0);
+    if(view.level.roofDeposits)for(const settle of view.level.roofDeposits)settle(c?.pack??0,load?.powder??0);
     const cover=c?.snow??0;
     if(view.level.roofCover!==cover){
       view.level.roofCover=cover;
@@ -276,6 +283,7 @@ export function makeView(canvas) {
       U.uYear.value.set(0,0,0,0);U.uClimate.value.set(0,0,0,0);
     }
     U.uSky.value.set(0,0,0,0);
+    U.uFront.value.set(0,0,0,0);
     U.uStorm.value.set(0,0,0,0);
     view.minute = minute;
     const m = view.level.mood;
@@ -300,8 +308,11 @@ export function makeView(canvas) {
       return;
     }
     const {cloud,fog,rain,snow,wet,wind,flash}=weather;
+    const front=stormPulse(weather);
+    const pulse=gentle?0:front.lightning;
+    U.uFront.value.set(front.gust,front.whiteout,front.downpour,pulse);
     U.uSky.value.set(cloud,fog,rain,snow);
-    U.uStorm.value.set(wet,wind,gentle?0:flash,lightsAt(c.sun.daylight));
+    U.uStorm.value.set(Math.max(wet,U.uSettled.value.x),wind,gentle?0:flash,lightsAt(c.sun.daylight));
     const day = c.sun.daylight, warmth = 4*day*(1-day);
     // The moon completes the other half of the arc, continuous at midnight.
     const hour=c.sun.hour;
@@ -338,6 +349,24 @@ export function makeView(canvas) {
     linear.setRGB(.16+.30*day+.11*warmth,.225+.295*day,.325+.255*day,THREE.SRGBColorSpace);
     blend.setRGB(.052+.27*day,.091+.29*day,.163+.27*day);
     linear.lerp(blend,Math.min(1,fog*.83+snow*.28));
+    // Clouds absorb warm, directional light. Snow scatters diffuse light
+    // back up from the ground. One cool flash colours both air and shadows.
+    const squall=front.downpour, spindrift=front.whiteout;
+    const deep=squall*(.48+.52*front.gust);
+    const bolt=pulse*(1-.76*U.uIn.value);
+    if(rain>0||snow>0||bolt>0){
+      sun.intensity*=1-.34*deep-.24*spindrift;
+      hemi.color.lerp(blend.set(0xacc5d8),.37*deep+.22*spindrift);
+      hemi.groundColor.lerp(blend.set(0xb5cdd8),snow*(.09+.31*spindrift));
+      hemi.intensity*=1-.22*deep+.08*spindrift;
+      fill.color.lerp(blend.set(0xbed9ff),.4*deep+.53*bolt);
+      fill.intensity+=.48*bolt;
+      hemi.intensity+=.59*bolt;
+      linear.lerp(blend.setRGB(.15+.14*day,.2+.16*day,.26+.18*day),.54*deep);
+      linear.lerp(blend.setRGB(.18+.5*day,.24+.5*day,.32+.5*day),.26*snow+.50*spindrift);
+      linear.lerp(blend.setRGB(.68,.8,1.),.55*bolt);
+      scene.background.lerp(linear,.58*Math.max(snow,rain));
+    }
     U.uHaze.value.set(linear.r,linear.g,linear.b,1-.05*day);
   };
   view.unload = () => {
@@ -345,6 +374,8 @@ export function makeView(canvas) {
     keep();
     for (const p of [...view.people.values(), ...view.corpses.values()]) p.remove();
     for (const l of view.loose.values()) dropLoose(l);
+    view.fx.clearWeather();
+    U.uReflection.value?.dispose();U.uReflection.value=null;U.uSettled.value.set(0,0);
     releaseDrops(); view.people.clear(); view.corpses.clear(); view.loose.clear(); view.looks.clear();
     if (view.me) { view.me.remove(); view.me = null; }
     forgetPeople();
@@ -535,7 +566,7 @@ export function makeView(canvas) {
         if(l.userData.glow)l.userData.glow.material.opacity=.19+.047*Math.sin(now/630+l.position.x*3);
       } }
 
-    view.fx.update(dt, view.target, gl.domElement.height);
+    view.fx.update(dt, view.target, gl.domElement.height, me.z===map.basement);
     finish.begin(); gl.setClearColor(0, 1); gl.render(scene, cam); finish.finish(now, cam);
   };
 
