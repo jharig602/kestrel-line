@@ -1,0 +1,205 @@
+/* Kestrel Line • common interface. Keep live inventory cells, input hitboxes
+   and game-world canvases at the sizes chosen by the renderer. */
+:root {
+  --kl-base:#090f16;--kl-dark:#0e1720;--kl-panel:#131f2a;--kl-lift:#1b2c38;
+  --kl-line:#829eae40;--kl-type:#f4f5f0;--kl-muted:#b0c2cc;
+  --kl-accent:#ffc374;--kl-teal:#9aead9;--kl-moss:#143430;--kl-warm:#3f3021;
+  --kl-face:system-ui,-apple-system,sans-serif;
+}
+.ui-symbol {display:inline-block;flex:none;width:1.24em;height:1.24em;background:currentColor;mask:var(--symbol-url) center/contain no-repeat;vertical-align:middle;pointer-events:none}
+.menuscreen.command {color:var(--kl-type);background-color:var(--kl-base)}
+.menuscreen.command .page {background:radial-gradient(ellipse at top left,#1b2e3b5c,transparent 70%),#09131ce6}
+.menuscreen.command :is(button,input,select,summary):focus-visible,.result.report button:focus-visible,.bagscreen button:focus-visible {outline:2px solid #ffe09b;outline-offset:-2px}
+.menuscreen.command :is(input,select):not([type=range]):not([type=checkbox]) {color:#e2edf1;border-color:#4c6472;background-color:#0b151d}
+.menuscreen.command input::placeholder {color:#a7b8c2;opacity:1}
+.menuscreen.command :is(.hint,.sub) {color:var(--kl-muted)}
+/* Main navigation */
+html body .menuscreen.command .bar.command-bar {
+  flex:none;display:flex;align-items:center;flex-wrap:nowrap;gap:clamp(12px,1.55vw,34px);
+  height:clamp(66px,7.5dvh,84px);padding:0 clamp(16px,2.75vw,66px);
+  background:linear-gradient(180deg,#121e29,#0a1119);border:0;border-bottom:1px solid #75899755;box-shadow:0 5px 22px #01050945
+}
+.command-bar .wordmark {display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:none}
+.command-bar .wordmark .brand {display:flex;margin:0;gap:9px;align-items:center;letter-spacing:.11em;font:600 18px/1.15 var(--title);letter-spacing:.11em}
+.command-bar .wordmark .brand::before {width:35px;height:29px;margin:0}
+.command-bar .wordmark .ver {display:flex;align-items:center;gap:7px;margin-left:44px;font:11px var(--mono);text-transform:uppercase;color:#91a7b4}
+.command-bar .wordmark .ver b {color:#ced8df}
+.menuscreen.command .command-bar>nav {height:100%;display:flex;align-items:stretch;flex:1 1 auto;margin:0;order:0;min-width:0;overflow-x:auto;scrollbar-width:none}
+html body .menuscreen.command .command-bar nav button[data-tab] {
+  display:flex;align-items:center;justify-content:center;gap:8px;position:relative;white-space:nowrap;
+  min-width:max-content;flex:1 0 auto;min-height:0;height:100%;margin:0;padding:0 clamp(6px,.94vw,24px);
+  font:600 clamp(14px,1.1vw,18px)/1.2 var(--title);letter-spacing:.055em;text-transform:uppercase;
+  border:0;box-shadow:none;border-radius:0;background:none;color:#bfcdd6
+}
+.command-bar [data-tab] .ui-symbol {width:18px;height:18px}
+html body .menuscreen.command .command-bar nav button[data-tab]::before,
+html body .menuscreen.command .command-bar .utilities button:not(.full)::before {display:none}
+html body .menuscreen.command .command-bar nav button[data-tab]:hover {color:#fff;background:#7fc5ca12}
+html body .menuscreen.command .command-bar nav button[data-tab].on {background:linear-gradient(0deg,#78e7d122,transparent);box-shadow:inset 0 -3px var(--kl-teal);color:var(--kl-teal)}
+html body .menuscreen.command .command-bar nav button[data-tab=deploy] {color:var(--kl-accent)}
+html body .menuscreen.command .command-bar nav button[data-tab=deploy].on {background:linear-gradient(0deg,#ffb45124,transparent);box-shadow:inset 0 -3px var(--kl-accent)}
+.menuscreen.command .command-bar .notice-count {position:static;display:grid;place-items:center;background:#ffc375;color:#231810;font:700 11px/1 var(--kl-face);border:none;box-shadow:none;min-width:18px;height:18px;padding-inline:4px;border-radius:5px}
+.command-bar .utilities {display:flex;align-items:center;gap:5px;flex:none}
+html body .menuscreen.command .command-bar .utilities button {margin:0;font:600 15px var(--title);text-transform:none;letter-spacing:.025em;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;background:#91b8d00c;color:#dde8ee;border:1px solid #8bafc52e;border-radius:4px;height:37px;min-width:37px;min-height:0;padding:0 10px;width:auto}
+html body .menuscreen.command .command-bar .utilities button:is(.full,.settings-open) {padding:0;width:37px}
+.command-bar .settings-open span {display:none}
+html body .menuscreen.command .command-bar .utilities button:is(.hot,.money) {color:var(--kl-accent);font-variant-numeric:tabular-nums}
+html body .menuscreen.command .command-bar .utilities button:hover {background-color:#263e4b;border-color:#7892a3;color:#fff}
+.menuscreen.command .bar .utilities .full svg {width:18px;height:18px}
+.command .station-strip:has(:is(.market-switch,.records-head)){display:block}
+html body .menuscreen.command .station-strip>:is(.market-switch,.records-head) {
+  height:auto;display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:7px clamp(16px,3vw,60px);border:0;
+  box-shadow:none;background:linear-gradient(105deg,#162a37,#0a141d)
+}
+.command .station-strip>:is(.market-switch,.records-head)::before,.command .station-strip>:is(.market-switch,.records-head)::after {display:none}
+.command .station-strip :is(.market-switch,.records-head) button,.command .browse-base {
+  display:flex;align-items:center;border:1px solid #6f94a952;background:#172a38;color:#c9d8e0;min-height:36px;
+  width:auto;padding:5px 17px;margin:0;font:600 15px var(--title);letter-spacing:.025em;border-radius:3px
+}
+.command .station-strip :is(.market-switch,.records-head) button:is([aria-pressed=true],:hover),
+.command .browse-base:is(:hover,[aria-expanded=true]) {background:#183f3e;color:#a9ffea;border-color:#76d5c2}
+.command .station-strip .records-head strong {padding:0 14px 0 0;letter-spacing:.05em;font:600 19px var(--title);color:#ffcf93;text-transform:uppercase;box-shadow:none;background:none;border:none}
+.command .station-strip {border-color:var(--kl-line)}
+.command .station-strip>div:has(>.station-copy) {height:clamp(55px,7.5dvh,86px)}
+.command .station-strip .station-copy>h1 {font:600 clamp(23px,2.1vw,34px)/1.1 var(--title);letter-spacing:.055em}
+.command .station-strip .station-copy>span {font-size:12px;letter-spacing:.13em}
+.command .station-strip .station-copy {gap:2px}
+/* Deployment */
+.command .signal-home:not(.with-squad) .signal-scene {align-items:center}
+.command .signal-home:not(.with-squad) .signal-scene {grid-template-columns:minmax(0,41%) minmax(342px,28%)}
+.command .page .signal-home {--rim:clamp(30px,4vw,92px)}
+.command .signal-home:not(.with-squad)::before {background:linear-gradient(90deg,#030b14d6,transparent 48% 63%,#040911bf),linear-gradient(0deg,#040d17df,transparent 52%)}
+.command .signal-home:not(.with-squad) .signal-route .briefing h1 {font-size:clamp(42px,4.5vw,88px);line-height:1.08;text-wrap:balance;letter-spacing:.015em}
+.command .signal-home .signal-route .briefing .brief-meta {color:#e0ecf3;font-size:15px;margin-top:14px}
+.command .signal-home .signal-route .briefing .brief-copy p {font-size:15px;line-height:1.5;color:#d2dfe5}
+.command .signal-home .signal-route .briefing .brief-copy .brief-who {font-size:14px}
+.command .signal-route .route-kicker strong {padding:4px 9px;letter-spacing:.1em;color:var(--kl-teal);background:#0e3936e0;border:1px solid #5eaf9f66}
+.command .signal-route .route-kicker b {font:600 14px var(--title);letter-spacing:.09em;color:var(--kl-teal)}
+.command .signal-home .route-actions {margin-top:20px;gap:9px}
+.command .signal-home .route-actions button {border-radius:3px;min-height:44px;letter-spacing:.04em;background:#0c1b28eb}
+.command .signal-home .route-actions .choose-route {color:#112322;background:#a6e6d9;border-color:#a6e6d9}
+.command .signal-home .route-actions .choose-route:hover {background:#d1fff3;color:#112322}
+.command .signal-home .route-objectives {display:flex;flex-direction:column;gap:1px;margin-top:clamp(12px,2.4dvh,35px);max-width:388px;border-left:3px solid #ffbb66;background:#30414d;box-shadow:0 9px 30px #050c1366}
+.command .signal-home .route-objectives button {width:100%;max-width:none;display:flex;align-items:center;justify-content:space-between;text-align:left;min-height:56px;gap:12px;margin:0;border:0;border-radius:0;padding:10px 14px;background:#0c1b27f7}
+.command .signal-home .route-objectives button:hover {background:#1b3446}
+.command .route-objectives button>.ui-symbol {font-size:19px;color:#ffc36f;flex:none}
+.command .route-objectives button>.ui-symbol:last-child {margin-left:auto;font-size:14px;color:#c2d5e2}
+.command .route-objectives button>span {display:grid;gap:3px}
+.command .route-objectives button b {font:600 17px/1.3 var(--title);text-transform:none;letter-spacing:.02em;color:#f5f5f2}
+.command .route-objectives button small {font:600 12px/1.25 var(--title);letter-spacing:.1em;text-transform:uppercase;color:#9bb5c6}
+.command .route-objectives .priority-task small {color:#ffd090}
+.command .signal-home.with-squad .route-objectives .priority-task {display:none}
+.command .signal-home .ready-rail {align-self:center;gap:0;max-height:calc(100% - 36px);padding:0;border:1px solid #8399a366;border-top:2px solid #97ddcf;background:linear-gradient(145deg,#162837f7,#0a151ff7);box-shadow:0 12px 48px #0006;border-radius:4px}
+.command .signal-home .ready-pack {background:none;border:0}
+.command .signal-home .ready-pack header {padding:13px 16px;border-bottom-color:#60839747}
+.command .signal-home .ready-pack header strong {font-size:24px}
+.command .signal-home .ready-pack .ready-weapon {background:radial-gradient(ellipse,#64889338,transparent 68%);padding:8px 18px}
+.command .signal-home .ready-pack .ready-weapon img {height:clamp(56px,8dvh,108px);transform:none}
+.command .signal-home .ready-pack .ready-tools button {min-height:38px;font-size:15px;border-color:var(--kl-line);background:#2639479e;color:#dce9ed}
+.command .signal-home .ready-go {display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:none;border:0}
+.command .signal-home .ready-go .risk {padding:3px 6px;background:none;font-size:18px}
+.command .signal-home .ready-go .risk span {font-size:12px;letter-spacing:.08em;color:#ffce89}
+.command .signal-home .kit-check {margin:0;background:#08141e9c;border-left-color:#e9b46c}
+.command .signal-home .kit-check summary {min-height:36px}
+.command .signal-home .check-body {gap:5px}
+.prep-row {display:flex;justify-content:space-between;align-items:center;gap:7px;color:#d5e4ec}
+.prep-row button {min-height:34px;white-space:nowrap}
+.command .signal-home .ready-go .carestrip {position:relative;background:#163a375c;border-color:#73a99d66;padding:8px 10px}
+.command .signal-home .ready-go .carestrip.fine>span {display:none}
+.command .signal-home .ready-rail .raid-starts {padding:7px 12px 13px;gap:7px}
+.command .signal-home .ready-go .start {border-radius:3px;padding:10px 5px;min-height:55px}
+.command .signal-home .ready-go .start:not(.scav,.lan):enabled {background:linear-gradient(105deg,#ffd48b,#ffb34e);border:1px solid #ffce76;color:#211707;box-shadow:none}
+.command .signal-home .ready-go .start.scav:enabled {background:#163b37;border:1px solid #75cbbb8f;color:#b8ffeb}
+.command .signal-home .ready-go .start:is(.scav,.lan):enabled span {color:#d0e5df}
+.command .signal-home .ready-go .start:enabled:hover {filter:brightness(1.12)}
+.command .signal-home .ready-go .start span {font-size:13px}
+.command .signal-home .signal-links {display:flex;padding-inline:var(--rim);background:#08131df2;border-color:var(--kl-line);gap:0}
+.command .signal-home .signal-links button {display:flex;align-items:center;gap:9px;min-height:52px;padding:0 clamp(14px,1.6vw,30px);font:600 15px var(--title);letter-spacing:.055em;color:#dbe7ed;border-color:var(--kl-line)}
+.command .signal-links button::before {display:none!important}
+.command .signal-links .ui-symbol {color:var(--kl-teal)}
+.command .signal-home .signal-links button:hover {background:#243d4e}
+.command .signal-home .signal-links .crew-link {padding-left:0}
+.command .signal-home .signal-links button.game-slots {margin-left:auto;color:#bdcfdb}
+@media(max-width:1320px) {
+ .command-bar .wordmark .brand {font-size:15px}
+ html body .menuscreen.command .bar.command-bar {padding-inline:16px;gap:12px}
+ html body .menuscreen.command .command-bar nav button[data-tab] {gap:6px;padding:0 8px}
+ .command-bar .utilities .mail-link>span {display:none}
+}
+@media(max-width:1140px),(max-height:650px) {
+ .command-bar .wordmark {display:none}
+ html body .menuscreen.command .bar.command-bar {height:54px}
+ .command .signal-home:not(.with-squad) .signal-scene {grid-template-columns:minmax(0,45%) minmax(300px,34%)}
+ .command .signal-home .ready-rail {max-height:calc(100% - 16px)}
+ .command .signal-home .ready-pack header {padding:6px 10px}
+ .command .signal-home .ready-pack header strong {font-size:18px}
+ .command .signal-home .ready-pack .ready-weapon {padding:3px 10px}
+ .command .signal-home .ready-pack .ready-weapon img {height:49px}
+ .command .signal-home .ready-go,.command .signal-home .ready-rail .raid-starts {padding:6px 8px;gap:4px}
+ .command .signal-home .ready-go .start {padding-block:5px;min-height:44px}
+ .command .signal-home .ready-go .start b {font-size:17px;letter-spacing:.045em}
+ .command .signal-home .signal-links button {min-height:42px;font-size:14px}
+ .command .signal-home .signal-route .briefing .brief-copy p {font-size:14px}
+}
+@media(max-width:940px),(max-height:520px) {
+ html body .menuscreen.command .bar.command-bar {height:46px;padding:0 7px;gap:6px}
+ html body .menuscreen.command .command-bar nav button[data-tab] {font-size:14px;text-transform:none;padding:0 7px;letter-spacing:.015em}
+ .command-bar [data-tab] .ui-symbol,.command-bar .utilities button>span {display:none}
+ html body .menuscreen.command .command-bar .utilities button {padding:0 7px;font-size:13px;height:34px;min-width:33px}
+ .command-bar .utilities {gap:3px}
+ html body .menuscreen.command .command-bar .utilities button:is(.full,.settings-open){width:33px}
+ .menuscreen.command .command-bar .notice-count {font-size:10px;min-width:14px;height:15px;padding-inline:2px}
+ html body .menuscreen.command .station-strip>:is(.market-switch,.records-head){padding:3px 8px;gap:5px}
+ .command .station-strip :is(.market-switch,.records-head) button,.command .browse-base {font-size:13px;min-height:30px;padding:3px 10px}
+ .command .station-strip .records-head strong {font-size:15px}
+ .command .page .signal-home {--rim:16px}
+ .command .signal-home:not(.with-squad) .signal-scene {grid-template-columns:minmax(0,48%) minmax(252px,38%)}
+ .command .signal-home .route-actions {margin-top:10px;gap:5px}
+ .command .signal-home .route-actions button {min-height:34px;font-size:13px}
+ .command .signal-home .route-objectives {margin-top:9px}
+ .command .signal-home .route-objectives button {gap:6px;min-height:36px;padding:6px 9px}
+ .command .signal-home .route-objectives button b {font-size:14px}
+ .command .signal-home .route-objectives button small {font-size:11px;letter-spacing:.04em}
+ .command .signal-home .route-objectives button>span {gap:1px}
+ .command .signal-home .signal-links button {min-height:39px;font-size:12px;letter-spacing:.015em;padding-inline:10px;gap:5px}
+ .command .signal-home .ready-pack .ready-tools button {min-height:34px;font-size:13px}
+ .command .signal-home .ready-go .start span {font-size:11px}
+ .command .signal-home .signal-route .briefing .brief-meta {font-size:12px;margin-top:6px}
+}
+@media(max-height:520px) and (orientation:landscape) {
+ .command .signal-home .ready-pack .ready-weapon,.command .signal-home .ready-pack header {display:none}
+ .command .signal-home .ready-rail {max-height:calc(100% - 8px)}
+ .command .signal-home .kit-check summary {min-height:30px}
+ .command .signal-home .ready-rail .raid-starts,.command .signal-home .ready-go {padding:4px 6px;gap:3px}
+ .command .signal-home .ready-go .risk {padding:1px 4px;font-size:15px}
+ .command .signal-home .ready-go .carestrip {padding:5px}
+ .command .signal-home .ready-go .start {min-height:40px;padding:4px}
+ .command .signal-home .ready-go .start b {font-size:15px}
+ .command .signal-home:not(.with-squad) .signal-route .briefing h1 {font-size:clamp(25px,4.3vw,38px)}
+ .command .signal-home .signal-route .route-kicker {margin-bottom:7px}
+ .command .signal-home .signal-route .route-kicker b {font-size:11px}
+ .command .signal-home .signal-route .briefing .brief-copy p {display:none}
+ .command .signal-home .route-objectives .route-summary small {display:none}
+ .command .signal-home .route-objectives .route-summary {min-height:33px}
+}
+@media(max-width:700px) {
+ html body .menuscreen.command .command-bar nav button[data-tab] {font-size:12px;padding:0 5px;gap:3px}
+ html body .menuscreen.command .bar.command-bar {gap:4px;padding:0 4px;height:42px}
+ .command .page .signal-home {--rim:9px}
+ .command .signal-home .signal-links button {padding-inline:8px}
+ .command .signal-home:not(.with-squad) .signal-scene {grid-template-columns:minmax(0,48%) minmax(229px,45%)}
+ .command .signal-home .route-objectives button>.ui-symbol:first-child {display:none}
+ .command .signal-home.with-squad .signal-scene {grid-template-columns:minmax(0,1fr) 44%}
+ .command .signal-home.with-squad .route-objectives {margin:0}
+ .command .signal-home.with-squad .route-objectives button {padding:4px}
+ .command .signal-home.with-squad .route-actions {margin:0}
+}
+@media(orientation:portrait) and (max-width:700px){
+ html body .menuscreen.command .bar.command-bar {flex-wrap:wrap;height:auto}
+ .menuscreen.command .command-bar>nav {order:2;flex-basis:100%;height:37px}
+ .command-bar .wordmark {display:flex}
+ .command-bar .wordmark .ver {display:none}
+ .command-bar .utilities {margin-left:auto}
+ .command .signal-home .ready-rail {max-height:none}
+ .command .signal-home .signal-links {overflow:auto}
+}
