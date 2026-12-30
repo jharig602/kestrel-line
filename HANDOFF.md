@@ -2494,3 +2494,19 @@ Claude, from main at `9bd7b16`.
 
 - The other rail and road conflicts in #149, and the room list in #153, a map at a time.
 - Sharing a route has not been tried on two real devices yet.
+
+## v2.49 • Every room made over • game-09a30986af
+
+Claude, from main at `23ef210`.
+
+### Changed
+
+- **All eight room branches** from Graphics are joined, with **lighting** (`dc98a80`), **Pass 15** (`649f9bb`) and the **visual polish** (`2a08c76`). `roomPlans.js` registers all eight; Freight now uses the shared `hasRoomDetails` code like the others.
+- **Roads:** nine trees on the Crossing, the Hotel's Hunting Stand and two Tunnel jacks moved or gone, and no roadside prop stands on a track. `test/clearRoads.mjs` guards it.
+- **Loot:** `FURNITURE.FULL` in `shared/tuning.js` keeps a well furnished map from being a gold mine. Machinery is scenery.
+- **`openPockets(map)`** moves a loose box into a gap it would have shut off. `SPECIALTIES` is in `shared/world/draws.js`.
+- **Tests:** exact counts of fittings became "no design is gone from every map" (`workFixtures`, `quarters`, `lodgings`, `venueBenches`). `summitFronts` allows the Hotel's new awning. `galleryRail` matches the track without its jack.
+
+### Open
+
+- Sharing a route has not been tried on two real devices yet.
