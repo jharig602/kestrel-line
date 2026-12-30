@@ -14,7 +14,7 @@ import { HIRE, SIM } from '../../shared/tuning.js';
 import { BTN } from '../../shared/sim/commands.js';
 import { STANCE } from '../../shared/sim/actor.js';
 import { angleDelta } from '../../shared/core/mathx.js';
-import { navFor, randomPoint, clearWalk } from './nav.js';
+import { navFor, randomPoint, clearWalk, snap, pointOf } from './nav.js';
 import { openWay } from './tactics.js';
 import { pickings } from './gearing.js';
 
@@ -55,6 +55,36 @@ export function strays(raid, bot, goal, state) {
   return (goal.z || 0) !== at.z || gap(goal, at) > (bot.order.hold ? HIRE.ROOM : HIRE.TETHER);
 }
 
+// Only movement follows the file. The player still owns the orders,
+// threat response, revive decisions and maximum separation.
+export function followActor(raid,bot,p){
+  let guide=p.actor;
+  for(const other of raid.bots){
+    if(other===bot)break;
+    if(other.employer!==p || other.order?.hold || other.gone || !other.actor.alive ||
+       other.actor.health?.down || other.down || other.state==='down')continue;
+    if(other.actor.z===p.actor.z && gap(other.actor,p.actor)<HIRE.TETHER)guide=other.actor;
+  }
+  return guide;
+}
+
+// Find a connected standing spot behind the guide. A stationary contractor
+// may be watching the rear, so use the direction of travel from the player.
+function fileSpot(raid,guide,owner,side){
+  const nav=navFor(raid.map);
+  const way=Math.hypot(guide.vx,guide.vy)>.5?Math.atan2(guide.vy,guide.vx):
+    guide===owner?owner.aim:Math.atan2(owner.y-guide.y,owner.x-guide.x);
+  for(const turn of [0,.62,-.62,1.25,-1.25,1.86,-1.86,Math.PI]){
+    const angle=way+turn*side;
+    const cell=snap(nav,guide.x-2.45*Math.cos(angle),guide.y-2.45*Math.sin(angle),guide.z,1);
+    if(cell<0)continue;
+    const q=pointOf(nav,cell);
+    if(q.z===guide.z && gap(q,guide)>1.75 && gap(q,owner)>1.75 &&
+       gap(q,owner)<6.4 && clearWalk(nav,guide,q))return q;
+  }
+  return null;
+}
+
 const fast = (l) => l.sprinting || l.jogging;
 /**
  * You are off, and they are not. Whatever they were shooting at, they leave it and come: nobody stays behind to finish a
@@ -79,7 +109,7 @@ export function legs(bot, along) {
 
 /** Is it time to run? When you do, unless they are at your heels; and once they have dropped behind, until they are back with you. */
 export function keepsUp(raid, bot) {
-  const l = bot.employer.actor, d = gap(l, bot.actor), away = l.z !== bot.actor.z;
+  const l = followActor(raid,bot,bot.employer), d = gap(l, bot.actor), away = l.z !== bot.actor.z;
   if (bot.softly || bot.order.hold) return bot.chasing = false;
   return bot.chasing = fast(l) || bot.called ? away || d > HIRE.HEEL : away || d > (bot.chasing ? HIRE.KEEP : HIRE.RUN);
 }
@@ -108,10 +138,19 @@ export function accompany(raid, bot, go) {
 
   const at2 = gearing(raid, bot, l, t, go); if (at2) return at2;
   bot.softly = l.stance !== STANCE.STAND ? BTN.CROUCH : p.last.buttons & BTN.WALK ? BTN.WALK : 0;
-  const n = hiresOf(raid, p).indexOf(bot), side = n % 2 ? -1 : 1, moving = Math.hypot(l.vx, l.vy) > 0.5;
+  const roster=hiresOf(raid,p),n=roster.indexOf(bot),side=n%2?-1:1;
+  const guide=followActor(raid,bot,p),moving=Math.hypot(guide.vx,guide.vy)>.5;
+  const chained=guide!==l,dist=gap(a,guide);
+  if(bot.followId!==guide.id){
+    if(bot.state==='walk')bot.path=null;
+    bot.followId=guide.id;
+  }
+  const close=dist<1.36 || d<1.36;
+  const paired=chained || roster.some(b=>b!==bot && b.employer===p && b.actor.alive && !b.order.hold && !b.actor.health.down);
+  const stopAt=paired?(moving?2.55:3.18):fast(l)?HIRE.HEEL:HIRE.KEEP+(moving?0:1.5);
   // In front of the gun is no place to be.
   const inFront = l.z === a.z && d < HIRE.LINE && (p.last.buttons & BTN.ADS || l.weapon?.sinceShot < 1.5) && Math.abs(Math.sin(angleDelta(l.aim, Math.atan2(a.y - l.y, a.x - l.x)))) * d < 1 && Math.cos(angleDelta(l.aim, Math.atan2(a.y - l.y, a.x - l.x))) > 0;
-  if (!inFront && a.z === l.z && d < (fast(l) ? HIRE.HEEL : HIRE.KEEP + (moving ? 0 : 1.5))) {
+  if (!inFront && a.z===l.z && dist<stopAt && (!chained || d<6.4) && (!close || moving)) {
     still(bot, t);
     const blow = t - p.fight.lastTick * SIM.DT < 3 && raid.world.actors.get(p.fight.blows.at(-1)?.id);
     // Where they were shot at from, which is what the red arc tells you; what you are shooting at; or else behind you.
@@ -120,13 +159,20 @@ export function accompany(raid, bot, go) {
     else if (t >= bot.glanceAt) { bot.look = openWay(raid, a, l.aim + (n % 2 ? -1.6 : Math.PI)); bot.glanceAt = t + raid.rng.range(1.6, 3.2); }
     return 'stand';
   }
-  // On their way already, to somewhere that will still do.
-  if (bot.path && bot.goal.z === l.z && gap(bot.goal, l) < HIRE.KEEP + 0.5 && !inFront && (!fast(l) || gap(bot.goal, a) > HIRE.HEEL)) return 'go';
-  if (bot.path && t < bot.repath - 1.6) return 'go';
-  // At a run you are gone from where you were by the time they get there: they make for where you will be.
-  if (fast(l) && l.z === a.z) { const s = HIRE.AHEAD, at = { x: l.x + l.vx * s, y: l.y + l.vy * s, z: l.z }; if (clearWalk(navFor(raid.map), l, at) && go(raid, bot, at, 'walk')) return 'go'; }
-  const spot = place(raid, l, moving ? Math.atan2(l.vy, l.vx) : l.aim, side, inFront);
-  if (!go(raid, bot, spot, 'walk') && !go(raid, bot, { x: l.x, y: l.y, z: l.z }, 'walk')) { still(bot, t); bot.until = t + 1; }
+  // Spread out again after a choke point without pushing or teleporting.
+  if(bot.path && t<bot.repath-1.6)return 'go';
+  const open=bot.path && bot.goal.z===guide.z && !inFront && !close;
+  if(open && gap(bot.goal,guide)<HIRE.KEEP+.5 && (!fast(guide)||gap(bot.goal,a)>HIRE.HEEL))return 'go';
+  if(fast(guide) && guide.z===a.z && !inFront){
+    const at={x:guide.x+guide.vx*HIRE.AHEAD,y:guide.y+guide.vy*HIRE.AHEAD,z:guide.z};
+    if(clearWalk(navFor(raid.map),guide,at) && go(raid,bot,at,'walk'))return 'go';
+  }
+  const spot=inFront?place(raid,l,l.aim,side,true):
+    (paired||close?fileSpot(raid,guide,l,side):null) ||
+    place(raid,guide,moving?Math.atan2(guide.vy,guide.vx):guide.aim,side,false);
+  if(!go(raid,bot,spot,'walk') && !go(raid,bot,{x:guide.x,y:guide.y,z:guide.z},'walk')){
+    still(bot,t);bot.until=t+1;
+  }
   return 'go';
 }
 /** Something better lying about, now that it is quiet and you are not off somewhere. See gearing.js. */
