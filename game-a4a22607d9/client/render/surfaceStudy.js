@@ -51,9 +51,19 @@ if(uPatina>.5){
     kRough=mix(kRough,.74-.35*wear,.72*clean);
   }
   if(base==4.){
-    vec4 plate=swatch(47.,p);
-    a.rgb=mix(a.rgb,plate.rgb*(.87+.53*mid),clean*.68);
-    kRough=mix(kRough,.72-.51*plate.a,.66);
+    // Keep the bolt grid in the base material. The light patch baked
+    // into the steel reference should not repeat at every panel centre.
+    // Continuous UVs keep derivatives small where neighbouring plates meet.
+    vec2 steelUV=mat2(.77,.23,-.23,.77)*p+.64*driftUV;
+    vec4 plate=swatch(47.,steelUV);
+    vec3 lot=fract(floor(p).xyx*vec3(.1031,.11369,.13787));
+    lot+=dot(lot,lot.yzx+19.19);
+    float roll=fract((lot.x+lot.y)*lot.z);
+    float zinc=clamp(plate.a-.47,-.22,.17);
+    vec3 brushed=plate.rgb*(.82+.42*mid-.71*zinc);
+    a.rgb=mix(a.rgb,brushed,clean*(.27+.19*roll));
+    a.rgb*=1.+clean*(roll-.5)*.15;
+    kRough=mix(kRough,.57-.21*zinc+.13*(roll-.5),clean*.57);
   }
 }
 #ifdef GROUND

@@ -1101,7 +1101,7 @@ function hands(me, cmd) {
     gamepad.rumble(Math.min(1, 0.12 + def.recoilPerShot * 9), 0.35, 60);
     const load = AMMO[w.firedAmmo || w.ammoId]?.loud || 1;
     const hushed = load === 1 ? quiet : modEffects(w, itemDef).loud * load < .6;
-    pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, hushed), game.map, pred.me));
+    pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, hushed), game.map, pred.me, view.climate));
   }
   const trigger = !!(cmd.buttons & BTN.FIRE), re = w.reloading > 0, def = weapon(w.id);
   if (trigger && !wasTrigger && w.mag === 0 && !re && !w.justFired) sound.own.dry();

@@ -236,6 +236,22 @@ export function place(R, rng, name) {
       for (const [f, h] of heaps) mixIn(x, lowpass(h, R, f, 2), 0, 1);
     }
     for (let i = 0; i < n; i++) x[i] *= Math.min(1, (n - i) / (R * 0.2));
+    // Separate the first hard wall returns from the diffuse body. Delay
+    // the far ear by a fraction of a millisecond and absorb some treble.
+    // The final stereo normalization keeps total impulse energy constant.
+    const taps = name === 'hall' ? [[.032,.19,-1],[.057,.15,1],[.084,.11,-1]]
+      : name === 'yard' ? [[.034,.21,1],[.058,.17,-1],[.121,.13,1]] : null;
+    if (taps) {
+      const energy = loud(x);
+      for (const [time, strength, side] of taps) {
+        const far = side !== ear;
+        const i = Math.round((time + (far ? .00042 : 0)) * R);
+        const gain = energy * strength * (far ? .71 : 1);
+        x[i] += .57 * gain;
+        x[i+1] += .31 * gain;
+        x[i+2] += .12 * gain;
+      }
+    }
     highpass(x, R, 45); ears.push(x);
   }
   const g = Math.SQRT2 / Math.hypot(loud(ears[0]), loud(ears[1]));
@@ -295,4 +311,67 @@ export function blast(R, rng) {
     out[i] = Math.tanh((out[i]+wave(t,.003)*3+wave(t-.017,.007)*1.8)*.56);
   }
   return finish(highpass(out,R,32),R,.97);
+}
+
+// A short impact excites several modes of the struck object. Keep their
+// frequencies fixed and let the thinner, brighter ones die first.
+function contact(out, R, rng, at, gain, cutoff, decay, modes) {
+  const start = Math.round(R * at), body = rng.range(.91, 1.08);
+  const n = Math.min(out.length - start, Math.ceil(R * decay * 6));
+  const low = 1 - Math.exp(-TAU * cutoff / R);
+  let dust = 0;
+  for (let i = 0; i < n; i++) {
+    dust += low * (rng.range(-1, 1) - dust);
+    out[start+i] += gain * dust * Math.exp(-i / (R * decay * (modes.length ? .34 : 1)));
+  }
+  for (let k = 0; k < modes.length; k++) {
+    const freq = modes[k] * body * TAU / R, amp = gain * .53 / (1 + .4*k);
+    for (let i = 0; i < n; i++) out[start+i] += amp * Math.sin(freq*i) * Math.exp(-i * (1+.45*k) / (R*decay));
+  }
+}
+
+// Render the fragments into the original transient on the worker. Even
+// a shotgun striking a fence uses just one buffer source per pellet.
+export function debris(R, rng, kind) {
+  // The earth profile is also used on exposed rock. Keep the hard
+  // initial strike underneath the loose soil and gravel that follow.
+  const out = impact(R, rng, kind !== 'wood');
+  if (kind === 'steel') {
+    contact(out, R, rng, .006, .19, 3800, .047, [482, 811, 1460, 2230]);
+    contact(out, R, rng, rng.range(.082,.12), .105, 5100, .017, [790, 1950]);
+  } else {
+    const wood = kind === 'wood', earth = kind === 'earth';
+    contact(out, R, rng, .019, .18, wood ? 1770 : earth ? 920 : 2900, .047, []);
+    // Bursts of brittle chips, dry sticks snapping, or clods breaking up.
+    const count = wood ? 6 : earth ? 17 : 10;
+    for (let j = 0; j < count; j++) {
+      const u = (j + rng.next()) / count;
+      const t = .028 + u * (wood ? .19 : .28);
+      const g = (.31 - .13*u) * rng.range(.68,1.15);
+      if (wood) contact(out, R, rng, t, g, 3600, .006, [1130, 2500]);
+      else if (earth) contact(out, R, rng, t, g, rng.range(700,1850), .011, []);
+      else contact(out, R, rng, t, g, rng.range(2700,5700), .005, [2120, 4940]);
+    }
+  }
+  return finish(highpass(out, R, 62), R, .9);
+}
+
+export function skip(R, rng) {
+  const out = new Float32Array(Math.round(.14*R));
+  contact(out, R, rng, 0, 1, 7200, .012, [1950,3260,4970]);
+  contact(out, R, rng, rng.range(.035,.065), .47, 5300, .009, [1580,2940]);
+  return finish(highpass(out,R,1200), R);
+}
+
+export function casing(R, rng, kind) {
+  const out = new Float32Array(Math.round(.26*R));
+  const hard = kind === 'steel' || kind === 'stone';
+  const bed = kind === 'steel' ? [740,1280,2870] : kind === 'wood' ? [330,810] : [];
+  const bounce = rng.range(.068,.116);
+  for (const [at,scale] of [[0,1],[bounce,.42],[bounce*1.56,.19]]) {
+    if (at && !hard && (kind === 'earth' || scale < .4)) break;
+    contact(out, R, rng, at, scale, hard ? 5400 : 1100, kind === 'steel' ? .019 : .009, bed);
+    if (kind !== 'earth') contact(out, R, rng, at+.001, scale*.87, 7100, hard ? .014 : .006, [2670,4190,6380]);
+  }
+  return finish(highpass(out,R,110), R);
 }

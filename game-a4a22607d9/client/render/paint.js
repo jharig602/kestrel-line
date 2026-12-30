@@ -10,6 +10,7 @@ import {roadPaint,roadLines} from "./roadwork.js";
 import { interiors,textile } from './interiors.js';
 import { traces } from './traces.js';
 import { inlays } from './venues.js';
+import { deckTraffic } from './deckTraffic.js';
 import { finishFloor, tyreMarks } from './finish.js';
 import { thawed } from '../../shared/world/day.js';
 /**
@@ -258,6 +259,7 @@ export function paintFloor(map, z, exits) {
   }
   g.restore();
 
+  deckTraffic(g,map,z,P,at);
   finishFloor(g,map,z,P,wall,at,MAT.OPEN,makeRng(map.w*11+z+5941).next);
 
   patina(g,map,z,P,wall,at);

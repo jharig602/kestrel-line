@@ -16,6 +16,7 @@ import { surfaceAt } from '../shared/world/floors.js';
 import { makeRng } from '../shared/core/rng.js';
 import { EARS } from '../shared/tuning.js';
 import { HUSHED, WEAPONS } from '../shared/items/weapons.js';
+import { impactKind, landing } from './shotDebris.js';
 import * as synth from './synth.js';
 import { acoustics } from './acoustics.js';
 
@@ -126,6 +127,11 @@ const RECIPES = new Map([
   ['blast', ['blast']], ['crack', ['crack']], ['hard', ['impact', true]], ['soft', ['impact', false]], ['thud', ['thud']], ['deep', ['thud', 1.9]],
   ['mag', ['clack', { size: 1.5, body: 0.9 }]], ['bolt', ['clack', { size: 1, ring: 0.026 }]], ['tick', ['clack', { size: 0.7, ring: 0.007, body: 0.1 }]],
 ]);
+const fragments = new Map([
+  ...['wood','earth','steel','brick'].map(k => ['hit ' + k, ['debris', k]]),
+  ...['wood','earth','steel','stone'].map(k => ['case ' + k, ['casing', k]]),
+  ['skip', ['skip']],
+]);
 const put = (key, fn, x) => {
   if (fn === 'place') { const b = ac.createBuffer(2, x[0].length, ac.sampleRate); b.copyToChannel(x[0], 0); b.copyToChannel(x[1], 1); rooms[key].conv.buffer = b; return; }
   [x] = x; const b = ac.createBuffer(1, x.length, ac.sampleRate); b.copyToChannel(x, 0); if (!shelf.has(key)) shelf.set(key, []); shelf.get(key).push(b); };
@@ -133,6 +139,7 @@ const put = (key, fn, x) => {
 /** Fill the shelf on another thread, one take of everything before a second take of anything. */
 function stock() {
   const jobs = mobile ? [] : Object.keys(rooms).map((name) => [name, 'place', [name]]); for (let k = 0; k < (mobile ? 2 : TAKES); k++) for (const [key, [fn, ...args]] of RECIPES) jobs.push([key, fn, args]);
+  for (let k = 0; k < (mobile ? 2 : TAKES); k++) for (const [key, [fn, ...args]] of fragments) jobs.push([key, fn, args]);
   const w = new Worker(new URL('./synthwork.js', import.meta.url), { type: 'module' });
   let left = jobs.length;
   w.onmessage = ({ data }) => { put(data.key, data.fn, data.x); if (!--left) w.terminate(); };
@@ -141,10 +148,11 @@ function stock() {
 
 /** Play one take, never quite at the same speed twice. */
 function play(key, dest, { at = 0, g = 1, rate = 1, wobble = 0.035 } = {}) {
-  if (!shelf.has(key)) { const [fn, ...args] = RECIPES.get(key); put(key, fn, [synth[fn](ac.sampleRate, rng, ...args)]); }   // wanted before it was ready
+  if (!shelf.has(key)) { const [fn, ...args] = RECIPES.get(key) || fragments.get(key); put(key, fn, [synth[fn](ac.sampleRate, rng, ...args)]); }   // wanted before it was ready
   const takes = shelf.get(key);
   const s = ac.createBufferSource(), e = ac.createGain(); s.buffer = takes[Math.floor(Math.random() * takes.length)];
   s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * wobble); e.gain.value = g; s.connect(e); e.connect(dest); s.start(ac.currentTime + at);
+  return s;
 }
 
 /** Where YOU are, so that your own boots and hands ring the way they should. Called a few times a second. */
@@ -163,6 +171,10 @@ export function dull(ears) {
 
 export function setVolume(v) { if (!Number.isFinite(v) || v<0 || v>1) return; audio.volume = v; localStorage.setItem('kestrel.vol', v); if (out) out.gain.setTargetAtTime(v, ac.currentTime, 0.05); syncMusic(); }
 export function ambience(level) {
+  // A last shot on the way out must not land in the next scene.
+  for (const source of cases) source.stop();
+  cases.clear();
+  lastCase = -1;
   weather?.ambience(level);
 }
 
@@ -299,18 +311,16 @@ function strike(mat, dest) {
   if (mat === MAT.GLASS) {
     play('hard', dest, { g: .5, rate: 1.32 });
     for (let i = 0; i < 3; i++) play('tick', dest, { at: .03 + i * .046, rate: 1.65 - i * .22, g: .43 - i * .12 });
-  } else if (mat === MAT.SHEET || mat === MAT.FENCE) {
-    play('hard', dest, { g: .68 });
-    for (const f of [1470, 3360]) tone(t, .17, f, f, .1, dest);
   } else if (mat === MAT.SNOWBANK) {
     hiss(t, .21, { f: 1800, f2: 370, g: .8 }, dest);
     play('soft', dest, { rate: .78, g: .5 });
-  } else if (mat === MAT.PLYWOOD || mat === MAT.TREE || mat === MAT.LOW) {
-    play('soft', dest, { rate: 1.17 });
-    play('thud', dest, { g: .42, rate: 1.22 });
   } else {
-    play('hard', dest);
-    hiss(t + .036, .14, { type: 'bandpass', f: 3700, f2: 1200, g: .26 }, dest);
+    const kind = impactKind(mat);
+    play('hit ' + kind, dest, { g: kind === 'steel' ? .72 : kind === 'earth' ? .77 : 1 });
+    if (kind === 'wood') play('thud', dest, { g: .42, rate: 1.22 });
+    // Cosmetic fragment skip. The network event carries material only.
+    if ((kind === 'steel' || kind === 'brick') && Math.random() < .035)
+      play('skip', dest, { at: .044, g: .21, wobble: .065 });
   }
 }
 
@@ -370,9 +380,24 @@ export function hearWorld(ev, me, map, climate) {
   }
 }
 
+const cases = new Set();
+let lastCase = -1;
 /** Your own hands and your own gun, which do not wait for the server. */
 export const own = {
-  shot(tag, map, me) { if (ac) gunshot(tag, map, me, me, 0, 1); },
+  shot(tag, map, me, climate) {
+    if (!ac) return;
+    gunshot(tag, map, me, me, 0, 1);
+    if (!map?.floors || ac.currentTime - lastCase < (mobile ? .14 : .052)) return;
+    const id = GUN_LIST[tag % HUSHED];
+    const under = footSurface(map.id, surfaceAt(map, me.x, me.y, me.z), climate);
+    const drop = landing(WEAPONS[id], under, synth.GUNS[id]?.act[2] || .035, Math.random());
+    if (drop) {
+      lastCase = ac.currentTime;
+      const source = play(drop.key, soft, drop);
+      cases.add(source);
+      source.onended = () => cases.delete(source);
+    }
+  },
   dry() { if (ac) play('tick', place(0, 0.45, 9000, 0)); },
   reload(id, phase, shells) {
     if (!ac) return;
