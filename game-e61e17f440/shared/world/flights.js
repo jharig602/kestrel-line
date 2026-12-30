@@ -27,7 +27,9 @@ export function flights(map){
     const i=Math.floor(p.y)*w+Math.floor(p.x);
     if(floors[hi]?.deck[i]!==DECK.STAIR_DOWN)throw Error('Unpaired flight '+map.id+' '+i);
     const choices=[];
+    const pair=map.land.returnRuns?.[lo+":"+i];
     for(const shift of [0,1,-1])for(const [dx,dy] of directions){
+      if(pair&&(shift||dx!==pair.dx||dy!==pair.dy))continue;
       if(map.id==='freight'&&i%w===143&&Math.floor(i/w)<73&&dy!==1)continue;
       const stride=dx+w*dy,side=dx*w-dy,mid=i+shift*stride;
       let cost=Math.abs(shift)*2;

@@ -423,9 +423,19 @@ function placeLanterns(map, z, exits) {
       const index=order.get(item.venue)||0;
       order.set(item.venue,index+1);
       if(item.kind!=='desk'||!['hotel','upstairs'].includes(item.venue))continue;
+      if(item.model){
+        if(item.model==='guestDesk')add(item.x+item.w-.32,item.y+.32,[1,.68,.35],2.35,.62,{mark:true,up:1.36,shaded:true});
+        continue;
+      }
       if(deskVariant(item,index)===2)continue;
       add(item.x+.53,item.y+.35,[1,.68,.35],2.35,.62,{mark:true,up:1.08,shaded:true});
     }
+  }
+  // Inset guide lights at the walk-on end of each return flight.
+  if(map.land?.returnRuns)for(const run of flights(map).list){
+    if(!map.land.returnRuns[run.lo+':'+run.mid]||(z!==run.lo&&z!==run.hi))continue;
+    const up=z===run.lo,u=up?-1.65:1.65;
+    add(run.x+u*run.dx,run.y+u*run.dy,up?[1,.63,.25]:[.34,.84,.8],2.1,.5,{mark:true,up:.19,shaded:true});
   }
   // Mark both ends of a basement stair even where there is no room light.
   if (map.basement!=null && (z===0 || f.basement)) {

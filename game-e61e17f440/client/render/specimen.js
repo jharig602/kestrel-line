@@ -5,6 +5,7 @@ export const materials=['asphalt','snow','lake','shoal','planks','oxide','concre
   'stamped roof','container steel','burnt panel','reflected trees','service panel','walnut','carton','quilt',
   'mixer','old boards','masonry','stucco','worn pavement','churned snow','ground litter','steel tread'];
 export const furniture={
+  interior:[26,34,14],
   bagsCart:[14,32,13], battery:[17,26,4], bits:[17,41,2], blocks:[6,27,16],
   bones:[9,19,9], bunk:[15,32,20], cart:[4,31,6], coal:[10,34,14],
   compactor:[16,43,9], concrete:[6,35,22], deadfall:[24,41,11], desk:[26,27,6],

@@ -74,7 +74,19 @@ export function interiors(g,map,z,P) {
         g.restore();
       }
       g.restore();
-    } else runner(71,30.25,55,2.75,claret);
+    } else {
+      runner(66,31,65,2,claret);
+      const hall=map.zones.find(q=>q.id==='upstairs');
+      if(hall&&map.fittings?.some(f=>f.model==='guestDesk')){
+        g.textAlign='center';g.textBaseline='middle';g.font='bold .86px serif';
+        for(const [i,u] of [5,16,27,39,54,65].entries())for(const south of [false,true]){
+          const x=hall.x0+u+1,y=hall.y0+(south?15.5:12.5);
+          g.fillStyle=ink;g.fillRect(x-.94,y-.49,1.88,.98);
+          frame(x-.89,y-.44,1.78,.88,brass,.06);
+          g.fillStyle='#ffe3a1';g.fillText(i<4?'0'+(i+(south?5:1)):'09',x,y);
+        }
+      }
+    }
   }
   g.restore();
 }
