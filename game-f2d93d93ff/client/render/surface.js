@@ -21,6 +21,7 @@ import {waterMotion,waterShadows} from './waterMotion.js';
  * THE FOG HERE IS A PICTURE. Who you can see was decided by the server. See shared/sim/vision.js.
  */
 
+import {colourReturn} from './colourReturn.js';
 import {roomProjection,roomFloor,roomSun} from './roomDay.js';
 import {fieldWear} from './fieldWear.js';
 import * as THREE from '../../node_modules/three/build/three.module.js';
@@ -98,6 +99,7 @@ varying vec2 kColour;                                     // metres from the eav
 float kRainRoad=0.;
 #ifdef GROUND
 ${roomProjection}
+vec2 kDye=vec2(0.);
 uniform sampler2D uReflection; uniform sampler2D uBase; uniform sampler2D uSnow; uniform sampler2D uMarks;
 uniform float uHasPool; uniform sampler2D uPool,uLines; uniform vec4 uRegion; uniform float uStorey;
 #endif
@@ -201,7 +203,9 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   vec4 tileData=floor(texture2D(uBase,vW.xz/uSize)*255.+.5);
   roomCode=tileData.gba;
   float base=tileData.r;
-  float cover = texture2D(uSnow, vW.xz / uSize).r;
+  vec4 groundField=texture2D(uSnow, vW.xz / uSize);
+  float cover=groundField.r;
+  kDye=groundField.ba;
   #endif
   float finishCode=base;
   if(base>=12.)base=3.;
@@ -1140,6 +1144,7 @@ const LIGHT = /* glsl */`
   float darkReach = smoothstep(3.3,16.,length(md.xz))*uNight;
   outgoingLight *= 1.-mix(.58,.28,open)*darkReach;
   ${roomSun}
+  ${colourReturn}
   // Self-shadowed buildings stay dark. Blue skylight lifts exposed edges.
   outgoingLight += diffuseColor.rgb * open * (.3+.7*max(0.,kN.y))
     * (vec3(.037,.070,.122)*uNight + vec3(.71,.84,1.)*uStorm.z*2.3);
