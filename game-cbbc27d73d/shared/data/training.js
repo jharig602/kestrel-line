@@ -55,6 +55,7 @@ export function soak(p,{x,y}){
 // Use the same timing windows on both ends. A missed sweep costs no XP.
 export const repPeriod={strength:1550,endurance:1350,speed:1150};
 export const setReps=3, maxSweeps=9, halfWindow=.13;
+export const soakMs=4800;
 export function repWindow(id,seed,ms){
   const phase=ms/repPeriod[id], sweep=Math.floor(phase);
   const center=.44+((seed+7*sweep)%13)*.02;

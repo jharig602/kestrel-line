@@ -170,8 +170,6 @@
 .camp .walk-camp button,.camp .camp-head .walk-return {padding:10px 14px;min-height:40px;letter-spacing:.025em;color:#eaf3f4;background:#0b202cf2;border:1px solid #97b8bd85;font:600 15px var(--title);cursor:pointer;box-shadow:0 3px 12px #02111a55}
 .camp .walk-camp>button {bottom:14px}
 .camp .walk-camp .walk-use {background:#efb35e;color:#1f201c;border-color:#f7cf91}
-.walk-person.bathing canvas {clip-path:inset(0 0 49% 0)}
-.walk-person.bathing::before {display:none}
 .camp .walk-camp .walk-use {left:50%;transform:translateX(-50%);background:#0c242af2;border-color:#86eacb;color:#b1ffe5}
 .camp .walk-camp button:is(:hover,:focus-visible) {filter:brightness(1.2)}
 .camp .walk-map .walk-pin {position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:32px;height:32px;min-height:0;padding:0;background:none;box-shadow:none;border:none;z-index:12}
@@ -245,3 +243,21 @@
 .camp .rep-band {background:#d6983e}
 .camp .rep-marker {width:5px;transform:translateX(-50%);background:white;box-shadow:0 0 0 2px #12242e}
 .camp .gym-set button {display:block;width:100%;margin-top:8px;touch-action:manipulation}
+
+/* Keep the actor and nearby squad in view while timing a set. */
+.camp .performing .walk-controls,.camp .performing .walk-guide,.camp .performing .walk-pin {display:none}
+.camp .live-set {position:absolute;z-index:2003;bottom:12px;left:50%;transform:translateX(-50%);width:min(420px,94%);margin:0}
+.camp .live-set .gym-set {display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px;background:#0a1824f5;border:1px solid #56707e;border-top:2px solid #efb35e;box-shadow:0 4px 20px #0007}
+.camp .live-set .rep-track,.camp .live-set [role=status] {grid-column:1/-1;margin:0}
+.camp .live-set .gym-set button {margin:0;padding:6px 12px;min-height:38px}
+.camp .live-set .gym-set button:first-of-type {background:#eeb467;color:#15232a;font-weight:700}
+.camp .walk-person[data-activity]:not([data-activity=""])::before {border:none;background:#101b2180;filter:blur(2px)}
+.camp .walk-person[data-activity=tub]::before {border:2px solid #c3f9ffae;opacity:var(--ripples);filter:none;background:transparent;animation:camp-ripple 1.1s ease-out infinite}
+@keyframes camp-ripple {from{transform:translate(-50%,-50%) scale(.55)}to{transform:translate(-50%,-50%) scale(1.5);border-color:transparent}}
+@media (max-height:560px) and (min-width:600px) {
+  .camp .live-set {width:29%;left:auto;right:8px;transform:none;bottom:8px}
+  .camp .live-set .gym-set {padding:7px;gap:5px;font-size:12px}
+  .camp .live-set .gym-set button {padding:4px}
+}
+.walk-map>canvas.guest-gear {width:calc(var(--unit)*3.5);height:calc(var(--unit)*3.5);transform:translate(-50%,-50%);z-index:1}
+.camp .performing .walk-person.local span {bottom:calc(var(--unit)*1.55)}

@@ -1,3 +1,4 @@
+import { guestEquipment } from '../render/shelterOutdoor.js';
 import { games, visiblePrize } from '../../shared/data/diversions.js';
 import { makeRng } from '../../shared/core/rng.js';
 import { rooms } from '../render/shelterRooms.js';
@@ -9,15 +10,16 @@ import { prizes } from '../render/shelterPrizes.js';
 // the same station builders, camera direction and door openings as the mesh.
 const az=Math.atan2(1.94,21), el=Math.atan2(22,Math.hypot(1.94,21));
 const A=Math.cos(az),B=Math.sin(az),C=Math.cos(el),D=Math.sin(el);
-export function cabin(canvas,stations,preview,profile={}){
+export function cabin(canvas,stations,preview,profile={},guest=null){
   const wide=!!stations.grounds;
-  const scale=wide?24:1100/29.5, width=wide?2160:1100, height=wide?1104:760;
+  const scale=guest?64:wide?24:1100/29.5;
+  const width=guest?224:wide?2160:1100,height=guest?224:wide?1104:760;
   const project=(x,y,z)=>{
-    x-=wide?17:0;z+=wide?10.5:2.85;
+    if(!guest){x-=wide?17:0;z+=wide?10.5:2.85;}
     return [width/2+scale*(x*A-z*B),height/2+scale*((x*B+z*A)*D-(y-.1)*C)];
   };
   const g=canvas.getContext('2d'),rng=makeRng(308);
-  if(wide){canvas.width=width;canvas.height=height;}
+  if(wide||guest){canvas.width=width;canvas.height=height;}
   else {canvas.width=1320;canvas.height=912;g.scale(1.2,1.2);}
   const list=[],lights=[];
   function path(points,c,alpha=1){
@@ -69,6 +71,12 @@ export function cabin(canvas,stations,preview,profile={}){
   const tools={box,round,tube,bar,neon:bar,flag:(a,b,c,color)=>item(...a,()=>path([a,b,c].map(p=>project(...p)),color)),
     shine:(x,y,z,r,colour='255,160,76')=>lights.push([x,y,z,r,colour]),light:()=>{},
     lit:(x,y,z,w,h,d,c='#fff0bb')=>box(x,y,z,w,h,d,c)};
+  if(guest){
+    guestEquipment(tools,guest);
+    list.sort((a,b)=>a[0]-b[0]);
+    for(const [,paint] of list)paint();
+    return;
+  }
   g.fillStyle='#485f7b';g.fillRect(0,0,width,height);
   if(wide){
     for(const [x,z,w,d] of [[-14.6,-3,3.3,30],[-7.3,10.6,16,3],[-7.4,-16.4,16,3],[-2.9,-16,5,21]]){

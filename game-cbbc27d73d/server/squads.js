@@ -1,5 +1,6 @@
 import { lineReport } from '../shared/sim/lineEffects.js';
-import { walkable, onMat } from '../shared/camp.js';
+import {pendingSoak,soakMs,repPeriod,maxSweeps} from '../shared/data/training.js';
+import { walkable, onMat, stops } from '../shared/camp.js';
 import { inspection } from './roster.js';
 import { coatShown } from './coat.js';
 import { clearTrade, tradeView, swap } from './swap.js';
@@ -80,20 +81,40 @@ export function teammate(id, code, seat) {
 // This short-lived pose is private to the current squad. The connection
 // supplies the identity, the roster supplies the seat. No profile writes,
 // roster redraws or raid state pass through this channel.
-export function campWalk(conn,{code,x,y,aim,out}) {
+// Transient visual cues only. Awards and recovery still go through session.js.
+function campActivity(conn,x,y,activity){
+  if(!Array.isArray(activity))return;
+  const [id,ms]=activity;
+  if(typeof id!=='string'||!Number.isSafeInteger(ms)||ms<0)return;
+  if(id==='tub'){
+    if(ms<soakMs&&pendingSoak(conn.profile)&&Math.hypot(x-stops.tub[0],y-stops.tub[1])<.21)return [id,ms,0];
+    return;
+  }
+  const set=conn.gymSet;
+  if(!set||set.profile!==conn.profile.id||set.id!==id||!Object.hasOwn(repPeriod,id))return;
+  const duration=repPeriod[id]*maxSweeps,elapsed=Date.now()-set.started;
+  if(ms>=duration||ms>elapsed+100||elapsed>duration+5000||Math.hypot(x-stops.gym[0],y-stops.gym[1])>=.21)return;
+  return [id,ms,set.seed];
+}
+export function campWalk(conn,{code,x,y,aim,out,activity}) {
   const id=conn.profile.id,s=of(id);
   if(!s || s.code!==code || reach(id)!==conn)return null;
   const me=s.members.find(q=>q.id===id);
   if(out || conn.raid){delete me.camp;return null;}
   if(!walkable(x,y)||!Number.isFinite(aim)||Math.abs(aim)>Math.PI)return null;
   const now=performance.now();
-  me.camp={x,y,aim,at:now};
+  me.camp={x,y,aim,at:now,activity:campActivity(conn,x,y,activity)};
   const others=[];
   for(const q of s.members){
     const c=q.camp;
     if(q===me || !c || now-c.at>1800 || !reach(q.id) || inRaid(q.id))continue;
     const pose=[q.seat,c.x,c.y,c.aim],drill=reach(q.id).drill;
     if(onMat(c.x,c.y) && drill?.line?.code===s.code)pose.push(lineReport(drill,Date.now()));
+    if(c.activity){
+      const [id,ms,seed]=c.activity;
+      const age=ms+Math.round(now-c.at);
+      if(age<(id==='tub'?soakMs:repPeriod[id]*maxSweeps))pose.push(null,[id,age,seed]);
+    }
     others.push(pose);
   }
   return others;

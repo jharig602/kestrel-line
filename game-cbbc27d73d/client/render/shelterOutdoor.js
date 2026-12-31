@@ -424,3 +424,10 @@ function coaching(k,level) {
     [.026,.116,'#647665'],[.113,.126,iron],[.203,.152,'#647665'],[.284,.163,ink],[.331,.123,'#4297ad']])
     round(u+t*Math.sin(a),.49,v+t*Math.cos(a),w,w,.082,c,a);
 }
+
+// A visitor may not have built the same stations. Paint only the occupied
+// equipment over their lodge, without granting upgrades or rebuilding it.
+export function guestEquipment(tools,id){
+  if(id==='tub')bath(offset(tools,5.46,.35,-6.48),1);
+  else rower(offset(tools,0,.49,0),0,0);
+}

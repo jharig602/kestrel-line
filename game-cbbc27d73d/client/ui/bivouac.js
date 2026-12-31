@@ -196,7 +196,11 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
       h('button.station-return',{onclick:()=>select('build')},'‹  Station overview'),
       h('header.lodge-title',{},illustration(id),h('div.camp-label',{},n?'Level '+ROMAN[n]:id==='range'?'Open for practice':'Not installed',bar),
       h('h2',{},k.name)),
-      id==='gym' && gym(p,want,now,select),
+      id==='gym' && gym(p,want,now,select,walk&& (async id=>{
+        // A player can open the station list before the map finishes mounting.
+        await walking;
+        if(root.isConnected)root.querySelector('.walk-camp')?.startGym(id);
+      })),
       (id==='gym'||id==='tub') && walk && pendingSoak(p) && h('button.camp-enter',{onclick:()=>{
         const roam=root.querySelector('.walk-camp');
         if(roam)roam.walkToTub();

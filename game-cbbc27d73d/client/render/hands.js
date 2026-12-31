@@ -67,7 +67,7 @@ export function armLayout(id,len) {
   ];
 }
 
-function makeArm([S,E,H,side],upper,lower) {
+export function makeArm([S,E,H,side],upper,lower) {
   const local=([x,y,z])=>new V(x,y-1,z);
   const s=local(S),e=local(E),h=local(H);
   const u=e.clone().sub(s),v=h.clone().sub(e),a=u.length(),b=v.length();

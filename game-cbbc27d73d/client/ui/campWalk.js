@@ -1,4 +1,7 @@
-import { pendingSoak } from '../../shared/data/training.js';
+import { activityPose,drawActivity } from '../render/campActivity.js';
+import { cabin } from './cabin.js';
+import { playSet } from './training.js';
+import { exercises,pendingSoak,soakMs } from '../../shared/data/training.js';
 import { h } from './dom.js';
 import { STATIONS } from '../../shared/data/traders.js';
 import { campStride } from '../actionAudio.js';
@@ -46,7 +49,20 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
   root.append(wrap);root.querySelector('.camp-head').prepend(back);
   map.append(pathLayer);
   const keys=new Set(), crew=new Map(), pins=[];
-  let bathing=false,alive=true,active=false,inFlight=false,sent=false,lastSeen=0,nextSend=0;
+  const guestGear=new Map();
+  function showGear(id,needed){
+    if(p.stations[id])return;
+    let gear=guestGear.get(id);
+    if(!gear&&needed){
+      gear=h('canvas.guest-gear');
+      cabin(gear,{},null,p,id);
+      guestGear.set(id,gear);map.append(gear);
+    }
+    if(!gear)return;
+    gear.hidden=!needed;
+    if(needed)place(gear,id==='gym'?project(-9.021,-1.701,.1):project(-8.801,-10.84,.1));
+  }
+  let busy=false,alive=true,active=false,inFlight=false,sent=false,lastSeen=0,nextSend=0;
   let route=[],destination,nearby,pathDots=[],scale=1,left=0,top=0,W=0,H=0,stick=null;
   let lastPose=-Infinity,previous=performance.now();
   function actor(id,look,name,at){
@@ -54,7 +70,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     const image=h('canvas',{width:rigs.tile,height:rigs.tile});
     const el=h('div.walk-person'+(id===seat?'.local':''),{},image,h('span',{},name));
     map.append(el);
-    const a={...at,seat:id,look,el,canvas:image,vx:0,vy:0};
+    const a={...at,name,seat:id,look,el,canvas:image,vx:0,vy:0};
     crew.set(id,a);return a;
   }
   const e=p.inv.equip;
@@ -76,7 +92,9 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
       Math.max(W/canvas.width,H/canvas.height,
         // Match the raid camera at ground level (36 metres, vertical FOV 32°).
         innerHeight/(2*36*Math.tan(16*Math.PI/180))*frame/canvas.width);
-    scale=zoom;wide.textContent=state.wideCamp?'Follow':'Map';
+    // A closer view only while input is locked. Keep normal walking and
+    // all teammates' cameras at raid scale.
+    scale=busy?zoom*1.65:zoom;wide.textContent=state.wideCamp?'Follow':'Map';
     wide.setAttribute('aria-pressed',String(!!state.wideCamp));
     wrap.classList.toggle('wide-map',!!state.wideCamp);
     map.style.width=canvas.width*scale+'px';map.style.height=canvas.height*scale+'px';
@@ -106,7 +124,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     }
   }
   function go(x,y,id){
-    if(bathing)return;
+    if(busy)return;
     if(id==='range'){
       [x,y]=rangeSpot(self?.n??seat-1);
       if(state.wideCamp){state.wideCamp=false;resize();}
@@ -114,7 +132,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     cancel();route=routeTo(me,x,y);destination=id;
     if(id==='home')home.textContent='Cancel walk';
     trail();
-    if(!route.length){cancel();if(stops[id]&&distance(me,stops[id])<.2)use(id);}
+    if(!route.length){cancel();arrive(id);}
   }
   let pad=null;
   wrap.walkWithPad=([dx,dy],useStation)=>{
@@ -131,29 +149,55 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     if(walk){map.prepend(landscape);resize();}
     else if(!projection.grounds)stage.prepend(canvas);
   }
-  async function bathe(){
-    release();
-    bathing=true;
+  function arrive(id){
+    if(id?.exercise){
+      if(distance(me,stops.gym)<.2)beginSet(id.exercise);
+    }else if(id==='range'||(stops[id]&&distance(me,stops[id])<.2))use(id);
+  }
+  function lock(on){
+    release();busy=on;
     me.vx=me.vy=0;
-    me.el.classList.add('bathing');
+    wrap.classList.toggle('performing',on);
+    if(!on)me.activity=null;
+    resize();
+    nextSend=0;
+  }
+  async function beginSet(id){
+    lock(true);
+    const reply=await want('workoutStart',{id},null);
+    if(!alive||!root.isConnected)return;
+    if(!reply?.data||reply.err||document.hidden||blocked()){lock(false);return;}
+    const {seed}=reply.data,start=performance.now();
+    me.activity={id,start,seed};
+    const panel=h('section.training.live-set');
+    wrap.append(panel);
+    playSet(panel,id,seed,want,()=>{
+      panel.remove();lock(false);mode(false);select('gym');
+    },start);
+  }
+  async function bathe(){
+    lock(true);
+    me.activity={id:'tub',start:performance.now()};
     try{
-      await new Promise(done=>setTimeout(done,1600));
+      await new Promise(done=>setTimeout(done,soakMs));
       if(alive&&active&&root.isConnected&&!document.hidden&&!blocked()){
         await want('soak',{x:me.x,y:me.y},'good');
       }
     }finally{
-      bathing=false;
-      me.el.classList.remove('bathing');
+      if(alive)lock(false);
     }
   }
   function use(id){
-    if(bathing)return;
-    if(id==='tub'&&pendingSoak(p)&&distance(me,stops.tub)<1.03)return bathe();
+    if(busy)return;
+    if(id==='tub'&&pendingSoak(p)&&distance(me,stops.tub)<1.03){
+      if(distance(me,stops.tub)>.2)return go(...stops.tub,'tub');
+      return bathe();
+    }
     if(!id||!active||id==='home')return;
     if(id==='range'){me.aim=0;return;}
     mode(false);select(id);
   }
-  const roaming=()=>active&&!bathing&&root.isConnected&&!document.hidden&&!!root.getClientRects().length&&!blocked();
+  const roaming=()=>active&&!busy&&root.isConnected&&!document.hidden&&!!root.getClientRects().length&&!blocked();
   const directions=['ShiftLeft','ShiftRight','KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
   const down=ev=>{
     if(ev.altKey||ev.metaKey||ev.ctrlKey||ev.target?.closest?.('input,textarea,select,[contenteditable]')||!roaming())return;
@@ -209,7 +253,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     Object.assign(pos,{x:me.x,y:me.y,aim:me.aim});
     if(!route.length&&destination){
       const id=destination;cancel();
-      if(id==='range'||stops[id]&&distance(me,stops[id])<.2)use(id);
+      arrive(id);
     }
   }
   function forget(a){a.el.remove();crew.delete(a.seat);}
@@ -220,15 +264,25 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     if(now-lastSeen>1850)for(const a of crew.values())if(a!==me)forget(a);
     if(inFlight||now<nextSend)return;
     nextSend=now+115;inFlight=sent=true;
-    ask('campWalk',{code:sq.code,...pos}).then(({data})=>{
+    const activity=me.activity?[me.activity.id,Math.max(0,Math.round(now-me.activity.start))]:undefined;
+    ask('campWalk',{code:sq.code,...pos,activity}).then(({data})=>{
       if(!alive||!Array.isArray(data))return;
       lastSeen=performance.now();
       const seen=new Set([seat]);
-      for(const [id,x,y,aim,report] of data){
+      for(const [id,x,y,aim,report,motion] of data){
         const m=sq.members.find(m=>m.seat===id&&m.here&&!m.raid&&!m.you);
         if(!m?.card?.gear)continue;
         const a=crew.get(id)||actor(id,rosterLook(m.card),m.name,{x,y,aim});
         a.target={x,y,aim};seen.add(id);line.remote(a,report);
+        if(!motion)a.activity=null;
+        else {
+          const [kind,elapsed,seed]=motion;
+          const start=performance.now()-elapsed;
+          // Follow a monotonic clock between polls, correcting small jitter gradually.
+          if(a.activity?.id===kind&&a.activity.seed===seed&&Math.abs(start-a.activity.start)<250)
+            a.activity.start+=(start-a.activity.start)*.18;
+          else a.activity={id:kind,start,seed};
+        }
       }
       for(const a of crew.values())if(!seen.has(a.seat))forget(a);
     }).finally(()=>{inFlight=false;});
@@ -237,7 +291,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     if(sent)ask('campWalk',{code:sq.code,out:true});
     sent=false;
   }
-  function position(dt,audible){
+  function position(dt,audible,now){
     const center=project(me.x,me.y,height(me.x,me.y)+.92);
     const atLine=onMat(me.x,me.y)&&!route.length;
     focus+=((atLine?1:0)-focus)*(1-Math.exp(-dt*9));
@@ -245,10 +299,12 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     const target=lineX+(line.distance||10);
     const look=Math.max((me.x+target)/2,target-.31*reach);
     panX+=((look-me.x)*focus-panX)*(1-Math.exp(-dt*10));
-    const view=project(me.x+panX,me.y+(lineY-me.y)*focus,height(me.x,me.y)+.92);
+    const atGym=me.activity&&me.activity.id!=='tub';
+    const view=atGym?project(-8.04,-2.1,H>460?.14:1):me.activity?project(-8.8,-10.54,1):project(me.x+panX,me.y+(lineY-me.y)*focus,height(me.x,me.y)+.92);
     const pan=(size,full,v)=>full<size?(size-full)/2:clamp(size/2-v*scale,size-full,0);
     left=pan(W,canvas.width*scale,view[0]);top=pan(H,canvas.height*scale,view[1]);
     map.style.transform='translate3d('+left+'px,'+top+'px,0)';
+    let gymInUse=false,tubInUse=false,rowing=false;
     for(const a of crew.values()){
       if(a!==me){
         const {x,y,aim}=a.target, k=1-Math.exp(-dt*15);
@@ -257,13 +313,24 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
         a.vx=snap?0:(u-a.x)/dt;a.vy=snap?0:(v-a.y)/dt;
         a.x=snap?x:u;a.y=snap?y:v;a.aim=aim;
       }
-      campStride(a,me,audible,footstep);
-      const foot=bathing&&a===me?project(-8.8,-10.84,-.18):project(a.x,a.y);
+      a.pose=activityPose(a,now);
+      const pose=a.pose;
+      campStride(a,me,audible&&!pose,footstep);
+      const foot=pose?project(pose.x,pose.y,pose.z):project(a.x,a.y);
+      if(a.el.dataset.activity!==(pose?.id||'')){
+        a.el.dataset.activity=pose?.id||'';
+        a.el.querySelector('span').textContent=a.name+(pose?' · '+(exercises[pose.id]||'Soaking'):'');
+      }
+      if(pose?.id==='tub')a.el.style.setProperty('--ripples',pose.ripple);
+      if(pose?.id==='tub')tubInUse=true;
+      else if(pose){gymInUse=true;if(pose.id==='endurance')rowing=true;}
       a.el.style.transform='translate3d('+foot[0]*scale+'px,'+foot[1]*scale+'px,0)';
       a.el.style.zIndex=String(100+Math.round(foot[1]));
       a.canvas.style.left=up[0]*scale*.92+'px';a.canvas.style.top=up[1]*scale*.92+'px';
     }
-    const area=bathing?'Recovering in tub':me.x< -12||me.y>7.8?'Lodge trail':atLine?'Firing line':me.y< -14?'Range yard':me.y<-4.66?(me.x<-5.85?'Cedar deck':'Range approach'):me.x<-5.86?(me.y<-.2?'Gym':me.y<4.23?'Quarters':'Coat room'):me.x>5.86?'Workshop':me.y<.1?(me.x<-.2?'Kitchen':'Signals'):'Great room';
+    showGear('tub',tubInUse);
+    showGear('gym',rowing);
+    const area=me.activity?(exercises[me.activity.id]||'Recovery tub'):me.x< -12||me.y>7.8?'Lodge trail':atLine?'Firing line':me.y< -14?'Range yard':me.y<-4.66?(me.x<-5.85?'Cedar deck':'Range approach'):me.x<-5.86?(me.y<-.2?'Gym':me.y<4.23?'Quarters':'Coat room'):me.x>5.86?'Workshop':me.y<.1?(me.x<-.2?'Kitchen':'Signals'):'Great room';
     if(zone.textContent!==area)zone.textContent=area;
     const count=crew.size+' in camp';
     if(status.textContent!==count)status.textContent=count;
@@ -273,20 +340,20 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
       const d=distance(me,stops[id]);if(d<best){best=d;nearby=id;}
     }
     for(const {id,mark,pin} of pins){
-      pin.hidden=atLine;
+      pin.hidden=atLine||busy;
       pin.classList.toggle('marked',id===(destination||nearby));
       // A station label must not obscure a player name or their silhouette.
-      pin.classList.toggle('crowded',Math.abs(mark[0]-center[0])*scale<60 &&
+      pin.classList.toggle('crowded',(id==='gym'&&gymInUse)||(id==='tub'&&tubInUse)||Math.abs(mark[0]-center[0])*scale<60 &&
         Math.abs((mark[1]-center[1])*scale-16)<canvas.width/frame*scale*.85+15);
     }
-    action.hidden=bathing||!nearby||!!route.length;
+    action.hidden=busy||!nearby||!!route.length;
     const controller=pad?.until>performance.now();
     const label=nearby?(controller?'X':navigator.maxTouchPoints?'Use':'F')+'  ·  '+(nearby==='tub'&&pendingSoak(p)?'Get in tub':names[nearby]):'';
     const help=controller?'Left stick to walk  ·  Right stick to point':navigator.maxTouchPoints?'Tap to walk  ·  Drag to steer':'WASD to move  ·  Tap to walk';
     if(hint.textContent!==help)hint.textContent=help;
     if(action.textContent!==label)action.textContent=label;
     home.hidden=!(me.y< -5 || me.y>8 || me.x< -12 || destination==='home') || !!destination&&destination!=='home';
-    hint.hidden=bathing||atLine||!action.hidden||!!route.length;
+    hint.hidden=busy||atLine||!action.hidden||!!route.length;
     line.tick(atLine&&roaming());
     if(line.practicing)pos.aim=me.aim;
   }
@@ -306,8 +373,8 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
       if(!root.isConnected||!root.getClientRects().length){dispose();return;}
       sync(now);
       if(active){
-        position(dt,walking);
-        const moving=[...crew.values()].some(a=>a.shooting||Math.hypot(a.vx,a.vy)>.025);
+        position(dt,walking,now);
+        const moving=[...crew.values()].some(a=>a.pose||a.shooting||Math.hypot(a.vx,a.vy)>.025);
         if(now-lastPose>=(moving?30:160)){
           const elapsed=Math.min(.18,(now-lastPose)/1000);lastPose=now;
           rigs.draw([...crew.values()],moving?Math.min(elapsed,.07):elapsed).catch(error=>{
@@ -319,6 +386,12 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     requestAnimationFrame(tick);
   }
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;observer?.observe(wrap);
+  wrap.startGym=id=>{
+    if(busy||!Object.hasOwn(exercises,id))return;
+    state.wideCamp=false;mode(true);
+    if(distance(me,stops.gym)<.2)beginSet(id);
+    else go(...stops.gym,{exercise:id});
+  };
   wrap.walkToTub=()=>{mode(true);state.wideCamp=false;resize();go(...stops.tub,'tub');};
   mode(!state.campDesk);
   if(state.walkTub){state.walkTub=false;wrap.walkToTub();}
@@ -345,7 +418,9 @@ function mapRigs(){
   return {tile:144,span:3.4,dispose(){},async draw(players){
     for(const a of players){
       const g=a.canvas.getContext('2d');
-      g.clearRect(0,0,144,144);g.save();g.translate(72,72);
+      g.clearRect(0,0,144,144);
+      if(a.pose){drawActivity(g,a.pose);continue;}
+      g.save();g.translate(72,72);
       g.rotate(a.aim);g.fillStyle='#0b1720';
       g.fillRect(0,-3,45,6);
       g.beginPath();g.ellipse(0,0,16,21,0,0,Math.PI*2);g.fill();

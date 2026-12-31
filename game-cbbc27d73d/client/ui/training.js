@@ -41,7 +41,7 @@ export function dossier(p,state,select,art) {
       h('p',{},SKILLS[id].text+' per level.'),h('div.track-source',{},SKILLS[id].source))));
 }
 
-function playSet(panel,id,seed,want,exit){
+export function playSet(panel,id,seed,want,exit,start=performance.now()){
   const verb={strength:'Lift',endurance:'Pull',speed:'Turn'}[id];
   const band=h('i.rep-band'), marker=h('i.rep-marker');
   const score=h('strong',{},'0 / '+setReps);
@@ -54,7 +54,7 @@ function playSet(panel,id,seed,want,exit){
     h('div.rep-track',{'aria-hidden':'true'},band,marker),note,hit,cancel));
   hit.focus({preventScroll:true});
   hit.scrollIntoView({block:'nearest'});
-  const start=performance.now(), taps=[];
+  const taps=[];
   let attempted=-1, done=false;
   function press(){
     if(done||!hit.isConnected)return;
@@ -72,7 +72,12 @@ function playSet(panel,id,seed,want,exit){
       done=true;
       hit.disabled=cancel.disabled=true;
       note.textContent='Set complete';
-      want('workout',{id,taps},'good').then(()=>{if(panel.isConnected)exit();});
+      // Let the last rep settle before a profile push rebuilds the lodge.
+      setTimeout(async()=>{
+        if(!panel.isConnected)return;
+        await want('workout',{id,taps},'good');
+        if(panel.isConnected)exit();
+      },380);
     }
   }
   function frame(){
@@ -96,13 +101,14 @@ function playSet(panel,id,seed,want,exit){
   requestAnimationFrame(frame);
 }
 
-export function gym(p,want,now,select) {
+export function gym(p,want,now,select,startGym) {
   const panel=h('section.training');
   let starting=false;
   const gain=gymXP(p);
   const rows=Object.entries(exercises).map(([id,name])=>{
     const btn=h('button', {onclick:async()=>{
       if(starting)return;
+      if(startGym)return startGym(id);
       starting=btn.disabled=true;
       const reply=await want('workoutStart',{id},null);
       starting=false;
