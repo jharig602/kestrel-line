@@ -8,6 +8,7 @@ import {propStudy,reflectedSky,powder} from './surfaceStudy.js';
 import {patinaReady,fieldLoaded,fieldShader,deckShader,waterShader} from './surfaceDetail.js';
 import { hardwareUV, hardwareFinish } from './hardwareFinish.js';
 import { fieldCloth } from './fieldCloth.js';
+import {waterMotion,waterShadows} from './waterMotion.js';
 /**
  * What every surface in the world has in common.
  *
@@ -197,6 +198,14 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   float big=texture2D(uCloud,terrainUV*.031+driftUV*.72).r;
   float mid=texture2D(uCloud,terrainUV.yx*.13+driftUV*.83).r;
   big=mix(big,.5+driftUV.x,.29);
+  #if defined(GROUND) && COUNTRY == 0
+    // Single-channel maps have zero green. Blend continuously through
+    // a thaw, keeping the original dry and rain mask at zero snow.
+    if(uStorey==0. && uClimate.w>.5 && max(uYear.z,uSettled.y)>0.){
+      float shoulder=texture2D(uSnow,vW.xz/uSize).g;
+      if(shoulder>0.)cover=mix(cover,shoulder,smoothstep(0.,.24,max(uYear.z,uSettled.y)));
+    }
+  #endif
   a.rgb *= (.74 + .52 * big) * (1. + .17 * (a.a - .5));
   a.rgb = mix(a.rgb, marks.rgb, marks.a);
   // Snow lies in the low places first, so its edge follows the ground instead of a ruler.
@@ -442,15 +451,15 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   ${seasonGround}
   ${soakHollows}
   #if COUNTRY == 2
-    // Cross winds roughen the water away from shore. Two speeds and two
-    // directions keep the broken wave crests moving independently.
     vec2 p=vW.xz;
-    float q=texture2D(uCloud,p*vec2(.19,.83)+vec2(.008,.044)*uTime).r;
-    float r=texture2D(uCloud,p.yx*vec2(.54,.095)+vec2(-.029,.021)*uTime).r;
-    float chop=texture2D(uDetail,p*vec2(.23,1.17)+vec2(.013,-.047)*uTime).r;
-    float depth=vFaceUV.x+.43*(mid-.5)+.38*(q-.5)+.25*(a.a-.5);
-    float water=smoothstep(.31,.76,depth);
-    float wave=sin(14.*p.y+3.2*p.x+9.*r+8.*q+1.32*uTime);
+    ${waterMotion}
+    float q=texture2D(uCloud,flow*vec2(.19,.83)).r;
+    float r=texture2D(uCloud,flow.yx*vec2(.54,.095)).r;
+    float chop=texture2D(uDetail,flow*vec2(.23,1.17)).r;
+    // Anchor the damp, broken silt margin to the bed. Only a small wash moves.
+    float depth=vFaceUV.x+.43*(mid-.5)+.25*(a.a-.5)+.09*energy*(q-.5);
+    float water=smoothstep(.24,1.27,depth)*smoothstep(0.,.34,vFaceUV.x);
+    float wave=sin(14.*flow.y+3.2*flow.x+9.*r+8.*q);
     float crest=smoothstep(.58,.78,.45*q+.19*chop+.23*r+.13*wave);
     vec3 deep=mix(vec3(.008,.037,.065),vec3(.026,.103,.126),big);
     vec3 shallows=mix(vec3(.052,.149,.134),a.rgb,.28);
@@ -467,45 +476,46 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
       vec2 eddy=(p-vec2(76.,31.1))*vec2(.74,.43);
       float spray=1.-smoothstep(.42,1.74,length(eddy));
       spray+=smoothstep(75.,81.,p.x)*(1.-smoothstep(98.,104.,p.x))*(1.-smoothstep(.15,3.7,abs(p.y-117.5)));
-      float wake=texture2D(uDetail,p*vec2(.27,.43)-vec2(.01,.66)*uTime).r;
+      float wake=texture2D(uDetail,flow*vec2(.27,.43)).r;
       stream+=vec3(.57,.71,.68)*spray*smoothstep(.17,.83,wake+.17*wave);
     }
     if(uRegionID==4.)stream=mix(vec3(.067,.146,.092),vec3(.004,.048,.063),smoothstep(.24,2.9,depth));
     if(uRegionID==8.)stream=vec3(.01,.19,.214)*(.37+.56*mid+.51*r);
     // Broad dark channels, silt at the edge, small cross-ripples.
-    float crossWave=sin(dot(p,vec2(-7.9,19.))+7.*chop+q*12.-uTime*1.13);
-    stream*=.51+.46*q+.29*r+.083*wave+.14*chop+.061*crossWave;
+    float crossWave=sin(dot(flow,vec2(-7.9,19.))+7.*chop+q*12.);
+    float rippleStrength=energy*(.37+.63*smoothstep(.4,1.9,depth));
+    stream*=mix(.94,.51+.46*q+.29*r+.083*wave+.14*chop+.061*crossWave,rippleStrength);
     if(uRegionID>0.){
       // Short glints along the wind face and reflected, broken bands of sky.
-      float ribbon=sin(7.4*p.y+1.7*p.x+12.*chop+2.6*q+uTime*.81);
+      float ribbon=sin(7.4*flow.y+1.7*flow.x+12.*chop+2.6*q);
       float light=smoothstep(.48,.82,.48*r+.23*wave+.16*crossWave+.17*ribbon);
       float deepLine=smoothstep(.21,2.2,depth);
-      stream+=vec3(.032,.076,.104)*deepLine*(.52+.45*ribbon)*q;
+      stream+=vec3(.032,.076,.104)*deepLine*(.52+.45*rippleStrength*ribbon)*q;
       float sparkle=light*deepLine*(.24+.76*smoothstep(.45,.73,big*.47+.53*chop));
       // Dark absorption through the troughs. Short bright facets appear
       // only at the intersection of two wave trains.
-      vec2 wind=p*vec2(.6,1.28)+vec2(q*.07,uTime*.049);
+      vec2 wind=flow*vec2(.6,1.28)+vec2(q*.07,0.);
       float capillary=texture2D(uDetail,wind).r;
       float facet=smoothstep(.49,.78,capillary*.46+chop*.18+.36*r);
-      stream*=vec3(.67,.79,.84)*(.78+.36*capillary);
-      stream+=vec3(.18,.235,.26)*sparkle*(.32+.68*facet);
-      stream+=vec3(.45,.54,.61)*facet*facet*smoothstep(.36,.8,light);
+      stream*=vec3(.67,.79,.84)*(.96+.36*rippleStrength*(capillary-.5));
+      stream+=vec3(.18,.235,.26)*rippleStrength*sparkle*(.32+.68*facet);
+      stream+=vec3(.45,.54,.61)*rippleStrength*rippleStrength*facet*facet*smoothstep(.36,.8,light);
       // Deep pools reflect a cooler sky. In the shallows the ripples
       // refract two layers of light over the bottom.
-      vec2 ca=p*vec2(3.6,4.9)+vec2(r,q)*4.7;
-      float lace=abs(sin(ca.x+.51*uTime)+sin(ca.y-.37*uTime));
-      stream+=vec3(.029,.065,.046)*(1.-smoothstep(.02,.29,lace))*(1.-deepLine);
+      vec2 ca=p*vec2(3.6,4.9)+vec2(r,q)*4.7*energy;
+      float lace=abs(sin(ca.x)+sin(ca.y));
+      stream+=vec3(.029,.065,.046)*energy*(1.-smoothstep(.02,.29,lace))*(1.-deepLine);
       stream=mix(stream,stream*vec3(.74,1.08,1.19),deepLine*.65);
     }
     float froth=(1.-smoothstep(.03,.24,abs(depth-.77)))*smoothstep(.39,.63,q*.53+chop*.47);
     // Break up the bright waterline with patches of receding foam.
-    float swash=1.-smoothstep(.015,.145,abs(depth-.63-.071*crossWave));
-    stream+=vec3(.27,.36,.33)*(crest*.18+froth*.58+swash*smoothstep(.32,.68,chop));
-    stream*=1.-.37*(1.-smoothstep(.43,1.,depth))*(1.-swash);
+    float swash=1.-smoothstep(.03,.39,abs(depth-.93-.064*energy*crossWave));
+    stream+=vec3(.11,.16,.15)*energy*energy*(crest*.18+froth*.36+swash*smoothstep(.43,.76,chop));
+    stream*=1.-.37*(1.-smoothstep(.43,1.,depth))*(1.-swash*energy);
 
-    kSlope=mix(kSlope,vec2(.23*(r-.5)+.024*crossWave,.31*(q-.5)+.046*wave+.11*(chop-.5)),water);
-    kRough=mix(kRough,.29+.21*q,water);
-    kPool=water*(.12+.21*r)*(uRegionID==1.||uRegionID==2.?.32:1.);
+    kSlope=mix(kSlope,rippleStrength*vec2(.23*(r-.5)+.024*crossWave,.31*(q-.5)+.046*wave+.11*(chop-.5)),water);
+    kRough=mix(kRough,.27+(.09+.18*q)*rippleStrength,water);
+    kPool=water*(.22+.21*rippleStrength*(r-.5))*(uRegionID==1.||uRegionID==2.?.32:1.);
     ${waterShader}
     a.rgb=mix(a.rgb*mix(1.,.55,smoothstep(.0,.4,depth)),stream,water);
   #elif COUNTRY == 3
@@ -901,6 +911,21 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
     #if ROOF == 6
       diffuseColor.rgb*=1.+.45*streak;
       kRough=clamp(.47+.24*streak+.23*oxidation,.22,.9);
+      if(finish==60.){
+        // The vertex colour supplies the concrete tint. Polish follows
+        // the span, aggregate runs across joints, salt gathers at curbs.
+        float curb=1.-smoothstep(.01,.17,border.y+.04*(d-.5));
+        float course=faceCoord.y+.011*sin(.39*vW.x+vW.z*.27);
+        float tracks=1.-smoothstep(.018,.084,abs(abs(course-.5)-.16));
+        float wash=.5+.5*sin(.37*vW.x+.91*vW.z+1.6*g+.63*h);
+        float joint=(1.-smoothstep(.0,.048,border.x))*span;
+        float grit=.33*(d-.5)+.21*(h-.5)+.12*(g-.5);
+        diffuseColor.rgb=vec3(.9+grit+.13*wash-.14*tracks-.23*joint);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.43,.32),curb*(.24+.38*wash));
+        kLip=0.;
+        kSlope=vec2(h-.5,d-.5)*(.16-.07*tracks);
+        kRough=clamp(.86-.18*tracks+.09*grit-.12*uStorm.x,.45,.93);
+      }
     #endif
   #endif
 }
@@ -1397,7 +1422,9 @@ export function surface(mat, { lamp, fogged = true, ground = null, country = 0, 
         #endif`)
       .replace('void main() {', `${HEAD}\n${TUBES}\nvoid main() {`)
       .replace('#include <map_fragment>', ground ? MATTER : `#include <map_fragment>\n${MATTER}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${seasonObjects}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${seasonObjects}`);
+    if(country===2)s.fragmentShader=waterShadows(s.fragmentShader,THREE.ShaderChunk.lights_fragment_begin);
+    s.fragmentShader = s.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(kRough, .08);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mat3(viewMatrix) * kN);')
       .replace('#include <opaque_fragment>', `${LIGHT}\n#include <opaque_fragment>\n${FOG}`);

@@ -112,7 +112,15 @@ function span(b,survey,belt,spans){
   const [lo,hi,v,r]=survey;
   const z=v+.5,d=2*r+1,L=hi-lo,c=(hi+lo)/2;
   b.box(c,-.24,z,L,.25,d,belt?'#635f54':'#646e71');
-  for(let i=lo+.5;i<hi;i++)b.box(i,.011,z,.965,.008,d-.31,i%3?'#788084':'#717a7a');
+  // Keep the same cuts and footprint. Vary aggregate by pour rather
+  // than giving every half-integer slab the same steel finish.
+  const start=b.uv.length;
+  const pours=['#858783','#808384','#8a8982','#828483','#80817d'];
+  for(let i=lo;i<hi;i++){
+    const batch=Math.floor((i+v)*.31+Math.sin(.47*i+.18*v));
+    b.box(i+.5,.011,z,.965,.008,d-.31,pours[batch%pours.length]);
+  }
+  b.finish(start,60);
   if(belt)return;
   const H=r>2?7.6:4.72;
   for(const t of pair){

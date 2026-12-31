@@ -105,23 +105,25 @@ ${groundStudy}
 `;
 export const waterShader=`
 if(uField>.5){
-  // Advect two wind fields independently above a stationary stone bed.
-  vec2 refraction=.065*vec2(wave,crossWave)+vec2(q-.5,r-.5)*.17;
-  vec4 lake=swatch(2.,p*vec2(.18,.22)+refraction*.11+vec2(.013,.043)*uTime);
-  vec4 cap=swatch(2.,mat2(.89,.46,-.46,.89)*p*.26+refraction*.09-vec2(.022,.031)*uTime);
+  // Keep both mirrored water swatches moving downstream together. The
+  // underlying gravel stays in world space and only refracts through the swell.
+  vec2 refraction=(.065*vec2(wave,crossWave)+vec2(q-.5,r-.5)*.17)*rippleStrength;
+  vec4 lake=swatch(2.,flow*vec2(.18,.22)+refraction*.11);
+  vec4 cap=swatch(2.,mat2(.89,.46,-.46,.89)*flow*.26+refraction*.09);
   vec4 bed=swatch(3.,p*.33+refraction*.21);
-  float coast=1.-smoothstep(.29,1.85,depth+.42*(q-.5));
+  float coast=1.-smoothstep(.43,2.17,depth+.16*energy*(q-.5));
   float glint=smoothstep(.34,.64,lake.a*.71+cap.a*.44);
   vec3 lakeTone=(lake.rgb*.84+cap.rgb*.56)*vec3(.61,1.31,1.75);
-  vec3 under=bed.rgb*vec3(.58,.91,.86)*(.65+.49*r);
-  vec3 surfaceTone=mix(lakeTone,under,coast*.84);
-  stream=mix(stream,surfaceTone,.83)+vec3(.22,.36,.41)*glint;
-  float sandbar=coast*smoothstep(.26,.74,bed.a+.19*(q-.5));
+  vec3 under=bed.rgb*vec3(.58,.91,.86)*(.87+.4*energy*(r-.5));
+  // The atlas contains bright foam. Fade it *and* its normals away in
+  // sheltered water, leaving the pool's own mineral colour and sky return.
+  stream=mix(stream,lakeTone,.76*rippleStrength);
+  stream+=vec3(.22,.36,.41)*glint*rippleStrength*rippleStrength;
+  stream=mix(stream,under,coast*.63);
+  float sandbar=coast*smoothstep(.26,.74,bed.a+.12*energy*(q-.5));
   stream=mix(stream,bed.rgb*vec3(.49,.81,.74),sandbar*.48);
-  stream+=vec3(.17,.23,.19)*coast*swash*smoothstep(.43,.82,chop+wave*.22);
-  stream+=vec3(.25,.38,.4)*swash*smoothstep(.21,.78,cap.a+q*.32);
-  kSlope=mix(kSlope,vec2(lake.a-.21,cap.a-.2)*.55,water);
+  stream+=vec3(.09,.14,.13)*energy*energy*swash*smoothstep(.43,.82,chop+wave*.22);
+  kSlope=mix(kSlope,vec2(lake.a-.21,cap.a-.2)*.46*rippleStrength,water*.71);
   kPool*=.27;
-  kRough=mix(kRough,.48,water);
 }
 `;

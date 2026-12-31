@@ -21,6 +21,7 @@ import {inGallery,galleryDeck,galleryRails} from './gallery.js';
 import {equipment,lanternRink,exitBoard} from './outdoors.js';
 import {lift} from './grade.js';
 import {heightAt} from '../../shared/world/maps/grades.js';
+import {snowShoulders} from './roadSnow.js';
 import {structures,scarTree} from './works.js';
 import {sections,elevation} from './architecture.js';
 import { spotlights,spotlightHead,poolMap } from './spotlights.js';
@@ -159,6 +160,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       ground.lines={value:lines.tex};
       ground.region={value:lines.region};
       ground.storey={value:z};
+      snowShoulders(map,z,ground.snow.value);
       disposables.push(tex, ground.base.value, ground.snow.value);
       mesh(deckGeometry(map, z), skin({ map: tex }, { ground, glint: !bare && z === 0 && map.light !== 'dark' }), { cast: z > 0 });
 
