@@ -40,6 +40,7 @@ import { districts } from './finish.js';
 import { boundary, dangerRim } from './horizon.js';
 import { country, hasRiver, ridge } from './country.js';
 import { shoreline } from './perimeter.js';
+import { staticContacts } from './staticContacts.js';
 import { fitting } from './fittings.js';
 import {hotelFixture,hotelThresholds} from './hotelFinish.js';
 import { thawed } from '../../shared/world/day.js';
@@ -182,7 +183,9 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
         ]);
       }
       if(!z&&boards[map.id])signage(props,mesh,skin,disposables,boards[map.id]);
-      yield* furnish(map, z, { props, glass, fence, wild });
+      const contacts=staticContacts(f,tex.image.width);
+      yield* furnish(map, z, { props, glass, fence, wild, contacts });
+      contacts.paint(tex.image);
       if(map.land?.entries){
         for(const site of personalSites(map).values())if(site.box.z===z){
           const part=buildPersonal(props,site);
@@ -871,7 +874,7 @@ function railings(map, z, b) {
 const DRUM = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
 
 const rubble=new THREE.IcosahedronGeometry(1);
-function* furnish(map, z, { props, glass, fence, wild }) {
+function* furnish(map, z, { props, glass, fence, wild, contacts }) {
   const f = map.floors[z];
   const at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? MAT.ROCK : f.walls.cells[y * f.w + x]);
   const gaps = !z ? dangerRim(map) : null;
@@ -883,7 +886,15 @@ function* furnish(map, z, { props, glass, fence, wild }) {
     for(const x of [181,223])for(const j of [14,37,63])for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)taken.add((j+a)*f.w+x+d);
     for(const x of [182,183,220,221])for(let j=9;j<12;j++)taken.add(j*f.w+x);
   }
-  for (const m of map.marks) if ((m.z || 0) === z) { const begin=props.p.length; props.profile=monument[m.kind]; if(!(map.id==='freight'&&['gantry','shunter'].includes(m.kind))&&m.kind!=='paddle'&&!(map.id==='relay'&&m.kind==='dish'))landmark(props, m, !thawed(map)); refit(props,begin,props.profile); props.profile=null; for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) taken.add(y * f.w + x); }
+  for (const m of map.marks) if ((m.z || 0) === z) {
+    const begin=props.p.length;
+    props.profile=monument[m.kind];
+    if(!(map.id==='freight'&&['gantry','shunter'].includes(m.kind))&&m.kind!=='paddle'&&!(map.id==='relay'&&m.kind==='dish'))landmark(props, m, !thawed(map));
+    refit(props,begin,props.profile);
+    contacts.collect(props,begin,m.kind);
+    props.profile=null;
+    for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) taken.add(y * f.w + x);
+  }
   if(!z&&map.id==='resort')for(let j=90;j<=106;j++)for(let i=45;i<=75;i++)taken.add(j*map.w+i);
   const order=new Map(),traffic=trafficPlan(map);
   for(const slot of map.fittings||[]) if(slot.z===z) {
@@ -897,6 +908,7 @@ function* furnish(map, z, { props, glass, fence, wild }) {
     else if(map.id==='freight'&&!item.venue) cargo(props,item);
     else if(item.venue==='cinema') cinemaSeats(props,item);
     else if(map.id!=='resort'||!hotelFixture(props,item))fitting(props,item,map.id,index);
+    contacts.collect(props,begin,item.kind);
     if(!item.venue&&!item.motor&&!['saloon','pickup','battery','sedan','van','semi','wreck','tow'].includes(item.kind))
       industrial(props,begin,item.kind);
     if(map.id==='freight'&&!item.venue&&!item.motor&&!item.roadside)seatFreightStock(props,begin,item,map);
@@ -921,6 +933,7 @@ function* furnish(map, z, { props, glass, fence, wild }) {
       props.profile=containerSkins[model];
       container(props,c,facing(at,x,y),model);
       refit(props,begin,props.profile);
+      contacts.collect(props,begin);
       props.profile=null;
       continue;
     }
@@ -1018,6 +1031,7 @@ function* furnish(map, z, { props, glass, fence, wild }) {
       props.profile=s==='wood'?[26,31,6]:s==='tile'?[22,29,7]:s==='metal'?[17,41,6]:[5,37,9];
       clutter(props,map,x,y,z,r,r2,at);
       refit(props,start,props.profile);props.profile=null;
+      contacts.collect(props,start);
     }
   }
   const busy = new Set(taken); for (const c of map.containers) if (c.z === z) busy.add(Math.floor(c.y) * f.w + Math.floor(c.x));
