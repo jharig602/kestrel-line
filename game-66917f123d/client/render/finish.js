@@ -1,3 +1,4 @@
+import {traceWear} from './leftBehind.js';
 import {interiorFloor} from './interiorFloor.js';
 import {clipRoads} from './roadLayout.js';
 // Fine detail is baked once into the existing terrain textures. No extra
@@ -76,6 +77,7 @@ export function finishFloor(g,map,z,P,wall,at,open,random) {
     for(let i=0;i<55;i++)rect(i%2?'#0d141b29':'#b5a48421',r()*2*w-w,r()*2*h-h,.15+r()*.5,.08);
     g.restore();
   }
+  traceWear(g,map,z);
   g.restore();
 }
 

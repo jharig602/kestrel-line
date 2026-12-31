@@ -1,5 +1,6 @@
 import {roadSurface} from './roadLayout.js';
 import { returnLight } from './wallLight.js';
+import {traceProps} from './leftBehind.js';
 import {exitFurniture} from './exitFurniture.js';
 import {roadBed,crossingBallast} from './laneWear.js';
 import { personalSites, buildPersonal } from './personalSites.js';
@@ -905,6 +906,7 @@ function* furnish(map, z, { props, glass, fence, wild }) {
     for(let j=item.y;j<item.y+item.h;j++)for(let i=item.x;i<item.x+item.w;i++)taken.add(j*f.w+i);
   }
   if(map.id==='resort')hotelThresholds(props,map,z);
+  traceProps(props,map,z);
   const wallish = (m) => WALLS.includes(m) || m === MAT.GLASS;
 
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
