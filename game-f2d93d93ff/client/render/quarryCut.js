@@ -15,9 +15,16 @@ const beds=[
 // Tag exposed stone as granite. Its mineral grains, fissures and wet
 // response already live in the shared prop batch.
 const uv=Array(4).fill([55*4+.5,.5]);
-function contour([x,,z],relax){
+// Use one visual edge for the floor, the soil cap and the rock beneath it.
+// Keep every adjusted vertex within its half-tile, including sharp bends.
+export function quarryLip(x,z,relax){
+ const [dx,dz]=relax(x,z);
+ const scale=.396/Math.max(.396,Math.hypot(dx,dz));
+ return [x+dx*scale,0,z+dz*scale];
+}
+function contour([x,,z],relax,top){
  const fold=Math.sin(x*.133+z*.094)*.68+.32*Math.cos(z*.223-x*.056);
- // Keep the surveyed rim fixed. Below it, the benches follow a rounded
+ // Below the lip the benches follow a rounded
  // contour, with a short break in strike wherever the rock has sheared.
  const [dx,dz]=relax?relax(x,z):[0,0];
  const u=x+dx,v=z+dz;
@@ -25,7 +32,7 @@ function contour([x,,z],relax){
  const slip=Math.max(0,1-Math.abs(seam)*2.3);
  const erosion=.86+.13*Math.sin(u*.169-v*.113)+.07*Math.cos(u*.408+v*.415);
  return beds.map(([h,r,a])=>{
-   if(!h)return [x,0,z];
+   if(!h)return top||[x,0,z];
    const fault=.17*Math.sin(.79*u+.22*v+1.33*r)-.21*slip;
    const run=r*erosion+Math.min(1,r)*fault;
    const blend=Math.min(1,h*.82);
@@ -33,8 +40,8 @@ function contour([x,,z],relax){
            z+dz*blend+(80.5-v)*run/32];
  });
 }
-export function quarryCut(b,left,right,scatter,relax){
- const a=contour(left,relax),d=contour(right,relax);
+export function quarryCut(b,left,right,scatter,relax,lipA,lipB){
+ const a=contour(left,relax,lipA),d=contour(right,relax,lipB);
  const wash=1+.12*Math.sin(.76*left[0]+.54*left[2])+.09*Math.sin(left[2]*2-left[0]);
  const v=new THREE.Vector3(),w=new THREE.Vector3(),n=new THREE.Vector3();
  for(let j=1;j<a.length;j++){

@@ -1,4 +1,4 @@
-import {quarryCut} from './quarryCut.js';
+import {quarryCut,quarryLip} from './quarryCut.js';
 import {approach} from './outlands.js';
 import { hasRiver } from './country.js';
 import { dangerRim } from './horizon.js';
@@ -63,6 +63,20 @@ export function bankOffsets(edge){
   };
 }
 
+// Only the top floor has a flooded excavation. Keep the water, the belt,
+// collision and navigation grids on their surveyed coordinates.
+export const inPit=(x,z)=>x>54&&x<150&&z>44&&z<116;
+export function roundQuarryDeck(map,b){
+  const {w,deck}=map.floors[0];
+  const offsets=bankOffsets((x,z)=>!!map.land.overWater[z*w+x]||deck[z*w+x]===DECK.NONE);
+  for(let i=0;i<b.p.length;i+=3){
+    const x=b.p[i],z=b.p[i+2];
+    if(!inPit(x,z))continue;
+    const [dx,dz]=offsets(x,z);
+    if(dx||dz)[b.p[i],,b.p[i+2]]=quarryLip(x,z,offsets);
+  }
+}
+
 export function shoreline(map,land,wild,props,hash,shorelineWater) {
   if (!map.contour || map.id==='tunnels'||map.id==='freight') return;
   const {w,h,deck,walls}=map.floors[0];
@@ -124,26 +138,35 @@ export function shoreline(map,land,wild,props,hash,shorelineWater) {
           normal:[ax*.25,.968,ay*.25]
         };
       };
-      if(map.id==='quarry'&&x>54&&x<150&&y>44&&y<116){
-        // Shared corner offsets roll each grid step into its neighbours.
-        // The exposed lip overhangs by at most 18 cm. Its dusty shoulder
-        // rests on the playable side and leaves the true drop readable.
+      if(map.id==='quarry'&&inPit(x,y)){
+        // Estimate the soil normal over four cells on either side of the
+        // corner. The asymmetric cap extends just past the supported rim.
         const shoulder=s=>{
-          const {crest,rim,normal}=corner(s);
-          const run=.29+.42*hash(crest[0]+39,crest[2]);
-          const lip=[crest[0]+normal[0]*run,.013+.046*run,crest[2]+normal[2]*run];
-          return {crest,rim,lip};
+          const [u,,v]=point(s,0,0),foot=quarryLip(u,v,relax);
+          let ax=0,az=0;
+          for(let i=-2;i<2;i++)for(let j=-2;j<2;j++)if(edge(u+i,v+j)){
+            const x=i+.5,z=j+.5,d=x*x+z*z;
+            ax+=x/d;az+=z/d;
+          }
+          const len=Math.hypot(ax,az)||1;
+          ax/=len;az/=len;
+          const move=(d,h)=>[foot[0]+ax*d,h,foot[2]+az*d];
+          const grain=hash(u+39,v),rise=.032+.045*grain;
+          return {foot,lip:move(.045+.086*grain,rise),
+            grit:move(-.08-.11*hash(v,u+19),rise+.015),
+            rim:move(-.32-.16*hash(u,v+3),.007),normal:[ax,0,az]};
         };
         const a=shoulder(-.5),b=shoulder(.5);
-        land.quad(a.lip,b.lip,b.rim,a.rim,[0,1,0],coords,
-          [.27+.08*k,.18+.08*k,.103],[.16,.13+.045*k,.074]);
-        const down=[-dx,0,-dy];
-        land.quad([a.crest[0],-.011,a.crest[2]],[b.crest[0],-.011,b.crest[2]],b.lip,a.lip,
-          down,coords,[.14,.09,.051],[.22,.14,.086]);
-        const [u,,v]=point((k-.5)*.87,-.11-.36*hash(x+3,y),0);
-        if(k<.74)wild.add('stone',u,v,.009,{size:.54+.87*k,tall:.53+.32*k});
+        const chalk=[.24+.08*k,.17+.06*k,.102+.03*k];
+        const granite=Array(4).fill([220.5,.5]);
+        land.quad(a.foot,b.foot,b.lip,a.lip,a.normal,granite,[.097,.063,.037],[.176,.12,.064]);
+        land.quad(a.lip,b.lip,b.grit,a.grit,[0,1,0],granite,chalk,[.175,.124,.072]);
+        land.quad(a.grit,b.grit,b.rim,a.rim,[0,1,0],coords,[.175,.124,.072],[.113,.104,.056]);
+        const t=.09+k*.82;
+        const [u,h,v]=a.grit.map((p,i)=>p+(b.grit[i]-p)*t);
+        if(k<.74)wild.add('stone',u,v,h-.026,{size:.54+.87*k,tall:.53+.32*k});
         if(k>.63&&walls.cells[nx+w*ny]===MAT.OPEN){
-          wild.add('grass',u,v,.004,{size:.72+.56*k,tall:.47+.28*k});
+          wild.add('grass',u,v,h-.018,{size:.72+.56*k,tall:.47+.28*k});
         }
         // Leave the submerged toe darker than the two dry spoil benches.
         quarryCut(land,point(-.5,0,0),point(.5,0,0),(j,p,q)=>{
@@ -160,7 +183,7 @@ export function shoreline(map,land,wild,props,hash,shorelineWater) {
             const [X,Y,Z]=p.map((s,i)=>s+(q[i]-s)*t);
             outcrop(land,matrixAt(X,Y-.043,Z,r*1.68,r*.74,r,grain*9),'#9c8875',.38,true);
           }
-        },relax);
+        },relax,a.foot,b.foot);
         continue;
       }
       const left=corner(-.5),right=corner(.5);

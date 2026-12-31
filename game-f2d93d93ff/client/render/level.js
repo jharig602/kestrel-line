@@ -43,7 +43,7 @@ import { auditorium, cinemaSeats } from './aurora.js';
 import { districts } from './finish.js';
 import { boundary, dangerRim } from './horizon.js';
 import { country, hasRiver, ridge } from './country.js';
-import { shoreline } from './perimeter.js';
+import { shoreline, inPit, roundQuarryDeck } from './perimeter.js';
 import { staticContacts } from './staticContacts.js';
 import { fitting } from './fittings.js';
 import {hotelFixture,hotelThresholds} from './hotelFinish.js';
@@ -707,6 +707,7 @@ export function deckGeometry(map, z) {
     return b;
   }
   if(inGallery(map,z,158,42))galleryDeck(b,f);
+  const pit = !z && map.id==='quarry' && map.land?.overWater;
   const solid = (x, y) => !(map.id==='freight'&&!z&&(y>=28&&y<31||y>=44&&y<47)&&(x>=184&&x<194||x>=210&&x<220)) && !inGallery(map,z,x,y) && x >= 0 && y >= 0 && x < f.w && y < f.h && f.deck[y * f.w + x] !== DECK.NONE && !holes.has(y*f.w+x) && (z!==0||!map.land?.overWater?.[y*f.w+x]);
   for (let y = 0; y < f.h; y++) {
     for (let x = 0; x < f.w; x++) {
@@ -714,11 +715,12 @@ export function deckGeometry(map, z) {
       let x1 = x; while ((!map.land?.heights||z>0)&&solid(x1 + 1, y)) x1++;
       b.quad([x, 0, y + 1], [x1 + 1, 0, y + 1], [x1 + 1, 0, y], [x, 0, y], [0, 1, 0], [[x / f.w, 1 - (y + 1) / f.h], [(x1 + 1) / f.w, 1 - (y + 1) / f.h], [(x1 + 1) / f.w, 1 - y / f.h], [x / f.w, 1 - y / f.h]], white);
       for (let k = x; k <= x1; k++) {
-        if (!solid(k, y + 1)) b.quad([k, -0.35, y + 1], [k + 1, -0.35, y + 1], [k + 1, 0, y + 1], [k, 0, y + 1], [0, 0, 1], [[0, 0], [0, 0], [0, 0], [0, 0]], dark);
+        if (!solid(k, y + 1) && !(pit && inPit(k,y+1))) b.quad([k, -0.35, y + 1], [k + 1, -0.35, y + 1], [k + 1, 0, y + 1], [k, 0, y + 1], [0, 0, 1], [[0, 0], [0, 0], [0, 0], [0, 0]], dark);
       }
       x = x1;
     }
   }
+  if(pit)roundQuarryDeck(map,b);
   return b;
 }
 
