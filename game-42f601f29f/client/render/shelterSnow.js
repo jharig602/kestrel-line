@@ -2,7 +2,7 @@ import {THREE as T} from './surface.js';
 
 // Use one unbroken snow surface. Concentrate vertices under the boots and
 // at the cabin walls. Packed areas under equipment stay at foundation level.
-export function approach(w,d){
+export function approach(w,d,grounds=false){
   const axis=(edge,spans)=>{
     const points=[-edge];
     for(const [end,n] of spans){
@@ -11,8 +11,8 @@ export function approach(w,d){
     }
     return points;
   };
-  const xs=axis(w/2,[[-15,5],[-11,23],[-3.6,15],[.66,110],[11,23],[15,23],[w/2,5]]);
-  const zs=axis(d/2,[[-15,6],[-7,26],[8.76,40],[14.12,133],[d/2,6]]);
+  const xs=axis(w/2,[[-15,grounds?100:5],[-11,23],[-3.6,15],[.66,110],[11,23],[15,23],[w/2,grounds?155:5]]);
+  const zs=axis(d/2,[[-15,grounds?103:6],[-7,26],[8.76,40],[14.12,133],[d/2,grounds?65:6]]);
   const g=new T.PlaneGeometry(w,d,xs.length-1,zs.length-1);
   const {position,uv}=g.attributes;
   const colours=new Float32Array(3*position.count);
@@ -24,7 +24,9 @@ export function approach(w,d){
     const side=bell(ridge/1.19)*(.41+.13*Math.sin(z*1.74+x)+.081*Math.cos(2*z+x*1.14));
     const back=bell((z+15.73-.21*Math.sin(2*x))/.97)*(.29+.103*Math.cos(x*2.12));
     const edge=ease((Math.abs(x)-11.68)*1.9)+ease((-z-15.13)*2);
-    const drift=side+back+edge*ripples;
+    const course=grounds && x> -8 && z< -5.2 && z> -32.2;
+    const trail=grounds && (x< -12.3 && x> -17 && z> -19 && z<13 || z>9 && z<13 && x>=-16 && x<2 || z< -14.6 && z> -18.4 && x< -4 && x> -16);
+    const drift=course||trail ? ripples*.23 : side+back+edge*ripples;
     const powder=ease((z-9.32)*1.3);
     let h=drift+powder*(.065+.033*Math.cos(x*1.32+z)+ripples);
     let pack=0;
@@ -45,7 +47,17 @@ export function approach(w,d){
     }
     // A worn apron between the snowbanks picks up grit and slush.
     const strip=ease((x+4.24)*2)*ease((11.53-x)*2)*ease((z+14.62)*3)*ease((-7.77-z)*3);
-    const c=1+drift*.39-pack-strip*(.24+.088*Math.cos(z*4+x*.34)+ripples*2.6);
+    // The maintenance sled follows the side fence. Stamp compacted tracks
+    // and paths into the snow mesh so they stay put as the camera pans.
+    if(grounds){
+      const lane=ease((x-.5)/2)*ease((53-x)/2);
+      const runner=Math.abs(z+14.7+.16*Math.sin(x*.24));
+      const tread=bell((runner-.66)/.13)*lane;
+      const aisle=bell((x+3+.18*Math.cos(z*.72))/1.08)*ease(-z-6)*ease(z+29);
+      pack+=.22*tread+.14*aisle;
+      h-=.031*tread+.016*aisle;
+    }
+    const c=1-(trail?.22:course?.13:0)+drift*.39-pack-strip*(.24+.088*Math.cos(z*4+x*.34)+ripples*2.6);
     colours.set([c,c,c],3*n);
     position.setXYZ(n,x,-z,h);
     uv.setXY(n,.5+x/w,.5-z/d);

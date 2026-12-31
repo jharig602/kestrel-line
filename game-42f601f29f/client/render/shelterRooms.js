@@ -68,13 +68,13 @@ export function rooms({box,bar,lit,shine,round,tube,light},levels,rng){
  // Rear bathing deck and privacy fence. The range runs away from this side.
  for(let j=0;j<32;j++)box(-8.89,-.46,-13.99+j*.294,6.158,.35,.289,j%2?'#79553e':'#865d3d');
  for(const x of [-11.91,-5.84])for(let j=0;j<15;j++){
-  if(x>-6&&j>9)break;
+  if(x>-6&&j>(levels.grounds?8:9))break;
   box(x,-.12,-13.91+j*.63,.107,1.49,.609,j%2?'#6d4d35':'#674631');
  }
  for(let j=0;j<19;j++)box(-11.81+j*.324,-.12,-14.133,.317,1.49,.134,j%2?'#6d4d35':'#674631');
  box(-8.91,1.37,-14.15,6.34,.083,.211,pale);
  for(const x of [-11.77,-5.99]){
-  const d=x>-6?6.36:9.31;
+  const d=x>-6?(levels.grounds?5.65:6.36):9.31;
   box(x,1.37,-14.18+d/2,.396,.071,d,pale);
   for(const z of [-13.87,-10.86,-7.95]){
    tube(x,-.115,z,.084,1.879,bark);
@@ -114,7 +114,8 @@ export function rooms({box,bar,lit,shine,round,tube,light},levels,rng){
  box(-6.91,.009,-3.924,1.28,.018,.81,'#5b4735');
  for(let j=0;j<6;j++)box(-6.91,.026,-4.25+j*.128,1.15,.012,.034,'#9c714c');
  // Bridge from the rear exit to the covered scoring station. No traffic crosses a lane.
- for(let j=0;j<9;j++)box(-5.66+j*.201,-.46,-7.47,.191,.26,1.46,pine);
- for(let j=0;j<3;j++)box(-4.03+j*.184,-.46,-7.47,.182,.206-.057*j,1.46,cedarTone(j));
+ const z=levels.grounds?-6.88:-7.47,depth=levels.grounds?2.07:1.46;
+ for(let j=0;j<9;j++)box(-5.66+j*.201,-.46,z,.191,.26,depth,pine);
+ for(let j=0;j<3;j++)box(-4.03+j*.184,-.46,z,.182,.206-.057*j,depth,cedarTone(j));
  function cedarTone(j){return j%2?'#754733':'#936447';}
 }

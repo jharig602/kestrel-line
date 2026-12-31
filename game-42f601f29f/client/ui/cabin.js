@@ -9,11 +9,16 @@ import { prizes } from '../render/shelterPrizes.js';
 // the same station builders, camera direction and door openings as the mesh.
 const az=Math.atan2(1.94,21), el=Math.atan2(22,Math.hypot(1.94,21));
 const A=Math.cos(az),B=Math.sin(az),C=Math.cos(el),D=Math.sin(el);
-const scale=1100/29.5;
-const project=(x,y,z)=>[550+scale*(x*A-(z+2.85)*B),380+scale*((x*B+(z+2.85)*A)*D-(y-.1)*C)];
 export function cabin(canvas,stations,preview,profile={}){
+  const wide=!!stations.grounds;
+  const scale=wide?24:1100/29.5, width=wide?2160:1100, height=wide?1104:760;
+  const project=(x,y,z)=>{
+    x-=wide?17:0;z+=wide?10.5:2.85;
+    return [width/2+scale*(x*A-z*B),height/2+scale*((x*B+z*A)*D-(y-.1)*C)];
+  };
   const g=canvas.getContext('2d'),rng=makeRng(308);
-  canvas.width=1320;canvas.height=912;g.scale(1.2,1.2);
+  if(wide){canvas.width=width;canvas.height=height;}
+  else {canvas.width=1320;canvas.height=912;g.scale(1.2,1.2);}
   const list=[],lights=[];
   function path(points,c,alpha=1){
     g.beginPath();for(const [x,y] of points)g.lineTo(x,y);
@@ -64,9 +69,24 @@ export function cabin(canvas,stations,preview,profile={}){
   const tools={box,round,tube,bar,neon:bar,flag:(a,b,c,color)=>item(...a,()=>path([a,b,c].map(p=>project(...p)),color)),
     shine:(x,y,z,r,colour='255,160,76')=>lights.push([x,y,z,r,colour]),light:()=>{},
     lit:(x,y,z,w,h,d,c='#fff0bb')=>box(x,y,z,w,h,d,c)};
-  g.fillStyle='#485f7b';g.fillRect(0,0,1100,760);
+  g.fillStyle='#485f7b';g.fillRect(0,0,width,height);
+  if(wide){
+    for(const [x,z,w,d] of [[-14.6,-3,3.3,30],[-7.3,10.6,16,3],[-7.4,-16.4,16,3],[-2.9,-16,5,21]]){
+      path(quad(x,-.46,z,w,d),'#a4b1b9',.54);
+    }
+    path(quad(26,-.46,-21.5,54,20),'#778d9e');
+    for(let i=0;i<145;i++){
+      const x=rng.range(-29,62),z=rng.range(-42,22);
+      if(x> -18&&x<55&&z> -33&&z<14&&(x<14||z< -10))continue;
+      const [u,v]=project(x,0,z);
+      for(let k=0;k<6;k++){
+        const r=40-5*k;
+        path([[u-r,v-10*k],[u,v-10*k-55],[u+r,v-10*k]],k%2?'#162d35':'#1f3e42');
+      }
+    }
+  }
   for(let j=0;j<2400;j++){
-    g.fillStyle=j%2?'#bfcfea28':'#1926402a';g.fillRect(rng.next()*1100,rng.next()*760,rng.range(1,5),1.3);
+    g.fillStyle=j%2?'#bfcfea28':'#1926402a';g.fillRect(rng.next()*width,rng.next()*height,rng.range(1,5),1.3);
   }
   for(let j=0;j<49;j++)path(quad(0,0,-4.47+j*.253,24,.25),'rgb('+rng.range(94,114)+' 68 53)');
   for(const [x,w] of [[-9.814,4.58],[2.931,18.34]])path([project(x-w/2,0,-4.6),project(x+w/2,0,-4.6),project(x+w/2,2.46,-4.6),project(x-w/2,2.46,-4.6)],'#533325');
@@ -87,4 +107,8 @@ export function cabin(canvas,stations,preview,profile={}){
     g.fillStyle=glow;g.fillRect(a-w,b-w,w*2,w*2);
   }
   g.globalCompositeOperation='source-over';
+  if(wide){
+    const origin=project(0,0,0), axis=(...p)=>project(...p).map((v,i)=>v-origin[i]);
+    return {origin,east:axis(1,0,0),south:axis(0,0,1),up:axis(0,1,0),frame:90,grounds:canvas};
+  }
 }

@@ -3,27 +3,36 @@ import { STATIONS } from '../../shared/data/traders.js';
 import { campStride } from '../actionAudio.js';
 import { footstep } from '../audio.js';
 import { firingLine } from './firingLine.js';
-import { spawn, stops, rangeSpot, onMat, moveCamp, walkable } from '../../shared/camp.js';
+import { spawn, stops, rangeSpot, lineX, lineY, onMat, moveCamp, walkable } from '../../shared/camp.js';
 import { rosterLook } from '../render/rosterLook.js';
 import { operatorLook } from '../operatorLook.js';
 import { routeTo, follow } from './campPath.js';
 
 const names={...Object.fromEntries(STATIONS.map(k=>[k.id,k.name])),range:'Shooting range',build:'Briefing table',arcade:'Night Shift',corner:'Roughneck Corner'};
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
-const height=(x,y)=>y>=-4.7?0:x<=-5.84?-.11:x<-4?-.2:-.39;
+const height=(x,y)=>{
+  if(y>7.7)return -.39*clamp((y-7.7)/1.33,0,1);
+  if(x< -12 || y< -14.1)return -.39;
+  return y>=-4.7?0:x<=-5.84?-.11:x<-4?-.2:-.39;
+};
 const distance=(p,[x,y])=>Math.hypot(x-p.x,y-p.y);
 
 export function campWalk({root,canvas,stage,projection,rigs,p,state,points,select,ask,sq,blocked}){
   const {origin,east,south,up,frame}=projection;
+  const basic=mapRigs();
+  rigs??=basic;
+  canvas=projection.grounds||canvas;
+  points=projection.points||points;
   function project(x,y,z=height(x,y)){
     return [0,1].map(i=>origin[i]+x*east[i]+y*south[i]+z*up[i]);
   }
   const self=sq?.members.find(m=>m.you), seat=self?.seat||1;
   const session=sq?.code+'-'+seat;
-  if(state.campSession!==session){
+  if(state.campSession!==session || !state.campPosition || !walkable(state.campPosition.x,state.campPosition.y)){
     state.campSession=session;state.campPosition=spawn(seat);
   }
   const pos=state.campPosition;
+  let landscape=canvas;
   const map=h('div.walk-map'), status=h('span.walk-count'), zone=h('strong');
   const hint=h('span.walk-hint',{},'WASD to move  ·  Tap to walk');
   const guide=h('div.walk-guide',{},zone,status);
@@ -51,9 +60,11 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
   const e=p.inv.equip;
   const me=actor(seat,self?.card?.gear?rosterLook(self.card):operatorLook(seat,'pmc',p,e,e.primary||e.secondary||e.sidearm),'You',pos);
   const line=firingLine({wrap,map,me,p,sq,ask,project,place,roaming:()=>roaming()});
-  let focus=0;
+  let focus=0,panX=0;
+  const home=h('button.walk-home',{hidden:true,onclick:()=>destination==='home'?cancel():go(0,5.25,'home')},'Walk to lodge');
+  wrap.querySelector('.walk-controls').prepend(home);
   for(const [id,stop] of Object.entries(stops)){
-    const mark=id==='build'?project(.2,2.52,.83):id==='range'?project(...stop):points[id]?.map((v,i)=>v*(i?canvas.height:canvas.width)/100);
+    const mark=id==='build'?project(.2,2.52,.83):id==='range'?project(...stop):points?.[id]?.map((v,i)=>v*(i?canvas.height:canvas.width)/100) || project(...stop);
     if(!mark)continue;
     const pin=h('button.walk-pin',{'data-walk':id,title:'Walk to '+names[id],'aria-label':'Walk to '+names[id],onclick:()=>go(...stop,id)},h('i'),h('span',{},names[id]));
     pins.push({id,mark,pin});map.append(pin);
@@ -62,7 +73,9 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     W=wrap.clientWidth;H=wrap.clientHeight;
     if(!W||!H)return;
     const zoom=state.wideCamp?Math.min(W/canvas.width,H/canvas.height):
-      Math.max(W/canvas.width,H/canvas.height,Math.min(W/16,H/8.6)*frame/canvas.width);
+      Math.max(W/canvas.width,H/canvas.height,
+        // Match the raid camera at ground level (36 metres, vertical FOV 32°).
+        innerHeight/(2*36*Math.tan(16*Math.PI/180))*frame/canvas.width);
     scale=zoom;wide.textContent=state.wideCamp?'Follow':'Map';
     wide.setAttribute('aria-pressed',String(!!state.wideCamp));
     wrap.classList.toggle('wide-map',!!state.wideCamp);
@@ -78,7 +91,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
   }
   function cancel(){
     route=[];destination=null;pathLayer.replaceChildren();pathDots=[];
-    range.textContent='Walk to range';range.classList.remove('en-route');
+    home.textContent='Walk to lodge';range.textContent='Walk to range';range.classList.remove('en-route');
   }
   function trail(){
     pathLayer.replaceChildren();pathDots=[];
@@ -93,11 +106,15 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     }
   }
   function go(x,y,id){
-    if(id==='range')[x,y]=rangeSpot(self?.n??0);
+    if(id==='range'){
+      [x,y]=rangeSpot(self?.n??seat-1);
+      if(state.wideCamp){state.wideCamp=false;resize();}
+    }
     cancel();route=routeTo(me,x,y);destination=id;
+    if(id==='home')home.textContent='Cancel walk';
     if(id==='range'){range.textContent='Cancel walk';range.classList.add('en-route');}
     trail();
-    if(!route.length){cancel();if(id&&distance(me,stops[id])<.2)use(id);}
+    if(!route.length){cancel();if(stops[id]&&distance(me,stops[id])<.2)use(id);}
   }
   let pad=null;
   wrap.walkWithPad=([dx,dy],useStation)=>{
@@ -111,23 +128,23 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
   function mode(walk){
     release();state.campDesk=!walk;active=walk;
     root.classList.toggle('roaming',walk);wrap.hidden=!walk;
-    if(walk){map.prepend(canvas);resize();}
-    else stage.prepend(canvas);
+    if(walk){map.prepend(landscape);resize();}
+    else if(!projection.grounds)stage.prepend(canvas);
   }
   function use(id){
-    if(!id||!active)return;
+    if(!id||!active||id==='home')return;
     if(id==='range'){me.aim=0;return;}
     mode(false);select(id);
   }
   const roaming=()=>active&&root.isConnected&&!document.hidden&&!!root.getClientRects().length&&!blocked();
-  const directions=['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+  const directions=['ShiftLeft','ShiftRight','KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
   const down=ev=>{
     if(ev.altKey||ev.metaKey||ev.ctrlKey||ev.target?.closest?.('input,textarea,select,[contenteditable]')||!roaming())return;
     if(directions.includes(ev.code)){ev.preventDefault();keys.add(ev.code);}
     if(!ev.repeat && (ev.code==='KeyF'||ev.code==='KeyE')){
       if(onMat(me.x,me.y)&&!route.length)line.start();else use(nearby);
     }
-    if(!ev.repeat && !ev.target.closest?.('button') && line.key(ev.code,true))ev.preventDefault();
+    if(!ev.repeat && (ev.code!=='Space'||!ev.target.closest?.('button')) && line.key(ev.code,true))ev.preventDefault();
     if(ev.code==='Escape'&&line.practicing){ev.stopImmediatePropagation();line.stop();return;}
     if(ev.code==='Escape'&&route.length){ev.stopImmediatePropagation();cancel();}
   };
@@ -161,7 +178,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     let dx=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),dy=held('KeyS','ArrowDown')-held('KeyW','ArrowUp');
     if(pad?.until>performance.now()&&!dx&&!dy){dx=pad.dx;dy=pad.dy;}
     if(stick?.drag){dx=stick.dx/42;dy=stick.dy/42;}
-    const budget=dt*2.95;
+    const budget=dt*(keys.has("ShiftLeft")||keys.has("ShiftRight")?5.8:3.84);
     if(dx||dy){
       if(route.length)cancel();
       const f=budget/Math.max(1,Math.hypot(dx,dy));
@@ -175,7 +192,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     Object.assign(pos,{x:me.x,y:me.y,aim:me.aim});
     if(!route.length&&destination){
       const id=destination;cancel();
-      if(id==='range'||distance(me,stops[id])<.2)use(id);
+      if(id==='range'||stops[id]&&distance(me,stops[id])<.2)use(id);
     }
   }
   function forget(a){a.el.remove();crew.delete(a.seat);}
@@ -207,7 +224,11 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     const center=project(me.x,me.y,height(me.x,me.y)+.92);
     const atLine=onMat(me.x,me.y)&&!route.length;
     focus+=((atLine?1:0)-focus)*(1-Math.exp(-dt*9));
-    const view=project(me.x+(p.stations.range?6.5:3.6)*focus,me.y+(-11.15-me.y)*focus,height(me.x,me.y)+.92);
+    const reach=W*frame/(canvas.width*scale);
+    const target=lineX+(line.distance||10);
+    const look=Math.max((me.x+target)/2,target-.31*reach);
+    panX+=((look-me.x)*focus-panX)*(1-Math.exp(-dt*10));
+    const view=project(me.x+panX,me.y+(lineY-me.y)*focus,height(me.x,me.y)+.92);
     const pan=(size,full,v)=>full<size?(size-full)/2:clamp(size/2-v*scale,size-full,0);
     left=pan(W,canvas.width*scale,view[0]);top=pan(H,canvas.height*scale,view[1]);
     map.style.transform='translate3d('+left+'px,'+top+'px,0)';
@@ -225,7 +246,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
       a.el.style.zIndex=String(100+Math.round(foot[1]));
       a.canvas.style.left=up[0]*scale*.92+'px';a.canvas.style.top=up[1]*scale*.92+'px';
     }
-    const area=me.y<-4.66?(me.x<-5.85?'Cedar deck':'Firing line'):me.x<-5.86?(me.y<-.2?'Gym':me.y<4.23?'Quarters':'Coat room'):me.x>5.86?'Workshop':me.y<.1?(me.x<-.2?'Kitchen':'Signals'):'Great room';
+    const area=me.x< -12||me.y>7.8?'Lodge trail':atLine?'Firing line':me.y< -14?'Range yard':me.y<-4.66?(me.x<-5.85?'Cedar deck':'Range approach'):me.x<-5.86?(me.y<-.2?'Gym':me.y<4.23?'Quarters':'Coat room'):me.x>5.86?'Workshop':me.y<.1?(me.x<-.2?'Kitchen':'Signals'):'Great room';
     if(zone.textContent!==area)zone.textContent=area;
     const count=crew.size+' in camp';
     if(status.textContent!==count)status.textContent=count;
@@ -247,7 +268,8 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     const help=controller?'Left stick to walk  ·  Right stick to point':navigator.maxTouchPoints?'Tap to walk  ·  Drag to steer':'WASD to move  ·  Tap to walk';
     if(hint.textContent!==help)hint.textContent=help;
     if(action.textContent!==label)action.textContent=label;
-    range.hidden=atLine;
+    home.hidden=!(me.y< -5 || me.y>8 || me.x< -12 || destination==='home') || !!destination&&destination!=='home';
+    range.hidden=atLine||destination==='home';
     hint.hidden=atLine||!action.hidden||!!route.length;
     line.tick(atLine&&roaming());
     if(line.practicing)pos.aim=me.aim;
@@ -273,7 +295,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
         if(now-lastPose>=(moving?30:160)){
           const elapsed=Math.min(.18,(now-lastPose)/1000);lastPose=now;
           rigs.draw([...crew.values()],moving?Math.min(elapsed,.07):elapsed).catch(error=>{
-            console.warn('Bivouac operators unavailable',error);mode(false);back.remove();dispose();
+            console.warn('Bivouac operators unavailable',error);rigs.dispose();rigs=basic;
           });
         }
       }
@@ -281,6 +303,38 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     requestAnimationFrame(tick);
   }
   const observer=new ResizeObserver(resize);observer.observe(wrap);
+  wrap.walkToRange=()=>{mode(true);state.wideCamp=false;resize();go(...stops.range,'range');};
   mode(!state.campDesk);
+  if(state.walkRange){state.walkRange=false;wrap.walkToRange();}
   requestAnimationFrame(tick);
+  return (basis,next)=>{
+    if(!alive){next?.dispose();return;}
+    if(basis.grounds){
+      wrap.classList.add('lit-grounds');
+      if(landscape.parentNode===map)landscape.replaceWith(basis.grounds);
+      landscape=basis.grounds;
+      for(const pin of pins){
+        const point=basis.points?.[pin.id];
+        if(point && pin.id!=='range')pin.mark=point.map((v,i)=>v*(i?canvas.height:canvas.width)/100);
+      }
+    }
+    if(next){rigs.dispose();rigs=next;}
+    resize();
+  };
+}
+
+// A lightweight map symbol keeps the same controller available while the
+// one-time 3D render is pending or the device has lost its WebGL context.
+function mapRigs(){
+  return {tile:144,span:3.4,dispose(){},async draw(players){
+    for(const a of players){
+      const g=a.canvas.getContext('2d');
+      g.clearRect(0,0,144,144);g.save();g.translate(72,72);
+      g.rotate(a.aim);g.fillStyle='#0b1720';
+      g.fillRect(0,-3,45,6);
+      g.beginPath();g.ellipse(0,0,16,21,0,0,Math.PI*2);g.fill();
+      g.fillStyle=a.el.classList.contains('local')?'#ffcb79':'#8df2da';
+      g.beginPath();g.moveTo(19,0);g.lineTo(-9,-12);g.lineTo(-4,0);g.lineTo(-9,12);g.fill();g.restore();
+    }
+  }};
 }

@@ -203,6 +203,11 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
         h('p',{},'Land hits to train Marksmanship. Finish reloads to train Reloading. Both improve the gun class you used. Practice ammo is free.'),
         h('button.recipe-link',{onclick:()=>{state.skillsTab='arms';select('skills');}},'Weapon skills  ›'),
         h('button.recipe-link',{onclick:()=>select('coach')},'Coaching · '+100*rangeBonus(p)+'% XP  ›')),
+      id==='range' && walk && h('button.camp-enter',{onclick:()=>{
+        const roam=root.querySelector('.walk-camp');
+        if(roam)roam.walkToRange();
+        else {state.campDesk=false;state.walkRange=true;}
+      }},'Walk to range  ›'),
       id==='range' && h('button.camp-enter',{onclick:()=>onRange()},'Solo drills  ›'),
       id==='range' && h('div.challenges',{},prize(games[0]),prize(games[1]),
         h('button.recipe-link',{onclick:()=>select('arcade')},'Arcade cabinet ›')),
@@ -290,6 +295,13 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
       stage.append(badge);setTimeout(()=>badge.remove(),2400);
     }
   }
+  // Mount controls independently of the expensive lighting pass. A completed
+  // frame replaces only the ground and rigs, preserving the route and squad.
+  const walking=walk && import('./campWalk.js').then(({campWalk})=>{
+    if(!root.isConnected)return;
+    const projection=cabin(document.createElement('canvas'),{...levels,grounds:true},null,p);
+    return campWalk({...walk,root,canvas,stage,projection,p,state,select});
+  });
   // The illustrated view stays usable while the 3D frame loads, or if it fails.
   if (shelter) {
     stage.setAttribute('aria-busy','true');
@@ -316,12 +328,11 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
         pin.style.left=x+'%';pin.style.top=y+'%';
       }
       stage.classList.add('camp-3d');focusStation();
-      if(walk&&projection&&shelter.walkers){
-        const {campWalk}=await import('./campWalk.js');
-        if(!root.isConnected)return;
-        const rigs=await shelter.walkers(projection);
-        if(!root.isConnected){rigs.dispose();return;}
-        campWalk({...walk,root,canvas,stage,projection,rigs,p,state,points,select});
+      if(walking && projection){
+        const upgrade=await walking;
+        if(!upgrade||!root.isConnected)return;
+        upgrade(projection);
+        if(shelter.walkers)upgrade({},await shelter.walkers(projection));
       }
     }).catch(error=>console.warn('Shelter view unavailable',error))
       .finally(()=>stage.removeAttribute('aria-busy'));

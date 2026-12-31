@@ -55,12 +55,13 @@ function build(scene,levels,keep,halos) {
   scene.add(ambient,sun);keep(sun.shadow);
   function floor(w,d,layer,c,y,repeat) {
     const wood=layer===LAYER.wood,map=keep(wood?oakBoards():tile(layer,repeat));
-    const f=mesh(wood?new T.PlaneGeometry(w,d):approach(w,d),new T.MeshStandardMaterial({
+    const f=mesh(wood?new T.PlaneGeometry(w,d):approach(w,d,levels.grounds),new T.MeshStandardMaterial({
       color:c,map,vertexColors:!wood,bumpMap:map,bumpScale:wood?.014:.036,roughness:wood?.56:.94
     }),false);
     f.rotation.x=-Math.PI/2; f.position.set(0,y,wood?1.6:0);
   }
-  floor(42,42,LAYER.snow,'#a5bbcf',-.46,[8,7]);
+  if(levels.grounds)floor(144,112,LAYER.snow,'#a5bbcf',-.46,[27,19]);
+  else floor(42,42,LAYER.snow,'#a5bbcf',-.46,[8,7]);
   floor(24,12.4,LAYER.wood,'#f5ece2',0,[3.15,1.77]);
   box(0,-.51,1.6,24.14,.49,12.48,'#352822');
   // Snowbound approach. Use the same fir geometry and needle cards as the maps.
@@ -68,13 +69,34 @@ function build(scene,levels,keep,halos) {
   for(const sign of pair){
     for(let n=0;n<9;n++){
       const x=sign*rng.range(13.69,16.94),z=-14.11+n*3.15+rng.next(),s=rng.range(.74,1.33);
+      if(levels.grounds && (sign<0||z < -9.3))continue;
       grove.add('fir',x,z,-.48,{size:s,tall:s*1.04});
       grove.add('juniper',x-sign,z+.7,-.47);
     }
     // Keep the established tree and wall grain seed sequence.
     for(let j=0;j<140;j++)rng.next();
   }
-  for(let n=0;n<11;n++)grove.add('fir',n*2.78-13.9,-17.36-rng.next()*2,-.5,{size:1.2,tall:1.35});
+  if(levels.grounds){
+    const trees=makeRng(747);
+    function belt(x,z,dx,dz,n){
+      for(let i=0;i<n;i++){
+        const u=x+dx*i+trees.range(-.88,.88),v=z+dz*i+trees.range(-.83,.83);
+        const size=trees.range(.7,1.32);
+        grove.add('fir',u,v,-.45,{size,tall:size*1.02});
+        if(i%2)grove.add('juniper',u+.9,v+1.2,-.47);
+      }
+    }
+    belt(-23,-35,0,4,14);belt(-20,-34,0,3.15,18);belt(-17,16,3.23,0,23);
+    belt(-18,-35,3.09,0,26);belt(-13,-30,0,3.1,4);
+    belt(16,-8.7,3.5,0,13);belt(levels.range?57:32,-30,0,2.92,7);
+    belt(21,-5,1.8,1.74,12);belt(33,12,2.95,0,9);
+    for(let i=0;i<47;i++){
+      const x=trees.range(-18,53);
+      grove.add('juniper',x,trees.range(-34.8,-32.5),-.46);
+      if(x>14)grove.add('juniper',x,trees.range(-10.8,-8.5),-.46);
+    }
+    for(let n=0;n<11;n++)rng.next();
+  }else for(let n=0;n<11;n++)grove.add('fir',n*2.78-13.9,-17.36-rng.next()*2,-.5,{size:1.2,tall:1.35});
   const trash=[];
   grove.build(scene,{},trash,m=>m); trash.forEach(keep);
   const weeds=makeRng(1749);
@@ -247,9 +269,15 @@ function build(scene,levels,keep,halos) {
 }
 
 async function picture(gl,levels,w) {
-  const h=Math.round(w*760/1100);
-  const scene=new T.Scene(),cam=new T.OrthographicCamera(-frame/2,frame/2,high/2,-high/2,.5,70);
-  cam.position.set(1.94,22.1,18.15);cam.lookAt(0,.1,-2.85);cam.updateMatrixWorld();
+  const wide=levels.grounds, span=wide?90:frame, height=wide?46:high;
+  const h=Math.round(w*height/span);
+  const scene=new T.Scene(),cam=new T.OrthographicCamera(-span/2,span/2,height/2,-height/2,.5,70);
+  cam.position.set(1.94,22.1,18.15);cam.lookAt(0,.1,-2.85);
+  if(wide){
+    cam.position.add(new T.Vector3(17,0,-7.65));
+    cam.translateZ(20);cam.far=105;cam.updateProjectionMatrix();
+  }
+  cam.updateMatrixWorld();
   const project=(x,y,z)=>{
     const v=new T.Vector3(x,y,z).project(cam); return [(1+v.x)*w/2,(1-v.y)*h/2];
   };
@@ -259,13 +287,13 @@ async function picture(gl,levels,w) {
   const g=result.getContext('2d');
   try {
     build(scene,levels,keep,halos);
-    const rt=keep(new T.WebGLRenderTarget(w,h,{samples:2,colorSpace:T.SRGBColorSpace}));
+    const rt=keep(new T.WebGLRenderTarget(w,h,{samples:wide?0:2,colorSpace:T.SRGBColorSpace}));
     rt.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
     const data=g.createImageData(w,h);
     let ready;
     try {
       gl.setRenderTarget(rt); gl.render(scene,cam);
-      const resolved=develop(gl,rt,w,h,keep,frame,cam.far-cam.near);
+      const resolved=develop(gl,rt,w,h,keep,span,cam.far-cam.near);
       ready=gl.readRenderTargetPixelsAsync(resolved,0,0,w,h,new Uint8Array(data.data.buffer));
     } finally {
       // A player can enter the range while the GPU finishes this frame.
@@ -280,7 +308,7 @@ async function picture(gl,levels,w) {
   }
   g.globalCompositeOperation='screen';
   for(const {x,y,z,r,colour} of halos) {
-    const [cx,cy]=project(x,y,z),radius=w*r/frame;
+    const [cx,cy]=project(x,y,z),radius=w*r/span;
     const halo=g.createRadialGradient(cx,cy,0,cx,cy,radius);
     for(const [p,a] of [[0,.87],[.19,.45],[.43,.2],[1,0]])halo.addColorStop(p,'rgba('+colour+','+a+')');
     g.fillStyle=halo;g.fillRect(cx-radius,cy-radius,2*radius,2*radius);
@@ -290,7 +318,7 @@ async function picture(gl,levels,w) {
   function plume(x,y,z,size,n,colour){
     for(let i=0;i<n;i++){
       const t=i/n,[u,v]=project(x+t*t*.48+weather.range(-.13,.13),y+t*size,z);
-      const r=w*(.26+.48*t)/frame,cloud=g.createRadialGradient(u,v,0,u,v,r);
+      const r=w*(.26+.48*t)/span,cloud=g.createRadialGradient(u,v,0,u,v,r);
       cloud.addColorStop(0,'rgba('+colour+','+.15*(1-t)+')');cloud.addColorStop(1,'transparent');
       g.fillStyle=cloud;g.fillRect(u-r,v-r,r*2,r*2);
     }
@@ -305,47 +333,60 @@ async function picture(gl,levels,w) {
   cabin.lineTo(...project(12.2,0,7.85));
   cabin.lineTo(...project(-12.2,0,7.85));
   cabin.closePath();
-  for(let i=0;i<690;i++){
+  for(let i=0;i<(wide?1770:690);i++){
     const u=weather.next()*w,v=weather.next()*h;
     if(g.isPointInPath(cabin,u,v)) continue;
     g.fillStyle='rgba(198,226,255,'+weather.range(.12,.6)+')';
-    g.beginPath();g.arc(u,v,weather.range(.00032,.00135)*w,0,Math.PI*2);g.fill();
+    g.beginPath();g.arc(u,v,weather.range(.00032,.00135)*w*frame/span,0,Math.PI*2);g.fill();
   }
   g.globalCompositeOperation='source-over';
   const vignette=g.createRadialGradient(w*.5,h*.48,h*.29,w*.5,h*.48,w*.59);
   vignette.addColorStop(0,'#030c1d00');vignette.addColorStop(.71,'#06132642');vignette.addColorStop(1,'#051021dd');
-  g.fillStyle=vignette;g.fillRect(0,0,w,h);
+  if(!wide){g.fillStyle=vignette;g.fillRect(0,0,w,h);}
   const points=Object.fromEntries(Object.entries(anchors).map(([id,a])=>{
     const [x,y]=project(...a);return [id,[100*x/w,100*y/h]];
   }));
   // Preserve the actual camera basis, including the small eastward yaw.
   const origin=project(0,0,0), axis=(...p)=>project(...p).map((v,i)=>v-origin[i]);
-  return {result,points,projection:{origin,east:axis(1,0,0),south:axis(0,0,1),up:axis(0,1,0),frame,rotation:cam.quaternion.clone()}};
+  return {result,points,projection:{origin,east:axis(1,0,0),south:axis(0,0,1),up:axis(0,1,0),frame:span,rotation:cam.quaternion.clone()}};
 }
 
 export function shelterRenderer(gl) {
   let cache;
   const render = async (canvas,p,onReady)=>{
     const display=games.filter(g=>visiblePrize(p,g.id)).map(g=>g.id);
-    const w=innerWidth<900?1210:1870, key=JSON.stringify([w,p.stations,display]);
+    const grounds=!!onReady;
+    const w=grounds?(innerWidth<900?2160:3240):(innerWidth<900?1210:1870);
+    const key=JSON.stringify([w,p.stations,display]);
     if(cache?.key!==key) {
-      const levels={...p.stations,display}, previous=cache?.ready;
+      const levels={...p.stations,display,grounds}, previous=cache?.ready;
       const job=cache={key};
       job.ready=Promise.resolve(previous).catch(()=>{}).then(()=>new Promise(resolve=>setTimeout(resolve,0)))
         .then(()=>cache===job ? picture(gl,levels,w) : null);
     }
     const job=cache;
-    let frame;
-    try {frame=await job.ready;}
+    let photo;
+    try {photo=await job.ready;}
     catch(error) {
       if(cache===job) cache=null;
       throw error;
     }
-    if(!frame || !canvas.isConnected) return null;
-    const {result,points}=frame;
+    if(!photo || !canvas.isConnected) return null;
+    const {result,points}=photo;
+    if(grounds){
+      // The desk gets a lodge crop. The walk camera can roam the full render.
+      const {origin,south,up,frame:width}=photo.projection, k=result.width/width;
+      const cw=k*frame,ch=cw*760/1100;
+      const [x,y]=origin.map((n,i)=>n-2.85*south[i]+.1*up[i]-(i?ch:cw)/2);
+      canvas.width=Math.round(cw);canvas.height=Math.round(ch);
+      canvas.getContext('2d').drawImage(result,x,y,cw,ch,0,0,canvas.width,canvas.height);
+      onReady({...photo.projection,grounds:result,points});
+      return Object.fromEntries(Object.entries(points).map(([id,[u,v]])=>
+        [id,[(u*result.width-100*x)/cw,(v*result.height-100*y)/ch]]));
+    }
     canvas.width=result.width;canvas.height=result.height;
     canvas.getContext('2d').drawImage(result,0,0);
-    onReady?.(frame.projection);
+    onReady?.(photo.projection);
     return points;
   };
   // The loadout viewer borrows the same context only while open.

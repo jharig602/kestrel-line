@@ -1,3 +1,4 @@
+import { targetPoint } from '../../shared/camp.js';
 import { h } from './dom.js';
 import { practice, rangeGuns, drillInput, yard } from '../../shared/sim/practice.js';
 import { lineKit, lineEffects } from '../../shared/sim/lineEffects.js';
@@ -10,8 +11,8 @@ import { casePool } from '../ejection.js';
 import { gunCues } from '../actionAudio.js';
 import { own, caseContact, hearWorld, rangeImpact, handling, around } from '../audio.js';
 
-// The cutaway compresses distance, but the simulation still fires at the
-// full 10/25/50 m. Only presentation crosses between practice worlds.
+// The visible course and the practice world now share metre distances.
+// Keep the lane on the same map while the camera looks downrange.
 export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
   const brass=casePool(24,caseContact), sprites=[];
   function drawCases(sim){
@@ -44,7 +45,17 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
   }},'Start drill');
   const panel=h('div.line-panel',{hidden:true},tally,mag,timer,toggle);
   wrap.append(panel);
-  const face=(distance,offset)=>[-3.36+.26*distance,-11.15+.316*offset,p.stations.range===2?.94:.83];
+  const face=(distance,offset)=>[...targetPoint(distance,offset),p.stations.range>=2?.94:.83];
+  const distances=h('div.line-distances',{hidden:true,'aria-label':'Look downrange'});
+  wrap.append(distances);
+  function focus(d){
+    if(!session)return;
+    held=null;pending=false;
+    session.distance=d;
+    for(const b of distances.children)b.setAttribute('aria-pressed',String(+b.dataset.metres===d));
+    const group=session.sim.targets.filter(t=>t.distance===d);
+    aim(group[1]);
+  }
   function pose(a,kit,gesture){
     if(kit&&!a.shooting){
       a.baseLook=a.look;
@@ -135,7 +146,10 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       });
       session.plates.set(t,b);map.append(b);
     }
-    aim(sim.targets[1]);resize();
+    distances.replaceChildren(...[...new Set(sim.targets.map(t=>t.distance))].map(d=>
+      h('button.line-distance',{'data-metres':d,onclick:()=>focus(d)},d+' m')));
+    distances.hidden=false;
+    focus(10);resize();
     toggle.textContent='Stop practice';timer.disabled=false;timer.textContent='Start drill';
     mag.hidden=timer.hidden=false;
     toggle.blur();score();
@@ -143,6 +157,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
   function stop(end=true){
     if(!session)return;
     if(end)flush(session,true);
+    distances.hidden=true;distances.replaceChildren();
     for(const b of session.plates.values())b.remove();
     trackGun(null);brass.reset();
     while(sprites.length)sprites.pop().remove();
@@ -201,8 +216,10 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     score();
   }
   return {start,stop,tick,resize,remote,get practicing(){return !!session;},
+    get distance(){return session?.distance;},
     key(code,down){
       if(!session)return false;
+      if(down&&/^Digit[123]$/.test(code)){distances.children[+code.at(-1)-1]?.click();return true;}
       if(code==='KeyR'){reload=down||reload;return true;}
       if(code!=='Space')return false;
       if(down){held='key';pending=true;}else if(held==='key')held=null;

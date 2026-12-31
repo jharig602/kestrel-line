@@ -1,13 +1,14 @@
+import {lineX,lineY} from '../../shared/camp.js';
 import {offset} from './shelterPlan.js';
 const pair=[-1,1], tau=2*Math.PI, ink='#142028', iron='#33414a', zinc='#8c9c9f',
   chrome='#c1cccb', cedar='#99603b', pine='#cf955a', brass='#dba24b',
   paper='#f1e7cc', orange='#ee652b', mint='#79ffe0', frost='#cadae6';
 
-export function outdoorKit(tools,{range=0,gym=0,tub=0,coach=0}) {
+export function outdoorKit(tools,{range=0,gym=0,tub=0,coach=0,grounds=false}) {
   // Unshaded albedo. Real shadows come from the same sun as the cabin.
   const kit={...tools,box:(x,y,z,w,h,d,c,a=0)=>tools.box(x,y,z,w,h,d,c,a,0)};
   drums(offset(kit,-2.84,0,3.92));
-  lane(kit,range);
+  lane(kit,range,grounds);
   training(offset(kit,-6.254,.49,-8.36),gym);
   bath(offset(kit,-3.341,.35,-17.32),tub);
   coaching(offset(kit,-5.952,0,-16.52),coach);
@@ -61,37 +62,73 @@ function marker({box},x,distance) {
 
 // The actual practice course runs east. Only its distances are compressed
 // for the cutaway. Keep the stagger, ranges, ring ratios and plate tilt.
-function lane({box,bar,round,tube,lit,shine},level){
- const x0=-3.36,z0=-11.15, ground=-.435;
+function lane({box,bar,round,tube,lit,shine},level,grounds){
+ const x0=grounds?lineX:-3.36,z0=grounds?lineY:-11.15, ground=-.435;
+ const breadth=grounds?9.8:3.12;
  const spread=[[10,[-5,0,5]],[25,[-7,2.5,7]],[50,[-2.5,4,7.5]]];
- const end=level?11.68:5.36;
+ const end=grounds?x0+(level?54:29):level?11.68:5.36;
  const steel=level>0,moving=level===2;
  const line=x0+.31;
+ if(grounds){
+  // Range furniture stays beyond the walking boundary and firing lanes.
+  for(const [x,z] of [[-8.7,-22],[-9,-24],[-8.62,-26.4],[3,-9.75],[6.6,-9.75]]){
+   for(const s of pair)box(x+s*.61,-.46,z,.14,.23,.83,iron);
+   for(let j=0;j<4;j++)box(x,-.23,z-.36+j*.24,1.79,.12,.228,j%2?pine:cedar);
+   for(const s of pair){
+    box(x+s*.47,-.11,z,.78,.43,.58,'#4c5742');
+    box(x+s*.47,.32,z,.811,.053,.611,'#71826a');
+    box(x+s*.47,.11,z+.297,.19,.08,.03,paper);
+   }
+  }
+  // Six staggered lanes and an uninterrupted aisle behind the line.
+  for(let i=0;i<6;i++){
+   const z=z0+(i-2.5)*1.75;
+   box(x0-.43,-.46,z,2.39,.064,1.72,iron);
+   for(let j=0;j<6;j++)box(x0-.43,-.396,z+(j-2.5)*.261,2.32,.019,.228,j%2?'#51616b':'#35424a');
+   for(let k=0;k<5;k++)box(x0+.68,-.37,z+(k-2)*.32,.09,.018,.24,'#ffb941');
+   box(x0-1.44,-.37,z,.12,.02,.56,paper);
+  }
+  // Lamps lead from the coach's shelter to the safe side of the mat.
+  for(const [x,z] of [[-.08,-7.3],[-.08,-12.3],[-.08,-15.7],[-7.97,-20],[-7.97,-26],[-12.3,-15.2],[-12.75,8.82]]){
+   tube(x,-.46,z,.087,1.52,iron);tube(x,.86,z,.108,.12,orange);
+   lit(x,1.07,z,.24,.27,.24);box(x,1.34,z,.34,.067,.34,iron);shine(x,1.17,z,.79);
+  }
+  for(let j=0;j<3;j++)box(0,-.46,8.04+j*.359,1.93,.372-j*.113,.352,cedar);
+  for(const z of [-8.8,-12,-15.2]){
+   for(const s of pair)bar([-2,-.365,z-.31],[-2+s*.48,-.365,z+.08],.06,brass);
+  }
+  for(let i=0;i<6;i++){
+   const x=1.72+i*1.31;
+   for(let j=0;j<3;j++)box(x,-.46+j*.21,-7.25,1.28,.208,1.25,j===2?frost:'#6f503c');
+   for(const a of pair)box(x+a*.32,.168,-7.25,.055,.017,1.27,iron);
+  }
+ }else{
  // Grated firing mat with a broken yellow toe line.
  box(-3.46,-.46,z0,1.66,.052,4.39,iron);
  for(let i=0;i<13;i++)box(-3.46,-.405,z0-2.02+i*.337,1.6,.016,.272,i%2?'#45545b':'#586268');
  for(let j=0;j<14;j++)box(line,-.383,z0+(j-6.5)*.286,.078,.021,.208,'#f4ac3c');
+ }
  for(const side of pair){
-  const z=z0+side*3.12;
-  for(let x=-4.28;x<end-.27;x+=.876)box(x,ground,z,.481,.021,.067,'#bc6624');
+  const z=z0+side*breadth;
+  for(let x=grounds?x0+.88:-4.28;x<end-.27;x+=.876)box(x,ground,z,.481,.021,.067,'#bc6624');
   // Snow fencing beyond the edge lines. Lower on the near side for visibility.
   // The near fence ends at the bridge. Leave a real gate to the firing mat.
-  const h=side<0?.95:.42,begin=side<0?-5.16:-2.91;
-  const center=(begin+11.9)/2,width=11.9-begin;
+  const h=side<0?.95:.42,begin=grounds?x0+1.3:side<0?-5.16:-2.91;
+  const finish=grounds?end:11.9,center=(begin+finish)/2,width=finish-begin;
   for(let j=0;j<3;j++)box(center,-.43+h*j/3,z+side*.34,width,h*.31,.14,j===2?'#88705b':'#58473c');
-  for(let j=0;j<10;j++){
-   if(side>0&&!j)continue;
-   const x=side>0&&j===1?-2.88:-5.06+1.86*j;
+  for(let j=0;j<(grounds?width/1.86+1:10);j++){
+   if(!grounds&&side>0&&!j)continue;
+   const x=grounds?Math.min(end,begin+1.86*j):side>0&&j===1?-2.88:-5.06+1.86*j;
    box(x,-.46,z+side*.32,.131,h+.08,.196,cedar);
    box(x,h-.4,z+side*.32,.16,.047,.212,frost);
   }
   box(center,h-.44,z+side*.34,width,.062,.153,frost);
  }
  // Keep the rear backstop perpendicular to the direction of fire.
- for(let j=0;j<10;j++)box(end,-.46+j*.195,z0,.27,.189,6.68,j%2?'#60402c':'#76503a');
- for(let j=0;j<5;j++)box(end+.19,-.46,z0-3.18+j*1.59,.18,2.06,.164,iron);
- box(end,1.498,z0,.406,.095,6.79,frost);
- if(!steel){
+ for(let j=0;j<10;j++)box(end,-.46+j*.195,z0,.27,.189,2*breadth+.44,j%2?'#60402c':'#76503a');
+ for(let j=0;j<5;j++)box(end+.19,-.46,z0+(j-2)*(breadth+.06)/2,.18,2.06,.164,iron);
+ box(end,1.498,z0,.406,.095,2*breadth+.55,frost);
+ if(!steel&&!grounds){
   // Material waiting behind the short backstop for the third distance.
   for(const z of [-12.97,-10.27]){
    for(const x of [7.1,9.54])box(x,-.46,z,.221,.162,1.083,'#533e2e');
@@ -106,12 +143,12 @@ function lane({box,bar,round,tube,lit,shine},level){
   }
  }
  for(const [distance,offsets] of spread.slice(0,steel?3:2)){
-  const x=x0+.26*distance;
+  const x=x0+(grounds?1:.26)*distance;
   // Flat distance plates on the near side of each carriage track.
-  marker({box:(u,y,z,w,h,d,c)=>box(x+(distance===50?-1.11:1.03)+1.42*(u-x),y+.036,-9.72+(z-6.398)*1.42,w*1.42,h,d*1.42,c)},x,distance);
+  marker({box:(u,y,z,w,h,d,c)=>box(x+(distance===50?-1.11:1.03)+1.42*(u-x),y+.036,(grounds?z0+8.77:-9.72)+(z-6.398)*1.42,w*1.42,h,d*1.42,c)},x,distance);
   if(moving){
-   for(let j=0;j<13;j++)box(x,-.46,z0-2.566+.43*j,.67,.073,.106,cedar);
-   for(const s of pair)box(x+s*.164,-.386,z0,.067,.048,5.16,zinc);
+   for(let j=0;j<(grounds?39:13);j++)box(x,-.46,z0-(grounds?8.17:2.566)+.43*j,.67,.073,.106,cedar);
+   for(const s of pair)box(x+s*.164,-.386,z0,.067,.048,grounds?16.36:5.16,zinc);
    box(x,-.37,z0-2.45,.64,.26,.404,orange);
    for(let p=0;p<5;p++)box(x-.185+p*.091,-.109,z0-2.45,.048,.048,.31,iron);
    lit(x+.245,-.109,z0-2.45,.084,.025,.19,mint);
@@ -120,7 +157,7 @@ function lane({box,bar,round,tube,lit,shine},level){
    box(x+.76,ground,z0-2.43+i*.924,.054,.023,.47,'#e49942');
   }
   for(const offset of offsets){
-   const z=z0+offset*.316, y=moving?-.335:-.447;
+   const z=z0+offset*(grounds?1:.316), y=moving?-.335:-.447;
    box(x,y,z,.62,.14,.4,'#3e464e');
    box(x,y+.036,z,.11,1.14,.11,steel?'#475762':'#945633');
    box(x,y+.49,z,.14,.2,.14,'#f4aa34');
@@ -130,6 +167,19 @@ function lane({box,bar,round,tube,lit,shine},level){
     round(x,y+1.25+i*.013,z+i*.008,r,r,.014,c,0,-1.03);
    }
   }
+ }
+ if(grounds){
+  for(const side of pair){
+   const z=z0+side*8.56;
+   for(let x=x0+3;x<end;x+=5){
+    tube(x,-.46,z,.055,2.21,iron);
+    box(x,1.66,z,.57,.25,.21,iron);
+    lit(x,1.687,z+.12,.479,.141,.034,'#ffecd2');
+    shine(x,1.73,z+.18,.71);
+    box(x,-.46,z,1.37,.63,.83,'#6a5442');box(x,.17,z,1.43,.07,.88,frost);
+   }
+  }
+  return;
  }
  // Low barricades leave a clear center aisle.
  for(const side of pair){

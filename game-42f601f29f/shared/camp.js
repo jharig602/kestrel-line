@@ -1,12 +1,15 @@
 // Lodge coordinates in metres (x east, y south). Use one footprint for all
 // upgrade levels so a newly installed bench never traps another squad member.
+// The shared firing line and the visible target stands use the same metres.
+export const lineX=-1, lineY=-21.5;
+export const targetPoint=(distance,offset)=>[lineX+distance,lineY+offset];
 export const stops = {
   gym:[-7.05,-2], water:[-4.35,-2.36], stove:[-1.68,-2.21], pantry:[-2.95,-1.08],
   radio:[1.31,-2.23], intel:[3.9,-2.16], miner:[2.7,-1.04],
   infirmary:[-10.27,3.43], crew:[-7.08,3.43], rack:[-10.25,5.38], corner:[-7.24,5.46],
   bench:[7.57,-2.04], press:[10.39,-2.04], recycler:[7.38,1.24], armory:[10.54,1.24],
   sewing:[7.52,5.83], shelves:[10.38,5.83], arcade:[-4.29,6.22],
-  tub:[-8.8,-8.13], coach:[-5.02,-9.68], range:[-3.54,-11.18], build:[-.46,3.99]
+  tub:[-8.8,-8.13], coach:[-5.02,-9.68], range:[lineX,lineY], build:[-.46,3.99]
 };
 export const spawn = seat => {
   const i=((seat||1)-1)%6;
@@ -37,12 +40,18 @@ export function walkable(x,y){
   const floor=Math.abs(x)<=11.54 && y>=-4.05 && y<=7.35;
   const door=x>=-7.27 && x<=-6.52 && y>=-5.6 && y<=-3.96;
   const deck=x>=-11.48 && x<=-6.24 && y>=-13.61 && y<=-5.13;
-  const bridge=x>=-6.81 && x<=-3.39 && y>=-7.65 && y<=-6.99;
-  const lane=x>=-5.53 && x<=-3.34 && y>=-13.6 && y<=-7.44;
-  return (floor||door||deck||bridge||lane) && !blocks.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);
+  const bridge=x>=-6.81 && x<=-3.3 && y>=-7.5 && y<=-6.15;
+  const apron=x>=-5.43 && x<=-.5 && y>=-14.9 && y<=-6.15;
+  const lane=x>=-7.5 && x<=-.5 && y>=-28 && y<=-14;
+  // A second approach passes outside the lodge, clear of the hot side.
+  const entry=Math.abs(x)<=.67 && y>=7.28 && y<=10.6;
+  const front=x>=-16 && x<=1.5 && y>=9.35 && y<=12;
+  const west=x>=-16 && x<=-13.25 && y>=-17.9 && y<=12;
+  const rear=x>=-16 && x<=-5.7 && y>=-17.9 && y<=-15;
+  return (floor||door||deck||bridge||apron||lane||entry||front||west||rear) && !blocks.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);
 }
-export const onMat=(x,y)=>x>=-4.05 && x<=-3.34 && y<=-9.14 && y>=-13.16;
-export const rangeSpot=i=>[-3.5,[-10,-12.25,-11.5,-9.25,-13,-10.75][i%6]];
+export const onMat=(x,y)=>x>=lineX-1.45 && x<=lineX+.5 && Math.abs(y-lineY)<=5.2;
+export const rangeSpot=i=>[lineX,lineY+[.875,-.875,2.625,-2.625,4.375,-4.375][i%6]];
 
 // Substep even a slow frame. Axis separation lets a shoulder slide along a wall.
 export function moveCamp(p,dx,dy){

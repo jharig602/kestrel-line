@@ -156,7 +156,7 @@
 .camp .walk-camp {position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;background:#09131e;cursor:crosshair}
 .camp .walk-camp [hidden],.camp .walk-camp[hidden] {display:none}
 .walk-map,.walk-map>canvas,.walk-trail {position:absolute;top:0;left:0}
-.walk-map>canvas {width:100%;height:100%;pointer-events:none;filter:saturate(1.06) contrast(1.04)}
+.walk-map>canvas {width:100%;height:100%;pointer-events:none}
 .walk-map {will-change:transform}
 .walk-camp::after {content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#05101b80,transparent 15%,transparent 81%,#05101bc9);z-index:2000}
 .walk-controls,.walk-guide,.walk-hint,.camp .walk-camp>button {position:absolute;z-index:2001}
@@ -221,4 +221,19 @@
 @media(max-width:620px),(max-height:530px){
   .line-panel {bottom:5px;padding:3px;gap:3px}
   .line-score {font-size:12px;padding:2px 4px}
+}
+
+/* Keep lane selection separate from movement and trigger controls. */
+.camp .line-distances {position:absolute;top:66px;right:16px;z-index:2002;display:flex;gap:4px}
+.camp .walk-camp .line-distance[aria-pressed=true] {color:#162127;background:#ffc16e;border-color:#ffd28e}
+.camp .walk-camp .walk-home {color:#a7f4dc;border-color:#679b90}
+.camp .walk-camp .walk-map .line-plate {width:clamp(29px,calc(var(--unit)*.99),49px);min-height:0}
+.walk-controls [hidden],.walk-camp .line-distances[hidden] {display:none}
+@media(max-height:520px),(max-width:990px){
+ .camp .line-distances {top:47px;right:7px}
+ .camp .walk-camp .line-distance {min-height:30px;padding:4px 8px}
+}
+@media(max-width:620px){
+ .camp .walk-guide {display:none}
+ .camp .walk-camp button {font-size:12px;padding:5px 6px}
 }

@@ -2,6 +2,7 @@
 // then call expansion(tools, levels) with the real orders in the same batch.
 // The clamp keeps level-II targets, the III cable rig, double clothes rails
 // and the corner's holdall intact when their owners move past those levels.
+import {targetPoint} from '../../shared/camp.js';
 import {offset} from './shelterPlan.js';
 const sides=[-1,1],iron='#344149',black='#19252a',silver='#9ba9a8',brass='#d6a04d',
  copper='#bc6739',oak='#a57145',linen='#e9dfbe',red='#ad4134',green='#476452',
@@ -36,7 +37,7 @@ const bays={
 export function expansion(tools,levels){
  for(const [id,[x,y,z,buildUpgrade]] of Object.entries(bays)){
   const n=levels[id];
-  if(n>(legacyThree.has(id)?3:2))buildUpgrade(offset(tools,x,y,z),n,tools);
+  if(n>(legacyThree.has(id)?3:2))buildUpgrade(offset(tools,x,y,z),n,tools,levels.grounds);
  }
  roughneck(tools,levels);
 }
@@ -318,7 +319,7 @@ function camera({tube,bar,box,lit,round},n,world){
   world.lit(x,1.401,-13.807,.135,.084,.023,cyan);
  }
 }
-function range(t,n,world){
+function range(t,n,world,grounds){
  const {box,bar,round}=t;
  for(const i of sides){
   box(i*.734,0,0,.195,.141,.371,iron);box(i*.734,.141,0,.102,1.167,.106,oak);
@@ -337,9 +338,9 @@ function range(t,n,world){
   dial(t,0,1.658,0,.299);
  }
  if(n===5)for(const [d,offsets] of [[10,[-5,0,5]],[25,[-7,2.5,7]],[50,[-2.5,4,7.5]]]){
-  const x=-3.36+.26*d;
+  const x=grounds?targetPoint(d,0)[0]:-3.36+.26*d;
   for(const delta of offsets){
-   const z=-11.15+delta*.316;
+   const z=grounds?targetPoint(d,delta)[1]:-11.15+delta*.316;
    line(world,[[x+.401,-.46,z],[x+.401,1.372,z],[x,1.372,z]],.042,iron);
    world.box(x,1.312,z,.336,.123,.173,black);
    world.lit(x,1.332,z+.082,.279,.084,.041,amber);
