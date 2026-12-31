@@ -1,5 +1,6 @@
 import {particleVertex,stain,tracerMaterial} from './impactLight.js';
 import { makePowder } from './powder.js';
+import {bootSteps} from './bootSteps.js';
 import {actorFlames} from './actorFlames.js';
 import {heightAt} from '../../shared/world/maps/grades.js';
 import { precipitation } from './precipitation.js';
@@ -87,8 +88,7 @@ export function makeFx(scene,mobile=false) {
     m.count = 0; m.frustumCulled = false; m.renderOrder = 0; m.userData.next = 0; scene.add(m); return m;
   };
   const splat = splatTexture(), blob = blobTexture();
-  // Footprints darken whatever light is on the snow, so they are right by day, by lamp and in the fog.
-  const prints = marks(flat,new THREE.MeshBasicMaterial({ map:printTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); Object.assign(prints.material, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor });
+  const steps=bootSteps(scene,mobile,printTexture());
   const born=new THREE.InstancedBufferAttribute(new Float32Array(MAX_D),1);
   const blood=marks(flat.clone().setAttribute('born',born),stain(splat,clock));
   const scorch=marks(flat,stain(blob));
@@ -115,15 +115,15 @@ export function makeFx(scene,mobile=false) {
 
     poseFlame:burning.pose,
     resolveFlames(now,inSight){burning.resolve(now,fx.storey,inSight);},
-    clearWeather(){shower.clear();},
+    clearWeather(){shower.clear();steps.reset(null);},
     weather(level) {
       terrain=level.map;levelFloors=level.floors;
-      shower.reset(level);
+      shower.reset(level);steps.reset(terrain);
       fires=level.map.marks.filter(m=>m.kind==='bus' && !m.z && level.mood.snow>0)
         .map(m=>[m.x+m.w*.5+.96,m.y+m.h*.5]);
       vents = level.mood.snow > 0 ? level.vents : [];
     },
-    setMap(level) { clock.value=line.count=0;geo.setDrawRange(0,0);powder.reset(level); burning.clear();fx.weather(level); blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
+    setMap(level) { clock.value=line.count=0;geo.setDrawRange(0,0);powder.reset(level); burning.clear();fx.weather(level); blood.count = scorch.count = 0; blood.userData.next = scorch.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
       flashes.forEach((f, i) => { f.t = f.s.material.opacity = U.uFlash.value[i].z = 0; f.fresh = false; });
     },
 
@@ -177,11 +177,7 @@ export function makeFx(scene,mobile=false) {
     /** A drip from somebody who is bleeding, so a wounded person leaves a trail. */
     drip(x, y, z, big) { stamp(blood, x + r(0.2, -0.2), z * FLOOR_H + heightAt(terrain,x,y), y + r(0.2, -0.2), big ? r(0.42, 0.2) : r(0.2, 0.1)); },
     breath(p, dir) { spark(p.x, p.y, p.z, Math.cos(dir) * 0.5, 0.15, Math.sin(dir) * 0.5, 1.1, 0.1, [0.85, 0.9, 1], 0.14, { g: -0.15, drag: 1.5, grow: 0.35 }); },
-    /** One boot, pressed in. */
-    print(x, y, z, a, side, big = 1) {
-      M.compose(V.set(x - Math.sin(a) * side, z * FLOOR_H + heightAt(terrain,x,y) + 0.022, y + Math.cos(a) * side), Q.setFromAxisAngle(UP, -a), S.set(0.36 * big, 1, 0.18 * big));
-      const u = prints.userData; prints.setMatrixAt(u.next, M); u.next = (u.next + 1) % MAX_D; prints.count = Math.min(MAX_D, Math.max(prints.count, u.next || MAX_D)); prints.instanceMatrix.needsUpdate = true;
-    },
+    tread:steps.contact,
     puff(x, y, z) { for (let i = 0; i < 2; i++) spark(x + r(0.15, -0.15), z * FLOOR_H + 0.06, y + r(0.15, -0.15), r(0.4, -0.4), r(0.5, 0.2), r(0.4, -0.4), 0.45, 0.13, [0.9, 0.94, 1], 0.28, { g: 1, drag: 2, grow: 0.3 }); },
 
     update(dt, focus, viewH, below=false,visible) {
@@ -218,6 +214,9 @@ export function makeFx(scene,mobile=false) {
       n=burning.write(n,fx.storey);
       n=powder.write(n,dt,fx.storey,U.uStorm.value.y,U.uFront.value.x,U.uNight.value,visible);
       cold.fill(0,endParts,n);
+      const stepStart=n;
+      n=steps.write(n,dt,fx.storey,visible,pos,col,siz);
+      cold.fill(1,stepStart,n);
       geo.setDrawRange(0, n); for (const k of ['position', 'tint', 'size', 'cold']) geo.attributes[k].needsUpdate = true;
 
       let c = 0;

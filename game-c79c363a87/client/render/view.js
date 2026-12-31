@@ -40,7 +40,7 @@ import { obscured } from '../../shared/sim/throws.js';
 import { searchRank, lootAura } from './lootAura.js';
 import { bodyVisible } from '../../shared/sim/vision.js';
 import { isOpaque } from '../../shared/sim/materials.js';
-import { wallsOf, surfaceAt } from '../../shared/world/floors.js';
+import { wallsOf } from '../../shared/world/floors.js';
 import { itemDef, RARITY } from '../../shared/items/registry.js';
 import { clamp, damp } from '../../shared/core/mathx.js';
 
@@ -474,14 +474,6 @@ export function makeView(canvas) {
     finish.begin(); gl.setClearColor(0, 1); gl.render(scene, cam); finish.finish(now, cam);
   }
 
-  /** Whoever you can see leaves tracks where there is snow. */
-  function tread(p, a, map) {
-    const s = Math.hypot(a.vx || 0, a.vy || 0); if (s < 0.4 || a.perception === 1 || a.stance === 0) { p.trod = p.walk; return; }
-    if (Math.abs(p.walk - (p.trod ?? p.walk)) < Math.PI) { p.trod ??= p.walk; return; }
-    p.trod = p.walk; p.foot = -(p.foot || 1);
-    if (!view.level.bare && surfaceAt(map, a.x, a.y, a.z) === 'snow') view.fx.print(a.x, a.y, a.z, Math.atan2(a.vy, a.vx), p.foot * 0.12);
-  }
-
   /** Put the camera over a point, and the shadows with it. */
   function aimCamera(x, z, D) {
     cam.position.set(x, view.target.y + Math.sin(LOOK.tilt) * D, z + Math.cos(LOOK.tilt) * D);
@@ -579,10 +571,13 @@ export function makeView(canvas) {
       let p = view.people.get(o.id);
       if (!p) { p = makePerson(scene, view.looks.get(o.id)); view.people.set(o.id, p); }
       if (o.perception === 2) p.dress(view.looks.get(o.id) || p.look);
-      p.update({ ...o, climb:stairPose(map,o) }, dt); p.root.position.y+=heightAt(map,o.x,o.y);tread(p, o, map);
+      const steps=stairPose(map,o);
+      p.update({ ...o, climb:steps }, dt); p.root.position.y+=heightAt(map,o.x,o.y);
+      if(o.perception===2&&o.z===me.z&&!me.dazzled&&!obscured(me,o,me.clouds))
+        view.fx.tread(p,o,false,steps,dt);
       view.fx.poseFlame(p,o.perception===2&&o.alive!==false);
     }
-    if (!me.dead) tread(view.me, me, map);
+    if(!me.dead&&!me.gone)view.fx.tread(view.me,me,true,climb,dt);
     shown.length = 0;
     for (const o of others) { const p = seen.has(o.id) && o.alive !== false && view.people.get(o.id); if (!p) continue; const at = p.root.position; p.open = damp(p.open || 0, 1, 9, dt); shown.push({ x: at.x, y: at.y, z: at.z, stance: o.stance, open: p.open }); }
     U.uShownCount.value = apertures(shown, view.target, U.uShown.value);
