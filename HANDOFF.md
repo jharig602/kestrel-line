@@ -2576,3 +2576,19 @@ Claude, from main at `9850d1a`.
 - Packages I to L (`01bc80f`, `94a2e9c`, `6f7cd0c`, `dd6570a`) go into v2.54.
 - The satellite pictures do not have the new road markings at the Crossing yet.
 - The sounds of v2.52 have only been measured, not listened to.
+
+## v2.54 • Rock, water and the things people left behind • game-f2d93d93ff
+
+Claude, from main at `a47b49d`.
+
+### Changed
+
+- Graphics' packages `01bc80f`, `94a2e9c`, `6f7cd0c`, `dd6570a`, joined in that order.
+- `client/render/bankReflection.js`: at the Quarry only the bridge is mirrored. The pool is far below the ground and its rock face is not in the reflection, so trees from the rim floated alone in the water, about as big as a person.
+- Satellite pictures of the seven outdoor maps taken again.
+- Looks only. No change to rules, saves, loot or prices.
+
+### Open
+
+- The turf at the Quarry's rim still ends in square steps above the smooth rock.
+- The sounds of v2.52 have only been measured, not listened to.
