@@ -2592,3 +2592,19 @@ Claude, from main at `a47b49d`.
 
 - The turf at the Quarry's rim still ends in square steps above the smooth rock.
 - The sounds of v2.52 have only been measured, not listened to.
+
+## v2.55 • Nobody hidden behind a container • game-75b87627de
+
+Claude, from main at `610a585`.
+
+### Changed
+
+- Since v1.74 only your own operator had a shape behind scenery, so anybody else in a container lane was sent to you and not drawn. The scenery mesh of `level.js` is now `opens: true` in `surface()`, and `over()` in `client/render/apertures.js` opens it round up to eight people you have been shown, only where it stands higher than their chest and no wider than their body. Anything new that is taller than a person and drawn in another mesh needs `opens` as well.
+- Graphics' packages `0b99675`, `63528ce`, `5b4c511`, `1bd0749`, joined in that order.
+- `shared/world/shapes.js` measured again (two cells at the Quarry's rim), and the satellite pictures.
+- No change to rules, saves, loot or prices.
+
+### Open
+
+- Packages Q to T go into v2.56.
+- The sounds of v2.52 have only been measured, not listened to.
