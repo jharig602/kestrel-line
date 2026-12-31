@@ -733,7 +733,7 @@ function heightOf(map, z, x, y) {
 
 const COPING = { [MAT.CONCRETE]: '#8995a0', [MAT.BRICK]: '#906858', [MAT.SHEET]: '#678298', [MAT.PLYWOOD]: '#927451' };
 
-function wallGeometry(map, z, id) {
+export function wallGeometry(map, z, id) {
   const outdoors = !map.floors[z].basement && map.light !== 'dark';
   const f = map.floors[z], faces = new Builder(), caps = new Builder(), tops = new Builder();
   // A steel wall with no room on either side of it is a shipping container, and those have lids.
@@ -776,6 +776,9 @@ function wallGeometry(map, z, id) {
         const length=nx?y1-y0:x1-x0;
         const midX=(x0+x1+nx*(x1-x0))/2, midY=(y0+y1+ny*(y1-y0))/2;
         if (low >= h - 0.01) return;
+        // Wall stock uses world projection. Carry exposure and the actual
+        // fitting in U for the finish pass, keeping V relative to the footing.
+        let exposure=0;
         if (built) {
           // A coping along every edge, so a wall reads as a wall and not as a grey slab.
           const trimWidth=cuts?.length ? .045 : .13;
@@ -804,6 +807,7 @@ function wallGeometry(map, z, id) {
             post(h+.002,.032,width+.062,.18,'#77838b');
           }
           const under = length>.95 && z === 0 && outdoors ? surfaceAt(map, x + 0.5 + nx, y + 0.5 + ny, z) : '';
+          if ((under==='snow'||under==='road'||under==='rock') && low<.05 && h>1.5) exposure=1;
           // Service downpipes and weathered intake grilles on long exterior runs.
           if ((under==='snow'||under==='road') && low<.05 && h>1.5 && lead%4===2) {
             const panel=(along,up,depth,width,height,tint)=>{
@@ -812,10 +816,12 @@ function wallGeometry(map, z, id) {
             };
             const detail=hash(x+16,y-12);
             if(detail<.32) {
+              exposure=2*(nx+ny); // signed offset of the downpipe
               panel(-.26,.12,.11,.092,h-.17,'#475258');
               for(const v of [.24,h-.52])panel(-.26,v,.134,.142,.059,'#9b8d74');
               panel(-.26,.051,.176,.139,.141,'#343c41');
             } else if(detail>.69) {
+              exposure=3;
               panel(0,.96,.058,.73,.44,'#222b30');
               for(let i=0;i<4;i++)panel(0,1+i*.102,.082,.68,.041,'#7b8988');
               panel(0,1.4,.13,.78,.047,brass);
@@ -832,7 +838,7 @@ function wallGeometry(map, z, id) {
           }
         }
         const p = (q, yy) => [q[0], yy, q[1]];
-        faces.quad(p(a, low), p(b, low), p(b, h), p(a, h), [nx, 0, ny], [[u0 / 2, low / 2], [(u0 + length) / 2, low / 2], [(u0 + length) / 2, h / 2], [u0 / 2, h / 2]], lid?paint.map(t=>t*.36):tint(low ? 0.6 : 0.1, k), lid?paint:tint(1, k));
+        faces.quad(p(a, low), p(b, low), p(b, h), p(a, h), [nx, 0, ny], [[exposure, low / 2], [exposure, low / 2], [exposure, h / 2], [exposure, h / 2]], lid?paint.map(t=>t*.36):tint(low ? 0.6 : 0.1, k), lid?paint:tint(1, k));
       };
       side(0,1,[x0,y1],[x1,y1],x,1);
       side(0,-1,[x1,y0],[x0,y0],-x,1);

@@ -4,6 +4,60 @@ export const wallFinish = `
   {
     float px=max(fwidth(uv.x),fwidth(uv.y));
     float closeUp=1.-smoothstep(.008,.037,px);
+    // Broad, interrupted marks remain visible after the tiny fasteners
+    // fade out. U is set only on exposed ground-floor faces in wallGeometry.
+    // Use local height so a lifted building still weathers at its footing.
+    float fitting=abs(vFaceUV.x);
+    if(fitting>.5 && uLayer>=6. && uLayer<=8.){
+      float h=vFaceUV.y*2.;
+      float along=dot(vW,side);
+      float plane=dot(vW.xz,abs(kFace.xz));
+      float rain=clamp(uStorm.x,0.,1.);
+      float reach=1.-smoothstep(.03,.09,px);
+      float fieldAge=.5+.5*sin(along*1.43+plane*3.13+big*4.2);
+      float grit=.48*salt+.34*run+.18*fieldAge;
+      float age=smoothstep(.33,.68,.48*fieldAge+.32*big+.20*run);
+      // Downpipes sit 26 cm off-centre. A leaking collar stains behind
+      // the pipe. The two corners of a grille drip from the lower sill.
+      float off=fract(along)-.5;
+      float drip=0., leak=0.;
+      if(fitting>1.5){
+        float pipe=1.-step(2.5,fitting);
+        float gap=mix(abs(off)-.29,off+.26*sign(vFaceUV.x),pipe);
+        float drop=mix(.96,1.38,pipe)-h;
+        float width=.024+.028*pipe+.047*max(drop,0.)+.034*salt;
+        float dist=abs(gap+.047*(grit-.5));
+        leak=(1.-smoothstep(.035,.21,dist))*smoothstep(.05,.66,drop);
+        drip=(1.-smoothstep(width*.34,width+px,dist))*smoothstep(-.04,.03,drop)
+            *(1.-smoothstep(.25+.44*grit,1.17+.37*pipe,drop));
+      }
+      float splash=.07+.24*age+.17*(grit-.5)+.18*leak;
+      float soil=(1.-smoothstep(splash-.065,splash+.09,h))*(.26+.74*age);
+      float streak=age*smoothstep(.49,.69,.68*run+.32*grit)
+                   *smoothstep(.84-1.3*grit,1.61,h);
+      float wash=reach*min(1.,.76*streak+.84*drip+.45*soil+.34*leak);
+      diffuseColor.rgb*=1.-wash*(vec3(.27,.32,.36)+.17*rain);
+      if(uLayer==8.){
+        // Coating fails along wet seams and in sheltered rib troughs.
+        float pit=smoothstep(.49,.79,.61*grit+.39*(1.-a.a));
+        float bloom=reach*min(.66,(.54*soil+.43*drip+.53*streak)*(.28+pit));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.144,.049,.019)*(.66+.62*salt),bloom);
+      }else{
+        // Exposed aggregate follows the cast joints or the large running
+        // bond in surface.js. Pale salt collects just above the splash line.
+        vec2 unit=uLayer==7.?vec2(.48,.205):vec2(1.,170./256.);
+        vec2 cell=(uLayer==7.?vec2(along,vW.y):2.*fract(uv))/unit;
+        if(uLayer==7.)cell.x+=.5*mod(floor(cell.y),2.);
+        vec2 edge=(.5-abs(fract(cell)-.5))*unit;
+        float chip=(1.-smoothstep(.012,.054+px,min(edge.x,edge.y)))
+                   *smoothstep(.54,.72,grit+.08*soil)*age*reach;
+        float chalk=(1.-smoothstep(.017,.094,abs(h-splash-.045)))
+                    *age*smoothstep(.39,.58,grit)*reach*(1.-.62*rain);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.246,.191),.36*chalk);
+        diffuseColor.rgb*=1.-.34*chip;
+        s0+=vec2(.11,-.16)*chip;
+      }
+    }
     if(uLayer==6.){
       // Rust bleeds from recessed ties into the formwork below them.
       vec2 q=mod(fract(uv)*512.,vec2(256.,170.));
