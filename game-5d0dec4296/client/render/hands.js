@@ -1,4 +1,6 @@
 /** Hand targets in chest space. The simulation owns all clocks and outcomes. */
+import { CYCLE, PULL, RELEASE, SEAT, CLOSE, FEED, reloadTime } from '../reloadMotion.js';
+import { mechanism } from '../ejection.js';
 import { WEAPONS } from '../../shared/items/weapons.js';
 import { THREE, Builder, matrixAt } from './surface.js';
 
@@ -30,8 +32,15 @@ function prop(name) {
     case 'mag':
       box(.083,.196,.048,ink); box(.09,.022,.055,metal,-.093);
       box(.085,.026,.051,brass,-.047); box(.065,.021,.027,brass,.1); break;
-    case 'round': case 'shell':
-      box(.095,.029,.025,name==='round'?brass:red); box(.02,.032,.03,brass,0,-.05); break;
+    case 'round':
+      box(.059,.021,.021,brass); box(.011,.023,.023,brass,0,-.032);
+      box(.016,.018,.018,'#ad7450',0,.036); break;
+    case 'shell': case 'pair': case 'hull20':
+      for(const y of name==='pair'?[-.018,.018]:[0]){
+        box(.083,.029,.029,name==='hull20'?'#dfac34':red,y);
+        box(.018,.031,.031,brass,y,-.041); box(.005,.035,.035,brass,y,-.052);
+      }
+      break;
     case 'defib':
       box(.12,.042,.096,metal,-.04); box(.126,.025,.104,'#e9a337',-.02);
       box(.04,.05,.105,ink,.004); break;
@@ -117,16 +126,33 @@ export function makeHands(bones,layout) {
       .sub(chest.position).applyQuaternion(inv.copy(chest.quaternion).invert());
   }
 
+  const anchor=new V(), axis=new V(), local=new V();
+  let lastFeed, continuing=false;
   return function animate(p,g,material) {
     for (const item of p.tools) if (item) item.visible=false;
-    mag.position.set(0,0,0);
-    let t=g?.t ?? 0, k=g?.kind, mix=pulse(0,.16,.83,1,t);
-    const reload=k==='reload' || k==='shell';
+    mag.position.set(0,0,0); mag.quaternion.identity();
+    const k=g?.kind, shell=k==='shell', reload=k==='reload'||shell;
+    const id=p.look?.[2], def=reload && WEAPONS[id], action=def && mechanism(def);
+    const wheel=action==='cylinder', hinge=action==='hinge';
+    const t=reload?reloadTime(g):g?.t??0, feed=shell && g.cycle ? Math.min(1,t/CYCLE) : t;
+    if (!shell || lastFeed?.id!==id) continuing=false;
+    else if (g.t<lastFeed.t-.35) continuing=lastFeed.more;
+    lastFeed=shell?{id,t:g.t,more:g.more}:null;
+    // Keep the action open between rounds. The hand returns for another
+    // round without repeatedly snapping the whole weapon back to aim.
+    const enter=continuing?1:smooth(0,RELEASE,t);
+    let mix=enter*(shell && g.more ? 1 : 1-smooth(reload && g.cycle?CLOSE:.83,1,t));
     if (g) {
       if (reload) {
-        gun.rotation.x-=.88*mix; gun.rotation.y+=.27*mix;
+        // Roll the well toward the left palm. Tip the breech up on doubles.
+        gun.rotation.x+=(wheel?-.34:hinge?.24:.81)*mix;
+        gun.rotation.y+=(wheel?.39:.24)*mix;
+        if(hinge)gun.rotation.z+=.21*mix;
         gun.rotation.z+=mix*(.18-.065*Math.sin(TAU*t));
         gun.position.x-=.098*mix; gun.position.y+=.037*mix;
+        // A prone roll points the well forward. Draw the stock back a few
+        // centimetres to keep long magazines inside the support arm's reach.
+        if (!shell) gun.position.x-=.054*mix*p.prone;
         // Bring the Boar's loading gate forward while rolling the long stock
         // beside the shoulder. Both hands solve from the same moving frame.
         if(k==='shell'&&p.look?.[2]==='shotgun-boar'){
@@ -181,22 +207,68 @@ export function makeHands(bones,layout) {
     };
     const wave=Math.sin(TAU*p.age*1.4);
     if (reload) {
-      const shell=k==='shell', pistol=WEAPONS[p.look?.[2]]?.sidearm;
-      const draw=shell ? 1-smooth(.2,.77,t) : pulse(.16,.4,.48,.71,t);
-      const rack=shell ? 0 : pulse(.72,.79,.851,.93,t);
-      const boar=shell&&p.look?.[2]==='shotgun-boar';
-      const well=pistol ? .33 : boar ? .427 : .5;
-      // The actual skinned magazine follows the support hand out to the pouch
-      // and back, including extended magazines and drums.
-      point.set(well,pistol?-.135:boar?-.063:-.115,.05).applyQuaternion(gun.quaternion).add(gun.position);
-      other.set(.205,-.059,-.251).lerp(point,1-draw);
-      other.y-=.107*Math.sin(Math.PI*draw);
-      if (!shell) {
-        mag.position.subVectors(other,point).applyQuaternion(inv.copy(gun.quaternion).invert());
-        // The seated sidearm magazine also rides the magazine bone.
-        if (rack) other.lerp(tmp.set(.45-.123*smooth(.79,.85,t),.035,-.021)
-          .applyQuaternion(gun.quaternion).add(gun.position),rack);
-      } else if (t<.75) hold(L,'shell');
+      const pistol=def?.sidearm, boar=id==='shotgun-boar';
+      const pivot=p.mounts?.pivot;
+      const pouch=offset.set(.204+.09*p.prone,-.047+.25*p.prone,-.253);
+      const onGun=v=>v.applyQuaternion(gun.quaternion).add(gun.position);
+      if (shell) {
+        const open=enter*(g.more?1:1-smooth(.79,CLOSE,t));
+        const index=smooth(FEED,.93,feed);
+        if(pivot){
+          // Rotate about the model's actual hinge or cylinder centre. Both
+          // actions reuse the otherwise empty magazine slot on the skin.
+          anchor.fromArray(pivot);
+          if(wheel)mag.rotation.x=TAU/def.magSize*index*open;
+          else mag.rotation.z=-.56*open;
+          mag.position.copy(anchor).sub(local.copy(anchor).applyQuaternion(mag.quaternion));
+          if(wheel)mag.position.z-=.076*open;
+          point.copy(anchor).applyQuaternion(mag.quaternion).add(mag.position);
+          point.x-=.019;point.y+=wheel?.002:.039;point.z-=.019;
+        }else point.set(boar?.427:.5,boar?-.063:-.115,.05);
+        onGun(point);
+        // Guide the nose in first, then press the base flush with the thumb.
+        axis.set(hinge?-.066:-.043,hinge?.044:wheel?0:-.046,-.016)
+          .multiplyScalar(1-smooth(.42,FEED,feed)).applyQuaternion(gun.quaternion);
+        other.copy(pouch).lerp(point.add(axis),smooth(.12,.42,feed));
+        if(g.more)other.lerp(pouch,smooth(.8,1,feed));
+        if(feed>=.1 && feed<FEED){
+          const propName=wheel?'round':g.pair?'pair':def?.calibre==='20g'?'hull20':'shell';
+          hold(L,propName,hinge?-.26:.18,wheel?-.4:0,1-.6*smooth(.57,FEED,feed));
+          p.tools[1].quaternion.premultiply(gun.quaternion);
+        }
+      }else{
+        const grip=p.mounts?.magGrip;
+        if(grip)anchor.fromArray(grip);
+        else anchor.set(pistol?.33:.5,pistol?-.135:-.115,.05);
+        onGun(point.copy(anchor));
+        // Clear the receiver along the insertion axis before swinging the
+        // magazine to the rig. Take a wider arc back on the fresh magazine.
+        const out=pulse(RELEASE,.28,.545,SEAT,t), tuck=pulse(.28,.414,.46,.545,t);
+        axis.set(0,-Math.max(.128,-anchor.y+.064)*out,0).applyQuaternion(gun.quaternion);
+        other.copy(point).add(axis).lerp(pouch,tuck);
+        other.z-=.074*pulse(.46,.51,.51,.545,t);
+        mag.rotation.z=-.54*tuck;
+        mag.position.subVectors(other,point).applyQuaternion(inv.copy(gun.quaternion).invert())
+          .add(anchor).sub(local.copy(anchor).applyQuaternion(mag.quaternion));
+        if(p.look?.[11]==='out' && t>.415 && t<SEAT) {
+          hold(L,'mag',-.54*tuck,0,pistol?.64:1);
+          p.tools[1].quaternion.premultiply(gun.quaternion);
+        }
+      }
+      if(g.cycle && !wheel && !hinge){
+        const cycle=pulse(.68,PULL,CLOSE,.956,t);
+        const pull=pulse(PULL,.837,.844,CLOSE,t);
+        const pump=action==='pump', bolt=action==='bolt';
+        const x=pump?.627:pistol?.361:bolt?.442:.454;
+        local.set(x-(pump?.146:pistol?.075:.109)*pull,pump?-.047:.027,bolt?.089:.026);
+        if (bolt) {
+          // The support hand braces the fore-end as the firing hand lifts
+          // the bolt, draws back and returns to the trigger.
+          other.lerp(L,smooth(SEAT,.762,t));
+          local.y+=.045*pulse(.747,PULL,.852,CLOSE,t);
+          R.lerp(onGun(local),cycle);
+        } else other.lerp(onGun(local),cycle);
+      }
       L.lerp(other,mix);
     } else if (k==='eat'||k==='drink'||k==='pills') {
       const drink=k!=='eat', sip=drink ? pulse(.13,.36,.7,.88,t)
@@ -275,5 +347,11 @@ export function makeHands(bones,layout) {
     }
     right.solve(); left.solve();
     for (let i=0;i<2;i++) if (p.tools[i]?.visible) p.tools[i].position.copy(arms[i].goal);
+    if (shell && p.tools[1]?.visible) {
+      // The palm sits in front of the wrist. Expose the rim between the
+      // fingertips rather than burying the cartridge inside the glove.
+      const m=p.tools[1];
+      m.position.add(tmp.set(wheel?.034:.042,.019,-.018).applyQuaternion(m.quaternion));
+    }
   };
 }

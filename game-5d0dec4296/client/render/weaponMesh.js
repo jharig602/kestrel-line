@@ -104,7 +104,7 @@ export function meshFaces(target,faces,point,carried=false,bone=3,host,autoBevel
 
 // The rear hand is the invariant anchor. Preserve each original character
 // rig's length, including short sidearms, without stretching the attachment.
-export function heldWeapon(body,id,parts,shape,y,z,len){
+export function heldWeapon(body,id,parts,shape,y,z,len,articulate=false){
   if(!finishes[id])return 0;
   const item=appearance(id,parts,shape);
   const [length,,,,kind]=finishes[id],sidearm=ITEMS[id].sidearm;
@@ -115,9 +115,26 @@ export function heldWeapon(body,id,parts,shape,y,z,len){
   let end=length;
   for(const f of faces)if(f.part&&f.part===item.mods.muzzle?.id)
     for(const p of f.pts)end=Math.max(end,p[0]);
+  // The magazine bone is free on fixed-feed guns. Use it for the
+  // cylinder or barrel group on animated people only, including the muzzle.
+  const mechanism=articulate && ['wheel','double','stub','twin'].includes(kind);
+  let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
+  for(const f of faces){
+    if(mechanism && (f.moving || (kind!=='wheel' && f.part && f.part===item.mods.muzzle?.id))) f.mag=true;
+    if(f.mag)for(const [u,v] of f.pts){
+      left=Math.min(left,u);right=Math.max(right,u);low=Math.min(low,v);high=Math.max(high,v);
+    }
+  }
   meshFaces(body,faces,(u,v,w)=>[origin+scale*u,y+depth*v,z+depth*w],true);
   // The glass of whatever shines, measured from the gun bone. Its light starts there and nowhere else.
   body.mounts={};
+  if(left!==Infinity){
+    if(mechanism){
+      body.mounts.pivot=[origin+scale*left,kind==='wheel'?depth*(high+low)/2:-.028,z];
+    }else{
+      body.mounts.magGrip=[origin+scale*(left+right)/2,depth*low+(sidearm?.006:.036),z];
+    }
+  }
   for(const slot of ['light','laser']){
     const mine=faces.filter(f=>f.part&&f.part===item.mods[slot]?.id);if(!mine.length)continue;
     const glass=mine.filter(f=>f.lens),front=(glass.length?glass:mine).reduce((m,f)=>Math.max(m,...f.pts.map(p=>p[0])),-Infinity);

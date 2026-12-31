@@ -228,6 +228,7 @@ function bison(t,{loft,pin,stamp,trigger}){
   panel([[61,-48],[71,-30],[77,-30],[66,-50]],9.32,steel);
   trigger(53,-31);pin(24,-11,12.74,3.33,brass);
   box(11,-6,15,6.33,5.36,iron,-12.53);
+  const moving=t.faces.length;
   const count=7,n=count*(studio?12:6),rad=2*Math.PI/n,y=-5.5;
   tube(33,y,3.52,24.6,iron);tube(36,y,2.87,24.47,brushed);
   const ring=(x,flute)=>Array.from({length:n},(_,i)=>{
@@ -248,6 +249,7 @@ function bison(t,{loft,pin,stamp,trigger}){
     const a=Math.PI/2+2*Math.PI*i/count,b=y+15.41*Math.sin(a),z=15.41*Math.cos(a);
     tube(89,b,.61,5.47,iron,z);if(studio)tube(89.52,b,.18,4.22,ink,z);
   }
+  for(let i=moving;i<t.faces.length;i++)t.faces[i].moving=true;
   loft([[90,13,-27,12.04],[102,14,-24,11.65],[115,11,-14,10.51],[227,10,-14,10.17],
     [233,6,-10,9.46]],brushed,'satin');
   tube(102,-13,84,4.51,steel);tube(105,-13,19,5.2,iron);

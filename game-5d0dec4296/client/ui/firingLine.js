@@ -203,7 +203,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       brass.observe(sim.actor,sim.world.map);
       brass.update(SIM.DT,sim.world.map,sim.actor);
       const w=sim.actor.weapon;
-      trackGun(w,!!(buttons&BTN.FIRE),!!weapon(w.id).shellTime);
+      trackGun(w,!!(buttons&BTN.FIRE),!!weapon(w.id).shellTime,false,reloadPose(sim.actor));
       lineEffects(sim,fx=>effect(me,fx));
       // Share immediately on a trigger or reload, with cheap idle batches.
       const trigger=sim.actor.weapon.justFired || (buttons&BTN.RELOAD);

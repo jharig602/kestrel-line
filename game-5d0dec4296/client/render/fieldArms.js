@@ -690,6 +690,7 @@ function farm(t){
   }
   // The scope replaces the top lever. Seat its bridge on the curved lock.
   if(attach('optic'))box(191,5.5,54,4.5,16,charcoal);
+  const moving=t.faces.length;
   // Separate bores and a raised, open sighting rib.
   for(const y of [0,-13]){
     tube(265,y,40,7.89,charcoal);
@@ -720,10 +721,11 @@ function farm(t){
     for(const u of [313,328])box(u,-30,1.5,1.22,4.23,pewter);
     tube(464,13.26,2.04,1.09,nickel);
   }
+  for(let i=moving;i<t.faces.length;i++)t.faces[i].moving=true;
 }
 
 // Wren 38. Five flutes cut into a single drum, with a rounded lead-in
-// and shoulder at either end. The cylinder stays on the original gun bone.
+// and shoulder at either end. Only the cylinder swings out.
 function wren(t){
   const {box,stud,panel,tube,faces,studio,attach}=t;
   const {loft,pin,stamp,trigger}=workshop(t);
@@ -760,6 +762,7 @@ function wren(t){
   box(13,-9,17,9.8,2.7,blue,-11.18);
   box(15,-8.11,13,8,3.4,bright,-12.71);
   if(studio)for(let j=0;j<5;j++)box(16+j*2.24,-7.66,.82,6.72,.67,gunmetal,-14.5);
+  const moving=t.faces.length;
   const cy=-5.48, count=studio?60:30;
   tube(35,cy,3.63,24.6,shadowSteel);
   tube(37.52,cy,2.22,24.29,bright);
@@ -786,6 +789,7 @@ function wren(t){
     tube(81.36,y,.31,5.16,gunmetal,z);
     if(studio)tube(81.62,y,.25,4.09,ink,z);
   }
+  for(let i=moving;i<t.faces.length;i++)t.faces[i].moving=true;
   // The forward frame bridges the cylinder to the short barrel and shroud.
   loft([[81.81,17.54,-25.97,10.2],[86,18,-26.7,12.23],[94,14.82,-16.47,11.42],
     [101,11.73,-13.57,10.51]],steel);
@@ -1062,6 +1066,7 @@ function stub(t){
     panel([[8.51,10.42],[10.53,12.82],[26.16,12.82],[44.21,8.51],[13,7.73]],8.84,blue);
     if(studio)for(let i=0;i<5;i++)box(12.1+i*2.39,12.6,.92,1.23,8.41,bright);
   }
+  const moving=t.faces.length;
   // One wide bore with separate crown, band and sight bead.
   tube(94,0,39.23,12.38,blue);
   tube(113,0,111.52,11.22,0x323b41);
@@ -1080,6 +1085,7 @@ function stub(t){
   panel([[110,-16.92],[120,-11.72],[153,-12.59],[165,-16.16],[150,-21.94],[119,-23.37]],27.64,root,0,false,'check');
   box(117,-29.4,22.58,1.93,8.84,gunmetal);
   pin(108,-17.88,12.54,1.54,nickel);pin(169,-16.3,11.9,1.61,nickel);
+  for(let i=moving;i<t.faces.length;i++)t.faces[i].moving=true;
 }
 
 // Switchback. Molded ochre furniture on a dark upper, open carrying

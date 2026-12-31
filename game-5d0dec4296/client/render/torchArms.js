@@ -151,6 +151,7 @@ function crane(t,{loft,pin,stamp,trigger}){
 // count and a separate machined lead-in at the front of each drum.
 function cylinder(t,x,y,length,count,metal,groove,lip){
   const {tube,studio,faces}=t,steps=count*(studio?10:6),tau=2*Math.PI;
+  const moving=t.faces.length;
   tube(x,y,4.3,24.6,groove);tube(x+2.73,y,2.16,24.41,lip);
   const row=(u,d)=>Array.from({length:steps},(_,i)=>{
     const a=i*tau/steps,r=24.14-d*Math.max(0,Math.cos(count*a+.6))**1.32;
@@ -171,6 +172,7 @@ function cylinder(t,x,y,length,count,metal,groove,lip){
     const a=i*tau/count+Math.PI/2,v=y+14.39*Math.sin(a),w=14.39*Math.cos(a);
     tube(x+length,v,.37,5.22,groove,w);if(studio)tube(x+length+.32,v,.18,4.07,ink,w);
   }
+  for(let i=moving;i<t.faces.length;i++)t.faces[i].moving=true;
 }
 
 // Torch .357. Compact five-shot with a dark shrouded muzzle, bright
@@ -260,6 +262,7 @@ function twin(t,{loft,pin,stamp,trigger}){
   panel([[76,-31],[76,-22],[82,-22],[81,-35]],10.95,iron);
   trigger(49,-24);trigger(63,-25);
   if(!attach('optic')){box(24,8,31,4.77,13.42,iron);box(24,12,13,5,8.64,black)}
+  const moving=t.faces.length;
   for(const z of [-12.3,12.3]){
     tube(100,0,158.33,11.42,iron,z);tube(101,0,18,12.3,black,z);
     tube(117,0,4,12.1,satin,z);tube(252,0,6.31,11.97,black,z);
@@ -270,6 +273,7 @@ function twin(t,{loft,pin,stamp,trigger}){
   panel([[122,-12],[166,-12],[177,-16],[156,-21],[129,-21]],43.23,oxide,0,false,'check');
   pin(145,-16,21.81,2.11,bronze);
   if(studio)for(let i=0;i<9;i++)box(114+i*13,10,7,1.87,6.62,black);
+  for(let i=moving;i<t.faces.length;i++)t.faces[i].moving=true;
 }
 
 function knurledLatch(t,x,y,c,asymmetric=false){

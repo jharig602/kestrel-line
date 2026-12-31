@@ -379,7 +379,7 @@ export function shape(look, me) {
   // --- arms, holding whatever they hold ---
   const y = 1.2, gz = 0.05;
   b.bone = GUNS;
-  const tip = gun ? heldWeapon(b,gun,mods,look[11],y,gz,lengths[gun]) : 0;
+  const tip = gun ? heldWeapon(b,gun,mods,look[11],y,gz,lengths[gun],true) : 0;
   const sleeve = cut === 'overalls' ? trim : coat, bare = !cast && !wear && soldier && !me && r.chance(0.22), fat = cut === 'puffer' ? 0.02 : cut === 'parka' ? 0.01 : 0, glove = hand?.c || (me || soldier ? '#2a2d30' : cast ? (r.chance(.5)?'#4b4236':skin) : r.chance(0.5) ? r.pick(HATS) : skin), held = glove === skin ? SKINNED : STUFF;
   for (const [S,E,H,s] of fittedArmLayout(gun)) {
     const a = new Clay();

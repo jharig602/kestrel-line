@@ -2,6 +2,7 @@ import { RAID, SOUND } from '../shared/tuning.js';
 import { footstepLoudness, strideFor } from '../shared/sim/sound.js';
 import { itemDef } from '../shared/items/registry.js';
 import { STANCE } from '../shared/sim/actor.js';
+import { actionPose } from '../shared/sim/gestures.js';
 import { reloadCues } from './combatCues.js';
 
 // Fractions of the visible progress bar. No timers survive a cancel, a
@@ -12,7 +13,7 @@ const phases = {
   operate: ['lever'], plant: ['gear', .44,'tool', .76,'latch'],
   craft: ['take', .29,'tool', .61,'shuffle', .81,'tool'],
   clean: ['latch', .27,'brush', .55,'brush', .82,'bolt'],
-  switch: ['sling', .64,'draw'], insert: ['mag', .58,'seat', .86,'bolt'],
+  switch: ['sling', .64,'draw'], insert: ['mag', .65,'seat'],
   eat: ['packet', .34,'bite', .72,'bite'], drink: ['cap', .31,'sip', .72,'sip'],
   dress: ['packet', .26,'tear', .54,'cloth', .81,'wrap'],
   wrap: ['tear', .26,'wrap', .54,'cloth', .81,'wrap'],
@@ -25,9 +26,19 @@ const phases = {
   defib: ['open', .26,'gear', .58,'charge', .86,'lever']
 };
 
-export function workCues(play) {
+export function workCues(play, ownReload) {
+  const insert=ownReload && reloadCues(ownReload);
   let key, cursor, last = -Infinity;
-  return (a, now) => {
+  return (a, now, w) => {
+    if (insert) {
+      if (a?.kind==='insert' && a.motion==='reload' && w && a.until>now && a.time>0) {
+        if (key!==a.uid) { insert(null); key=a.uid; }
+        const left=(a.until-now)/1000;
+        insert({...w,reloading:left},false,actionPose(a,left));
+        return;
+      }
+      insert(null);
+    }
     if (!a || a.until <= now || !(a.time > 0)) { key = null; return; }
     const id = [a.kind,a.uid,a.motion,a.op,a.part].join('/');
     const elapsed = Math.max(0, a.time - (a.until-now)/1000);
@@ -47,9 +58,7 @@ export function workCues(play) {
         || (['heal','stabilize','lift'].includes(a.kind) && (phases[a.motion] || phases.dress));
       if (!row) return;
       index = 0;
-      const progress=a.kind==='insert' && a.rack ?
-        Math.min(.78,.78*elapsed/(a.time-a.rack)) + .22*Math.max(0,elapsed-a.time+a.rack)/a.rack :
-        elapsed/a.time;
+      const progress=elapsed/a.time;
       while (progress >= row[index+1]) index += 2;
       cue = row[index];
     }
@@ -62,7 +71,7 @@ export function workCues(play) {
 export function gunCues(own,play) {
   const reload = reloadCues(own.reload);
   let held=false, jam=0, id, shouldered=false;
-  return (w, firing, shells, ads=false) => {
+  return (w, firing, shells, ads=false, pose) => {
     if (!w || id !== w.id) { jam=0; held=false; shouldered=false; id=w?.id; reload(null); }
     if (!w) return;
     if (w.jam >= 9 && (jam < 9 || (firing && !held))) play('jam');
@@ -77,7 +86,7 @@ export function gunCues(own,play) {
       });
     }
     shouldered=ads;
-    reload(w,shells);
+    reload(w,shells,pose);
   };
 }
 

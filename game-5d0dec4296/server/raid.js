@@ -935,7 +935,7 @@ function sendAction(p) {
   const a = p.action;
   p.conn.send({ t: 'act', a: a ? { kind: a.kind, motion: a.motion, part: a.kind === 'heal' ? a.part : undefined, other: !!a.to, each: a.each, uid: a.uid, op: a.op,
     order:a.queue?[a.uid,...a.queue.map(q=>q.uid)]:undefined,
-    label: a.queue?.length?a.label+' · +'+a.queue.length+' queued':a.label, ...(a.rack?{rack:a.rack}:{}),
+    label: a.queue?.length?a.label+' · +'+a.queue.length+' queued':a.label, ...(a.rack?{rack:a.rack}:{}), ...(a.empty?{empty:true}:{}),
     time:reloadSeconds(a.time,a.factor||1,a.rack), left:reloadSeconds(a.left,a.factor||1,a.rack) } : null });
 }
 
@@ -1628,7 +1628,7 @@ function handleRequest(raid, conn, m, finishing) {
       if (!gun || !itemDef(gun.id).magId || !mag?.entry || !fitsMag(gun, mag.item)) return 'Select a matching magazine';
       // Keep only the two IDs until the work is done. Switching, dropping or
       // cancelling must never move a magazine or silently pick another spare.
-      begin(raid, p, { kind: 'insert', motion: gun === a.weapon ? 'reload' : 'exchange', uid: m.uid, part: m.part, from: mag.c, source: mag.root, factor: reloadFactor(a), rack:rackDelay(gun),
+      begin(raid, p, { kind: 'insert', motion: gun === a.weapon ? 'reload' : 'exchange', uid: m.uid, part: m.part, from: mag.c, source: mag.root, factor: reloadFactor(a), rack:rackDelay(gun), empty:!gun.mag,
         time: reloadWork(a, gun, mag.root) + fumble(raid, p, 'magazine'), label: 'Reloading ' + itemDef(gun.id).name });
       return null;
     }
@@ -1939,7 +1939,10 @@ function stepPlayer(raid, p) {
     refresh(raid, p);
   }
   if (w && w.reloading > 0 && !p.wasReloading) { noise(raid, a, NOISE.RELOAD, SOUND.HANDLING_LOUDNESS); w.reloading += fumble(raid, p, weapon(w.id).shellTime ? 'shell' : 'magazine'); }
-  p.reloadDuration = w?.reloading ? Math.max(p.reloadDuration || 0,w.reloading) : 0;
+  // A fresh shell has its own clock even when the reload flag never drops.
+  const sameLoad=p.reloadMag===w?.mag && p.reloadGun===w?.id;
+  p.reloadDuration = w?.reloading ? Math.max(sameLoad ? p.reloadDuration || 0 : 0,w.reloading) : 0;
+  p.reloadMag=w?.mag; p.reloadGun=w?.id;
   p.wasReloading = !!(w && w.reloading > 0);
   if (w && w.justFired) {
     p.stats.shots++;

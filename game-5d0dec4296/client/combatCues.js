@@ -1,3 +1,6 @@
+import { reloadTime, reloadEvents } from './reloadMotion.js';
+import { WEAPONS } from '../shared/items/weapons.js';
+import { mechanism } from './ejection.js';
 import { EVENT } from '../shared/net/protocol.js';
 
 // A shotgun may report several contacts together. Keep one confirmation and
@@ -20,19 +23,21 @@ export function confirmations(events) {
 // audio clock. Injuries slow the sequence and a weapon change stops it.
 export function reloadCues(play) {
   let active = null;
-  const magazine = [0, .28, .65, .87], shell = [0, .42, .78];
-  return (w, shells = false) => {
+  return (w, shells = false, pose) => {
     if (!(w?.reloading > 0)) { active = null; return; }
-    if (!active || w.id !== active.id || (shells && w.mag > active.mag)) {
-      active = { id: w.id, mag: w.mag, time: w.reloading, next: 0 };
+    if (pose) shells=pose.kind==='shell';
+    if (!active || w.id!==active.id || (shells && w.mag>active.mag)) {
+      active={id:w.id,mag:w.mag,time:w.reloading,next:0};
     }
-    const phases = shells ? shell : magazine;
-    // Hold the final mechanical cue until the fixed cycling phase.
-    const rack = !w.mag && w.needsRack;
-    const progress = rack ? (w.reloading<=rack ? .72+.28*(1-w.reloading/rack) :
-      .72*(active.time-w.reloading)/Math.max(.001,active.time-rack)) : 1-w.reloading/active.time;
-    if (active.next >= phases.length || progress < phases[active.next]) return;
-    while (progress >= phases[active.next + 1]) active.next++;
-    play(w.id, active.next++, shells, w);
+    const g=pose || {t:1-w.reloading/active.time,cycle:!w.mag && w.needsRack ? w.needsRack/active.time : 0};
+    const action=shells && WEAPONS[w.id] && mechanism(WEAPONS[w.id]);
+    const opens=action==='cylinder' || action==='hinge';
+    const phases=reloadEvents(shells,g.cycle>0,opens,g.more), t=reloadTime(g);
+    if (active.next>=phases.length || t<phases[active.next][0]) return;
+    // A correction can rewind the hands. Never replay a contact or queue
+    // missed impacts in a burst when returning from a background tab.
+    while (active.next+1<phases.length && t>=phases[active.next+1][0]) active.next++;
+    const i=active.next++;
+    play(w.id,i,shells,w,phases[i][1]);
   };
 }

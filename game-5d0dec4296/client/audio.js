@@ -411,7 +411,14 @@ export function hearWorld(ev, me, map, climate) {
       hiss(t+.04,.09,{type:'highpass',f:2900,q:1,g:.28,a:.002},p);
       break;
     }
-    case NOISE.RELOAD: { const p = place(pan, 0.25 + s * 0.6, muffle, 0.04); play('mag', p, { g: 0.7 }); play('mag', p, { at: 0.62 }); play('bolt', p, { at: 1.15 }); break; }
+    case NOISE.RELOAD: {
+      // This directional cue has no duration or stop message. Only play the
+      // onset here, never schedule a fictitious seat or bolt after a cancel.
+      const p=place(pan,.25+s*.6,muffle,.04);
+      play('mag',p,{g:.7});
+      hiss(t,.13,{type:'bandpass',f:1350,f2:640,g:.28,a:.012},p);
+      break;
+    }
     case NOISE.HANDLING: { const p = place(pan, 0.15 + s * 0.4, muffle, 0.03); for (let i = 0; i < 3; i++) hiss(t + i * 0.16 + Math.random() * 0.05, 0.1, { type: 'bandpass', f: 1200 + Math.random() * 900, q: 0.8, g: 0.35, a: 0.02 }, p); break; }
     case NOISE.WOUND: {
       const self = ev.tag & WOUND.SELF;
@@ -456,45 +463,51 @@ export const own = {
     if(ac)gunshot(tag, map, me, me, 0, 1);
   },
   dry() { if (ac) play('tick', place(0, 0.45, 9000, 0)); },
-  reload(id, phase, shells, w) {
+  reload(id, phase, shells, w, contact) {
     if (!ac) return;
     const shape=magShape(w);
     const mass=shape==='drum'?1.32:shape==='reserve'?1.22:shape==='extended'?1.11:1;
     const rate = 1 / (mass*Math.sqrt(synth.GUNS[id]?.act[1] || 1));
     const p = place(phase === 1 ? -.13 : .04, .47, 10500, .035);
-    const slide = () => hiss(ac.currentTime, shells ? .115 : .22,
-      { type: 'bandpass', f: 1100 * rate, f2: 3400 * rate, g: .32, a: .024 }, p);
-    if(w?.needsRack && phase===(shells?2:3)){
-      const action=mechanism(WEAPONS[id]);
-      if(action==='cylinder'||action==='hinge'){
-        play('mag',p,{rate:.78,g:.67});play('tick',p,{at:.034,g:.47});
-      }else{
-        const gap=action==='auto'?.126:.235;
-        hiss(ac.currentTime,gap,{type:'bandpass',f:760,f2:3170,g:.48,a:.016},p);
-        play('bolt',p,{rate:.79*rate,g:.79});
-        play('bolt',p,{rate:1.08*rate,at:gap,g:.78});
-        play('thud',p,{at:gap+.014,g:.32});
-      }
-      return;
-    }
-    if(mass>1 && (phase===0 || phase===2)){
-      play('thud',p,{at:.017,g:mass-.9,rate:1/mass});
-      if(shape==='drum') for(let i=1;i<4;i++) play('tick',p,{at:i*.036,g:.14/i,rate:.81});
-    }
-    if (shells) {
-      if (phase === 0) slide();
-      if (phase === 1) play('tick', p, { rate: 1.35 * rate, g: .56 });
-      if (phase === 2) play('bolt', p, { rate: 1.52 * rate, g: .69 });
-    } else if (phase === 0) {
-      play('tick', p, { rate, g:.67 }); play('mag', p, { rate, at: .065, g: .59 });
-      hiss(ac.currentTime+.045,.145,{type:'bandpass',f:1750,f2:480,g:.28,a:.012},p);
-    } else if (phase === 1) {
-      slide(); play('tick', p, { rate, at: .08, g: .31 });
-    } else if (phase === 2) {
-      play('mag', p, { rate, g:.83 }); play('thud', p, { g: .52, at: .018 });
-    } else {
-      hiss(ac.currentTime,.13,{type:'bandpass',f:820,f2:2730,g:.34,a:.016},p);
-      play('bolt', p, { rate, g:.79 }); play('bolt', p, { at: .085 / rate, rate: rate * 1.14, g: .69 });
+    const action=mechanism(WEAPONS[id]);
+    const wheel=action==='cylinder', hinge=action==='hinge', slide=WEAPONS[id].sidearm;
+    const brush=(length,lo,hi,g)=>hiss(ac.currentTime,length,
+      {type:'bandpass',f:lo*rate,f2:hi*rate,q:.86,g,a:.009},p);
+    switch(contact){
+      case 'reach':
+        brush(shells?.072:.135,1640,610,.28);
+        break;
+      case 'release':
+        if(shape!=='out'){
+          play('tick',p,{rate,g:.69});
+          brush(.105,2370,860,.36);
+        }
+        break;
+      case 'seat':
+        play('mag',p,{rate,g:.89});
+        play('thud',p,{rate:1/mass,g:.49*mass});
+        if(shape==='drum')play('tick',p,{rate:.8,g:.26});
+        break;
+      case 'guide':
+        play('tick',p,{rate:rate*(wheel?1.53:1.18),g:wheel?.36:.28});
+        brush(.057,910,2280,.22);
+        break;
+      case 'feed':
+        play(wheel?'tick':'mag',p,{rate:rate*(wheel?1.19:hinge?1.04:1.47),g:wheel?.67:.57});
+        if(!wheel)play('tick',p,{rate:1.45*rate,g:.37});
+        break;
+      case 'grip':
+        brush(.084,680,1280,.26);
+        play('thud',p,{rate:1.46,g:.2});
+        break;
+      case 'pull':
+        brush(slide?.071:.109,810,3120,.38);
+        if(!wheel && !hinge)play(action==='pump'?'mag':'bolt',p,{rate:rate*(slide?1:.78),g:.6});
+        break;
+      case 'latch': case 'close':
+        play(hinge?'mag':wheel?'tick':'bolt',p,{rate:rate*(wheel?.83:hinge?.81:slide?1.33:1.04),g:.82});
+        play('thud',p,{rate:wheel?1.47:1,g:wheel?.18:.39});
+        break;
     }
   },
   impact(e, me) {

@@ -417,6 +417,7 @@ function heath(t,{loft,pin,trigger,stamp}){
     panel([[162.68,10.17],[168.66,14.93],[180.33,14.93],[190.73,9.34]],9.41,iron);
     box(166.17,14.31,10.74,2.69,9.59,satin);
   }
+  const moving=t.faces.length;
   for(const z of [-7.34,7.34]){
     tube(266.53,0,141.81,7.22,graphite,z);
     tube(275.68,0,4.76,7.56,iron,z);
@@ -435,5 +436,6 @@ function heath(t,{loft,pin,trigger,stamp}){
   panel([[280.31,-14.17],[294.41,-8.78],[332.72,-10.08],[346.19,-15.47],[329.17,-21.91],[295,-20.37]],28.74,welt,0,false,'check');
   box(305.3,-28.39,26.77,3.85,9.68,grey);
   pin(309,-14.39,14.66,2.38,brass);
+  for(let i=moving;i<t.faces.length;i++)t.faces[i].moving=true;
   if(studio&&!attach('optic'))for(let j=0;j<8;j++)box(169.21+j*2.61,11.26,.83,1.6,10.8,steel);
 }

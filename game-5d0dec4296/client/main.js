@@ -1096,7 +1096,7 @@ function openChart(section){
 
 // --- the command clock -----------------------------------------------------------------------------
 
-const trackWork=workCues(sound.handling), trackField=fieldCues(sound.handling);
+const trackWork=workCues(sound.handling,sound.own.reload), trackField=fieldCues(sound.handling);
 const trackGun=gunCues(sound.own,sound.handling);
 const reloadButton=reloadInput();
 let accum = 0, last = performance.now();
@@ -1157,6 +1157,13 @@ function commandTick() {
 }
 
 /** Your own gun, which cannot wait for the round trip. Flash now; the server owns the bullet. */
+function currentReload(me) {
+  const pose=pred.gesture, state=pred.weaponState;
+  const same=state?.mag===me.weapon.mag && (pose?.kind==='reload' || pose?.kind==='shell');
+  const total=same && pose.t<1 ? state.reloading/(1-pose.t) : 0;
+  return reloadPose(me,total);
+}
+
 function hands(me, cmd) {
   const w = me.weapon;
   view.fx.brass(me,game.map,view.climate,sound.caseContact);
@@ -1170,7 +1177,7 @@ function hands(me, cmd) {
     const hushed = load === 1 ? quiet : modEffects(w, itemDef).loud * load < .6;
     pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, hushed), game.map, pred.me, view.climate));
   }
-  trackGun(w, !!(cmd.buttons & BTN.FIRE), !!weapon(w.id).shellTime,!!(cmd.buttons & BTN.ADS));
+  trackGun(w, !!(cmd.buttons & BTN.FIRE), !!weapon(w.id).shellTime,!!(cmd.buttons & BTN.ADS),w.reloading?currentReload(me):null);
 }
 
 function pumpCommands(now = performance.now()) { return pace.run('hands', () => pump(now)); }
@@ -1226,11 +1233,8 @@ function renderOnce(now) {
   const follow=pose && ['throw','take','drop','draw','drone','sort','search'].includes(pose.kind);
   if (eyes) me.gesture=pose;
   else if (game.action) me.gesture=actionPose(game.action,(game.action.until-now)/1000);
-  else if (me.reload) {
-    const fromServer=pose?.kind==='reload' || pose?.kind==='shell';
-    const total=fromServer && pose.t<1 ? pred.weaponState?.reloading/(1-pose.t) : 0;
-    me.gesture=reloadPose(me,total);
-  } else me.gesture=follow && (pose.kind!=='search' || game.box) ? pose : null;
+  else if (me.reload) me.gesture=currentReload(me);
+  else me.gesture=follow && (pose.kind!=='search' || game.box) ? pose : null;
   me.gone = !eyes && (game.result?.how === 'extracted' || [...view.corpses.values()].some((c) => c.owner === pred.youId));
   const bearing = eyes ? me.aim : input.hands()?.aim;
   if (bearing != null) me.aim = bearing;
@@ -1255,7 +1259,7 @@ function renderOnce(now) {
   }
   pred.freshEvents.length = 0;
   if (!me.dead && !eyes && !game.result) {
-    trackWork(game.action,now);
+    trackWork(game.action,now,w);
     trackField(me,!!game.down,pred.extract);
     body(me,dt);
   }
