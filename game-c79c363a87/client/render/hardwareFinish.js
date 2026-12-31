@@ -54,16 +54,31 @@ export const hardwareFinish = /* glsl */`
       kSlope.y+=closeHardware*(.087*torn-.104*deep);
       kRough=mix(kRough,.69+.19*torn+.09*deep,.64*closeHardware);
     }else if(cell==22. && finish<42.){
-      // Exposed primer rims a chip. Oxide develops inside the break,
-      // preferentially at a kicked sill or below a rain streak.
-      float damage=.78-pat.a+.24*chip+.11*runOff+.07*(1.-foot);
-      float primer=smoothstep(.22,.35,damage);
-      float bare=smoothstep(.32,.52,damage);
-      float oxide=smoothstep(.046,.19,pat.r-pat.b+.08*oxidation);
-      vec3 substrate=mix(vec3(.19,.207,.206),vec3(.171,.059,.017),oxide);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.205,.165),.39*primer*closeHardware);
-      diffuseColor.rgb=mix(diffuseColor.rgb,substrate*(.56+.71*d),.77*bare*closeHardware);
-      kRough=mix(kRough,.34+.35*bare+.19*oxide,.69*closeHardware);
+      // Scuffs lift enamel from the sill and panel edges. Anchor
+      // the bare patches to the object, independent of zoom or light.
+      float visible=span*(1.-smoothstep(.035,.105,hardwarePx));
+      float edge=1.-smoothstep(.0,.105,min(border.x,border.y));
+      float damage=.39*g+.34*d+.27*(1.-pat.a)+.21*edge+.13*runOff+.12*(1.-foot);
+      float primer=smoothstep(.618,.689,damage);
+      float bare=smoothstep(.683,.755,damage);
+      float oxide=smoothstep(.063,.225,pat.r-pat.b+.092*oxidation+.091*runOff);
+      vec3 substrate=mix(vec3(.217,.244,.253),vec3(.162,.052,.014),oxide);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.254,.207,.139),.55*primer*visible);
+      diffuseColor.rgb=mix(diffuseColor.rgb,substrate*(.53+.81*d),.87*bare*visible);
+      kRough=mix(kRough,.67,primer*visible);
+      kRough=mix(kRough,.26+.58*oxide,bare*visible);
+      kSlope+=vec2(d-.5,g-.5)*(.23*(primer-bare)*visible);
+    }else if(cell==6.){
+      // Cast blocks lose paste at corners before their faces wear through.
+      float visible=span*(1.-smoothstep(.035,.105,hardwarePx));
+      vec2 corner=1.-smoothstep(vec2(.0),vec2(.16),border);
+      float damage=smoothstep(.61,.81,.48*g+.34*d+.18*h+.21*(corner.x+corner.y));
+      float spall=visible*damage*max(corner.x,corner.y);
+      float stone=smoothstep(.36,.64,pat.a+.19*(d-.5));
+      diffuseColor.rgb*=1.-spall*.39;
+      diffuseColor.rgb+=spall*stone*vec3(.117,.109,.096);
+      kRough=mix(kRough,.91,spall);
+      kSlope+=vec2(d-.5,g-.5)*(.31*spall);
     }else if(cell==23.){
       // Let the unmarked base show on slender fittings where the entire
       // grille would be compressed to a few pixels.

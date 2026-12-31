@@ -37,7 +37,20 @@ export const groundFinish=/* glsl */`
       kRough=mix(kRough,slab?.52:.256,polishFloor*.63);
       kRough=mix(kRough,.89,recess);
       a.rgb*=1.-recess*chip*.29;
-      if(!slab){
+      if(slab){
+        // Casts cure at different rates. Water breaks down the cement
+        // paste beside a control joint, leaving rough aggregate exposed.
+        float castTone=fract(dot(floor(course),vec2(.38197,.75488)));
+        float bare=cleanFloor*(1.-smoothstep(.015,.18,marks.a));
+        float joint=min((.5-edge.x)*2.2,(.5-edge.y)*1.7);
+        float erode=.43*mid+.37*scuff+.2*pigment;
+        float spall=bare*smoothstep(.41,.64,erode)*(1.-smoothstep(.01,.15,joint+.1*(.5-grit)));
+        float stone=smoothstep(.42,.67,a.a+.28*(pigment-.5));
+        a.rgb*=1.+bare*(.126*(castTone-.5)+.13*(grit-.5))-.38*spall;
+        a.rgb+=vec3(.102,.092,.078)*stone*spall;
+        kSlope+=vec2(scuff-.5,pigment-.5)*(.32*spall);
+        kRough=mix(kRough,.91,spall);
+      }else{
         // Soften the alternating ceramic base tint without flattening
         // grout, chips or the broad lighting variation across rooms.
         float value=dot(a.rgb,vec3(.27,.62,.11));
@@ -65,6 +78,21 @@ export const groundFinish=/* glsl */`
       a.rgb+=vec3(.023,.022,.018)*raised;
       kRough=mix(kRough,.83,raised*.44);
       kRough=mix(kRough,.29,binder*uStorm.x);
+      // Older exposed aggregate surrounds smoother patches of fresh
+      // bitumen. Keep the repair lip off lane paint, shoulders and ice.
+      if(uStorey==0. && cover<.414 && marks.a<.18){
+        float dryBase=pavement*(1.-smoothstep(.015,.18,marks.a))
+                     *(1.-smoothstep(.0,.12,max(uYear.z,uSettled.y)))
+                     *(1.-smoothstep(.0,.24,max(kWater,kPool)));
+        float grade=.61*mid+.25*big+.14*scuff+.09*(pigment-.5);
+        float seal=dryBase*smoothstep(.555,.61,grade);
+        float rim=dryBase*(1.-smoothstep(.006,.044,abs(grade-.56)));
+        float worn=dryBase*(1.-smoothstep(.31,.47,grade))*gravel;
+        a.rgb*=1.-(.18*seal+.14*rim)*(1.-.54*uStorm.x);
+        a.rgb+=vec3(.026,.024,.021)*worn*(1.-uStorm.x);
+        kRough=mix(kRough,min(kRough,.49-.22*uStorm.x),.74*seal);
+        kSlope*=1.-.27*seal;
+      }
     }else if(base==5.){
       // Light mineral fragments catch the sun along bedding planes.
       // The green verge and snow remain under their seasonal material.
