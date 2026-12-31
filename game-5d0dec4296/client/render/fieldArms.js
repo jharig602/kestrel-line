@@ -172,7 +172,7 @@ function marker(t){
   panel([[351,3],[359,3],[376,31],[370,31]],7,black);
   panel([[375,3],[382,3],[379,30],[373,31]],7,blue);
   box(368,28,12,4,8,blue);box(373,32,2.3,3,2,black);
-  tube(375,0,9,6.4,blue);tube(403,0,5,6,gunmetal);tube(408,0,20,6.5,black);
+  tube(375,0,9,6.4,blue);tube(403,0,5,6,gunmetal);tube(408,0,attach('muzzle')?22:20,6.5,black);
   for(let i=0;i<3;i++)box(414+i*4,-2,2.3,4,13.3,ink);
   crown(431,6.5);
 }
@@ -276,7 +276,7 @@ function drover(t){
   pin(173,-12,13.6,2);pin(206,-13.6,13.7,1.9);pin(268,-10,13);
   stud(253,-14,13.4,2.7,black);stud(253,-14,13.8,1.9,gunmetal);
   stamp('drover',174,-6.8,12.9,4.25);
-  tube(274,0,199.9,7.55,blued);
+  tube(274,0,attach('muzzle')?201:199.9,7.55,blued);
   tube(280,-16,151,6.45,blue);
   tube(282,-16,16,7.3,gunmetal);
   tube(420,-16,11,7,black);
@@ -309,7 +309,7 @@ function vessel(t){
   const brushed=0x909899, polished=0xb4b5af, steel=0x4c545a;
   loft([[5,6,-9,9],[11,11.6,-10,11.6],[36,12.4,-10,12],
     [129,12.2,-10,12],[156,10.6,-9.8,11.8],[165,7.7,-9.3,10.6]],brushed,'satin',.5);
-  tube(160,0,6.35,6.6,blue);crown(169,6.9);
+  tube(160,0,t.attach('muzzle')?8:6.35,6.6,blue);crown(169,6.9);
   tube(153,-11,10.6,3.3,gunmetal);
   panel([[6,-10],[157,-10],[152,-18],[104,-22],[27,-23],[7,-16]],22.9,steel);
   box(14,-11.6,137,1.6,24,black);
@@ -688,6 +688,8 @@ function farm(t){
       [211,11.35,7.6,4.92]],charcoal);
     if(studio)for(let i=0;i<4;i++)box(181+2*i,12.77,.82,.82,7.2,shine);
   }
+  // The scope replaces the top lever. Seat its bridge on the curved lock.
+  if(attach('optic'))box(191,5.5,54,4.5,16,charcoal);
   // Separate bores and a raised, open sighting rib.
   for(const y of [0,-13]){
     tube(265,y,40,7.89,charcoal);

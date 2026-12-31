@@ -1,4 +1,4 @@
-import { boltCycles } from './rifleEffects.js';
+import { manualCycles, pumpCycles } from './rifleEffects.js';
 /**
  * Recordings that were never recorded: every sound with any weight to it, worked out sample by
  * sample. Pure arithmetic with no audio API in it, so it can be measured without a browser.
@@ -65,44 +65,44 @@ export const GUNS = {
   'pistol-needle': {mix:[.16,.24,1.24,.41,1.71],bore:[2720,3510,1.22],burn:.52,snap:.41,push:.24,grit:.44,drive:1.2,level:.76,act:[.6,.86,.031]},
   'smg-stoker': {mix:[.88,.24,.31,.42,1.66],bore:[2620,3310,1.48],burn:.58,snap:.36,push:.4,grit:.69,drive:1.49,level:.86,act:[.79,1.02,.04]},
   'carbine-bearing': {mix:[1.11,.92,.58,1.05,.94],bore:[512,744,1.44],burn:1.06,snap:.6,push:.9,grit:.59,drive:1.4,level:.95,act:[.89,1.16,.058]},
-  'rifle-curlew': {mix:[.52,1.31,.18,.95,1.12],bore:[770,1010,1.34],burn:1.16,snap:.71,push:.88,grit:.44,drive:1.3,level:.94,act:[.71,1.41,boltCycles['rifle-curlew'].eject]},
-  'rifle-thistle': {mix:[1.42,.71,.33,.28,1.05],bore:[301,402,1.42],burn:1.58,snap:.84,push:1.17,grit:.57,drive:1.33,level:.99,act:[.83,1.58,boltCycles['rifle-thistle'].eject]},
+  'rifle-curlew': {mix:[.52,1.31,.18,.95,1.12],bore:[770,1010,1.34],burn:1.16,snap:.71,push:.88,grit:.44,drive:1.3,level:.94,act:[.71,1.41,manualCycles['rifle-curlew'].eject]},
+  'rifle-thistle': {mix:[1.42,.71,.33,.28,1.05],bore:[301,402,1.42],burn:1.58,snap:.84,push:1.17,grit:.57,drive:1.33,level:.99,act:[.83,1.58,manualCycles['rifle-thistle'].eject]},
   'rifle-skua': {mix:[.94,1.52,.26,.61,.72],bore:[430,583,1.31],burn:1.42,snap:.67,push:1.11,grit:.66,drive:1.35,level:.99,act:[.88,1.49,.081]},
-  'rifle-gannet': {mix:[2.62,.18,.41,.33,.92],bore:[71,98,1.76],burn:2.21,snap:1.12,push:1.55,grit:.82,drive:1.34,level:1,act:[.95,1.78,boltCycles['rifle-gannet'].eject]},
+  'rifle-gannet': {mix:[2.62,.18,.41,.33,.92],bore:[71,98,1.76],burn:2.21,snap:1.12,push:1.55,grit:.82,drive:1.34,level:1,act:[.95,1.78,manualCycles['rifle-gannet'].eject]},
   'rifle-lantern': {mix:[.38,1.83,.31,.4,1.66],bore:[910,1190,1.27],burn:1.11,snap:.56,push:.86,grit:.48,drive:1.31,level:.95,act:[.86,1.3,.066]},
-  'carbine-rook': {mix:[.92,.33,1.5,.43,1.6],bore:[880,1330,1.5],burn:.79,snap:.42,push:.79,grit:.55,drive:1.4,level:.92,act:[.81,1.02,.049]},
+  'carbine-rook': {mix:[1.29,.47,1.3,.61,1.26],bore:[458,660,1.62],burn:.79,snap:.42,push:.79,grit:.55,drive:1.4,level:.92,act:[.81,1.02,.049]},
   'carbine-basin': {mix:[1.46,.73,.44,1.6,.15],bore:[245,342,1.34],burn:1.19,snap:.71,push:.92,grit:.63,drive:1.42,level:.97,act:[.94,1.28,.067]},
   'smg-spur': {mix:[.38,1.72,.29,.24,.78],bore:[211,284,1.58],burn:.66,snap:.47,push:.55,grit:.4,drive:1.5,level:.82,act:[1.07,1.13,.054]},
   'smg-kite': {mix:[.23,.44,.7,1.92,1.36],bore:[1220,1610,1.63],burn:.5,snap:.26,push:.45,grit:.58,drive:1.58,level:.84,act:[.74,.91,.03]},
-  'shotgun-boar': {mix:[1.26,.25,2.04,.22,.83],bore:[109,177,1.7],burn:1.51,snap:.87,push:1.22,grit:.78,drive:1.21,level:1,act:[1.13,1.52,.17]},
+  'shotgun-boar': {mix:[1.26,.25,2.04,.22,.83],bore:[109,177,1.7],burn:1.51,snap:.87,push:1.22,grit:.78,drive:1.21,level:1,act:[1.13,1.52,manualCycles['shotgun-boar'].eject]},
   'rifle-rampart': {mix:[.45,2.26,.23,.26,1.41],bore:[650,800,1.3],burn:1.28,snap:.52,push:1.08,grit:.52,drive:1.36,level:.99,act:[.91,1.4,.073]},
-  'rifle-ash': {mix:[2.11,.24,.14,.72,1.65],bore:[88,122,1.7],burn:1.96,snap:1.05,push:1.42,grit:.73,drive:1.35,level:1,act:[.87,1.64,.22]},
+  'rifle-ash': {mix:[2.11,.24,.14,.72,1.65],bore:[88,122,1.7],burn:1.96,snap:1.05,push:1.42,grit:.73,drive:1.35,level:1,act:[.87,1.64,manualCycles['rifle-ash'].eject]},
   'rifle-hail': {mix:[.8,.52,1.5,2.1,.16],bore:[1350,1790,1.46],burn:.87,snap:.36,push:.68,grit:.76,drive:1.28,level:.93,act:[.96,1.52,.036]},
   'revolver-torch': {mix:[.26,.51,1.86,.37,1.4],bore:[2700,3500,1.18],burn:.57,snap:.28,push:.71,grit:.52,drive:1.18,level:.9,act:[.48,.72,.086]},
   'revolver-bison': {mix:[1.52,.38,.22,1.21,.49],bore:[291,388,1.37],burn:1.04,snap:.54,push:.89,grit:.39,drive:1.42,level:.96,act:[.58,.91,.092]},
   'rifle-sleet': {mix:[1.63, 0.06, 0.2, 2, 0.29],bore:[960,1334,1.16],burn:1.03,snap:0.54,push:0.66,grit:0.85,drive:1.32,level:0.94,act:[.78,1.81,0.055]},
   'rifle-anvil': {mix:[0.29, 2.04, 1.53, 0.06, 0.12],bore:[392,544,1.16],burn:1.21,snap:0.63,push:0.77,grit:0.80,drive:1.32,level:0.98,act:[.78,1.72,0.064]},
   'rifle-spire': {mix:[1.28, 0.1, 0.34, 1.19, 1.9],bore:[1210,1681,1.16],burn:1.44,snap:0.75,push:0.92,grit:0.76,drive:1.32,level:1.00,act:[.78,1.63,0.076]},
-  'rifle-cirque': {mix:[2.4, 0.13, 1.24, 0.09, 0.33],bore:[142,197,1.16],burn:1.86,snap:0.97,push:1.19,grit:0.71,drive:1.32,level:1.00,act:[.78,1.54,0.099]},
-  'shotgun-weir': {mix:[1.93, 0.19, 0.38, 0.37, 1.4],bore:[546,758,1.16],burn:1.16,snap:0.60,push:0.74,grit:0.67,drive:1.32,level:0.97,act:[.78,1.45,0.061]},
-  'shotgun-alder': {mix:[0.56, 2, 0.24, 0.95, 0.23],bore:[292,405,1.16],burn:1.32,snap:0.69,push:0.84,grit:0.63,drive:1.32,level:1.00,act:[.78,1.36,0.070]},
+  'rifle-cirque': {mix:[2.4, 0.13, 1.24, 0.09, 0.33],bore:[142,197,1.16],burn:1.86,snap:0.97,push:1.19,grit:0.71,drive:1.32,level:1.00,act:[.78,1.54,manualCycles['rifle-cirque'].eject]},
+  'shotgun-weir': {mix:[1.93, 0.19, 0.38, 0.37, 1.4],bore:[308,412,1.46],burn:1.16,snap:0.60,push:0.74,grit:0.67,drive:1.32,level:0.97,act:[.78,1.45,0.061]},
+  'shotgun-alder': {mix:[0.56, 2, 0.24, 0.95, 0.23],bore:[360,470,1.48],burn:1.32,snap:0.69,push:0.84,grit:0.63,drive:1.32,level:1.00,act:[.78,1.36,manualCycles['shotgun-alder'].eject]},
   'smg-swift': {mix:[0.17, 0.2, 1.92, 0.12, 1.65],bore:[2180,3030,1.16],burn:0.73,snap:0.38,push:0.47,grit:0.58,drive:1.32,level:0.87,act:[.78,1.27,0.039]},
   'smg-shrew': {mix:[0.09, 0.61, 0.31, 0.25, 2.2],bore:[3800,5282,1.16],burn:0.54,snap:0.28,push:0.35,grit:0.54,drive:1.32,level:0.83,act:[.78,1.18,0.029]},
   'carbine-summit': {mix:[1.3, 0.2, 1.72, 0.07, 0.96],bore:[1840,2557,1.16],burn:1.06,snap:0.55,push:0.68,grit:0.49,drive:1.32,level:0.94,act:[.78,1.09,0.056]},
   'carbine-talus': {mix:[0.1, 1.7, 0.1, 1.4, 0.33],bore:[720,1000,1.16],burn:0.84,snap:0.44,push:0.54,grit:0.45,drive:1.32,level:0.89,act:[.78,1.00,0.045]},
-  'revolver-wren': {mix:[0.32, 0.78, 0.52, 1.37, 0.46],bore:[1200,1608,1.2],burn:0.62,snap:0.31,push:0.35,grit:.55,drive:1.15,level:0.73,act:[.56,.81,.04]},
-  'revolver-marshal': {mix:[0.42, 0.52, 1.24, 0.62, 1.2],bore:[1030,1380,1.2],burn:0.78,snap:0.39,push:0.44,grit:.55,drive:1.15,level:0.78,act:[.56,.81,.04]},
-  'pistol-union': {mix:[0.76, 1.23, 0.49, 0.94, 0.44],bore:[900,1206,1.2],burn:0.81,snap:0.41,push:0.46,grit:.55,drive:1.15,level:0.79,act:[.56,.81,.04]},
-  'pistol-fjord': {mix:[0.46, 0.62, 1.28, 1.24, 0.48],bore:[1170,1567,1.2],burn:0.91,snap:0.46,push:0.52,grit:.55,drive:1.15,level:0.81,act:[.56,.81,.04]},
-  'pistol-gilt': {mix:[1.26, 1.18, 0.54, 0.47, 0.96],bore:[590,790,1.2],burn:1.35,snap:0.68,push:0.77,grit:.55,drive:1.15,level:0.94,act:[.56,.81,.04]},
-  'shotgun-stub': {mix:[1.29, 0.81, 1.06, 0.36, 0.89],bore:[425,569,1.2],burn:1.06,snap:0.53,push:0.6,grit:.55,drive:1.15,level:0.86,act:[0,1,0]},
+  'revolver-wren': {mix:[0.32, 0.78, 0.52, 1.37, 0.46],bore:[1200,1608,1.2],burn:0.62,snap:0.31,push:0.35,grit:.55,drive:1.15,level:0.73,act:[.38,.73,.042]},
+  'revolver-marshal': {mix:[0.42, 0.52, 1.24, 0.62, 1.2],bore:[1030,1380,1.2],burn:0.78,snap:0.39,push:0.44,grit:.55,drive:1.15,level:0.78,act:[.46,.92,.053]},
+  'pistol-union': {mix:[0.76, 1.23, 0.49, 0.94, 0.44],bore:[900,1206,1.2],burn:0.81,snap:0.41,push:0.46,grit:.55,drive:1.15,level:0.79,act:[.72,.95,.044]},
+  'pistol-fjord': {mix:[0.46, 0.62, 1.28, 1.24, 0.48],bore:[660,925,1.48],burn:0.91,snap:0.46,push:0.52,grit:.55,drive:1.15,level:0.81,act:[.68,1.02,.045]},
+  'pistol-gilt': {mix:[1.26, 1.18, 0.54, 0.47, 0.96],bore:[590,790,1.2],burn:1.35,snap:0.68,push:0.77,grit:.55,drive:1.15,level:0.94,act:[.83,1.18,.059]},
+  'shotgun-stub': {mix:[1.49,.63,1.12,.58,1.36],bore:[178,286,1.46],burn:1.06,snap:0.53,push:0.6,grit:.55,drive:1.15,level:0.86,act:[0,1,0]},
   'shotgun-twin': {mix:[1.44, 0.68, 0.42, 0.98, 0.82],bore:[492,659,1.2],burn:1.21,snap:0.6,push:0.69,grit:.55,drive:1.15,level:0.9,act:[0,1,0]},
-  'pistol-zarya': {mix:[0.22, 0.36, 0.87, 1.43, 1.05],bore:[2180,2840,1.34],burn:0.68,snap:0.34,push:0.39,grit:.55,drive:1.15,level:0.75,act:[.56,.81,.04]},
-  'pistol-volna': {mix:[0.39, 0.55, 1.21, 0.66, 0.69],bore:[1410,1889,1.2],burn:0.59,snap:0.29,push:0.34,grit:.55,drive:1.15,level:0.73,act:[.56,.81,.04]},
-  'pistol-jade': {mix:[0.12, 0.89, 0.38, 1.03, 1.45],bore:[1860,2492,1.2],burn:0.72,snap:0.36,push:0.41,grit:.55,drive:1.15,level:0.76,act:[.56,.81,.04]},
+  'pistol-zarya': {mix:[.14,.25,.94,1.1,1.82],bore:[2210,2750,1.42],burn:0.68,snap:0.34,push:0.39,grit:.55,drive:1.15,level:0.75,act:[.53,.74,.033]},
+  'pistol-volna': {mix:[0.39, 0.55, 1.21, 0.66, 0.69],bore:[1840,2440,1.46],burn:0.59,snap:0.29,push:0.34,grit:.55,drive:1.15,level:0.73,act:[.47,.69,.030]},
+  'pistol-jade': {mix:[0.12, 0.89, 0.38, 1.03, 1.45],bore:[1860,2492,1.2],burn:0.72,snap:0.36,push:0.41,grit:.55,drive:1.15,level:0.76,act:[.59,.76,.037]},
   'pistol-crane': {mix:[0.24, 0.39, 0.67, 1.48, 0.75],bore:[1740,2331,1.2],burn:0.65,snap:0.33,push:0.37,grit:.55,drive:1.15,level:0.74,act:[.56,.81,.04]},
-  'pistol-brno': {mix:[0.32, 0.67, 1.51, 0.33, 0.52],bore:[1280,1715,1.2],burn:0.75,snap:0.38,push:0.43,grit:.55,drive:1.15,level:0.77,act:[.56,.81,.04]},
-  'pistol-adler': {mix:[0.93, 1.04, 0.81, 1.27, 0.48],bore:[804,1077,1.2],burn:0.84,snap:0.42,push:0.48,grit:.55,drive:1.15,level:0.8,act:[.56,.81,.04]},
+  'pistol-brno': {mix:[0.32, 0.67, 1.51, 0.33, 0.52],bore:[905,1180,1.51],burn:0.75,snap:0.38,push:0.43,grit:.55,drive:1.15,level:0.77,act:[.63,.91,.043]},
+  'pistol-adler': {mix:[0.93, 1.04, 0.81, 1.27, 0.48],bore:[804,1077,1.2],burn:0.84,snap:0.42,push:0.48,grit:.55,drive:1.15,level:0.8,act:[.74,1.02,.05]},
 
   'smg-dart': {mix:[.07,.36,.22,.46,1.41],bore:[4050,4900,1.42],burn:.37,snap:.29,push:.11,grit:.47,drive:1.12,level:.7,act:[.64,1.14,.021]},
   'smg-tug': {mix:[.23,.62,1.46,.18,.11],bore:[560,655,1.34],burn:.79,snap:.58,push:.4,grit:.76,drive:1.1,level:.76,act:[.75,1.38,.06]},
@@ -111,9 +111,9 @@ export const GUNS = {
   'rifle-pike': {mix:[1.58,.17,.37,.38,1.25],bore:[110,152,1.18],attack:1.5,burn:1.22,snap:.51,push:.92,grit:.48,drive:1.44,level:.98,act:[.89,1.45,.086]},
   'rifle-breakwater': {mix:[.32,1.74,1.4,.2,.62],bore:[335,410,1.4],burn:1.19,snap:.46,push:.46,grit:.84,drive:1.27,level:.94,act:[.83,1.49,.073]},
   'shotgun-heath': {mix:[.72,1.68,.26,.16,.29],bore:[155,185,1.81],burn:1.25,snap:.58,push:.74,grit:.57,drive:1.28,level:.93,act:[0,1,0]},
-  'shotgun-patrol': {mix:[1.48,.23,1.28,.82,.28],bore:[810,970,1.79],burn:1.37,snap:.66,push:1,grit:.61,drive:1.33,level:.96,act:[.71,1.83,.105]},
+  'shotgun-patrol': {mix:[1.48,.23,1.28,.82,.28],bore:[810,970,1.79],burn:1.37,snap:.66,push:1,grit:.61,drive:1.33,level:.96,act:[.71,1.83,manualCycles['shotgun-patrol'].eject]},
   'smg-wasp': {mix:[.13,.17,.42,1.87,.22],bore:[3250,3980,1.27],burn:.42,snap:.35,push:.17,grit:.49,drive:1.13,level:.72,act:[.77,1.26,.023]},
-  'shotgun-cairn': {mix:[.48,1.24,.2,1.5,.14],bore:[560,710,1.7],burn:1.32,snap:.5,push:.74,grit:.84,drive:1.46,level:.91,act:[1.03,1.18,.11]},
+  'shotgun-cairn': {mix:[.48,1.24,.2,1.5,.14],bore:[560,710,1.7],burn:1.32,snap:.5,push:.74,grit:.84,drive:1.46,level:.91,act:[1.03,1.18,manualCycles['shotgun-cairn'].eject]},
   'carbine-spruce': {mix:[.29,.28,1.61,.32,.71],bore:[1260,1460,1.69],burn:.86,snap:.46,push:.59,grit:.4,drive:1.18,level:.89,act:[.81,1.15,.05]},
   'rifle-heron': {mix:[.65,.38,1.44,.14,1.16],bore:[760,970,1.38],burn:1.16,snap:.42,push:.67,grit:.73,drive:1.3,level:.96,act:[.84,1.26,.045]},
   'pistol-mk3': { mix: [0.2, 0.6, 1.0, 1.15, 0.85], bore: [1500, 2300, 0.8], burn: 0.7, snap: 0.28, push: 0.25, grit: 0.4, drive: 1.0, level: 0.74, act: [0.5, 0.75, 0.034] },
@@ -129,8 +129,8 @@ export const GUNS = {
   'rifle-drift': { mix: [0.5, 0.8, 1.6, 0.6, 0.35], bore: [430, 640, 1.2], burn: 1.1, snap: 0.5, push: 0.6, grit: 1.0, drive: 1.5, level: 0.98, act: [0.85, 1.5, 0.05] },
   'rifle-registrar': { mix: [1.9, 0.9, 0.45, 0.9, 1.0], bore: [60, 95, 0.9], burn: 1.5, snap: 0.72, push: 1.1, grit: 0.35, drive: 1.4, level: 1, act: [0.5, 1.2, 0.07] },
   'shotgun-farm': { mix: [2.0, 1.6, 0.6, 0.2, 0.09], bore: [90, 150, 0.9], burn: 1.6, snap: 1.0, push: 1.4, grit: 0.7, drive: 1.3, level: 1, act: [0, 1, 0] },
-  'shotgun-drover': { mix: [1.1, 1.7, 1.0, 0.42, 0.2], bore: [210, 330, 1.0], burn: 1.35, snap: 0.85, push: 1.0, grit: 0.8, drive: 1.4, level: 1, act: [0.55, 1.7, 0.09] },
-  'shotgun-bell': { mix: [1.5, 0.38, 1.16, 0.23, 0.065], bore: [485, 650, 1.56], burn: 1.51, snap: 0.94, push: 1.17, grit: 0.58, drive: 1.36, level: 1, act: [0.76, 1.88, 0.12] },
+  'shotgun-drover': { mix: [1.1, 1.7, 1.0, 0.42, 0.2], bore: [210, 330, 1.0], burn: 1.35, snap: 0.85, push: 1.0, grit: 0.8, drive: 1.4, level: 1, act: [0.55, 1.7,manualCycles['shotgun-drover'].eject] },
+  'shotgun-bell': { mix: [1.5, 0.38, 1.16, 0.23, 0.065], bore: [485, 650, 1.56], burn: 1.51, snap: 0.94, push: 1.17, grit: 0.58, drive: 1.36, level: 1, act: [0.76, 1.88,manualCycles['shotgun-bell'].eject] },
 };
 
 /** What leaves the barrel, standing next to it, with nothing anywhere to send it back. */
@@ -152,7 +152,7 @@ export function shot(R, rng, id) {
   // Too loud for the ear, and for any microphone. Pushing and pulling do not clip the same.
   for (let i = 0; i < n; i++) { const q = out[i] * s.drive * 0.5; out[i] = q > 0 ? Math.tanh(q) : Math.tanh(q * 0.82) * 1.06; }
   const [g, size, at] = s.act;
-  if (g && !boltCycles[id]) { mixIn(out, clack(R, rng, { size, ring: 0.02 }), at * R, 0.11 * g); mixIn(out, clack(R, rng, { size: size * 1.2, ring: 0.014, body: 0.8 }), (at + 0.034) * R, 0.08 * g); }
+  if (g && !manualCycles[id]) { mixIn(out, clack(R, rng, { size, ring: 0.02 }), at * R, 0.11 * g); mixIn(out, clack(R, rng, { size: size * 1.2, ring: 0.014, body: 0.8 }), (at + 0.034) * R, 0.08 * g); }
   highpass(out, R, 30);
   // Keep the initial pressure front above the slower gas and action, even
   // when a random resonance lands unusually hard late in the shot.
@@ -182,13 +182,16 @@ export function hushed(R, rng, id) {
     [(.58 + .22*s.burn)*loBody, (.65 + .20*s.burn)*hiBody, .44 + .56*body, .014 + .012*s.burn],
     [800 + snap*350, 1800 + air*870, .11 + snap*.16, .009],
   ];
+  // A suppressed smoothbore keeps a broad, slower gas tail even before
+  // the pump starts moving. Keep this separate from the case sound.
+  if(pumpCycles[id]) bands.push([94,360,.38+.21*s.push,.045]);
   for (const [lo, hi, g, tau] of bands) {
     const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = rng.range(-1, 1); band(x, R, lo, hi); const even = Math.sqrt(n) / loud(x);
     for (let i = 0; i < n; i++) { const t = i / R; out[i] += x[i] * even * g * 0.5 * Math.min(1, t / 0.003) * (Math.exp(-t / (tau * (0.6 + 0.4 * s.burn))) + 0.1 * Math.exp(-t / 0.07)); }
   }
   for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * 1.6 + wave(i / R, .0015 + .0013*s.burn) * .49 * s.push);
   const [g, size, at] = s.act;
-  if (g && !boltCycles[id]) { mixIn(out, clack(R, rng, { size }), (at || 0.02) * R, 0.24 + 0.2 * g); mixIn(out, clack(R, rng, { size: size * 1.2 }), ((at || 0.02) + 0.036) * R, 0.2); }
+  if (g && !manualCycles[id]) { mixIn(out, clack(R, rng, { size }), (at || 0.02) * R, 0.24 + 0.2 * g); mixIn(out, clack(R, rng, { size: size * 1.2 }), ((at || 0.02) + 0.036) * R, 0.2); }
   return finish(out, R, 0.19);
 }
 
@@ -371,9 +374,10 @@ export function skip(R, rng) {
 // Render one mechanism voice per cycle. Keep the two sliding strokes
 // quieter than the extractor stop and the final lock.
 export function boltCycle(R, rng, id) {
-  const {lift, eject, close} = boltCycles[id];
+  const {lift, eject, close} = manualCycles[id];
   const [,size] = GUNS[id].act;
-  const out = new Float32Array(Math.ceil((close + .22)*R));
+  const pump=pumpCycles[id];
+  const out = new Float32Array(Math.ceil((close + (pump?.11:.22))*R));
   function strike(at,gain,scale,body) {
     // Short, damped receiver knocks. Leave the longer ring to falling brass.
     const x=clack(R,rng,{size:size*scale,ring:.009,body});
@@ -388,7 +392,19 @@ export function boltCycle(R, rng, id) {
       if(i%Math.round(.003*R)===0)grit=rng.range(.35,1.25);
       scrape[i]=rng.range(-1,1)*grit*Math.sin(Math.PI*i/n);
     }
-    mixIn(out,band(scrape,R,650/size,4800/size),start*R,.17);
+    mixIn(out,band(scrape,R,650/size,4800/size),start*R,pump?.32:.17);
+  }
+  if(pump){
+    // Fore-end slides on twin bars. Two shorter, rougher strokes and a
+    // hard lock, with no bolt handle turn. The hull lands via caseContact.
+    strike(lift,.46,1.28,.82);
+    slide(lift+.003,eject);
+    strike(eject,.94,.94,1.35);
+    contact(out,R,rng,eject+.014,.23,3600,.008,[]);
+    slide(eject+.019,close);
+    strike(close,1,1.08,1.55);
+    strike(close+.017,.47,.66,.64);
+    return finish(highpass(out,R,72),R,.93);
   }
   strike(lift,.62,.86,.58);
   slide(lift+.009,eject);

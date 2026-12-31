@@ -1,4 +1,4 @@
-import { boltCycles } from './rifleEffects.js';
+import { manualCycles } from './rifleEffects.js';
 import { fieldAudio } from './fieldAudio.js';
 import { createFoley } from './foley.js';
 import { bootContact } from './bootAudio.js';
@@ -141,7 +141,7 @@ const GUN_LIST = Object.keys(WEAPONS), rooms = {};
 /** What each sound is: which function in synth.js, and what to tell it. */
 const RECIPES = new Map([
   ...GUN_LIST.map((id) => [id, ['shot', id]]), ...GUN_LIST.map((id) => [`quiet ${id}`, ['hushed', id]]), ['radio', ['squelch', 2]],
-  ...Object.keys(boltCycles).map(id => ['cycle '+id, ['boltCycle', id]]),
+  ...Object.keys(manualCycles).map(id => ['cycle '+id, ['boltCycle', id]]),
   ['blast', ['blast']], ['crack', ['crack']], ['hard', ['impact', true]], ['soft', ['impact', false]], ['thud', ['thud']], ['deep', ['thud', 1.9]],
   ['mag', ['clack', { size: 1.5, body: 0.9 }]], ['bolt', ['clack', { size: 1, ring: 0.026 }]], ['tick', ['clack', { size: 0.7, ring: 0.007, body: 0.1 }]],
 ]);
@@ -295,8 +295,8 @@ function gunshot(tag, map, at, ear, pan, near, behind = 1) {
   // on the same bus so a distant or obstructed action can't sound close.
   play(quiet ? `quiet ${id}` : id, air, { at:space.delay, g: (quiet || !reports ? .95 : .78)*color.gain, rate:color.rate, wobble:.019 });
   // Keep the mechanical cue on the same spatial path, at fixed speed.
-  // A suppressor attenuates gas, not the bolt. Reduce distant action detail.
-  if (boltCycles[id]) play('cycle '+id, air, {
+  // The suppressor only damps the report. Reduce distant action detail.
+  if (manualCycles[id]) play('cycle '+id, air, {
     at:space.delay, g:.135*spec.act[0]*near/(quiet?1.3:1), wobble:0
   });
   if (!quiet && reports) {
@@ -445,7 +445,10 @@ export function caseContact(c,surface,energy,ear) {
   const drop=contactSound(c.def,surface);
   const p=place((c.x-ear.x)/Math.max(3,d),1/(1+d*.48),surface==='snow'?1500:10000,0,soft);
   play(drop.key,p,{g:drop.g*energy*1.75,rate:drop.rate,wobble:.071});
-  if(c.shell)play('soft',p,{g:.049*energy,rate:1.48});
+  if(c.shell){
+    const small=c.def.calibre==='20g';
+    play('soft',p,{g:(small?.039:.049)*energy,rate:small?1.66:1.48});
+  }
 }
 /** Your own hands and your own gun, which do not wait for the server. */
 export const own = {

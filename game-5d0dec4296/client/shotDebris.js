@@ -1,4 +1,4 @@
-import { rifleBrass } from './rifleEffects.js';
+import { caseProfiles } from './rifleEffects.js';
 import { MAT } from '../shared/sim/materials.js';
 
 // Keep these samples on the same source as the hit. The server decides
@@ -24,11 +24,11 @@ export function contactSound(gun,surface){
   const kind = surface === 'metal' ? 'steel' : surface === 'wood' ? 'wood' :
     ['grass','gravel','snow'].includes(surface) ? 'earth' : 'stone';
   const shell = gun.pellets > 1;
-  const brass = !shell && !gun.sidearm && rifleBrass[gun.calibre];
+  const profile = caseProfiles[gun.calibre];
   const gain = { snow:.009, grass:.018, gravel:.026, wood:.041, metal:.056, road:.044 }[surface] || .05;
   return {
     key: 'case ' + kind,
-    rate: shell ? .71 : gun.sidearm ? 1.1 : (brass?.rate ?? .97),
-    g: gain * (shell ? .76 : (brass?.gain ?? 1)),
+    rate: profile?.rate ?? (shell ? .71 : gun.sidearm ? 1.1 : .97),
+    g: gain * (profile?.gain ?? (shell ? .76 : 1)),
   };
 }

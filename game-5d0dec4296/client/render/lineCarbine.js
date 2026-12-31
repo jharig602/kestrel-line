@@ -125,7 +125,7 @@ export function lineCarbine({faces,box,panel,stud,tube,studio,stock,muzzle}){
   box(397,13,3,5.1,2.1,steel);box(397,17.6,3,1,2.1,0xbba064);
   box(393,-11.4,7,7,7,blue);
   tube(407,0,7,5.3,steel);
-  tube(414,0,17,6.1,blue);
+  tube(414,0,muzzle?19:17,6.1,blue);
   if(!muzzle){
     tube(430,0,3.65,6.3,steel);
     tube(433.65,0,.35,4,0x0c0f11);

@@ -29,6 +29,30 @@ export function powderType(def) {
   return Object.hasOwn(profiles,key) ? key : 'distant';
 }
 
+// Relative to the family cloud above. These are art scales for the game.
+// Keep full-size handguns and short-barrel shotguns distinct from the
+// weapons using the same cartridges in longer barrels.
+const volume = {
+  '5.7':.76, '9mm':.89, '7.62×25':.93, '.38 Special':.88,
+  '.357':1.17, '10mm':1.08, '.45 ACP':1.04, '.50 AE':1.39,
+  '5.45':.94, '5.56':.97, '.300':1.06, '6.8':1.09, '7.62':1.12,
+  '.338':1.13, '12g':1, '20g':.82,
+};
+function plume(def) {
+  const type=powderType(def), base=profiles[type];
+  // The four bespoke sniper profiles already include their barrel treatment.
+  if(!def || type===def.id || !volume[def.calibre])return base;
+  const [width,reach,life,alpha]=base;
+  const short=def.sidearm && type==='shotgun';
+  const charge=volume[def.calibre];
+  const spread=short?1.19:Math.min(1.12,Math.max(.90,1.06-.28*((def.velocityFactor??1)-.8)));
+  // Avoid a solid wall of smoke on sustained fire. The per-shot cap and
+  // room, wind and suppressor modifiers still apply in emit().
+  const cadence=Math.min(1,Math.max(0,((def.rpm??300)-300)/600));
+  return [width*spread*charge,reach*charge/spread,
+    life*Math.sqrt(charge)*(1-.14*cadence),alpha*Math.sqrt(charge)*(1-.13*cadence)];
+}
+
 function sheltered(level,z,x,y) {
   const f = level?.map.floors[z];
   if (!f || f.basement || level.map.light === 'dark') return true;
@@ -54,7 +78,7 @@ export function makePowder(pos,col,size,mobile) {
       if (remote && !a.age && d<.0001) return;
       if (d<1.44 && a.age<.85) count++;
     }
-    const [width,reach,life,alpha]=profiles[powderType(def)];
+    const [width,reach,life,alpha]=plume(def);
     const inside=sheltered(level,z,p.x,p.z);
     if (active.length>=limit) active.shift();
     active.push({x:p.x,h:p.y,y:p.z,z,remote,inside,dx:Math.cos(dir),dy:Math.sin(dir),
