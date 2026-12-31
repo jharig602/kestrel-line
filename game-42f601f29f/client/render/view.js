@@ -30,6 +30,7 @@ import { minuteAt } from '../../shared/world/day.js';
 import {buildLevel as previous} from './prior-level.js';
 import { prepareSteps, finishEntry } from './entry.js';
 import { buildLevel, levelSteps, MOOD } from './level.js';
+import {physicalCues} from './physicalCues.js';
 import { initPeople, makePerson, forgetPeople } from './people.js';
 import { makeFx } from './fx.js';
 import { gunUp, makeSights } from './sights.js';
@@ -95,7 +96,7 @@ export function makeView(canvas) {
 
   const view = {
     gl, scene, cam, level: null, fx: makeFx(scene,touchLayout), sights: makeSights(scene), w: 1, h: 1, zoom: 1, zoomTo: 1, target: new THREE.Vector3(), eye: new THREE.Vector3(),
-    people: new Map(), corpses: new Map(), loose: new Map(), looks: new Map(), me: null, standing: 0, sharp: touchLayout && window.devicePixelRatio > 1.24 ? .8 : 1, pace: 16,
+    physical:physicalCues(), people: new Map(), corpses: new Map(), loose: new Map(), looks: new Map(), me: null, standing: 0, sharp: touchLayout && window.devicePixelRatio > 1.24 ? .8 : 1, pace: 16,
   };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v3 = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -392,6 +393,7 @@ export function makeView(canvas) {
     for (const l of view.loose.values()) dropLoose(l);
     view.fx.clearWeather();
     U.uReflection.value?.dispose();U.uReflection.value=null;U.uSettled.value.set(0,0);
+    view.physical.clear();
     releaseDrops(); view.people.clear(); view.corpses.clear(); view.loose.clear(); view.looks.clear();
     if (view.me) { view.me.remove(); view.me = null; }
     forgetPeople();
@@ -570,23 +572,26 @@ export function makeView(canvas) {
     if (!view.me) view.me = makePerson(scene, view.looks.get(me.id), { me: true });
     view.me.root.visible = !me.gone;
     view.me.dress(view.looks.get(me.id) || view.me.look);
-    view.me.update({ ...me, climb, alive: !me.dead, perception: 2 }, dt, me);
+    view.me.update(view.physical.pose(map,view.me,{...me,climb,alive:!me.dead,perception:2}),dt,me);
     view.me.root.position.y+=heightAt(map,me.x,me.y);
     view.fx.poseFlame(view.me,!me.dead&&!me.gone);
     const seen = new Set();
     const buried = new Set([...view.corpses.values()].map((c) => c.owner));
     const sameSide = z => (z===map.basement)===(me.z===map.basement);
-    for (const o of others) {
+    for (const other of others) {
+      let o=other;
       if (buried.has(o.id) || !sameSide(o.z)) continue;
       seen.add(o.id);
       let p = view.people.get(o.id);
       if (!p) { p = makePerson(scene, view.looks.get(o.id)); view.people.set(o.id, p); }
+      o=view.physical.pose(map,p,o.alive===false?{...o}:o);
       if (o.perception === 2) p.dress(view.looks.get(o.id) || p.look);
       p.update({ ...o, climb:stairPose(map,o) }, dt); p.root.position.y+=heightAt(map,o.x,o.y);tread(p, o, map);
       view.fx.poseFlame(p,o.perception===2&&o.alive!==false);
     }
     if (!me.dead) tread(view.me, me, map);
     shown.length = 0;
+    view.physical.endFrame();
     for (const o of others) { const p = seen.has(o.id) && o.alive !== false && view.people.get(o.id); if (!p) continue; const at = p.root.position; p.open = damp(p.open || 0, 1, 9, dt); shown.push({ x: at.x, y: at.y, z: at.z, stance: o.stance, open: p.open }); }
     U.uShownCount.value = apertures(shown, view.target, U.uShown.value);
     for (const [id, p] of view.people) if (!seen.has(id)) { p.remove(); view.people.delete(id); }

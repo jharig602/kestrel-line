@@ -134,6 +134,7 @@ export function applySnapshot(pred, snap, map, nowMs) {
   for (const a of snap.actors) {
     if (a.id === pred.youId) {
       pred.gesture = a.gesture;
+      pred.me.hurtLeg=a.hurtLeg||0;
       reconcileSelf(pred, a, snap.ack, map, snap.self);
     } else {
       recordRemote(pred, a, snap.tick);
@@ -303,6 +304,7 @@ export function sampleRemote(r, renderTick) {
         // sample is what the server most recently said about how you know them.
         perception: b.perception,
         gesture: tweenPose(a.gesture,b.gesture,t),
+        hurtLeg:b.hurtLeg||0,
       };
     }
   }

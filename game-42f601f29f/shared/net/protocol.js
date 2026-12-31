@@ -147,6 +147,13 @@ export function makeSnapshot(world, viewer, perception, sounds = [], events = []
     // How this viewer perceives them: seen properly, or merely sensed nearby. The client
     // draws those two differently, and it cannot infer the difference for itself.
     packed.push(perception ? (perception.get(id) || 0) : 2);
+    // Two spare bits describe only the visible limp. Do not broadcast
+    // health, unseen actors or even a gait for stationary silhouettes.
+    if(packed[7]===2&&a.alive&&a.health?.parts&&!a.pain&&Math.hypot(a.vx,a.vy)>.04){
+      const damaged=k=>a.health.parts[k]?.fractured||a.health.parts[k]?.blacked;
+      if(damaged('leftThigh')||damaged('leftCalf')||damaged('leftFoot'))packed[6]|=1<<17;
+      else if(damaged('rightThigh')||damaged('rightCalf')||damaged('rightFoot'))packed[6]|=1<<18;
+    }
     actors.push(packed);
   }
 
@@ -158,7 +165,14 @@ export function makeSnapshot(world, viewer, perception, sounds = [], events = []
     p: world.phase === 'running' ? 0 : 1,
     e: actors,
   };
-  if (events && events.length) msg.v = events.map(packEvent);
+  if (events && events.length) msg.v = events.map(e=>{
+    const row=packEvent(e);
+    // A shooter's hit confirmation may concern somebody behind cover.
+    // Only associate a rig when that exact target is in full view.
+    if(e.kind===EVENT.HIT&&!e.killed&&perception?.get(e.targetId)===2&&world.actors.get(e.targetId)?.alive)
+      row.push(e.targetId);
+    return row;
+  });
   if (sounds.length) {
     msg.n = sounds.map((s) => {
       const row = [qi(s.x, POS_SCALE), qi(s.y, POS_SCALE), s.kind, Math.round(s.strength * 255), s.z || 0, s.tag || 0];
@@ -254,6 +268,9 @@ export function readSnapshot(msg) {
       const a = unpackActor(p);
       a.perception = p.length > 7 ? p[7] : 2;
       if (p[8]) a.gesture = decodePose(p[8]);
+      if(a.perception===2){
+        if(p[6]&(3<<17))a.hurtLeg=p[6]&(1<<17)?-1:1;
+      }
       return a;
     }),
     sounds: (msg.n || []).map((s) => ({
@@ -324,7 +341,7 @@ export function unpackEvent(a) {
   if (kind === EVENT.HIT) {
     const f = a[6];
     return {
-      ...base, part: a[4], damage: a[5],
+      ...base, part: a[4], damage: a[5], ...(a[8]!=null?{targetId:a[8]}:{}),
       blocked: !!(f & 1), fragmented: !!(f & 2), deflected: !!(f & 4),
       killed: !!(f & 8), onMe: !!(f & 16), mine: !!(f & 32), dir: uq(a[7], 100),
     };

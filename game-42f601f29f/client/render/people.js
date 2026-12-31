@@ -1,3 +1,4 @@
+import {reactToHit} from './hitResponse.js';
 import {carryMotion} from './carryMotion.js';
 import {commandDress,commandCoat,commandHead} from './fieldCommand.js';
 import {fieldCoat,fieldSleeve,fieldLeg} from './fieldClothing.js';
@@ -918,6 +919,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
   const travel = {ready:false}, ankle = new THREE.Vector3(), pelvisInverse = new THREE.Quaternion();
   const soleAngles = new THREE.Euler(), soleRotation = new THREE.Quaternion(), ankleRotation = new THREE.Quaternion();
   const [hips, chest, head, gun] = bones, legs = LEG.map((k) => bones.slice(k, k + 3));
+  const rig={bones,hips,chest,head,gun,legs};
   root.add(body); body.add(hips, chest); chest.add(head, gun, ...bones.slice(10,14)); gun.add(bones[14]);
   head.position.set(0.01, 0.45, 0); gun.position.set(0, 0.2, 0);
   legs.forEach(([thigh, shin, foot], k) => { thigh.position.z = k ? -HIP_Z : HIP_Z; hips.add(thigh); thigh.add(shin); shin.add(foot); shin.position.set(0, -THIGH, 0); foot.position.set(0, -SHIN, 0); });
@@ -1229,6 +1231,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
       legs.forEach(([thigh, shin, foot], k) => { thigh.rotation.set(-d * (k ? 0.05 : 0.18) * t, 0, (0.35 + 0.45 * n(5 + k)) * t); shin.rotation.z = -(0.55 + 0.45 * n(7 + k)) * t - 0.5 * q * (1 - t); foot.rotation.z = -0.5 * t; });
     }
     p.animate(p,action,p.mesh.material);
+    if(!studio)reactToHit(p,a,dt,rig,speed);
   };
 
   p.muzzle = () => { gun.updateWorldMatrix(true, false); return gun.localToWorld(new THREE.Vector3(p.tip, 0.02, 0.05)); };

@@ -1173,6 +1173,7 @@ function renderOnce(now) {
   else if (!game.bagOpen && !paper.firstChild && !me.dead) { const [ax, ay] = pointerAim(view,input.cursorX,input.cursorY,me,others) || view.aimPoint(input.cursorX, input.cursorY, me, others); me.aim = aimFromShoulder(me,ax,ay); }
 
   for (const e of pred.freshEvents) {
+    if(e.kind===EVENT.HIT)view.physical.hit(e,me);
     view.fx.event(e, now, me); if (e.kind === EVENT.SHOT) pace.note('shooting');
     if (e.kind === EVENT.SHOT && e.first && !e.mine) for (const q of view.people.values()) if (Math.hypot(q.root.position.x - e.x, q.root.position.z - e.y) < 1.2) q.kick = 1;
   }
