@@ -68,13 +68,14 @@ if(uPatina>.5){
     bool winter=uRegionID==5.&&uYear.z>.15;
     float path=base==1.?1.-verge:0.;
     float laneWear=0., shoulder=0.;
-    if(uRegionID==1.&&p.x>=106.&&p.x<234.){
+    if(uRegionID==1.&&p.x>=105.&&p.x<234.){
       // Match the lanePaint easing at both ends of the customs plaza.
-      float u=smoothstep(0.,1.,min((p.x-106.)/28.,(234.-p.x)/22.));
-      float spacing=mix(.85,4.,u);
-      float crossRoad=p.y-72.+3.5*u;
-      float edge=abs(crossRoad)-4.*spacing;
-      float falloff=smoothstep(106.,116.,p.x)*(1.-smoothstep(225.,234.,p.x));
+      bool entry=p.x<134.;
+      float u=smoothstep(0.,1.,entry?(p.x-105.)/29.:(234.-p.x)/22.);
+      float spacing=mix(entry?3.15:.85,4.,u);
+      float crossRoad=p.y-mix(entry?72.5:72.,68.5,u);
+      float edge=abs(crossRoad)-mix(entry?3.15:3.4,16.,u);
+      float falloff=smoothstep(105.,116.,p.x)*(1.-smoothstep(225.,234.,p.x));
       float strip=1.-smoothstep(.25,1.62,edge+.59*(mid-.5)+.29*(grain-.5));
       path=max(path,strip*falloff);
       shoulder=falloff*(1.-smoothstep(.28,2.54,abs(edge-.32)));

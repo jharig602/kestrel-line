@@ -29,13 +29,15 @@ if(uClimate.w>.5 && (base==0.||base==1.||base==5.)){
   under*=1.-.19*uClimate.x;
   float crusted=smoothstep(.33,.74,uYear.z*.97+.96*(grain-.5)+.15*turf);
   float lane=0.;
-  if(uRegionID==1.&&p.x>=106.&&p.x<234.){
-    float u=smoothstep(0.,1.,min((p.x-106.)/28.,(234.-p.x)/22.));
-    float width=mix(.85,4.,u);
-    float along=p.y-72.+3.5*u+.16*(mid-.5);
+  if(uRegionID==1.&&p.x>=105.&&p.x<234.){
+    bool entry=p.x<134.;
+    float u=smoothstep(0.,1.,entry?(p.x-105.)/29.:(234.-p.x)/22.);
+    float width=mix(entry?3.15:.85,4.,u);
+    float along=p.y-mix(entry?72.5:72.,68.5,u)+.16*(mid-.5);
+    float limit=entry?mix(3.15,16.,u)/width:4.;
     float band=abs(mod(along,width)-width*.5);
     lane=(1.-smoothstep(.085,.39,abs(band-.796)+.16*(seed-.5)))
-      *(1.-smoothstep(3.9,4.19,abs(along)/width))*u;
+      *(1.-smoothstep(limit-.1,limit+.19,abs(along)/width))*u;
   }
   float layer=outside*crusted*mix(.26+.24*(grain-.5),.99,turf)*(1.-.57*marks.a)*(1.-.76*lane);
   vec4 snow=texture(uMat,vec3(p*.225,0.));

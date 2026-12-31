@@ -15,7 +15,9 @@ export function lanePaint(g,map,P){
  for(const {kind,r,points} of roadLayout(map)){
    if(kind!=='road')continue;
    const path=points.map(([x,y])=>[x+.5,y+.5]);
-   g.save();g.beginPath();g.rect(0,0,110,144);g.rect(110,0,130,51);g.rect(110,93,130,51);g.clip();
+   // The highway's generic paint stops at the east bridge joint.
+   const end=points[0][0]===0&&points[0][1]===72?105:110;
+   g.save();g.beginPath();g.rect(0,0,end,144);g.rect(110,0,130,51);g.rect(110,93,130,51);g.clip();
    line(path,'#d5d4bc7f',2*r+.77);line(path,'#44484eec',2*r+.35);
    if(r>=3)line(path,kerb,.137,[2.2,2.7]);g.restore();
  }
@@ -25,7 +27,19 @@ export function lanePaint(g,map,P){
  for(let j=0;j<6;j++)line([[56+j*3.5,42],[56+j*3.5,52]],'#cdc4b594',.086);
  g.strokeStyle='#dfc698';g.lineWidth=.21;g.strokeRect(54.66,42.7,20.6,8.55);
  g.beginPath();g.arc(65,47,2.06,0,Math.PI*2);g.stroke();
- // Smooth divergence and lane islands through the crossing.
+ // Follow riverBridge's 6.30 m between edge stripes. Add a divider
+ // only once the new outer lane has room, never eight lanes on a span.
+ for(let j=-4;j<=4;j++){
+   const edge=Math.abs(j)===4,pts=[];
+   for(let x=105;x<=134;x++){
+     const q=(x-105)/29,u=q*q*(3-2*q);
+     const half=3.15+12.85*u,spacing=3.15+.85*u;
+     if(!edge && half-Math.abs(j)*spacing<2.65)continue;
+     pts.push([x,72.5-4*u+(edge?Math.sign(j)*half:j*spacing)]);
+   }
+   line(pts,edge?kerb:chalk,edge?.23:.155,j%2||j===0?[2.2,2.2]:[]);
+ }
+ // Keep the full path for dash phase in the plaza and far approach.
  for(let j=0;j<=8;j++){
    const z=52.5+j*4;
    const pts=[];
@@ -33,7 +47,9 @@ export function lanePaint(g,map,P){
      const q=Math.max(0,Math.min(1,i/28,(128-i)/22)),u=q*q*(3-2*q);
      pts.push([106+i,72+(j-4)*.85+(z-72-(j-4)*.85)*u]);
    }
+   g.save();g.beginPath();g.rect(134,0,map.w-134,map.h);g.clip();
    line(pts,j===0||j===8?kerb:chalk,j===0||j===8?.23:.155,j%2?[2.2,2.2]:[]);
+   g.restore();
    if(j>0&&j<8)for(const x of [134,163,196])arrow(x,z-2);
  }
  for(const bank of stops)for(const [x,z] of bank){

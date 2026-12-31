@@ -1,4 +1,5 @@
 import {interiorFloor} from './interiorFloor.js';
+import {makeRng} from '../../shared/core/rng.js';
 import {clipRoads} from './roadLayout.js';
 // Fine detail is baked once into the existing terrain textures. No extra
 // render targets, image downloads or per-frame geometry for mobile devices.
@@ -79,33 +80,43 @@ export function finishFloor(g,map,z,P,wall,at,open,random) {
   g.restore();
 }
 
+// Only road vehicles and the two rubber-tyred lift trucks in sites.js.
+// The motor flag also selects tank, pump, tower and railcar models.
+const tyreVehicles=new Set(['pickup','sedan','saloon','wreck','tow','semi','van','forklift','hoist']);
+const legacyScuffs=new Set(['pickup','saloon','wreck','tow','forklift','mixer','excavator']);
+
 // Tyre scuffs are fixed wear. Object shadows come from the light.
 export function tyreMarks(g,map,z,P,random){
   g.save();g.scale(P,P);if(!z)clipRoads(g,map);
   for(const f of map.fittings||[]){
     if((f.z||0)!==z)continue;
-    const car=f.motor||['pickup','saloon','wreck','tow','forklift','mixer','excavator'].includes(f.kind);
+    // Each old pair consumed 36 opacities and nine reserve draws.
+    // Keep the stream aligned, even when suppressing a spurious pair.
+    const legacy=f.motor||legacyScuffs.has(f.kind);
+    if(!tyreVehicles.has(f.kind)){
+      if(legacy)for(let i=0;i<45;i++)random();
+      continue;
+    }
+    const next=legacy?random:makeRng(f.x*65537+f.y*197+z).next;
     const l=Math.max(f.w,f.h),w=Math.min(f.w,f.h);
     g.save();g.translate(f.x+f.w/2,f.y+f.h/2);
     if(f.h>f.w)g.rotate(Math.PI/2);
     if(f.rev)g.rotate(Math.PI);
-    if(car){
-      // A pair of intermittent tracks, feathered where the tyres lifted.
-      for(const side of [-1,1]){
-        const v=side*(w*.5-.17);
-        for(let j=0;j<18;j++){
-          const u=-l*.34-.18*j;
-          const y=v+Math.sin(j*.13)*.11;
-          g.fillStyle=j%2?'#181a1dc4':'#2f2d28c4';
-          g.globalAlpha=(1-j/19)*(.25+.32*random());
-          g.fillRect(u,y-.111,.167,.218);
-          g.fillRect(u,y-.148,.061,.268);
-        }
-        g.globalAlpha=1;
+    // A pair of intermittent tracks, feathered where the tyres lifted.
+    for(const side of [-1,1]){
+      const v=side*(w*.5-.17);
+      for(let j=0;j<18;j++){
+        const u=-l*.34-.18*j;
+        const y=v+Math.sin(j*.13)*.11;
+        g.fillStyle=j%2?'#181a1dc4':'#2f2d28c4';
+        g.globalAlpha=(1-j/19)*(.25+.32*next());
+        g.fillRect(u,y-.111,.167,.218);
+        g.fillRect(u,y-.148,.061,.268);
       }
-      // Keep the next vehicle’s tyre marks stable across art revisions.
-      for(let i=0;i<9;i++)random();
+      g.globalAlpha=1;
     }
+    // Keep the next vehicle’s tyre marks stable across art revisions.
+    for(let i=0;i<9;i++)next();
     g.restore();
   }
   g.restore();
