@@ -28,6 +28,7 @@ import * as THREE from '../../node_modules/three/build/three.module.js';
 import { materialArray, ROUGH, RELIEF } from './materials.js';
 import {bankReflection} from './bankReflection.js';
 import { slateFinish } from './slateFinish.js';
+import { roofRunoff } from './roofRunoff.js';
 import { wallFinish, storageFinish, trunkFinish, windowFinish } from './wallFinish.js';
 
 export { THREE };
@@ -723,6 +724,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
       diffuseColor.rgb=mix(diffuseColor.rgb,baseTint*weather,.58*(1.-lying));
     #endif
   }
+  ${roofRunoff}
   kN=normalize(kFace-vec3(sl.x,0.,sl.y));
 }
 #elif defined(WALL)

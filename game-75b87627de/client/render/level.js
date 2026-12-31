@@ -63,6 +63,7 @@ import { wireFinish } from './wireFinish.js';
 import { detailWindow, paintFloor, fenceTexture, detailTexture, cloudTexture } from './paint.js';
 import { landmark, MARK_LIGHT } from './marks.js';
 import { buildings, roof } from './roofs.js';
+import { ventStains } from './roofRunoff.js';
 import { dress, crate, drums, table } from './rooms.js';
 import { Wild, undergrowth, drifts, banked } from './wild.js';
 import { MAT, isSolid, isOpaque } from '../../shared/sim/materials.js';
@@ -343,6 +344,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
         };
         signage(bits,mount,o=>surface(matte(o),{lamp,lid,roof:3,grime:true}),disposables,[sign]);
       }
+      ventStains(skin,vents);
       level.vents.push(...vents.map(([x,h,y]) => [x,h+heightAt(map,x,y),y,lid]));
       for (const [b, o] of [[skin, { roof: steel ? 2 : 1 }], [bits, { grime: true, roof: 3 }], [facade,{grime:true,roof:facade?.plated ? 3 : 4}], [panes,{grime:true,roof:5}]]) { if(!b||b.empty)continue;
         const dry=b.i.length;
