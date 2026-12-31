@@ -2623,3 +2623,18 @@ Claude, from main at `af6a8f3`.
 
 - The sounds of v2.52 have only been measured, not listened to.
 - Frame rate has not been measured on a phone or a Steam Deck.
+
+## v2.57 • Clouds, rain and runoff • game-42f601f29f
+
+Claude, from main at `9be8daf`.
+
+### Changed
+
+- Graphics' packages `1eed4fd`, `656ec68`, `0241b3f`, `17c308e`, joined in that order.
+- Looks only. No change to rules, saves, loot or prices.
+
+### Open
+
+- Graphics' packages Y to AB wait for the next version.
+- Frame times are measured on one desktop graphics card, not on a phone or a Steam Deck.
+- The sounds of v2.52 have only been measured, not listened to.
