@@ -2699,3 +2699,20 @@ Claude, from main at `8b6b3ad`.
 - Smart upscaling is on `claude/upscale` and not in this version. It touches `client/render/glow.js`, `client/upscaling.js`, `client/ui/display.js` and the end of `view.draw`.
 - Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
 - A player reports that a squadmate's drawing did not show. It could not be repeated with two browsers, except on another floor.
+
+## v2.61 • Sharper and smoother • game-1a2d841495
+
+Claude, from main at `bc8bfea`.
+
+### Changed
+
+- Smart upscaling: `client/render/temporal.js`, `client/render/temporalInputs.js`, with small changes in `glow.js`, the end of `view.draw`, `client/upscaling.js` and `client/ui/display.js`. Off unless chosen, and it falls back by itself where a device cannot do it.
+- Anything new that is thin and quick (rain, sparks, trails, lasers) needs `quick(mesh)` from `temporalInputs.js`, or the Smart modes average it away. `test/smartScaling.mjs` also watches the number of joints in a body.
+- Install from the browser: `client/installApp.js`, `client/app/`, `index.html`, `tools/build-web.mjs`.
+- From Graphics: firing cycles `f144b6b`. One line in `client/ui/firingLine.js` was rewritten for `test/names.mjs`.
+- No changes to play.
+
+### Open
+
+- Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
+- Smart upscaling is measured on one graphics card (RX 7800 XT), not on a phone or a Steam Deck.
