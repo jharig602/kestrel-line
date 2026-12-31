@@ -31,6 +31,8 @@ import {bankReflection} from './bankReflection.js';
 import { slateFinish } from './slateFinish.js';
 import { wallFinish, storageFinish, trunkFinish, windowFinish } from './wallFinish.js';
 
+import {shaftGeometry,sunShafts} from './sunShafts.js';
+
 export { THREE };
 
 /** Before anything is built. */
@@ -1314,6 +1316,7 @@ const LIGHT = /* glsl */`
  * Under a roof with nothing lit there is next to nothing to multiply, and it stays dark.
  */
 const TUBES = /* glsl */`
+${shaftGeometry}
 // What is dark comes up by all of it. What is bright already is held back, as the real thing does to spare itself.
 float throughTubes(vec3 c, float open, float lit) {
   vec2 to = vW.xz - uMe.xy; float d = length(to);
@@ -1399,6 +1402,7 @@ const FOG = /* glsl */`
     c*=vec3(1.02,1.,.974);
   }
   gl_FragColor.rgb = mix(c, uHaze.rgb * (.35 + .65 * v) + lamp.rgb * lamp.rgb * .5 * v, clamp(thick, 0., .8) * (.03 + .97 * seen.g));
+  ${sunShafts}
   if((uRegionID==1.||uRegionID==2.)&&uSurvey>.5){
     vec2 outside=max(max(-vW.xz,vW.xz-uSize),vec2(0.));
     gl_FragColor.rgb=mix(gl_FragColor.rgb,uHaze.rgb,smoothstep(46.,214.,length(outside)));
