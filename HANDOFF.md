@@ -2638,3 +2638,23 @@ Claude, from main at `9be8daf`.
 - Graphics' packages Y to AB wait for the next version.
 - Frame times are measured on one desktop graphics card, not on a phone or a Steam Deck.
 - The sounds of v2.52 have only been measured, not listened to.
+
+## v2.58 • Friends, reloads and walking to the range • game-cbbc27d73d
+
+Claude, from main at `4f986a0`.
+
+### Changed
+
+- Graphics' packages for parking, boot contact, sun shafts, surface wear, falls, bleeding grunts, full weapon audio and brass, trained reloads, packing training `634f201`, one Bivouac `910d85d` FSR 1 `90bd236` and supersampling `02bf357`, joined in that order.
+- Friends: `client/friendLines.js` (lines, asking, saying yes), `client/friendDesk.js` (tied to the game), `client/ui/friendsBox.js` (Squad page). A friend has an address and a signing key of their own. The save login never leaves the browser, and the key is not in the files that go to a host.
+- `shared/data/closest.js` and `client/ui/nextRaid.js`: the strip under the raid report.
+- `shared/sim/beams.js`: laser and light settings. `client/render/shelter.js` compiles and paints in small steps, so the Bivouac opens without holding up the page.
+- Changes to play: reload times, the extra second after firing on empty, packing by hand, limps you can see, laser settings, start cover on four maps.
+- The 24 songs are cleared: made by the owner on a paid Suno plan, listed in `MUSIC.md` of the source and matched by sound. The Bivouac now plays the menu's song and `client/score/shelter.mp3` is gone.
+
+### Open
+
+- Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
+- The first raid after a new driver still takes about 25 seconds to compile. That comes before new looks.
+- Some start vehicles (ambulance, tram, shuttle) look plain next to the new parked cars.
+- Not measured on a phone or a Steam Deck, and nobody has listened to the new sounds.

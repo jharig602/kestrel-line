@@ -1,0 +1,58 @@
+// A short inertial response in the body frame. Only the visible pack
+// model determines the load, never its inventory or the wearer's stats.
+import {THREE} from './surface.js';
+import {ITEMS} from '../../shared/items/registry.js';
+import {angleDelta} from '../../shared/core/mathx.js';
+
+const {clamp,damp,smoothstep}=THREE.MathUtils;
+const old=new THREE.Quaternion(),undo=new THREE.Quaternion();
+
+export function carryMotion(){
+  let ready=false,heading=0,x=0,y=0,forward=0,side=0,turn=0,load=0,pack;
+  return (p,a,dt,active,vx,vy,chest,head,gun)=>{
+    if(!active || dt<=0 || dt>.20){
+      ready=false;side=turn=forward=0;
+      return;
+    }
+    if(pack!==p.look?.[5]){
+      pack=p.look?.[5];
+      load=clamp((ITEMS[pack]?.kg||0)/5,0,1);
+    }
+    if(!ready){
+      heading=a.aim;x=vx;y=vy;
+      ready=true;
+    }
+    const c=Math.cos(a.aim),s=Math.sin(a.aim),speed=Math.hypot(vx,vy);
+    const dx=vx-x,dy=vy-y;
+    const rate=10-3.5*load;
+    x=damp(x,vx,rate,dt);y=damp(y,vy,rate,dt);
+    // A push into a start, an opposing check on braking. Cap teleports
+    // and wrap the look delta so crossing ±pi is an ordinary small turn.
+    const accel=clamp((c*dx+s*dy)*.046,-.11,.135);
+    const yaw=angleDelta(heading,a.aim);
+    heading+=yaw*(1-Math.exp(-rate*dt));
+    turn=damp(turn,clamp(yaw,-.66,.66),18,dt);
+    forward=damp(forward,accel,14,dt);
+    side=damp(side,clamp((c*dy-s*dx)*.051,-.12,.12),13,dt);
+
+    const still=1-smoothstep(speed,.05,1.1),free=1-.78*(p.shoulder||0);
+    const swing=free*(1-.57*load)*(1-still);
+    const scan=(1-smoothstep(Math.abs(yaw),.04,.31))*still*free*Math.sin(.89*p.age)*smoothstep(Math.sin(.52*p.age),.25,.87);
+    const glance=still*free*smoothstep(Math.cos(.32*p.age),.965,.999);
+    const bank=(side+.09*turn)*free;
+    const drive=(forward+load*(.016+.031*(1-still)))*free;
+    const trail=turn*.28*free+.043*Math.sin(p.walk)*swing;
+    old.copy(chest.quaternion);
+    chest.rotation.z-=drive;
+    chest.rotation.x+=bank;
+    chest.rotation.y+=trail;
+    head.rotation.y+=.173*scan-trail-.13*turn*free;
+    head.rotation.z+=drive-.17*glance;
+    head.rotation.x-=bank*.7;
+    // Hold the solved gun matrix in body space. Both hands are solved
+    // immediately afterwards against the corrected grip locations.
+    undo.copy(chest.quaternion).invert().multiply(old);
+    gun.position.applyQuaternion(undo);
+    gun.quaternion.premultiply(undo);
+  };
+}

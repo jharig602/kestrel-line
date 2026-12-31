@@ -464,31 +464,31 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `node_modules/three/build/three.core.js` | Bundled three.js r188 library or notice | three.js authors, 2010–2026 | MIT | yes | NOTICE | `ba5fd90fc0e0a8dd` |
 | `node_modules/three/build/three.module.js` | Bundled three.js r188 library or notice | three.js authors, 2010–2026 | MIT | yes | NOTICE | `ca31bfae5265051a` |
 | `client/reports.mp3` | v1.83 effects bank, four gun transients and explosion. Original source unknown | unknown | unknown | unknown | HOLD | `2d5b01cec27fc4c9` |
-| `client/score/blackpine-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `6408169610c7fbbb` |
-| `client/score/blackpine-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `f81fda6072a952dc` |
-| `client/score/checkpoint-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `c33ed79952e215df` |
-| `client/score/checkpoint-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `f090cd69041138dd` |
-| `client/score/deploy.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `94a4b1151c2acda7` |
-| `client/score/extracted.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `c2bbfb4206765ad9` |
-| `client/score/freight-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `bf82ea8d9c8681df` |
-| `client/score/freight-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `dfebc8adbace613a` |
-| `client/score/killed.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `f030cf270382c937` |
-| `client/score/lobby.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `090167004f663880` |
-| `client/score/mill-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `09c4cd71e845d08a` |
-| `client/score/mill-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `a0d2723e3f8ca873` |
-| `client/score/missing.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `94b71e25c5c5a41f` |
-| `client/score/relay-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `89d43c762263e4a5` |
-| `client/score/relay-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `9952e333d5d4b51d` |
-| `client/score/resort-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `409a269e085bb264` |
-| `client/score/resort-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `70f6ba18a4c82e75` |
-| `client/score/shelter.mp3` | v1.83 score, scene loop. Earlier source unknown | unknown | unknown | unknown | HOLD | `83704474625433ce` |
-| `client/score/tunnels-a.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `5ebc5a17493d24ce` |
-| `client/score/tunnels-b.mp3` | v1.83 score, map recording. Earlier source unknown | unknown | unknown | unknown | HOLD | `38bda3bec2bf1b72` |
-| `client/score/theme-boss.mp3` | Music for boss. Made with Suno by the project owner from a prompt for this game, shortened and compressed with `tools/song.mjs` | Suno | project owner | unknown | HOLD | `366d67c42faa3b67` |
-| `client/score/theme-event.mp3` | Music for event. Made with Suno by the project owner from a prompt for this game, shortened and compressed with `tools/song.mjs` | Suno | project owner | unknown | HOLD | `8b6cb21bd73c40c2` |
-| `client/score/theme-hunted.mp3` | Music for hunted. Made with Suno by the project owner from a prompt for this game, shortened and compressed with `tools/song.mjs` | Suno | project owner | unknown | HOLD | `1b5a3127939b7ddc` |
-| `client/score/theme-registrar.mp3` | Music for registrar. Made with Suno by the project owner from a prompt for this game, shortened and compressed with `tools/song.mjs` | Suno | project owner | unknown | HOLD | `82852cbc5d7e696c` |
-| `client/wounds.mp3` | v1.83 voice bank, four pain and two breath clips. Original source unknown | unknown | unknown | unknown | HOLD | `c81cca790621af28` |
+| `client/score/blackpine-a.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `6408169610c7fbbb` |
+| `client/score/blackpine-b.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `f81fda6072a952dc` |
+| `client/score/checkpoint-a.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `c33ed79952e215df` |
+| `client/score/checkpoint-b.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `f090cd69041138dd` |
+| `client/score/deploy.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `94a4b1151c2acda7` |
+| `client/score/extracted.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `c2bbfb4206765ad9` |
+| `client/score/freight-a.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `bf82ea8d9c8681df` |
+| `client/score/freight-b.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `dfebc8adbace613a` |
+| `client/score/killed.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `f030cf270382c937` |
+| `client/score/lobby.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `090167004f663880` |
+| `client/score/mill-a.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `09c4cd71e845d08a` |
+| `client/score/mill-b.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `a0d2723e3f8ca873` |
+| `client/score/missing.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `94b71e25c5c5a41f` |
+| `client/score/relay-a.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `89d43c762263e4a5` |
+| `client/score/relay-b.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `9952e333d5d4b51d` |
+| `client/score/resort-a.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `409a269e085bb264` |
+| `client/score/resort-b.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `70f6ba18a4c82e75` |
+| `client/score/tunnels-a.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `5ebc5a17493d24ce` |
+| `client/score/tunnels-b.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `38bda3bec2bf1b72` |
+| `client/score/theme-boss.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `366d67c42faa3b67` |
+| `client/score/theme-event.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `8b6cb21bd73c40c2` |
+| `client/score/theme-hunted.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `1b5a3127939b7ddc` |
+| `client/score/theme-registrar.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `82852cbc5d7e696c` |
+| `client/wounds.mp3` | v1.83 voice bank, four pain and two breath clips. Original source unknown | unknown | unknown | unknown | HOLD | `4726512691091a27` |
+| `client/foley.mp3` | v2.58 bank of small sounds for brass, handling and footing, from Graphics. Origin asked for, not yet stated | unknown | unknown | unknown | HOLD | `ad8a13dab634a0fc` |
 | `client/art/bench.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `fccf1d1552ddabf0` |
 | `client/art/blackpine.svg` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `86a8482cc2883482` |
 | `client/art/cache.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `9ee54274ddc5902f` |
@@ -544,28 +544,28 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/long/relay-levels.webp` | Game scene via tools/recon.js, static cutaways. Upstream inputs under review | OpenAI ChatGPT (Codex) capture, original contributors unknown | unknown | unknown | HOLD | `5fbd8a16006abff9` |
 | `client/recon/long/resort-levels.webp` | Game scene via tools/recon.js, static cutaways. Upstream inputs under review | OpenAI ChatGPT (Codex) capture, original contributors unknown | unknown | unknown | HOLD | `625224e2d9d10cdc` |
 | `client/recon/long/tunnels-levels.webp` | Game scene via tools/recon.js, static cutaways. Upstream inputs under review | OpenAI ChatGPT (Codex) capture, original contributors unknown | unknown | unknown | HOLD | `7169c811f425f61b` |
-| `client/recon/long/blackpine.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `ebceb43dccef71d3` |
+| `client/recon/long/blackpine.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `f0d0cf108ba5b9bd` |
 | `client/recon/long/checkpoint-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `28e705b1990de074` |
 | `client/recon/long/checkpoint-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `f4319f7d2f80d24d` |
 | `client/recon/long/checkpoint-2.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `942088b30151e3d4` |
-| `client/recon/long/checkpoint.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `a0161345174a2d8e` |
+| `client/recon/long/checkpoint.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `32956bedc530746c` |
 | `client/recon/long/freight-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `2bdf640af1b4e96d` |
 | `client/recon/long/freight-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `444fd61252460730` |
-| `client/recon/long/freight.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `7cf4723fb2759a1d` |
+| `client/recon/long/freight.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `7d95b8a512f192d6` |
 | `client/recon/long/mill-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `b1136eaf55b6a105` |
 | `client/recon/long/mill-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `b45f83d6f98f63e8` |
-| `client/recon/long/mill.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `a2b73f7719f50c79` |
+| `client/recon/long/mill.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `b942babd80422e9d` |
 | `client/recon/long/quarry-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `69ceee0505d65920` |
 | `client/recon/long/quarry-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `1e8f09635b37d4f7` |
-| `client/recon/long/quarry.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e0d9ef68391b1a5a` |
+| `client/recon/long/quarry.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `a0145bb29ec42f35` |
 | `client/recon/long/relay-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `b7981323083b0cb6` |
 | `client/recon/long/relay-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `d698a344d3262e57` |
-| `client/recon/long/relay.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `ca98c641032f5ec7` |
+| `client/recon/long/relay.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `71033af17f99f9ea` |
 | `client/recon/long/resort-0.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `1b2bb1ace9e39eae` |
 | `client/recon/long/resort-1.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `547e810c797dd34e` |
 | `client/recon/long/resort-2.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `ee935912bda49518` |
-| `client/recon/long/resort.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `95b53c3dbd54eafb` |
-| `client/recon/long/tunnels.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `2b9d999942a608b1` |
+| `client/recon/long/resort.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `7b07fe397927f39d` |
+| `client/recon/long/tunnels.webp` | Game scene via tools/recon.js, long map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `a244c38902de630d` |
 | `client/recon/mill-0.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `9ec6ead5400c95dc` |
 | `client/recon/mill-1.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `a2f4ee819daf3ab7` |
 | `client/recon/mill.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `c7d79ed899054153` |
@@ -580,27 +580,27 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/resort-2.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `81b9ca97ae605787` |
 | `client/recon/resort.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `43e6d317b9621a33` |
 | `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
-| `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `20e54987f0be5ce2` |
-| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `08a3c5870dac16b4` |
-| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `9d56995163d90d9a` |
-| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `bd4dd6f6a3bf7730` |
+| `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `e864c2a0fe3ff439` |
+| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `cfb14948285c61ba` |
+| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `190c919d97e3ae99` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `383fa8d345923ede` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
-| `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `3cb4aa9630838fc4` |
-| `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `ae8697d8fcfefc98` |
-| `shared/*.js` | Game rules and common helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `43a0ee7027be1fa2` |
+| `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `8877ebb4b43b0ea6` |
+| `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `c4cf4cf4204dd0b6` |
+| `shared/*.js` | Game rules and common helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `135a2fff42c1ad2a` |
 | `shared/core/*.js` | Math and random number helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d124a27f39829469` |
-| `shared/data/*.js` | Stories, contacts, lore, gameplay data and rewards. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `4b5bd9dbfa202c37` |
-| `shared/items/*.js` | Item, weapon and inventory libraries, gift credits. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `dffbce3dfaa5fdda` |
-| `shared/net/*.js` | Game network protocol. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `9f3d832125bb7019` |
+| `shared/data/*.js` | Stories, contacts, lore, gameplay data and rewards. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `29a707f3f941dfa3` |
+| `shared/items/*.js` | Item, weapon and inventory libraries, gift credits. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `9149b6336a3166cd` |
+| `shared/net/*.js` | Game network protocol. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `a70ba1830c961280` |
 | `shared/rules/*.js` | Damage rules. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `74fa884f540ec0c2` |
-| `shared/sim/*.js` | Simulation and audio event data. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `b809b405ada2d513` |
-| `shared/world/*.js` | World compilation, materials, navigation and boundaries. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `81f95154144adeec` |
-| `shared/world/maps/*.js` | Map geometry, locations, routes and district definitions. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `4650179f0e05b5f0` |
+| `shared/sim/*.js` | Simulation and audio event data. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `639bb2764362313f` |
+| `shared/world/*.js` | World compilation, materials, navigation and boundaries. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d23875cf493de982` |
+| `shared/world/maps/*.js` | Map geometry, locations, routes and district definitions. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `c9bbce7decd1e114` |
 | `shared/world/maps/rooms/*.js` | Map geometry, locations, routes and district definitions. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `b566983d2bf93101` |
 | `shared/world/maps/art/*.js` | Floor plans for the crossing, hotel and tunnels. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `03499fbb1184cf1e` |
-| `test/*.mjs` | Tests, fixture data and test utilities. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `bd5782444f26a207` |
+| `test/*.mjs` | Tests, fixture data and test utilities. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `39215201f4026207` |
 | `tools/*.js` | Scene capture tool for recon imagery. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `1a8bab4afe82ba49` |
-| `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `72d265d9008109fc` |
+| `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `79b80a91355599d1` |
 | `root/*.mjs` | New inventory checker | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `5baeafdd091812a5` |
 | `tools/*.mjs` | Quest audits, offline loot and weapon tests | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `04d68c06c2991751` |
 | `root/QUESTS.md` | Route audit and endgame writing | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `fecc169c7826aa7e` |

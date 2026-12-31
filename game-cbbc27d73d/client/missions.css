@@ -1,0 +1,171 @@
+/* Journal and field atlas */
+.menuscreen .page .two.tasks.journal {grid-template-columns:clamp(318px,32%,490px) minmax(0,1fr);gap:16px}
+.journal .list,.journal .letter {min-height:0;min-width:0}
+.log-toolbar {position:sticky;top:0;z-index:3;background:#0c1b27;padding:6px 0;border-bottom:1px solid #496677;box-shadow:0 4px 10px #0004}
+.log-filters {display:grid;grid-template-columns:.95fr 1.14fr 1.05fr;gap:4px}
+.log-filters select,.atlas-tools select,.order-sort select {margin:0;min-width:0;width:100%;font:600 13px var(--title);color:#deedf4;background:#162f40;border:1px solid #385367;padding:4px;min-height:32px;border-radius:2px}
+.log-tools,.order-sort,.atlas-tools,.log-places,.atlas-team,.log-shortcuts {display:flex;align-items:center;gap:5px}
+.log-tools,.order-sort,.atlas-tools {justify-content:space-between;font:12px var(--mono);color:#acc7d4}
+.log-tools {margin-top:5px}
+.log-shortcuts {margin:5px 0;flex-wrap:wrap}
+.menuscreen .tasks.journal :is(.log-tools,.log-shortcuts,.log-places) button.small,.log-contracts h4,.atlas-team button {font:600 13px/1.25 var(--title);border:1px solid #385368;padding:5px 9px;min-height:30px;min-width:0;margin:0;letter-spacing:.03em;width:auto;text-transform:none}
+.menuscreen .tasks.journal .log-shortcuts button.small {flex:auto}
+.log-tools button[aria-pressed=true],.journal .dispatch button.pin-job[aria-pressed=true],.log-places button[aria-pressed=true] {background:#463421;color:#ffcf8b;border-color:#dea14d}
+.log-group,.log-campaign {margin:8px 0}
+.log-group summary,.journal .log-campaign summary,.order-group,.log-locations>small {color:#ffc87e;font:600 14px/1.35 var(--title);letter-spacing:.06em;text-transform:uppercase}
+.log-group summary,.journal .log-campaign summary {cursor:pointer;padding:8px 6px;background:linear-gradient(95deg,#1e3646,#102130);border-top:1px solid #547080}
+.log-group summary>span:not(.log-track) {float:right;font:12px/1.6 var(--mono);letter-spacing:0;color:#c0d6dc;text-transform:none}
+.log-track {display:flex;gap:3px;margin-top:6px}
+.log-track i {flex:1;height:4px;background:#496077}
+.log-track .done,.log-track .ready {background:#73e5af}
+.log-track .active,.log-track .new {background:#ffc072}
+.journal .log-campaign>*:not(summary) {display:block;margin-top:6px}
+.menuscreen .page .tasks.journal .list .tk {margin:3px 0;padding:9px 11px}
+.journal .dispatch button.pin-job {margin:0 0 0 auto;white-space:nowrap;flex:none;align-self:flex-start;background:#071722e8;border:1px solid #547683;color:#dcf3fa;font:600 14px var(--title);padding:6px 11px}
+.log-goal {display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;margin-top:4px;color:#adcad8;font:12px/1.3 system-ui}
+.log-goal img {width:40px;height:34px;object-fit:contain;background:#0b1824}
+.log-goal b {font-weight:600;color:#ffce8a}
+.log-locations {margin:10px 0;padding:9px;border:1px solid #324f61;background:#07121e8a}
+.log-places {flex-wrap:wrap;margin-top:6px}
+.log-chart {position:relative;width:fit-content;max-width:100%;margin:10px auto}
+.log-chart canvas {display:block;width:auto;height:auto;max-width:100%;max-height:42vh}
+.log-chart i {position:absolute;background:#ffbe67aa;box-shadow:0 0 0 2px #18212d,0 0 15px #fec568;border:2px solid #fff3c5;border-radius:50%;width:20px;height:20px;transform:translate(-50%,-50%)}
+.log-contracts {--cycle:#be99ff}
+.log-contracts.daily {--cycle:#7cd6fa}
+.log-contracts h4 {color:var(--cycle);margin-top:14px;text-transform:uppercase;letter-spacing:.12em}
+.log-contracts .ops-card {border-left:3px solid var(--cycle)}
+.log-empty {text-align:center;padding:36px;color:#a4c0cd}
+.atlas-tools {margin:3px 0 7px}
+.atlas-tools select,.order-sort select {width:auto;flex:none}
+.live-route {text-align:right;font:12px/1.3 system-ui;color:#abddcf;overflow-wrap:anywhere}
+.atlas-team:not(:empty) {overflow:auto;padding:3px 0;margin-bottom:4px}
+.atlas-team button {color:var(--mate);border-left:3px solid currentColor;white-space:nowrap;flex:none}
+.order-group {margin:9px 0 4px}
+.order-sort {border-bottom:1px solid #476070;padding:4px 0}
+/* Debrief */
+.result.report {--edge:#85e4c3;background:radial-gradient(ellipse at center,#0b1c2aae,#03080dec);padding:8px}
+.result.report.dead {--edge:#ffa68f}
+.result.report .card {display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;max-width:100%;width:min(1040px,95vw);height:min(800px,93dvh);max-height:100%;padding:0;overflow:hidden;border:1px solid #496477;border-top:3px solid var(--edge);background:linear-gradient(135deg,#172e40,#09151f 62%);box-shadow:0 12px 80px #0009}
+.report header {padding:16px 24px 12px;border-bottom:1px solid #3e5a6e;max-height:26dvh;overflow:auto}
+.report header small,.report-strip small,.report-numbers small,.report-log article small {display:block;font:600 13px/1.4 var(--title);text-transform:uppercase;letter-spacing:.09em;color:#a9c4d3}
+.report header small {color:#ffcb81}
+.result.report h1 {font:600 clamp(24px,3vw,44px)/1.25 var(--title);letter-spacing:.035em;color:var(--edge)}
+.report .why {font:15px/1.45 system-ui;color:#dfecf4;margin:3px 0 0}
+.report-strip,.report-numbers {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#294150}
+.report-strip>div,.report-numbers>div {background:#0a1926;padding:12px 22px;min-width:0;overflow-wrap:anywhere}
+.report-strip b {font:600 clamp(18px,2.1vw,29px)/1.25 var(--title);color:#ebf1ed}
+.report-strip>div:nth-last-child(-n+2) b {color:#ffcf8a}
+.report-columns {display:grid;grid-template-columns:36% minmax(0,1fr);min-height:0;border-block:1px solid #354e61}
+.report-columns section {min-height:0;overflow:auto;padding:14px 20px}
+.report-columns section[hidden] {display:none}
+.report-columns h3 {font:600 18px var(--title);color:#ffce88;letter-spacing:.05em;text-transform:uppercase;margin:0 0 10px}
+.report-numbers {grid-template-columns:1fr 1fr}
+.report-numbers>div {padding:10px}
+.report-numbers b {font:600 16px/1.5 var(--mono);color:#f4f4e5}
+.report-body {display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;border-left:1px solid #324d61}
+.report-tabs,.result.report footer {display:flex;gap:6px;padding:8px 18px;background:#122737}
+.report-tabs button {flex:1}
+.report-tabs button[aria-pressed=true] {color:#ffcf83;background:#483321;border-color:#b78249}
+.report-log article {background:#112939;padding:10px 14px;border-left:3px solid var(--track);margin-bottom:9px}
+.report-log article>small {color:var(--track)}
+.report-log article>b {display:block;font:600 19px var(--title)}
+.report-log article>div {font:13px/1.4 system-ui;display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.report-log article strong {color:var(--edge);text-align:right;flex-shrink:0;max-width:44%}
+.result.report .sub,.report-log .kills div {font:14px/1.45 system-ui;color:#c6d9e3;overflow-wrap:anywhere;margin:7px 0}
+.report-log h3:not(:first-child) {margin:14px 0 5px;border-top:1px solid #375166;padding-top:10px}
+.report-items {display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:5px}
+.report-items>div {display:flex;align-items:center;background:#132937;gap:7px;padding:6px;color:#d6e6ed;font:14px var(--title)}
+.report-items img {width:48px;height:44px;object-fit:contain}
+.report-items strong {margin-left:auto;color:#ffcb7e}
+.result.report .card footer button {width:auto;flex:auto;min-width:0;margin:0;padding:8px;font:600 17px var(--title)}
+@media(max-width:900px),(max-height:550px) {
+ html body .menuscreen .page .two.tasks.journal {display:grid;grid-template-columns:minmax(210px,37%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:7px;overflow:hidden}
+ .journal .log-toolbar {position:static}
+ .log-filters {grid-template-columns:1fr 1fr}
+ .log-filters select:last-child {grid-column:1/-1}
+ .log-tools,.log-group summary,.log-group summary>span:not(.log-track) {font-size:11px}
+ .menuscreen .tasks.journal :is(.log-tools,.log-shortcuts,.log-places) button.small,.journal .dispatch button.pin-job {font-size:12px;padding:3px 6px}
+ .journal .dispatch {flex-wrap:wrap}
+ .journal .dispatch h2 {overflow-wrap:anywhere}
+ .atlas-tools select,.order-sort select,.atlas-team button {font-size:11px;min-height:27px;height:27px;padding:2px 5px}
+ .order-group {font-size:12px;margin-top:4px}
+ .result.report {padding:3px}
+ .result.report .card {height:97dvh;width:98vw}
+ .report header,.report-strip>div,.report-numbers>div,.report-columns section,.result.report footer,.report-tabs {padding:4px 8px}
+ .report header small,.report-strip small,.report-numbers small,.report-log article small {font-size:10px}
+ .result.report h1 {font-size:21px}
+ .report .why,.result.report .sub,.report-log article>div {font-size:12px}
+ .report-numbers b,.result.report .card footer button {font-size:13px}
+ .result.report .card footer button,.report-tabs button {padding:4px;min-height:30px}
+ .report-columns h3 {font-size:14px;margin:3px 0}
+ .report-strip b {font-size:16px}
+}
+.journal .job-context .arc-part {display:block;color:#b4e9e0;margin-bottom:3px}
+.report-items small {display:block;font:12px var(--mono);color:#aac8da}
+@media(max-width:920px),(max-height:550px) {
+ .menuscreen .page .tasks.journal .list .tk {padding:6px}
+ .journal .dispatch button.pin-job {font-size:11px;min-height:28px;margin:0}
+ .journal .log-group summary {padding:5px 3px}
+}
+.log-filters:has(select:nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+.log-filters:has(select:nth-child(4)) select:last-child {grid-column:auto}
+@media(min-width:1230px) and (min-height:600px) {
+ .log-filters:has(select:nth-child(4)) {grid-template-columns:.9fr 1.1fr 1.1fr 1fr}
+}
+@media(max-width:920px),(max-height:550px) {
+ .menuscreen .tasks.journal .log-shortcuts {display:grid;grid-template-columns:1fr 1.35fr .7fr;gap:3px}
+ .menuscreen .tasks.journal .log-shortcuts button.small {font-size:11px;letter-spacing:0;padding:2px;white-space:normal;overflow-wrap:anywhere}
+ .menuscreen .tasks.journal .log-toolbar {padding:2px 0}
+ .journal .log-filters select {font-size:11px;min-height:28px;padding:2px}
+}
+
+/* The whole history row opens the report. Its separate + keeps the short
+   performance, loadout and combat summary available without leaving Stats. */
+.stats .raid-entry {display:flex;align-items:stretch}
+.stats .raid-row {flex:1;min-width:0;align-items:center}
+.stats .raid-row small {display:block;white-space:nowrap;font:600 13px var(--title);color:#bccfda}
+.stats .raid-row[aria-haspopup] small {color:#ffcd80}
+.stats .raid-summary {flex:none;width:40px;padding:0;border-radius:0;background:#162939;font:600 19px var(--mono)}
+.result.report.saved-report {position:fixed;inset:0;z-index:60}
+@media(max-width:800px){
+  .stats .raid-row {grid-template-columns:auto 1fr;gap:4px 10px;padding:7px}
+  .stats .raid-row span:nth-of-type(n + 2) {display:none}
+  .stats .raid-row em {grid-column:2;text-align:left}
+  .stats .raid-row b {grid-row:span 2}
+}
+/* One more raid: what is nearly done, between the report and its buttons. */
+.result.report.has-next .card {grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.next-raid {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 18px;align-items:center;padding:10px 18px;background:#0d2130;border-bottom:1px solid #354e61}
+.next-raid h3 {font:600 17px/1.2 var(--title);letter-spacing:.05em;text-transform:uppercase;color:#ffce88;margin:0}
+.next-raid ul {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.next-raid li {min-width:0;font:14px/1.35 system-ui;color:#dfecf4}
+.next-raid li b {display:block;font:600 16px/1.25 var(--title);color:#f4f4e5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.next-raid li span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.next-raid li i {display:block;height:4px;margin-top:6px;background:#294150}
+.next-raid li i::before {content:'';display:block;height:100%;width:var(--done);background:var(--edge)}
+.next-raid button,.next-raid strong {font:600 17px/1.25 var(--title);max-width:200px}
+.next-raid button {width:auto;margin:0;padding:10px 16px}
+.next-raid strong {color:var(--edge)}
+@media(max-width:900px),(max-height:550px) {
+ .next-raid {padding:4px 8px;gap:2px 10px}
+ .next-raid h3 {display:none}
+ .next-raid {grid-template-columns:minmax(0,1fr) auto}
+ .next-raid li,.next-raid li b {font-size:12px}
+ .next-raid li span {-webkit-line-clamp:1}
+ .next-raid li i {height:3px;margin-top:3px}
+ .next-raid button,.next-raid strong {font-size:13px;padding:4px 10px;max-width:120px}
+}
+@media(max-width:560px) {
+ .next-raid ul {grid-template-columns:minmax(0,1fr)}
+ .next-raid li:nth-child(n+3) {display:none}
+}
+
+/* Friends on the Squad page. */
+.friends .lab span{margin-left:8px;opacity:.75}
+.fr-row{display:grid;grid-template-columns:10px 1fr auto auto auto;gap:0 10px;align-items:center;padding:8px 0;border-top:1px solid #ffffff14}
+.fr-dot{width:9px;height:9px;border-radius:50%;border:1px solid #8ba2b0}
+.fr-row.on .fr-dot{background:#7fd08a;border-color:#7fd08a}.fr-row.ask .fr-dot{background:#ffbd69;border-color:#ffbd69}
+.fr-who{min-width:0;display:grid}.fr-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fr-who span{font-size:.85em;color:#b4c6d0}
+.fr-row:not(.on):not(.ask) .fr-who{opacity:.7}.fr-off{opacity:.6;min-width:32px}.fr-off:hover,.fr-off:focus-visible{opacity:1}
+.friends>button{margin-top:10px}
+.fr-add{display:grid;gap:10px;max-width:min(520px,86vw)}.fr-line{display:flex;gap:8px}.fr-line input{flex:1;min-width:0}
