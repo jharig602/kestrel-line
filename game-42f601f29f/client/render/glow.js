@@ -7,7 +7,7 @@
  */
 
 import { easu, rcas } from './fsr1.js';
-import { upscaling, setUpscaling, sourceSize } from '../upscaling.js';
+import { upscaling, setUpscaling, sourceSize, renderRatio } from '../upscaling.js';
 import { THREE } from './surface.js';
 
 const LOOK = {
@@ -133,6 +133,38 @@ export function makeGlow(gl, syncResolution=()=>{}) {
   // them back to linear light before EASU. Allocate only while enabled.
   const buffer=()=>new THREE.WebGLRenderTarget(1,1,{depthBuffer:false});
   const scale=pass({},easu,{blending:THREE.NoBlending});
+  // Area resolve for 1–2x sources. Fractional scales can cover three
+  // texels per axis. Weight by pixel overlap, including the last odd row.
+  // RGB is display encoded, alpha is linear night-vision bloom energy.
+  const reduce=pass({footprint:{value:new THREE.Vector2()}},`
+    uniform vec2 footprint;
+    vec3 decodeRGB(vec3 c){
+      return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));
+    }
+    vec3 encodeRGB(vec3 c){
+      return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
+    }
+    void main(){
+      vec2 start=(gl_FragCoord.xy-.5)*footprint;
+      ivec2 base=ivec2(floor(start)), edge=textureSize(t,0)-1;
+      vec2 lo=fract(start), hi=lo+footprint;
+      vec4 sum=vec4(0.);
+      for(int y=0;y<3;y++)for(int x=0;x<3;x++){
+        vec2 at=vec2(x,y);
+        vec2 overlap=min(at+1.,hi)-max(at,lo);
+        if(min(overlap.x,overlap.y)<=0.)continue;
+        vec4 c=texelFetch(t,min(base+ivec2(x,y),edge),0);
+        sum+=vec4(decodeRGB(c.rgb),c.a)*overlap.x*overlap.y;
+      }
+      sum/=footprint.x*footprint.y;
+      gl_FragColor=vec4(encodeRGB(sum.rgb),sum.a);
+    }`,{blending:THREE.NoBlending});
+  const ctx=gl.getContext();
+  const maxSide=Math.min(gl.capabilities.maxTextureSize,ctx.getParameter(ctx.MAX_RENDERBUFFER_SIZE),
+    ...ctx.getParameter(ctx.MAX_VIEWPORT_DIMS));
+  function ratio(){
+    return renderRatio(upscaling.ratio,gl.domElement.width,gl.domElement.height,maxSide);
+  }
   const sharpen=pass({...lens,gain:{value:0}},`
     ${display}
     ${rcas}
@@ -141,24 +173,25 @@ export function makeGlow(gl, syncResolution=()=>{}) {
       float l=dot(colour.rgb,vec3(.30,.59,.11));
       gl_FragColor=vec4(displayEffects(colour.rgb,l,colour.a*1.4),1.);
     }`,{blending:THREE.NoBlending});
-  let graded=null, enlarged=null;
+  let graded=null, resampled=null;
   function prepare(){
     syncResolution();
     gl.getDrawingBufferSize(output);
     size.copy(output);
     if(upscaling.mode==='off'){
-      graded?.dispose();enlarged?.dispose();
-      graded=enlarged=null;
+      graded?.dispose();resampled?.dispose();
+      graded=resampled=null;
       return;
     }
-    size.set(sourceSize(output.x,upscaling.ratio),sourceSize(output.y,upscaling.ratio));
+    const r=ratio();
+    size.set(sourceSize(output.x,r),sourceSize(output.y,r));
     graded??=buffer();
     graded.setSize(size.x,size.y);
     if(size.equals(output)){
-      enlarged?.dispose();enlarged=null;
+      resampled?.dispose();resampled=null;
     }else{
-      enlarged??=buffer();
-      enlarged.setSize(output.x,output.y);
+      resampled??=buffer();
+      resampled.setSize(output.x,output.y);
     }
   }
 
@@ -169,7 +202,7 @@ export function makeGlow(gl, syncResolution=()=>{}) {
   let failed, previous;
   function shaderError(ctx,program,...args){
     failed=true;
-    console.warn('FSR 1 unavailable on this device',ctx.getProgramInfoLog(program));
+    console.warn('Selected resolution mode unavailable on this device',ctx.getProgramInfoLog(program));
     previous?.(ctx,program,...args);
   }
   function present(){
@@ -177,10 +210,14 @@ export function makeGlow(gl, syncResolution=()=>{}) {
     previous=gl.debug.onShaderError;
     gl.debug.onShaderError=shaderError;
     try{
-      if(enlarged)draw(scale,graded.texture,enlarged,size.x,size.y);
+      if(resampled){
+        const downsample=size.x>output.x || size.y>output.y;
+        if(downsample)reduce.uniforms.footprint.value.copy(size).divide(output);
+        draw(downsample?reduce:scale,graded.texture,resampled,size.x,size.y);
+      }
       if(!failed){
         sharpen.uniforms.gain.value=upscaling.strength/100;
-        draw(sharpen,(enlarged||graded).texture,null,output.x,output.y);
+        draw(sharpen,(resampled||graded).texture,null,output.x,output.y);
       }
     }finally{
       gl.debug.onShaderError=previous;
@@ -188,6 +225,7 @@ export function makeGlow(gl, syncResolution=()=>{}) {
     if(failed){
       // Evict the failed program so a retry cannot silently reuse it.
       scale.dispose();
+      reduce.dispose();
       sharpen.dispose();
       setUpscaling('off',upscaling.strength);
       last.uniforms.reconstruct.value=false;
@@ -195,6 +233,7 @@ export function makeGlow(gl, syncResolution=()=>{}) {
     }
   }
   return {
+    ratio, maxSide,
     /** Where the world should be drawn. */
     begin() {
       prepare();

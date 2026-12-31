@@ -1,4 +1,4 @@
-import { presets, upscaling, setUpscaling } from '../upscaling.js';
+import { presets, upscaling, setUpscaling, samplingPreview } from '../upscaling.js';
 import { h } from './dom.js';
 
 // These are browser preferences. Never send them to a squad or a save slot.
@@ -43,6 +43,15 @@ export function displayPanel(){
   function describe(){
     const {mode,ratio}=upscaling;
     strength.disabled=mode==='off';
+    if(ratio<1){
+      const target=samplingPreview(ratio);
+      const size=target?target.width+' × '+target.height+' scene. ':'';
+      const limit=target?.limited?'Limited to '+(target.scale===1?'native':target.scale+'×')+' at this display size. ':'';
+      note.textContent=size+limit+(target?.scale===1
+        ? 'Only sharpening is active. Extra samples would exceed the 8.3 MP budget or device limits.'
+        : 'Downsamples before sharpening. High GPU cost. The scene is capped at 8.3 MP or device limits.');
+      return;
+    }
     note.textContent=mode==='off'?'The game adjusts resolution to keep up with your frame rate.':
       mode==='native'?'Full game resolution with adaptive sharpening. Best for fine details when performance is good.':
       'AMD FSR 1 scales the 3D scene from '+Math.round(100/ratio)+'% per axis. Text and HUD stay at full size.';

@@ -34,7 +34,7 @@ import { initPeople, makePerson, forgetPeople } from './people.js';
 import { makeFx } from './fx.js';
 import { gunUp, makeSights } from './sights.js';
 import { lampOn, nightSight } from '../../shared/sim/beams.js';
-import { upscaling, sourceSize } from '../upscaling.js';
+import { upscaling, sourceSize, setDisplayBounds, setUpscaling } from '../upscaling.js';
 import { makeGlow } from './glow.js';
 import { VISION, VIEW } from '../../shared/tuning.js';
 import { castRay, lineOfSight } from '../../shared/sim/grid.js';
@@ -69,6 +69,10 @@ const districts = {
 
 export function makeView(canvas) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  // Avoid repeatedly booting into a GPU memory failure on a smaller device.
+  canvas.addEventListener('webglcontextlost',()=>{
+    if(upscaling.ratio<1)setUpscaling('off',upscaling.strength);
+  });
   gl.outputColorSpace = THREE.SRGBColorSpace;
   gl.toneMapping = THREE.NoToneMapping;                      // glow.js does it, at the very end
   gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
@@ -109,15 +113,16 @@ export function makeView(canvas) {
   // Particle point sizes are measured in scene pixels before upscaling.
   function effectHeight(){
     syncResolution();
-    return sourceSize(gl.domElement.height,upscaling.ratio);
+    return sourceSize(gl.domElement.height,finish.ratio());
   }
   view.resize = (w, h) => {
     view.w = w; view.h = h;
     if(activeMode==='off')adaptive=view.sharp;
     activeMode=upscaling.mode;
-    view.sharp=activeMode==='off'?adaptive:1/upscaling.ratio;
     const density=Math.min(window.devicePixelRatio || 1, touchLayout ? 1.35 : 1.75);
+    setDisplayBounds(Math.floor(w*density),Math.floor(h*density),finish.maxSide);
     gl.setDrawingBufferSize(w,h,density*(activeMode==='off'?adaptive:1));
+    view.sharp=activeMode==='off'?adaptive:1/finish.ratio();
     cam.aspect = w / h; cam.updateProjectionMatrix();
   };
 

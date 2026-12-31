@@ -25,7 +25,7 @@ export async function testFsr1(){
     check(target.width===Math.max(1,Math.round(w/r))&&target.height===Math.max(1,Math.round(h/r)),id+' source size');
     gl.render(scene,cam);finish.finish(35,cam);
     check(gl.getRenderTarget()===null&&gl.autoClear,'GL state');
-    check(upscaling.mode===id,'FSR shader failed');
+    check(upscaling.mode===id,'Resolution shader failed');
     const data=new Uint8Array(w*h*4);
     ctx.readPixels(0,0,w,h,ctx.RGBA,ctx.UNSIGNED_BYTE,data);
     check(ctx.getError()===0,'webgl error '+id);
@@ -42,9 +42,13 @@ export async function testFsr1(){
     check(first.every((n,i)=>n===second[i]),'off not restored');
     frame('ultra',0,312,194,[1,0,.12,2]);
     frame('balanced',50,199,323,[1,1,.16,1]);
-    let plain=frame('quality',0,424,240);
-    let sharp=frame('quality',100,424,240);
-    check(sharp.some((n,i)=>Math.abs(plain[i]-n)>3),'no RCAS difference');
+    frame('ss125',50,199,323,[1,0,.12,2]);
+    frame('ss200',50,312,194,[1,1,.16,1]);
+    for(const mode of ['quality','ss125','ss150','ss200']){
+      const plain=frame(mode,0,424,240);
+      const sharp=frame(mode,100,424,240);
+      check(sharp.some((n,i)=>Math.abs(plain[i]-n)>3),mode+' no RCAS difference');
+    }
     check(result[0].at(-1)===result[presets.length].at(-1),'optional textures retained');
     return result;
   }finally{
