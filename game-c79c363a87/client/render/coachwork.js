@@ -42,11 +42,43 @@ export function coachwork(b,f){
   }
   throw Error('Unsupported road body '+f.kind);
 }
+// Fit the actual shell (including mirrors) to the existing collider. Offset
+// in the local bay frame, then turn the whole pose for the mapped direction.
+// Long cars sometimes have only a few mm of clearance at the bumpers.
+function fitParking(p,begin,f){
+  let seed=Math.imul(f.x,73856093)^Math.imul(f.y,19349663);
+  const draw=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const reverse=draw()<.39,dx=draw(),dz=draw();
+  const l=Math.max(f.w,f.h)*.5-.001,w=Math.min(f.w,f.h)*.5-.001;
+  let yaw=(draw()-.5)*.13;
+  for(let trial=0;trial<6;trial++,yaw*=.5){
+    const c=Math.cos(yaw),s=Math.sin(yaw);
+    let lo=-.13,hi=.13,left=-.055,right=.055;
+    for(let i=begin;i<p.length;i+=3){
+      const x=p[i]*c+p[i+2]*s,z=p[i+2]*c-p[i]*s;
+      lo=Math.max(lo,-l-x);hi=Math.min(hi,l-x);
+      left=Math.max(left,-w-z);right=Math.min(right,w-z);
+      if(lo>hi||left>right)break;
+    }
+    if(lo<=hi&&left<=right){
+      const sign=reverse?-1:1;
+      return {yaw:yaw+(reverse?Math.PI:0),x:sign*(lo+(hi-lo)*dx),z:sign*(left+(right-left)*dz)};
+    }
+  }
+  return null;
+}
 export function park(b,f,begin,truck,nativeSize=false){
   roadFilm(b,begin,f);
-  const angle=(f.h>f.w?Math.PI/2:0)+(f.rev?Math.PI:0),c=Math.cos(angle),s=Math.sin(angle);
+  const angle=(f.h>f.w?Math.PI/2:0)+(f.rev?Math.PI:0);
   const length=Math.max(f.w,f.h);
   const sx=nativeSize?1:truck&&length===4?.805:!truck&&length===5?1.19:1;
+  const pose=f.parked&&sx===1?fitParking(b.p,begin,f):null;
+  const turn=angle+(pose?.yaw||0),c=Math.cos(turn),s=Math.sin(turn);
+  let X=f.x+f.w/2,Z=f.y+f.h/2;
+  if(pose){
+    X+=Math.cos(angle)*pose.x+Math.sin(angle)*pose.z;
+    Z+=Math.cos(angle)*pose.z-Math.sin(angle)*pose.x;
+  }
   const sy=sx<1?.92:sx>1?1.052:1;
   for(let i=begin;i<b.p.length;i+=3){
     if(sx!==1){
@@ -55,7 +87,7 @@ export function park(b,f,begin,truck,nativeSize=false){
       b.n[i]=a/l;b.n[i+1]=h/l;b.n[i+2]=t/l;
     }
     const x=b.p[i],z=b.p[i+2],nx=b.n[i],nz=b.n[i+2];
-    b.p[i]=f.x+f.w/2+c*x+s*z;b.p[i+2]=f.y+f.h/2-s*x+c*z;
+    b.p[i]=X+c*x+s*z;b.p[i+2]=Z-s*x+c*z;
     b.n[i]=c*nx+s*nz;b.n[i+2]=-s*nx+c*nz;
   }
 }

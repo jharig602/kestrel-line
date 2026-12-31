@@ -832,6 +832,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   // Tagged UV islands reuse the district batch for glass, car paint and boards.
   float finish=floor((vFaceUV.x+.25)*.25);
   vec2 faceCoord=vFaceUV-vec2(4.*finish,0.);
+  if(finish==43.&&faceCoord.x>1.5)faceCoord.x-=2.;
   vec2 border=min(faceCoord,1.-faceCoord);
   vec2 footprint=max(fwidth(faceCoord),vec2(.0001));
   vec2 dist=border/footprint;
@@ -1229,6 +1230,17 @@ const LIGHT = /* glsl */`
       float skyline=smoothstep(.025,.14,reflectedRay.y-.25*woods);
       float stripe=smoothstep(.58,.79,.57*cloudBand+.43*woods);
       vec3 image=env*(.16+.95*skyline+stripe*.73);
+      // Windscreen only. The tinted header and dark ceramic border
+      // frame a brighter strip of sky that moves with the curved pane.
+      if(enamelID==43.&&vFaceUV.x>173.5){
+        vec2 paneUV=vFaceUV-vec2(174.,0.);
+        float edge=min(min(paneUV.x,1.-paneUV.x),min(paneUV.y,1.-paneUV.y));
+        float tint=smoothstep(.06,.32,paneUV.x);
+        float breakLine=reflectedRay.y+.25*(cloudBand-.5)-.17*woods;
+        float glint=1.-smoothstep(.016,.14+.13*uSky.x,abs(breakLine));
+        outgoingLight=(outgoingLight+image*(.12+.28*glint)+env*.34*glint)
+          *mix(vec3(.34,.51,.55),vec3(1.),tint)*(.38+.62*smoothstep(.008,.065,edge));
+      }
       outgoingLight+=image*(kGlaze*(.065+.81*fresnel)+kCoat*(.034+.32*fresnel)+kTrim*.33);
       outgoingLight+=fire*(kGlaze*.36+kCoat*.11+kTrim*.21)*grazing;
       // A clear lacquer has a broad sky lobe. Bare trim carries a

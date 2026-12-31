@@ -60,7 +60,11 @@ export function trafficPlan(map){
     const paints=shuffle(allocate(weights,count),seed+137*n);
     for(const color of paints){
       const f=ordered[n++],variants=finishes[color];
-      plan.set(f,{...f,body,color,livery:variants[(n+seed)%variants.length]});
+      // Only side-by-side bays have room to park nose-out. Leave parallel
+      // kerb parking, roadside vehicles and service traffic facing as mapped.
+      const parked=f.motor&&slots.some(q=>q!==f&&q.motor&&q.z===f.z&&q.w===f.w&&q.h===f.h&&
+        (f.h>f.w?q.y===f.y&&Math.abs(q.x-f.x)<=6:q.x===f.x&&Math.abs(q.y-f.y)<=6));
+      plan.set(f,{...f,body,color,parked,livery:variants[(n+seed)%variants.length]});
     }
   }
   return plan;

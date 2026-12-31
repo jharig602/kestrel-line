@@ -114,10 +114,12 @@ export function stampCar(spec,style,tools){
   const tail=loft(rear,start,.016),roof=loft(start,end,crown),screen=loft(end,front,.038);
   const band=(fn,u,v,h=0)=>range(4,i=>range(10,j=>{const [x,y,z]=fn(u+(v-u)*i,2*j-1);return [x,y+h,z]}));
   for(const fn of [tail,screen]){
+    // Second UV island of finish 43 holds the windscreen, top to cowl.
+    const pane=fn===screen?glass+.5:glass;
     if(spec.border){
       const sealBand=(a,z)=>sheet(band(fn,a,z),black,seal);
-      sealBand(0,.046);sheet(band(fn,.046,.934),smoke,glass);sealBand(.934,1);
-    }else sheet(band(fn,0,1),smoke,glass);
+      sealBand(0,.046);sheet(band(fn,.046,.934),smoke,pane);sealBand(.934,1);
+    }else sheet(band(fn,0,1),smoke,pane);
     for(const u of [0,1])trace(range(10,i=>fn(u,2*i-1)),.027);
   }
   if(style!==3)for(let i=1;i<=4;i++)trace(range(6,t=>tail(i*.165,1.77*t-.885)),.005,'#966246',5);

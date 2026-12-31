@@ -33,6 +33,17 @@ export function roadFilm(b,begin,f){
     b.c[i]=b.c[i]*shade+dust*.123+fade*.48;
     b.c[i+1]=b.c[i+1]*shade+dust*.099+fade*.49;
     b.c[i+2]=b.c[i+2]*shade+dust*.071+fade*.51;
+    if(f.body&&f.body!=='patrol'&&top>0&&y>.55){
+      // On older cars clear coat goes cloudy in broad patches. Runoff
+      // pools against one drip edge, baked in the car's local frame.
+      const sun=clamp((age-.32)*1.5)*top;
+      const bloom=clamp((wave-.31)*1.8)*sun*sun;
+      const streak=clamp((flank-.54)*2.6)*sun*(.55+.45*Math.sin(phase+3*x+2*z));
+      const transfer=1-.32*bloom-.49*streak;
+      b.c[i]=b.c[i]*transfer+.119*bloom+.058*streak;
+      b.c[i+1]=b.c[i+1]*transfer+.124*bloom+.039*streak;
+      b.c[i+2]=b.c[i+2]*transfer+.121*bloom+.023*streak;
+    }
     if(freight&&y>3.33&&y<3.355&&x<=trailerFront&&top>.9){
       // Water sits against folded joints and runs to the gutter. Cooler
       // housing and rear corners leave broader dirt shadows.
