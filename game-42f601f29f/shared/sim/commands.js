@@ -22,6 +22,7 @@ export const BTN = {
   USE:    1 << 6,
   RELOAD: 1 << 7,
   PILOT: 1 << 8,
+  REPACK: 1 << 9,
 };
 
 export function held(cmd, flag) { return (cmd.buttons & flag) !== 0; }

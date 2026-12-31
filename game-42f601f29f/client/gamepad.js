@@ -44,7 +44,7 @@ export function makeGamepad({ input, tap, game, covered, throws, pointer, streng
     // Walking. A gentle push is a quiet walk, and running is a press that lasts until you stop.
     const far = Math.hypot(...l), aiming = Math.hypot(...r), k = far > PAD.DEAD ? Math.min(1, (far - PAD.DEAD) / (0.92 - PAD.DEAD)) / far : 0;
     pad.x = l[0] * k; pad.y = l[1] * k;
-    pad.held &= ~(BTN.WALK | BTN.SPRINT | BTN.FIRE | BTN.ADS);
+    pad.held &= ~(BTN.WALK | BTN.SPRINT | BTN.FIRE | BTN.ADS | BTN.RELOAD);
     const toggleRun = toggled('controller','sprint');
     if (edge('run')) { running = !toggleRun || !running; if (running) { slack = 0; stance(0); } }
     if (!toggleRun) running = on('run') && !(pad.held & (BTN.CROUCH | BTN.PRONE));
@@ -88,6 +88,7 @@ export function makeGamepad({ input, tap, game, covered, throws, pointer, streng
     }
     if (crouchT !== null) { if (!on('crouch')) crouchT = null; else if ((crouchT += dt) >= PAD.HOLD) { stance(BTN.PRONE); crouchT = null; } }
     if (edge('prone')) { crouchT = null; stance(toggleP && pad.held & BTN.PRONE ? 0 : BTN.PRONE); }
+    if(on('reload'))pad.held |= BTN.RELOAD;
     if (edge('reload')) pad.queued |= BTN.RELOAD;
     if (edge('use')) { using = true; tap('interact', true); }
     if (off('use') && using) { using = false; tap('interact', false); }

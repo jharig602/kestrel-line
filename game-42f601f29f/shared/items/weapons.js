@@ -116,11 +116,11 @@ variant('smg-pipit','smg-cutter','Pipit Compact','A railway guard’s spare. Lig
 variant('carbine-rime','carbine-line','Rime Scout','White birch furniture, stamped with the number of a vanished patrol.',
   {magSize:12, rpm:310, weight:2.5, spread:.0075, hipSpread:.043, reloadTime:2.15, recoilPerShot:.029});
 variant('shotgun-bell','shotgun-drover','Bell Twelve','A brass bell on the stock tells you it came from the hotel.',
-  {magSize:8, rpm:90, weight:4.2, shellTime:.63, ergonomics:.46, moveSpread:.092});
+  {magSize:8, rpm:90, weight:4.2, shellTime:.57, ergonomics:.46, moveSpread:.092});
 variant('rifle-signal','rifle-kestrel','Signal Seven','A heavy receiver with a red stripe for the mountain watch.',
   {magSize:10, rpm:235, weight:4.95, spread:.0038, recoilDecay:.52, hipSpread:.054, reloadTime:2.4});
 variant('carbine-switch','carbine-marker','Switchback','The depot model has an oversized magazine and a tendency to wander.',
-  {magSize:40, rpm:710, weight:3.95, spread:.014, recoilPerShot:.024, reloadTime:3.35, ergonomics:.58});
+  {magSize:40, rpm:710, weight:3.95, spread:.014, recoilPerShot:.024, reloadTime:3.05, ergonomics:.58});
 
 variant('smg-wasp','smg-cutter','Wasp Nine','A folding patrol gun with a very quick burst.',
   {magSize:24,rpm:875,weight:2.2,spread:.023,hipSpread:.032,reloadTime:2.05,recoilPerShot:.019});
@@ -143,11 +143,11 @@ variant('carbine-larch','carbine-line','Larch Match','A club competition rifle. 
 variant('rifle-pike','rifle-kestrel','Pike Eight','Single shots from a numbered run made for lake wardens.',
   {magSize:8,rpm:180,weight:4.53,spread:.0034,reloadTime:2.19,recoilPerShot:.057,moveSpread:.093,hipSpread:.06,ergonomics:.46});
 variant('rifle-breakwater','rifle-drift','Breakwater','The dock watch kept these in sealed cases near the quay.',
-  {magSize:26,rpm:420,weight:5.28,spread:.009,ergonomics:.41,reloadTime:3.65,recoilPerShot:.025,moveSpread:.099});
+  {magSize:26,rpm:420,weight:5.28,spread:.009,ergonomics:.41,reloadTime:3.25,recoilPerShot:.025,moveSpread:.099});
 variant('shotgun-heath','shotgun-farm','Heath Side-by-side','A short double in a worn red leather sleeve.',
   {rpm:255,weight:2.37,ergonomics:.87,spread:.071,hipSpread:.026,moveSpread:.039,reloadTime:2.48,shellTime:1.24});
 variant('shotgun-patrol','shotgun-drover','Freight Marshal','A blued steel repeater marked for the night shift.',
-  {magSize:7,rpm:120,weight:3.75,ergonomics:.53,spread:.046,shellTime:.61,hipSpread:.04,moveSpread:.072,recoilPerShot:.091});
+  {magSize:7,rpm:120,weight:3.75,ergonomics:.53,spread:.046,shellTime:.56,hipSpread:.04,moveSpread:.072,recoilPerShot:.091});
 
 // Keep sidearm eligibility independent of calibre and inventory footprint.
 // Revolvers use the interruptible one-round reload path and a fixed cylinder.
@@ -160,7 +160,7 @@ variant('pistol-union','pistol-mk3','Union .45','An eight-round .45 ACP with che
 variant('pistol-fjord','pistol-mk3','Fjord 10','A 10mm trail pistol. The bright orange frame is easy to find in deep snow.',
   {calibre:'10mm',magSize:12,rpm:330,weight:1.17,reloadTime:2.03,spread:.013,hipSpread:.036,recoilPerShot:.041,recoilMax:.19,ergonomics:.76});
 variant('pistol-gilt','pistol-mk3','Gilt .50','A seven-round .50 AE with a heavy brass finish. The sights take a moment to settle.',
-  {calibre:'.50 AE',magSize:7,rpm:195,weight:1.96,reloadTime:2.53,spread:.012,hipSpread:.052,moveSpread:.086,recoilPerShot:.081,recoilMax:.29,recoilDecay:.32,ergonomics:.52});
+  {calibre:'.50 AE',magSize:7,rpm:195,weight:1.96,reloadTime:2.22,spread:.012,hipSpread:.052,moveSpread:.086,recoilPerShot:.081,recoilMax:.29,recoilDecay:.32,ergonomics:.52});
 variant('shotgun-stub','shotgun-farm','Stub Twelve','A single-barrel sawed-off 12-gauge. One shell and a very wide pattern.',
   {sidearm:true,magSize:1,shellTime:1.13,reloadTime:1.13,weight:1.05,spread:.128,velocityFactor:.76,ergonomics:.94});
 variant('shotgun-twin','shotgun-farm','Twin Jack','A sawed-off 12-gauge double with a red grip. Loads one barrel at a time.',
@@ -194,11 +194,11 @@ variant('shotgun-weir','shotgun-drover','Weir Eight','An eight-shot semi-auto ke
 variant('rifle-cirque','rifle-kestrel','Cirque .338','A five-round sniper rifle with a glacier-blue barrel. Accurate from a settled position.',
   {family:'sniper rifle',calibre:'.338',rpm:43,magSize:5,reloadTime:3.24,spread:.0022,moveSpread:.093,hipSpread:.054,recoilPerShot:.119,recoilDecay:.28,ergonomics:.43,weight:5.61});
 variant('rifle-spire','rifle-kestrel','Spire S8','A semi-auto sniper rifle with a cutaway stock. Faster second shots, heavier kick.',
-  {family:'sniper rifle',calibre:'.338',rpm:114,magSize:8,reloadTime:3.64,spread:.0041,moveSpread:.084,hipSpread:.049,recoilPerShot:.135,recoilDecay:.23,velocityFactor:.96,ergonomics:.48,weight:5.32});
+  {family:'sniper rifle',calibre:'.338',rpm:114,magSize:8,reloadTime:3.25,spread:.0041,moveSpread:.084,hipSpread:.049,recoilPerShot:.135,recoilDecay:.23,velocityFactor:.96,ergonomics:.48,weight:5.32});
 variant('rifle-anvil','rifle-drift','Anvil LMG','A heavy support gun with a deep box magazine. Little climb but slow to shoulder.',
-  {family:'LMG',calibre:'6.8',modes:[FIRE_MODE.AUTO],rpm:570,magSize:60,reloadTime:5.56,spread:.012,moveSpread:.102,hipSpread:.052,recoilPerShot:.016,recoilMax:.155,ergonomics:.33,weight:7.56});
+  {family:'LMG',calibre:'6.8',modes:[FIRE_MODE.AUTO],rpm:570,magSize:60,reloadTime:4.65,spread:.012,moveSpread:.102,hipSpread:.052,recoilPerShot:.016,recoilMax:.155,ergonomics:.33,weight:7.56});
 variant('rifle-sleet','rifle-drift','Sleet LMG','A mobile light machine gun with a shortened jacket. High cyclic rate and a harder pull.',
-  {family:'LMG',calibre:'6.8',modes:[FIRE_MODE.AUTO],rpm:750,magSize:44,reloadTime:4.48,spread:.016,moveSpread:.078,hipSpread:.044,recoilPerShot:.021,recoilMax:.19,ergonomics:.47,weight:6.23});
+  {family:'LMG',calibre:'6.8',modes:[FIRE_MODE.AUTO],rpm:750,magSize:44,reloadTime:4.12,spread:.016,moveSpread:.078,hipSpread:.044,recoilPerShot:.021,recoilMax:.19,ergonomics:.47,weight:6.23});
 
 // Keep the first 50 report IDs stable. The suppressed flag starts at HUSHED.
 variant('carbine-rook','carbine-marker','Rook 18','The dark blue crossing guard carbine. A short magazine and a quick shoulder.',
@@ -210,13 +210,13 @@ variant('smg-spur','smg-cutter','Spur .45','Short wire stock. A heavy close-rang
 variant('smg-kite','smg-cutter','Kite 10','A relay courier’s folding ten. The first shots stay close together before it climbs.',
   {family:'SMG',calibre:'10mm',rpm:850,magSize:26,reloadTime:2.48,spread:.015,recoilPerShot:.026,recoilMax:.20,hipSpread:.026,ergonomics:.78,weight:2.64});
 variant('shotgun-boar','shotgun-drover','Boar 12','A nine-shell repeater from the pier. Long tubular magazine and a red enamel fore-end.',
-  {family:'shotgun',rpm:158,magSize:9,reloadTime:5.3,shellTime:.57,spread:.064,hipSpread:.033,moveSpread:.066,recoilPerShot:.084,ergonomics:.48,weight:4.02});
+  {family:'shotgun',rpm:158,magSize:9,reloadTime:4.77,shellTime:.53,spread:.064,hipSpread:.033,moveSpread:.066,recoilPerShot:.084,ergonomics:.48,weight:4.02});
 variant('rifle-rampart','rifle-kestrel','Rampart DMR','A semi-auto marksman rifle. The green stock once belonged to the resort watch.',
   {family:'marksman rifle',calibre:'7.62',rpm:222,magSize:14,reloadTime:3.03,spread:.0055,moveSpread:.068,hipSpread:.051,recoilPerShot:.076,recoilDecay:.32,ergonomics:.6,weight:4.35});
 variant('rifle-ash','rifle-kestrel','Ash .338','Three shots in a pale ash stock. A light mountain sniper rifle that kicks hard.',
   {family:'sniper rifle',calibre:'.338',rpm:36,magSize:3,reloadTime:2.64,spread:.0019,recoilPerShot:.158,recoilMax:.26,moveSpread:.098,hipSpread:.059,ergonomics:.63,weight:4.46});
 variant('rifle-hail','rifle-drift','Hail 50','A fast support gun with an ice-blue jacket. Burns through its box in one long burst.',
-  {family:'LMG',calibre:'5.56',modes:[FIRE_MODE.AUTO],rpm:885,magSize:50,reloadTime:4.78,spread:.014,recoilPerShot:.019,recoilMax:.21,moveSpread:.084,hipSpread:.046,ergonomics:.44,weight:6.62});
+  {family:'LMG',calibre:'5.56',modes:[FIRE_MODE.AUTO],rpm:885,magSize:50,reloadTime:4.25,spread:.014,recoilPerShot:.019,recoilMax:.21,moveSpread:.084,hipSpread:.046,ergonomics:.44,weight:6.62});
 variant('revolver-torch','revolver-wren','Torch .357','A short five-shot with a bright orange grip. Quick out of the holster and hard to settle.',
   {calibre:'.357',rpm:210,magSize:5,shellTime:.52,reloadTime:2.6,spread:.021,hipSpread:.023,velocityFactor:.89,recoilPerShot:.068,ergonomics:.9,weight:.84});
 variant('revolver-bison','revolver-marshal','Bison Seven','Seven chambers, black antler grips and a long brushed barrel.',
@@ -226,7 +226,7 @@ variant('revolver-bison','revolver-marshal','Bison Seven','Seven chambers, black
 variant('shotgun-sluice','shotgun-drover','Sluice 12','A semi-auto twelve with a box magazine. The lock keepers cut theirs down to fit a boat.',
   {boxed:true,family:'shotgun',rpm:178,magSize:6,shellTime:undefined,reloadTime:2.95,spread:.057,hipSpread:.034,moveSpread:.061,recoilPerShot:.086,recoilMax:.27,ergonomics:.55,weight:3.94});
 variant('shotgun-thresher','shotgun-drover','Thresher Auto','A full-auto twelve with a short drum. Empties itself in two seconds and climbs the whole way.',
-  {boxed:true,family:'shotgun',modes:[FIRE_MODE.SEMI,FIRE_MODE.AUTO],rpm:264,magSize:8,shellTime:undefined,reloadTime:3.72,spread:.069,hipSpread:.047,moveSpread:.088,recoilPerShot:.108,recoilMax:.34,recoilDecay:.46,ergonomics:.38,weight:5.16});
+  {boxed:true,family:'shotgun',modes:[FIRE_MODE.SEMI,FIRE_MODE.AUTO],rpm:264,magSize:8,shellTime:undefined,reloadTime:3.36,spread:.069,hipSpread:.047,moveSpread:.088,recoilPerShot:.108,recoilMax:.34,recoilDecay:.46,ergonomics:.38,weight:5.16});
 variant('shotgun-plover','shotgun-drover','Plover Twenty','A light box-fed twenty for the hill farms. Easy to carry and quick to refill.',
   {boxed:true,family:'shotgun',calibre:'20g',rpm:205,magSize:7,shellTime:undefined,reloadTime:2.46,spread:.052,hipSpread:.027,moveSpread:.046,pellets:7,recoilPerShot:.061,ergonomics:.76,weight:2.86});
 variant('pistol-needle','pistol-mk3','Needle 5.7','A thin polymer pistol for the tunnel couriers. Eighteen fast little rounds and hardly any kick.',

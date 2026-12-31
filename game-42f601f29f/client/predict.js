@@ -155,6 +155,7 @@ export function applySnapshot(pred, snap, map, nowMs) {
       pred.me.weapon.durability = snap.weapon.durability;
       pred.me.weapon.mode = snap.weapon.mode;
       pred.me.weapon.jam = snap.weapon.jam;
+      pred.me.weapon.needsRack = snap.weapon.needsRack || 0;
     }
   }
   if (snap.events && snap.events.length) {

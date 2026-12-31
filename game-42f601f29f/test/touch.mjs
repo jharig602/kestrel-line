@@ -247,6 +247,14 @@ pointer('reload','pointerdown',28);
 assert.equal(command().buttons, BTN.SPRINT | BTN.RELOAD);
 assert.equal(command().buttons, BTN.SPRINT);
 input.release();
+// Holding the reload control stays down only while there is packing work.
+game.inv={equip:{},pockets:{items:[{item:{id:'545-standard',n:4}}]}};
+touch.equipment({id:'carbine-line',mag:4,mode:'semi'},0);
+assert(!button('reload').disabled);
+pointer('reload','pointerdown',29);
+for(let i=0;i<20;i++)assert(command().buttons&BTN.RELOAD);
+pointer('reload','pointerup',29);
+assert(!(command().buttons&BTN.RELOAD));
 const {setToggle} = await import('../client/movement.js');
 setToggle('touch','crouch',false);
 pointer('crouch','pointerdown',41);

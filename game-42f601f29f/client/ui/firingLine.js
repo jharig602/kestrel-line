@@ -155,7 +155,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
   }
   function score(){
     const {sim,drill}=session,{actor:{weapon:w},score,world}=sim;
-    const ammo=w.jam>0?'Clear jam':w.reloading?'Reloading…':w.mag+'  ·  Reload';
+    const ammo=w.jam>0?'Clear jam':w.needsRack&&w.reloading>0&&w.reloading<=w.needsRack?'Cycling…':w.reloading?'Reloading…':w.mag+'  ·  Reload';
     if(mag.textContent!==ammo)mag.textContent=ammo;
     let text=session.result||('Tap targets  ·  '+score.hits+'/'+score.shots+' hits');
     if(drill){

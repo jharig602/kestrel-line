@@ -18,6 +18,7 @@ import { angleDelta } from '../shared/core/mathx.js';
 import { surfaceAt, indoors } from '../shared/world/floors.js';
 import { makeRng } from '../shared/core/rng.js';
 import { EARS } from '../shared/tuning.js';
+import { mechanism } from './ejection.js';
 import { signature, timbre } from '../shared/sim/reportTone.js';
 import { AMMO } from '../shared/items/ammo.js';
 import { itemDef, magShape } from '../shared/items/registry.js';
@@ -454,6 +455,19 @@ export const own = {
     const p = place(phase === 1 ? -.13 : .04, .47, 10500, .035);
     const slide = () => hiss(ac.currentTime, shells ? .115 : .22,
       { type: 'bandpass', f: 1100 * rate, f2: 3400 * rate, g: .32, a: .024 }, p);
+    if(w?.needsRack && phase===(shells?2:3)){
+      const action=mechanism(WEAPONS[id]);
+      if(action==='cylinder'||action==='hinge'){
+        play('mag',p,{rate:.78,g:.67});play('tick',p,{at:.034,g:.47});
+      }else{
+        const gap=action==='auto'?.126:.235;
+        hiss(ac.currentTime,gap,{type:'bandpass',f:760,f2:3170,g:.48,a:.016},p);
+        play('bolt',p,{rate:.79*rate,g:.79});
+        play('bolt',p,{rate:1.08*rate,at:gap,g:.78});
+        play('thud',p,{at:gap+.014,g:.32});
+      }
+      return;
+    }
     if(mass>1 && (phase===0 || phase===2)){
       play('thud',p,{at:.017,g:mass-.9,rate:1/mass});
       if(shape==='drum') for(let i=1;i<4;i++) play('tick',p,{at:i*.036,g:.14/i,rate:.81});

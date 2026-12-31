@@ -43,6 +43,7 @@ export function swap(gun, at) {
   gun.magazine = { id: next.id, uid: next.uid, fir: next.fir };
   if (next.layers) gun.layers=next.layers; else delete gun.layers;
   gun.mag = next.mag; gun.ammoId = next.ammoId;
+  if(gun.mag>0)delete gun.needsRack;
   return null;
 }
 

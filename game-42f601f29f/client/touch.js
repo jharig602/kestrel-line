@@ -1,3 +1,4 @@
+import { nextRepack } from '../shared/items/repack.js';
 import { nextWeapon } from '../shared/items/inventory.js';
 import { strengths, makeAssist } from './aimAssist.js';
 import { angleDelta, wrapAngle } from '../shared/core/mathx.js';
@@ -56,10 +57,21 @@ export function installTouch(root, input, tap, game, paper, pause) {
   const reload = btn('reload', 'Reload', e => {
     if (!e?.detail) pad.queued |= BTN.RELOAD; // keyboard and accessibility clicks
   });
+  let reloadFinger=null, packable=false, packInv, packKey;
+  reload.setAttribute('aria-label','Tap to reload, hold to repack');
   reload.onpointerdown = e => {
     if (controls.hidden || reload.disabled || e.button !== 0) return;
     e.preventDefault();
     pad.queued |= BTN.RELOAD;
+    if(packable && reloadFinger===null){
+      reloadFinger=e.pointerId;reload.setPointerCapture(reloadFinger);
+      pad.held|=BTN.RELOAD;
+    }
+  };
+  reload.onpointerup=reload.onlostpointercapture=reload.onpointercancel=e=>{
+    if(e.pointerId!==reloadFinger)return;
+    pad.held&=~BTN.RELOAD;
+    reloadFinger=null;
   };
   const swap = btn('swap', 'Swap', () => { const slot = nextWeapon(game); if (slot) press(slot); });
   const mode = btn('mode', 'Mode', () => press('mode'));
@@ -77,7 +89,12 @@ export function installTouch(root, input, tap, game, paper, pause) {
     const canLoad = !!def && (gun.jam>=9 || (reserve !== 0 && !gun.reloading && gun.mag < capacityOf(gun)));
     const low = canLoad && gun.mag <= capacityOf(gun) * .25;
     // Don't rewrite DOM attributes on every frame.
-    disable(reload, !canLoad);
+    const key=gun && [gun.uid,gun.id,gun.mag].join('/');
+    if(game.inv!==packInv || key!==packKey){
+      packInv=game.inv;packKey=key;
+      packable=!!nextRepack(packInv,gun);
+    }
+    disable(reload, !canLoad && !packable && reloadFinger===null);
     reload.classList.toggle('needs-ammo', low);
     const canSwap = !!other;
     const canSwitchMode = !!def && def.modes.length > 1;
@@ -182,6 +199,7 @@ export function installTouch(root, input, tap, game, paper, pause) {
     }
   }
   function release(keepStance = false) {
+    reloadFinger=null;
     for (const el of owners.keys()) end(el, true);
     if (heldStances.has(crouch) || !toggled('touch','crouch')) pad.held &= ~BTN.CROUCH;
     if (heldStances.has(prone) || !toggled('touch','prone')) pad.held &= ~BTN.PRONE;

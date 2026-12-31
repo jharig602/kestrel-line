@@ -9,6 +9,7 @@ export function pushRounds(it,id,n) {
   if (it.mag && it.ammoId!==id) it.layers=[...loadOrder(it),[id,n]];
   else if (it.layers) it.layers=[...it.layers.slice(0,-1),[id,it.layers.at(-1)[1]+n]];
   it.mag+=n;
+  if(it.needsRack)delete it.needsRack;
   it.ammoId=id;
 }
 

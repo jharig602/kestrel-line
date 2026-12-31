@@ -237,11 +237,11 @@ export function unpackHealth(arr) {
 }
 
 export function packWeapon(w) {
-  return [w.mag, Math.round(w.reloading * 100), Math.round(w.durability), w.mode === 'auto' ? 1 : 0, Math.round(w.jam * 100), w.ammoId, ...(w.layers ? [w.layers] : [])];
+  return [w.mag, Math.round(w.reloading * 100), Math.round(w.durability), w.mode === 'auto' ? 1 : 0, Math.round(w.jam * 100), w.ammoId, ...(w.needsRack ? [w.layers??null,w.needsRack] : w.layers ? [w.layers] : [])];
 }
 
 export function unpackWeapon(a) {
-  return { mag: a[0], ammoId:a[5], layers:a[6], reloading: a[1] / 100, durability: a[2], mode: a[3] ? 'auto' : 'semi', jam: (a[4] || 0) / 100 };
+  return { mag: a[0], ammoId:a[5], layers:a[6]??undefined, ...(a[7]>0 && a[7]<=1?{needsRack:a[7]}:{}), reloading: a[1] / 100, durability: a[2], mode: a[3] ? 'auto' : 'semi', jam: (a[4] || 0) / 100 };
 }
 
 export function readSnapshot(msg) {

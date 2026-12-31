@@ -51,6 +51,9 @@ function rig(gp = make()) {
   const r = rig(); r.press(7); r.g.poll(0.008); r.press(7, false); r.g.poll(0.008); assert.ok(r.command().buttons & BTN.FIRE); assert.ok(!(r.command().buttons & BTN.FIRE));
   r.gp.buttons[7] = { pressed: false, value: 0.6 }; r.run(); assert.ok(r.command().buttons & BTN.FIRE, 'a trigger half in counts'); r.press(7, false);
   r.tap(2); assert.ok(r.command().buttons & BTN.RELOAD); assert.ok(!(r.command().buttons & BTN.RELOAD));
+  r.press(2);
+  for(let i=0;i<20;i++){r.run(.035);assert(r.command().buttons & BTN.RELOAD);}
+  r.press(2,false);r.run();assert(!(r.command().buttons & BTN.RELOAD));
 }
 { // Crouch, and hold it to lie down.
   const r = rig(); r.tap(1); assert.ok(r.command().buttons & BTN.CROUCH); r.tap(1); assert.ok(!(r.command().buttons & BTN.CROUCH));

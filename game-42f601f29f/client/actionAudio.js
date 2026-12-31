@@ -34,15 +34,23 @@ export function workCues(play) {
     if (id !== key) { key = id; cursor = -1; last = -Infinity; }
     let index, cue;
     if (a.kind === 'pack' && a.each > 0) {
-      index = Math.floor(elapsed / a.each);
-      cue = a.op === 'unload' ? 'eject' : 'round';
+      if(a.rack && elapsed<a.rack){
+        if(elapsed<.4*a.rack)return;
+        index=0;cue='bolt';
+      }else{
+        index=Math.floor((elapsed-(a.rack||0))/a.each)+(a.rack?1:0);
+        cue=a.op==='unload'?'eject':'round';
+      }
     } else {
       // Relay has its own dispatch sound. Don't play the search gesture over it.
       const row = phases[a.kind === 'eat' && a.motion === 'drink' ? 'drink' : a.kind]
         || (['heal','stabilize','lift'].includes(a.kind) && (phases[a.motion] || phases.dress));
       if (!row) return;
       index = 0;
-      while (elapsed >= row[index+1]*a.time) index += 2;
+      const progress=a.kind==='insert' && a.rack ?
+        Math.min(.78,.78*elapsed/(a.time-a.rack)) + .22*Math.max(0,elapsed-a.time+a.rack)/a.rack :
+        elapsed/a.time;
+      while (progress >= row[index+1]) index += 2;
       cue = row[index];
     }
     if (index <= cursor) return;
@@ -60,7 +68,7 @@ export function gunCues(own,play) {
     if (w.jam >= 9 && (jam < 9 || (firing && !held))) play('jam');
     else if (w.jam > 0 && w.jam < 9 && (!jam || jam >= 9)) play('mag');
     else if (!w.jam && jam > 0 && jam < 9) play('bolt');
-    else if (firing && !held && !w.mag && !w.reloading && !w.justFired && !w.jam) own.dry();
+    else if (w.dryFire ?? (firing && !held && !w.mag && !w.reloading && !w.justFired && !w.jam)) own.dry();
     jam=w.jam || 0; held=firing;
     if(ads!==shouldered && !firing && !w.jam && !w.reloading && w.mods){
       const {grip,stock,optic}=w.mods;

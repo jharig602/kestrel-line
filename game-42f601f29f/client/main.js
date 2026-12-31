@@ -1,3 +1,4 @@
+import { reloadInput } from './reloadInput.js';
 import { fieldRoute } from './ui/fieldRoute.js';
 import {startLog,fieldLog} from './ui/missionIndex.js';
 import { pointerAim, bearingPitch } from './bodyAim.js';
@@ -181,7 +182,7 @@ const showOver = (...page) => { over.firstChild?.dispose?.(); over.replaceChildr
 let cameraOffline=false;
 function setMode(mode) {
   cameraOffline=false;
-  trackWork(null); trackField(null); trackGun(null); travel(null);
+  reloadButton(0); trackWork(null); trackField(null); trackGun(null); travel(null);
   sound.dull(0);
   if (mode==='menu') sound.musicScene('menu');
   else if (training) sound.musicScene(null);
@@ -1057,7 +1058,8 @@ function openChart(section){
 
 const trackWork=workCues(sound.handling), trackField=fieldCues(sound.handling);
 const trackGun=gunCues(sound.own,sound.handling);
-let accum = 0, last = performance.now(), heldBefore = 0;
+const reloadButton=reloadInput();
+let accum = 0, last = performance.now();
 const prev = { x: 0, y: 0 };
 let others = [];
 
@@ -1069,8 +1071,10 @@ function commandTick() {
   if (gamepad.live()) gamepad.adjust(cmd, me, others, pred, view, training?.sim); else touch?.adjust(cmd, me, others, pred, view, training?.sim);
   if (input.hands()?.aim != null) cmd.pitch = bearingPitch(view.level?.map, me, others, cmd.aim);
   if (throws.active() || game.bagOpen || paper.firstChild || pause.firstChild) cmd.buttons &= ~(BTN.FIRE | BTN.ADS);
-  // With a box open, holding the reload button is one reload and not one after another: each of them keeps the hands from the loot.
-  const pressed = cmd.buttons; if (game.box && heldBefore & BTN.RELOAD) cmd.buttons &= ~BTN.RELOAD; heldBefore = pressed;
+  const allowPack=!training && !game.bagOpen && !game.down && !game.box && !game.watching &&
+    !game.result && !game.dead && !pause.firstChild && !paper.firstChild && !throws.active() &&
+    !document.hidden && document.hasFocus() && input.active;
+  cmd.buttons=reloadButton(cmd.buttons,me.weapon,allowPack?game.inv:null,SIM.DT);
   if (game.bagOpen || paper.firstChild) cmd.aim = me.aim;
   if(game.vitals?.[3])cmd.buttons=game.vitals[3]===2?0:BTN.WALK;
   const floor = game.down && !game.down.helped && !!(me.weapon && weapon(me.weapon.id)?.sidearm);

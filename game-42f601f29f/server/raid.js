@@ -43,7 +43,7 @@ import {calendarAt,raidDay,solar,EPOCH,YEAR_S} from '../shared/world/year.js';
  */
 
 import { SIM, NET, RAID, SOUND, ACTION, MOVE, STRAIN, NEEDS, SQUAD, BOT, LEVELS } from '../shared/tuning.js';
-import { reloadWork, reloadFactor, switchWork, switchAction, advanceSwitch } from '../shared/sim/weapon.js';
+import { reloadWork, rackDelay, advanceReload, reloadSeconds, reloadFactor, switchWork, switchAction, advanceSwitch } from '../shared/sim/weapon.js';
 import { hasBeam, nightSight } from '../shared/sim/beams.js';
 import { makeWorld, addActor, removeActor, stepWorld } from '../shared/sim/world.js';
 import { remoteAction, steerDevice, deviceSnapshot, tickDevices } from './drones.js';
@@ -69,6 +69,7 @@ import { stress, settle, needs, deafen, clearEars, tension, handsOf, thirsty, hu
 import { kindOf, sameRegion, partName } from '../shared/items/body.js';
 import { PARTS } from '../shared/items/armour.js';
 import { weapon } from '../shared/items/weapons.js';
+import { nextRepack } from '../shared/items/repack.js';
 import { cancelReload, retrofit, spareLocations, swap, service } from '../shared/items/magazines.js';
 import { postStatus } from '../shared/data/postmaster.js';
 import { evidenceSites } from '../shared/world/evidenceSites.js';
@@ -879,12 +880,18 @@ export function acceptCommands(raid, conn, cmds) {
  * so a burst is absorbed instead of becoming permanent latency.
  */
 function drainCommand(p) {
-  if (p.queue.length === 0) return p.last;
+  if (p.queue.length === 0) {
+    // A disconnected controller must not keep loading on the last input.
+    if(p.last.buttons&BTN.REPACK && ++p.repackMisses>Math.ceil(SIM.HZ*.25))
+      p.last={...p.last,buttons:p.last.buttons&~BTN.REPACK};
+    return p.last;
+  }
+  p.repackMisses=0;
   let cmd = p.queue.shift();
   if (p.queue.length > NET.INPUT_QUEUE_TARGET) {
     const next = p.queue.shift();
     // A tap that lived entirely in the skipped command must still count.
-    cmd = { ...next, buttons: next.buttons | cmd.buttons };
+    cmd = { ...next, buttons: next.buttons | (cmd.buttons & ~BTN.REPACK) };
   }
   p.last = cmd;
   return cmd;
@@ -907,6 +914,7 @@ function begin(raid, p, action) {
 }
 function stopAction(p, why = null) {
   if (!p.action) return;
+  if(p.action.repack && p.action.n>0)p.repackDone=true;
   // Hands on a pickup, and they pull the trigger: that pull counts. A single-shot gun waits for a fresh one, so it would only have let go of the loot.
   if ((p.action.kind === 'transfer' || p.action.kind === 'backpack') && p.last?.buttons & BTN.FIRE && p.actor.weapon) p.actor.weapon.triggerHeld = false;
   p.action = null;
@@ -918,7 +926,8 @@ function sendAction(p) {
   const a = p.action;
   p.conn.send({ t: 'act', a: a ? { kind: a.kind, motion: a.motion, part: a.kind === 'heal' ? a.part : undefined, other: !!a.to, each: a.each, uid: a.uid, op: a.op,
     order:a.queue?[a.uid,...a.queue.map(q=>q.uid)]:undefined,
-    label: a.queue?.length?a.label+' · +'+a.queue.length+' queued':a.label, time: a.time * (a.factor || 1), left: a.left * (a.factor || 1) } : null });
+    label: a.queue?.length?a.label+' · +'+a.queue.length+' queued':a.label, ...(a.rack?{rack:a.rack}:{}),
+    time:reloadSeconds(a.time,a.factor||1,a.rack), left:reloadSeconds(a.left,a.factor||1,a.rack) } : null });
 }
 
 // The empty grid is the receipt. Never put a personal copy in the bot/shared
@@ -1147,7 +1156,7 @@ function startHeal(raid, p, uid, part, who = p, boxId = null) {
   return null;
 }
 /** Rounds move one at a time in either direction. Stopping keeps completed transfers. `one` is a single round, and asking again adds another. */
-function startPacking(raid, p, m, boxId) {
+function startPacking(raid, p, m, boxId, repack=false) {
   const unloading = m.op === 'unload', ammo = unloading ? null : m.ammo;
   const same = p.action?.kind === 'pack' && p.action.boxId === boxId && p.action.uid === m.uid && p.action.op === m.op && p.action.ammo === ammo ? p.action : null;
   if (p.actor.weapon?.reloading || p.action && !same) return 'Your hands are busy';
@@ -1160,9 +1169,11 @@ function startPacking(raid, p, m, boxId) {
   const most = unloading ? it.mag : Math.min(capacityOf(it) - it.mag, countCarried(p.inv, ammo));
   const n = Math.min(most, m.one ? (same?.n || 0) + 1 : Infinity);
   if (!same) {
-    const each = ACTION.ROUND * handsOf(p.actor);
-    begin(raid, p, { kind: 'pack', boxId, seated: it.magazine?.uid, op: m.op, uid: m.uid, ammo, n, each, time: n * each,
-      label: unloading ? 'Unloading rounds' : 'Loading rounds' });
+    const each = ACTION.ROUND * handsOf(p.actor), rack=unloading?0:rackDelay(it);
+    begin(raid, p, { kind: 'pack', boxId, seated: it.magazine?.uid, op: m.op, uid: m.uid, ammo, n, each, rack, time: n * each+rack,
+      ...(repack?{repack:true,gun:p.actor.weapon.uid}:{}),
+      label: repack ? 'Packing '+itemDef(it.id).name+' · '+itemDef(ammo).name :
+        unloading ? 'Unloading rounds' : 'Loading rounds' });
     return null;
   }
   same.left += (n - same.n) * same.each; same.time += (n - same.n) * same.each; same.n = n; sendAction(p);
@@ -1600,7 +1611,7 @@ function handleRequest(raid, conn, m, finishing) {
       if (!gun || !itemDef(gun.id).magId || !mag?.entry || !fitsMag(gun, mag.item)) return 'Select a matching magazine';
       // Keep only the two IDs until the work is done. Switching, dropping or
       // cancelling must never move a magazine or silently pick another spare.
-      begin(raid, p, { kind: 'insert', motion: gun === a.weapon ? 'reload' : 'exchange', uid: m.uid, part: m.part, from: mag.c, source: mag.root, factor: reloadFactor(a),
+      begin(raid, p, { kind: 'insert', motion: gun === a.weapon ? 'reload' : 'exchange', uid: m.uid, part: m.part, from: mag.c, source: mag.root, factor: reloadFactor(a), rack:rackDelay(gun),
         time: reloadWork(a, gun, mag.root) + fumble(raid, p, 'magazine'), label: 'Reloading ' + itemDef(gun.id).name });
       return null;
     }
@@ -1854,6 +1865,23 @@ function coverExit(raid,p,zone) {
   }
 }
 
+function repackHeld(p,cmd){
+  const a=p.actor;
+  return !!(cmd.buttons&BTN.REPACK) && !(cmd.buttons&(BTN.RELOAD|BTN.FIRE|BTN.PILOT)) &&
+    a.alive && !a.health.down && !p.awayAt && !p.towing && !p.drone && p.open===null &&
+    !p.over && a.weapon && !a.weapon.jam;
+}
+
+function repackStep(raid,p){
+  if(!(p.last.buttons&BTN.REPACK)){p.repackDone=false;return;}
+  if(p.repackDone || p.action || p.waiting?.length || p.actor.weapon?.reloading)return;
+  if(!repackHeld(p,p.last) || p.actor.busy)return;
+  const job=nextRepack(p.inv,p.actor.weapon);
+  if(!job){p.repackDone=true;return;}
+  const error=startPacking(raid,p,{op:'load',uid:job.uid,ammo:job.ammo},null,true);
+  if(error){p.repackDone=true;p.conn.send({t:S2C.NOTE,text:error});}
+}
+
 function stepPlayer(raid, p) {
   const a = p.actor;
   if (p.over) return;
@@ -1918,7 +1946,7 @@ function stepPlayer(raid, p) {
     // Work and gait use the same units as stepWeapon. Resync the progress bar
     // only when the player changes pace.
     const factor = reloadFactor(a);
-    act.left -= SIM.DT / factor;
+    act.left=advanceReload(act.left,SIM.DT,factor,act.rack);
     if (act.left <= 0) {
       const gun = locate({inv:p.inv},act.uid)?.item;
       const improved = gun && locate({inv:p.inv},act.part)?.item.mag > gun.mag;
@@ -1956,7 +1984,7 @@ function stepPlayer(raid, p) {
     // A trigger or a reload is somebody who has changed their mind.
     else if (act.kind === 'pack' && p.last.buttons & (BTN.FIRE | BTN.RELOAD)) stopAction(p);
     else if ((act.left -= SIM.DT, act.kind === 'pack') && !packRounds(raid, p, act)) stopAction(p);
-    else if (act.left <= 0) {
+    else if (act.left <= 0 || (act.kind==='pack' && act.n===0)) {
       stopAction(p);
       if (act.kind === 'pack') { /* the last round just moved */ }
       else if(act.kind==='transfer')finishTransfer(raid,p,act);
@@ -2001,6 +2029,7 @@ function stepPlayer(raid, p) {
     }
   }
   takeWaiting(raid, p);
+  repackStep(raid,p);
   stepReach(raid, p);
   if (p.open !== null) {
     const c = raid.containers.get(p.open) || raid.ground.get(p.open);
@@ -2232,6 +2261,10 @@ export function tickRaid(raid) {
     if (!d) return null;
     if (!d.skill) {
       const cmd = drainCommand(d);
+      if(d.action?.repack && (!repackHeld(d,cmd) || actor.weapon.uid!==d.action.gun)){
+        stopAction(d);
+        if(actor.weapon && cmd.buttons&BTN.FIRE)actor.weapon.triggerHeld=false;
+      }
       if (actor.health.down) return { ...cmd, buttons: BTN.PRONE | (pistolOut(actor) && !lifterOf(raid, d) ? cmd.buttons & (BTN.FIRE | BTN.RELOAD) : 0) };
       if(d.towing)return {...cmd,buttons:d.carrying?0:BTN.WALK};
       if (cmd.buttons & BTN.PILOT) {

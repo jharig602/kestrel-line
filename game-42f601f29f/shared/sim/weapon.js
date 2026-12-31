@@ -39,10 +39,33 @@ export function reloadFactor(actor) {
 }
 
 // The selected gun can be in a bag or another slot during an inventory reload.
-export function reloadWork(actor, gun, source = actor.magSource) {
+// Only a fresh dry trigger pull arms this delay. A last live round,
+// holding automatic fire, or looking at an empty magazine does not.
+export const rackDelay = gun => gun?.needsRack && !gun.mag ? Number(gun.needsRack) : 0;
+
+function proficiency(actor,gun){
+  return (actor.training?.reload || 1)*(1-.005*mastery(actor,gun.id));
+}
+
+// Loading is measured in stationary work units. Cycling the action is
+// trained separately from access and gait. Split the tick at the boundary.
+export function reloadSeconds(left,factor,rack=0){
+  return Math.max(0,left-rack)*factor+Math.min(left,rack);
+}
+export function advanceReload(left,dt,factor,rack=0){
+  const seconds=reloadSeconds(left,factor,rack)-dt;
+  if(seconds<1e-8)return 0;
+  return seconds<=rack ? seconds : rack+(seconds-rack)/factor;
+}
+
+export function reloadWork(actor,gun,source=actor.magSource){
+  return loadWork(actor,gun,source)+rackDelay(gun);
+}
+
+function loadWork(actor, gun, source = actor.magSource) {
   const def = weapon(gun.id);
   const access = def.shellTime ? 1 : source === 'rig' ? .8 : source === 'bag' ? 1.3 : 1;
-  return (actor.fallen ? FLOOR.RELOAD : 1) * (actor.training?.reload || 1) * (1 - .005 * mastery(actor,gun.id)) * access * (def.shellTime || def.reloadTime) * (actor.health ? reloadOf(actor.health) : 1) * handsOf(actor);
+  return (actor.fallen ? FLOOR.RELOAD : 1) * proficiency(actor,gun) * access * (def.shellTime || def.reloadTime) * (actor.health ? reloadOf(actor.health) : 1) * handsOf(actor);
 }
 
 // Fitted hardware matters on both guns. Count every part and the seated
@@ -57,7 +80,7 @@ export function switchWork(actor, from, to) {
   // Compare against a full reload of the weapon being put away. Fixed-feed
   // actions use a complete cylinder/tube, not one shell. Access, injuries
   // and stress use the same multipliers as an ordinary reload.
-  const reload=reloadWork(actor,from)*(current.shellTime ? current.magSize : 1);
+  const reload=loadWork(actor,from)*(current.shellTime ? current.magSize : 1);
   const kg=hardwareKg(from)+hardwareKg(to);
   const handling=kg+.12*(current.weight+next.weight);
   // A bounded curve leaves an advantage even with every socket filled.
@@ -65,8 +88,8 @@ export function switchWork(actor, from, to) {
   const h=actor.health, draw=h ? drawOf(h) : 1;
   if (next.sidearm) return reload/(h ? reloadOf(h) : 1)*draw*(.83+.14*handling/(handling+1.6));
   // Always allow more time than a bag reload, including the heaviest drum.
-  const sling=Math.max(reload, reloadWork(actor,from,'bag')*(current.shellTime ? current.magSize : 1),
-    reloadWork(actor,to,'pockets')*(next.shellTime ? next.magSize : 1));
+  const sling=Math.max(reload, loadWork(actor,from,'bag')*(current.shellTime ? current.magSize : 1),
+    loadWork(actor,to,'pockets')*(next.shellTime ? next.magSize : 1));
   return sling*1.12*draw+.18+.16*handling;
 }
 
@@ -99,7 +122,7 @@ export function stepWeapon(actor, cmd, dt) {
   if (!w) return 0;
   const def = weapon(w.id);
 
-  w.justFired = false; w.firedAmmo = null;
+  w.justFired = false; w.firedAmmo = null; w.dryFire = false;
 
   if (w.cooldown > 0) w.cooldown = Math.max(0, w.cooldown - dt);
   // A stoppage holds up everything below, so a reload under way would never end.
@@ -130,13 +153,13 @@ export function stepWeapon(actor, cmd, dt) {
 
   // --- reloading ---------------------------------------------------------------
   if (w.reloading > 0) {
-    w.reloading = Math.max(0, w.reloading - dt / reloadFactor(actor));
+    w.reloading = advanceReload(w.reloading,dt,reloadFactor(actor),rackDelay(w));
     if (w.reloading === 0) {
       if (w.magazine !== undefined && actor.reserve !== null) {
         // The server exchanges the actual items after the tick. Prediction
         // only needs the next count until the matching kit update arrives.
         if (actor.inv) w.swapPending = true;
-        else { w.mag = actor.reserve; delete w.layers; }
+        else { w.mag = actor.reserve; delete w.layers; if(w.mag>0)delete w.needsRack; }
         w.triggerHeld = held(cmd, BTN.FIRE);
         return 0;
       }
@@ -172,8 +195,14 @@ export function stepWeapon(actor, cmd, dt) {
   // Semi-automatic needs the trigger released between rounds; holding it must not empty
   // the magazine.
   if (w.mode === FIRE_MODE.SEMI && wasHeld) return 0;
+  if (w.mag <= 0) {
+    if (!wasHeld && !actor.sprinting) {
+      w.dryFire=true;
+      w.needsRack=proficiency(actor,w);
+    }
+    return 0;
+  }
   if (w.cooldown > 0 || w.jam > 0) return 0;
-  if (w.mag <= 0) return 0;
 
   // You cannot fire mid-sprint - the gun is not up. This is what makes sprinting a real
   // commitment rather than a free movement upgrade.

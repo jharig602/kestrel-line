@@ -1,3 +1,4 @@
+import { nextRepack } from '../../shared/items/repack.js';
 import { objectiveHud } from './objectiveHud.js';
 import { cap } from './padGlyph.js';
 import { style } from '../padmap.js';
@@ -112,6 +113,7 @@ export function figure() {
 
 import { bindHud } from './hudLayout.js';
 export function makeHud(root, fieldKit) {
+  let packInventory, packGun, canPack=false;
   const canvas = h('canvas.overlay'), g = canvas.getContext('2d');
   const body = figure(), meters=healthBars();
   const stamina = h('b'), ammoCue = h('span.ammo-cue',{role:'status'});
@@ -284,8 +286,15 @@ export function makeHud(root, fieldKit) {
         const fireMode=automatic?'Auto':'Single';
         const load=w.mag>0?itemDef(w.ammoId).name:'';
         const cycling=w.reloading>0;
+        const dry=!w.mag && me.reserve===0;
+        if(dry && (packInventory!==s.inv || packGun!==w)){
+          packInventory=s.inv; packGun=w;
+          canPack=!!nextRepack(s.inv,w);
+        }
         const state=w.jam>=9 ? 'Jam · '+reload+' to clear' : w.jam>0 ? 'Clearing…' :
+          cycling && w.needsRack && w.reloading<=w.needsRack ? (def.cylinder?'Closing cylinder…':def.shellTime?'Cycling…':'Racking…') :
           cycling ? 'Reload'+(reloadFactor(me)>1?(me.sprinting?' · Run':' · Walk'):'') :
+          dry && canPack ? 'Hold '+(touchLayout?'Reload':reload)+' · Repack' :
           missing ? (me.reserve===0?'No mag · Bag':'No mag · '+reload) :
           !w.mag ? (me.reserve===0?(w.magazine!==undefined?'Pack mag · Bag':'No ammo'):touchLayout?'Reload':reload+' to reload') :
           fireMode+' · '+load;
