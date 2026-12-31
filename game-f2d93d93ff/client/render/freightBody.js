@@ -1,3 +1,4 @@
+import {serviceAge,trailerRear,trailerFront} from './roadFilm.js';
 import {swept} from './compactBodies.js';
 // Full-size delivery van and a short-wheelbase cab-over tractor with
 // a separate refrigerated trailer. All stations use the map's metre grid.
@@ -213,14 +214,21 @@ function tractor(k,f){
 function trailer(k,f){
   const {box,part,round,col,line}=k;
   const skin=['#e3e4da','#d2cab0','#8d3023','#e5ad36','#547186'][(f.x+f.y)%5];
-  const a=-4.869,b=1.794,x=(a+b)/2,len=b-a;
+  const a=trailerRear,b=trailerFront,x=(a+b)/2,len=b-a;
   box(x,1.047,0,len,2.204,2.493,skin,paint);
   box(x,.961,0,len+.032,.124,2.534,steel,metal);
-  box(x,3.238,0,len+.024,.113,2.518,'#cdcac0',paint);
-  // Rolled metal cross-seams, drain gutters and two compressed roof patches.
+  // A shallow arched skin over the insulated box. Sample either side of
+  // the rolled joints, with the outer edges tucked under the gutters.
+  box(x,3.238,0,len+.024,.092,2.518,'#cdcac0',paint);
+  const stations=[a-.009];
+  for(let i=0;i<8;i++)for(const u of [0,.18,.79])stations.push(a+len*(i+u)/8);
+  stations.push(b,b+.009);
+  k.sheet(stations.map(u=>[-1.233,-1.08,-.79,0,.79,1.08,1.233].map(z=>
+    [u,u<a||u>b?3.323:3.35-.014*(z/1.233)**2,z])), '#cdcac0',paint);
+  const age=serviceAge(f),side=age>.58?1:-1;
   for(let i=1;i<=7;i++)box(a+len*i/8,3.345,0,.039,.024,2.466,'#a3a79f',metal);
-  box(-3.472,3.355,-.611,.745,.014,.574,'#adafa9',metal);
-  box(-1.035,3.355,.675,.527,.014,.744,'#c1bfb2',metal);
+  box(-4.07+.9*age,3.34,-.611*side,.745,.014,.574,'#adafa9',metal);
+  box(-.71-.81*age,3.34,.675*side,.527,.014,.744,'#c1bfb2',metal);
   // Front evaporator and roof fan grille.
   box(1.952,2.121,0,.343,1.202,1.556,white,paint);
   box(1.051,3.344,0,1.121,.148,1.625,white,paint);

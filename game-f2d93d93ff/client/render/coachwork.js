@@ -1,3 +1,4 @@
+import {roadFilm} from './roadFilm.js';
 import {salvage} from './salvage.js';
 import {longBodies} from './longBodies.js';
 import {districtCars} from './districtCars.js';
@@ -42,6 +43,7 @@ export function coachwork(b,f){
   throw Error('Unsupported road body '+f.kind);
 }
 export function park(b,f,begin,truck,nativeSize=false){
+  roadFilm(b,begin,f);
   const angle=(f.h>f.w?Math.PI/2:0)+(f.rev?Math.PI:0),c=Math.cos(angle),s=Math.sin(angle);
   const length=Math.max(f.w,f.h);
   const sx=nativeSize?1:truck&&length===4?.805:!truck&&length===5?1.19:1;
