@@ -913,6 +913,8 @@ function crawlStep(c, a, dt, enabled) {
 export function makePerson(scene, look, { me = false, studio = null } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bones = BIND.map(() => new THREE.Bone());
   const turn = {feet:[0, 0], ready:false};
+  const travel = {ready:false}, ankle = new THREE.Vector3(), pelvisInverse = new THREE.Quaternion();
+  const soleAngles = new THREE.Euler(), soleRotation = new THREE.Quaternion(), ankleRotation = new THREE.Quaternion();
   const [hips, chest, head, gun] = bones, legs = LEG.map((k) => bones.slice(k, k + 3));
   root.add(body); body.add(hips, chest); chest.add(head, gun, ...bones.slice(10,14)); gun.add(bones[14]);
   head.position.set(0.01, 0.45, 0); gun.position.set(0, 0.2, 0);
@@ -991,14 +993,33 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
 
     const crawl=p.crawl;
     crawlStep(crawl,a,dt,!studio && !climb && !sensed && a.alive!==false && a.stance===STANCE.PRONE);
-    const speed = Math.hypot(a.vx || 0, a.vy || 0), go = Math.min(1, speed / 1.6);
+    // A remote snapshot can hold its velocity while its position stalls.
+    // Integrate rendered distance, ignoring warps and floor changes. Smooth
+    // only the stance blend, never the distance a support foot must cancel.
+    const walking = !studio && !climb && !sensed && a.alive !== false && a.stance !== STANCE.PRONE;
+    let vx = a.vx || 0, vy = a.vy || 0;
+    let speed = Math.hypot(vx, vy), distance = walking ? 0 : speed * dt;
+    if (walking && travel.ready && travel.floor === a.z && dt > 0 && dt < .25) {
+      const dx = a.x - travel.x, dy = a.y - travel.y, d = Math.hypot(dx, dy);
+      if (d <= Math.max(.08, dt * 7)) {
+        distance = d;
+        speed = damp(travel.speed, d / dt, 22, dt);
+        // Preserve the heading while a held frame's free boot settles.
+        vx = d > 1e-6 ? dx : travel.vx;
+        vy = d > 1e-6 ? dy : travel.vy;
+      }
+    }
+    travel.ready = walking;
+    travel.x = a.x; travel.y = a.y; travel.floor = a.z;
+    travel.speed = speed; travel.vx = vx; travel.vy = vy;
+    const go = Math.min(1, speed / 1.6);
     p.crouch = damp(p.crouch, a.stance === STANCE.STAND ? 0 : 1, 12, dt);
     p.prone = damp(p.prone, a.stance === STANCE.PRONE ? 1 : 0, 9, dt);
     p.kick = damp(p.kick, 0, 18, dt);
 
     // Legs go where you are going; the body goes where you are looking.
     let yaw = 0, back = 1;
-    if (speed > 0.2) { yaw = angleDelta(a.aim, Math.atan2(a.vy, a.vx)); if (Math.abs(yaw) > 1.8) { yaw += yaw > 0 ? -Math.PI : Math.PI; back = -1; } }
+    if (speed > 0.2) { yaw = angleDelta(a.aim, Math.atan2(vy, vx)); if (Math.abs(yaw) > 1.8) { yaw += yaw > 0 ? -Math.PI : Math.PI; back = -1; } }
     let facing=1;
     if(climb){
       yaw=angleDelta(a.aim,Math.atan2(climb.dy,climb.dx));
@@ -1018,20 +1039,27 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     p.plant=climb ? damp(p.plant||0,speed<.02?1:0,21,dt) : 0;
     if(climb)p.walk=climb.t*Math.PI;
     else if(crawl.ready) p.walk=crawl.phase*Math.PI;
-    else p.walk += speed * dt / (reach * SCALE * 1.32) * back;
-    const bob = Math.cos(p.walk * 2) * 0.018 * go * (1 + run), hipY = HIP_Y - (climb?.098:.012) - low * 0.33 - go * 0.018 - run * 0.03 + bob;
+    else p.walk += distance / (reach * SCALE * 1.32) * back;
+    // Walk over an extended support leg. Running instead compresses it
+    // on landing and lifts the body during the interval between steps.
+    const grounded = walking && !action && p.prone < .025 && speed > .02;
+    const bob = Math.cos(p.walk * 2) * 0.018 * go * (grounded ? -1 + 3 * run : 1 + run), hipY = HIP_Y - (climb?.098:.012) - low * 0.33 - go * 0.018 - run * 0.03 + bob;
     // Transfer weight onto the planted leg. The pelvis leads the shoulders
     // slightly and settles over the feet as the stride shortens.
     const shift = Math.sin(p.walk) * go * (1 - p.prone);
     const weight = planted ? (turn.lead ? 1 : -1) * turn.lift * .023 : 0;
-    hips.position.set(0, hipY, shift * .021 + weight);
+    // Unlock the knees slightly under load. Keep this settling below the
+    // waist so it never steers the weapon or pulls the head down with it.
+    const settle = grounded ? .014 * go * (1 - low) : 0;
+    hips.position.set(0, hipY - settle, shift * .021 + weight);
     // Once horizontal, pelvis yaw would turn a strafe into a vertical
     // scissor. A crawler keeps the hips behind the shoulders instead.
     const stride = Math.cos(p.walk);
     hips.rotation.set(-shift * .038, -(p.legYaw + stride * go * .045 * back) * (1 - p.prone), 0);
+    if (grounded) pelvisInverse.copy(hips.quaternion).invert();
     legs.forEach((leg, k) => {
       leg[1].rotation.x=0;
-      if (leg[2].rotation.y) leg[2].rotation.y = 0;
+      if (leg[2].rotation.x || leg[2].rotation.y) leg[2].rotation.set(0, 0, 0);
       if(climb && p.prone<.5){
         // One boot stays fixed at the tread centre. The other clears the
         // nose and lands two treads ahead. Reversing retraces this pose.
@@ -1046,19 +1074,54 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
         leg[0].rotation.x=0;leg[0].rotation.y=0;
         return;
       }
-      // Keep the centre of the planted step travelling at ground speed.
-      // The slope at mid-stance matches the 1.32 cadence above. Ease into
-      // heel contact and push off the toe near the limits of leg reach.
-      const side = k ? -1 : 1, c = side * stride, c2 = c * c;
+      const side = k ? -1 : 1, moving = Math.min(1, speed / (grounded ? .72 : 1.3)), still = 1 - moving;
+      const rest = (k ? .1 : -.09) * (1 + low * 1.3);
+      let bank = -side * (.025 + .024 * still + low * .055);
+      if (grounded) {
+        // Zero angle is mid-stance. Sweep linearly through the plant,
+        // then swing back on a cubic matching both endpoint velocities.
+        // Faster running needs a shorter time in contact with the ground.
+        const angle = Math.atan2(side * stride, side * Math.sin(p.walk));
+        const t = Math.abs(angle), limit = 1.12 - run * .42;
+        const span = Math.PI - limit, u = Math.max(0, (t - limit) / span);
+        const sweep = t - u*u*(3*limit + span - u*(2*limit));
+        const lift = ease(0, 1, u);
+        const roll = ease(.51 * limit, limit + .15, t);
+        const toe = ((angle > 0 ? .28 : -.47) * roll * (1-lift) - .31 * lift) * moving;
+        // Rotate about the heel on landing and the toe on push-off.
+        const end = toe > 0 ? -.078 : .172, sin = Math.sin(toe), cos = Math.cos(toe);
+        const x = Math.sign(angle) * sweep * reach * 1.32 * SCALE / root.scale.x * moving
+          + rest * still + end * (1 - cos) - .055 * sin;
+        const y = .055 * cos - end * sin + (.094 + .13 * run) * lift * moving;
+        const z = side * HIP_Z - bank * (HIP_Y - .055 - low * .33);
+        // Undo the pelvic sway and twist before solving the leg. The
+        // planted ankle stays over its mark while the hips pass over it.
+        const c = Math.cos(p.legYaw), s = Math.sin(p.legYaw);
+        ankle.set(c*x-s*z, y-hips.position.y, s*x+c*z-hips.position.z).applyQuaternion(pelvisInverse);
+        ankle.z -= side * HIP_Z;
+        const lateral = Math.atan2(-ankle.z, -ankle.y);
+        // A long swing clears the ground rather than stretching the shin.
+        const reachY = Math.sqrt(Math.max(0, (THIGH + SHIN - .005)**2 - ankle.x**2));
+        step(leg, ankle.x, Math.min(reachY, Math.hypot(ankle.y, ankle.z)), toe);
+        leg[0].rotation.x = lateral;
+        leg[0].rotation.y = 0;
+        // The knee may open sideways, but the boot rolls around its
+        // contact edge in the direction of travel, never with the knee.
+        soleAngles.set(0, -p.legYaw, toe);
+        soleRotation.setFromEuler(soleAngles);
+        ankleRotation.multiplyQuaternions(leg[0].quaternion, leg[1].quaternion)
+          .invert().multiply(pelvisInverse).multiply(soleRotation);
+        leg[2].quaternion.copy(ankleRotation);
+        return;
+      }
+      const c = side * stride, c2 = c * c;
       const sweep = c * (1.32 - c2 * (.16 + .16 * c2));
       const lift = Math.max(0, -side * Math.sin(p.walk));
-      const moving = Math.min(1, speed / 1.3), still = 1 - moving;
       const roll = Math.max(0, (Math.abs(c) - .58) / .42);
       const toe = ((c > 0 ? .2 : -.30) * roll * (1 - lift) - lift * .42) * moving;
       const sole = .046 + (toe < 0 ? -.16 : .055) * toe;
-      let x = sweep * reach * moving + (k ? .1 : -.09) * still * (1 + low * 1.3);
+      let x = sweep * reach * moving + rest * still;
       let y = hipY - sole - lift * (.085 + run * .13) * moving * (back > 0 ? 1 : .7);
-      let bank = -side * (.025 + .024 * still + low * .055);
       if (planted && (turn.lift || turn.feet[0] !== turn.feet[1])) {
         // Counter the pelvis rotation at the planted ankle. In the small
         // pivot arc the thigh's outward tilt controls lateral reach.
