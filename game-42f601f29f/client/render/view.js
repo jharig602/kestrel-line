@@ -521,7 +521,8 @@ export function makeView(canvas) {
     const elev=heightAt(view.level?.map,tx,tz);sun.position.set(tx + sx, sy + 8+elev, tz + sz); sun.target.position.set(tx, elev, tz);
   }
 
-  view.snapTo = (me) => { view.target.set(me.x, me.z * FLOOR_H+heightAt(view.level?.map,me.x,me.y), me.y); view.standing = -1; };
+  let cameraCut=0;
+  view.snapTo = (me) => { cameraCut++; view.target.set(me.x, me.z * FLOOR_H+heightAt(view.level?.map,me.x,me.y), me.y); view.standing = -1; };
 
   /**
    * One frame.
@@ -529,7 +530,7 @@ export function makeView(canvas) {
    *   others   interpolated remotes
    */
   const shown = [];
-  view.draw = (me, others, cursor, dt, now) => {
+  view.draw = (me, others, cursor, dt, now, temporal=null) => {
     if (!view.level) return;
     const map = view.level.map;
     view.level.controls(dt);
@@ -652,7 +653,10 @@ export function makeView(canvas) {
 
     view.fx.update(dt, view.target, effectHeight(), me.z===map.basement,
       (x,y)=>lineOfSight(grid,eye.x,eye.y,x,y));
-    finish.begin(); gl.setClearColor(0, 1); gl.render(scene, cam); finish.finish(now, cam);
+    finish.begin(); gl.setClearColor(0, 1);
+    if(temporal)temporal.draw(view,now,cameraCut);
+    else gl.render(scene,cam);
+    finish.finish(now,cam);
   };
 
   return view;
