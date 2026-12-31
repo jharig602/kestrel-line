@@ -1,3 +1,4 @@
+import {fogDiffusion} from './impactLight.js';
 import {groundReturn} from './wallLight.js';
 import {surfaceClimate} from '../accumulation.js';
 import {mirrorField} from './puddles.js';
@@ -338,14 +339,14 @@ export function makeView(canvas) {
     // The existing shadow light follows the moon at night. Under clouds
     // trade its directional contrast for a softer sky, retaining path detail.
     const moon=Math.max(0,-Math.sin(hour));
-    const overcast=cloud*cloud;
+    const overcast=cloud*cloud, diffusion=fogDiffusion(fog,rain,snow);
     // Keep contact shadows legible at noon, soften them under low sun and cloud.
-    sun.shadow.radius=(touchLayout?1.85:2.25)+.82*overcast+.48*(1-noon);
+    sun.shadow.radius=(touchLayout?1.85:2.25)+.82*overcast+.48*(1-noon)+2.2*diffusion;
     sun.color.lerp(blend.set(0xc4d3e4),overcast*.58);
     // Night is dark enough to want a lamp or night vision. Snow and a high moon still give something back.
-    sun.intensity=(.74+.62*moon+2.58*day+.71*noon)*(1-.82*overcast);
-    fill.intensity=.18+.12*day+.14*overcast;
-    hemi.intensity=.47+.21*day+(.19+.45*day)*overcast;
+    sun.intensity=(.74+.62*moon+2.58*day+.71*noon)*(1-.82*overcast)*(1-.82*diffusion);
+    fill.intensity=.18+.12*day+.14*overcast+(.07+.25*day)*diffusion;
+    hemi.intensity=.47+.21*day+(.19+.45*day)*overcast+(.10+.48*day)*diffusion;
     // A diagonal solar arc leaves a readable cast shadow even at noon.
     direction[0]=24*Math.cos(hour)-15*Math.sin(hour);
     direction[1]=4.5+21*Math.max(0,c.sun.altitude)+14*moon;

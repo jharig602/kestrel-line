@@ -1,3 +1,4 @@
+import {particleVertex,stain,tracerMaterial} from './impactLight.js';
 import { makePowder } from './powder.js';
 import {actorFlames} from './actorFlames.js';
 import {heightAt} from '../../shared/world/maps/grades.js';
@@ -22,16 +23,19 @@ const DUST = {
 };
 
 export function makeFx(scene,mobile=false) {
-  let terrain;
+  let terrain,levelFloors;
+  const clock={value:0},uLamp={value:null};
   // --- particles --------------------------------------------------------------------
   const pos = new Float32Array(MAX_P * 3), col = new Float32Array(MAX_P * 4), siz = new Float32Array(MAX_P);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('tint', new THREE.BufferAttribute(col, 4)); geo.setAttribute('size', new THREE.BufferAttribute(siz, 1));
-  const uScale = U.uScale;
+  const cold=new Uint8Array(MAX_P);
+  geo.setAttribute('cold',new THREE.BufferAttribute(cold,1));
+  const {uScale,uNight,uVis,uWindow,uSize,uSky,uStorm,uFlash,uTorch,uBeam,uHaze}=U;
   const cloud = new THREE.Points(geo, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uScale },
-    vertexShader: 'attribute vec4 tint; attribute float size; uniform float uScale; varying vec4 vT; void main(){ vT=tint; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=size*uScale/-p.z; }',
-    fragmentShader: `varying vec4 vT;
+    transparent: true, depthWrite: false, uniforms: { uScale,uNight,uVis,uWindow,uSize,uSky,uStorm,uFlash,uTorch,uBeam,uHaze,uLamp },
+    vertexShader:particleVertex,
+    fragmentShader: `varying vec4 vT; varying vec3 vLight;
       void main(){
         vec2 q=2.*gl_PointCoord-1.;
         float d=dot(q,q);
@@ -58,7 +62,7 @@ export function makeFx(scene,mobile=false) {
           rgb*=1.-.23*q.y;
         }
         if(alpha<.01)discard;
-        gl_FragColor=vec4(rgb,alpha);
+        gl_FragColor=vec4(rgb*vLight,alpha);
       }`,
   }));
   cloud.frustumCulled = false; cloud.renderOrder = 5; scene.add(cloud);
@@ -66,29 +70,32 @@ export function makeFx(scene,mobile=false) {
   const powder=makePowder(pos,col,siz,mobile);
   const burning=actorFlames(pos,col,siz,mobile,scene);
   /** alpha of 2 means a hard little chip; anything under 1 is smoke. */
-  const spark = (x, y, z, vx, vy, vz, life, size, c, alpha, { g = 9, drag = 0.4, grow = 0, floor = 0 } = {}) => {
+  const spark = (x, y, z, vx, vy, vz, life, size, c, alpha, { g = 9, drag = 0.4, grow = 0, floor = 0, hot = false } = {}) => {
     if (parts.length >= MAX_P) parts.shift();
-    parts.push({ x, y, z, vx, vy, vz, life, max: life, size, c, alpha, g, drag, grow, floor });
+    parts.push({ x, y, z, vx, vy, vz, life, max: life, size, c, alpha, g, drag, grow, floor, hot });
   };
 
   // --- tracers ----------------------------------------------------------------------
-  const line = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), MAX_T * 2);
+  const line = new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),tracerMaterial(),MAX_T);
   line.frustumCulled = false; line.renderOrder = 6; line.count = 0; scene.add(line);
   const tracers = [], axis=new THREE.Vector3(1,0,0);
 
   // --- marks ------------------------------------------------------------------------
   const flat = new THREE.PlaneGeometry(1, 1); flat.rotateX(-Math.PI / 2);
-  const marks = (map, colour) => {
-    const m = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({ map, color: colour, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), MAX_D);
+  const marks = (geometry,material) => {
+    const m = new THREE.InstancedMesh(geometry,material, MAX_D);
     m.count = 0; m.frustumCulled = false; m.renderOrder = 0; m.userData.next = 0; scene.add(m); return m;
   };
   const splat = splatTexture(), blob = blobTexture();
   // Footprints darken whatever light is on the snow, so they are right by day, by lamp and in the fog.
-  const prints = marks(printTexture(), 0xffffff); Object.assign(prints.material, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor });
-  const blood = marks(splat, 0x5a0d0b), scorch = marks(blob, 0x0c0d10);
+  const prints = marks(flat,new THREE.MeshBasicMaterial({ map:printTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); Object.assign(prints.material, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor });
+  const born=new THREE.InstancedBufferAttribute(new Float32Array(MAX_D),1);
+  const blood=marks(flat.clone().setAttribute('born',born),stain(splat,clock));
+  const scorch=marks(flat,stain(blob));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const stamp = (m, x, y, z, s) => {
     M.compose(V.set(x, y + 0.015 + Math.random() * 0.01, z), Q.setFromAxisAngle(UP, r(6.28)), S.set(s, 1, s * r(1.1, 0.7)));
+    if(m===blood){born.setX(m.userData.next,clock.value);born.needsUpdate=true;}
     m.setMatrixAt(m.userData.next, M); m.userData.next = (m.userData.next + 1) % MAX_D; m.count = Math.min(MAX_D, Math.max(m.count, m.userData.next || MAX_D)); m.instanceMatrix.needsUpdate = true;
   };
 
@@ -110,13 +117,13 @@ export function makeFx(scene,mobile=false) {
     resolveFlames(now,inSight){burning.resolve(now,fx.storey,inSight);},
     clearWeather(){shower.clear();},
     weather(level) {
-      terrain=level.map;
+      terrain=level.map;levelFloors=level.floors;
       shower.reset(level);
       fires=level.map.marks.filter(m=>m.kind==='bus' && !m.z && level.mood.snow>0)
         .map(m=>[m.x+m.w*.5+.96,m.y+m.h*.5]);
       vents = level.mood.snow > 0 ? level.vents : [];
     },
-    setMap(level) { powder.reset(level); burning.clear();fx.weather(level); blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
+    setMap(level) { clock.value=line.count=0;geo.setDrawRange(0,0);powder.reset(level); burning.clear();fx.weather(level); blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
       flashes.forEach((f, i) => { f.t = f.s.material.opacity = U.uFlash.value[i].z = 0; f.fresh = false; });
     },
 
@@ -124,7 +131,7 @@ export function makeFx(scene,mobile=false) {
       const f = flashes[nextFlash]; nextFlash = (nextFlash + 1) % FLASHES;
       f.fresh = true; f.t = 0.055; f.power = power; f.s.position.copy(p); f.s.scale.setScalar(r(0.95, 0.6) * power); f.s.material.rotation = r(6.28);
       if (dir !== null) powder.emit(p,dir,z,def,quiet,remote);
-      if (dir !== null) for (let i = 0; i < 4 * power; i++) { const a = dir + r(0.35, -0.35), s = r(11, 5); spark(p.x, p.y, p.z, Math.cos(a) * s, r(1.4, -0.6), Math.sin(a) * s, r(0.12, 0.05), 0.035, [1, 0.8, 0.42], 2, { g: 4 }); }
+      if (dir !== null) for (let i = 0; i < 4 * power; i++) { const a = dir + r(0.35, -0.35), s = r(11, 5); spark(p.x, p.y, p.z, Math.cos(a) * s, r(1.4, -0.6), Math.sin(a) * s, r(0.12, 0.05), 0.035, [1, 0.8, 0.42], 2, { g: 4, hot:true }); }
     },
     brass(p, dir, shell) { const a = dir + Math.PI / 2 + r(0.4, -0.4), s = r(2.6, 1.5); spark(p.x, p.y, p.z, Math.cos(a) * s, r(2.6, 1.6), Math.sin(a) * s, 1.6, shell ? 0.075 : 0.05, shell ? [0.75, 0.2, 0.14] : [0.9, 0.7, 0.3], 2, { g: 11, floor: fx.base }); },
     base: 0, storey: 0,
@@ -144,7 +151,7 @@ export function makeFx(scene,mobile=false) {
           const a = e.dir + r(1.1, -1.1), speed = metal ? r(9, 3) : r(4.5, 1);
           const chip = metal ? (i % 2 ? [1, .62, .22] : [1, .94, .63]) : glass && i % 2 ? [1, 1, 1] : c;
           spark(e.x, y, e.y, Math.cos(a) * speed, r(2.8, -.5), Math.sin(a) * speed,
-            metal ? r(.29, .12) : r(.5, .2), glass ? r(.09, .04) : r(.06, .03), chip, 2, { floor: y0 });
+            metal ? r(.29, .12) : r(.5, .2), glass ? r(.09, .04) : r(.06, .03), chip, 2, { floor: y0, hot:metal });
         }
         for (let i = 0; i < (powder ? 5 : glass || metal ? 1 : 2); i++) {
           const a = e.dir + r(.6, -.6);
@@ -155,7 +162,7 @@ export function makeFx(scene,mobile=false) {
       } else if (e.kind === EVENT.HIT) {
         if (e.practice) return;
         if (e.onMe) { fx.shake = Math.min(1, fx.shake + 0.25 + e.damage * 0.012); fx.hurt = Math.min(1, fx.hurt + 0.3 + e.damage * 0.012); fx.hurtDirs.push({ a: e.dir, at: now }); }
-        if (e.blocked || e.deflected) { for (let i = 0; i < 6; i++) { const a = e.dir + r(1, -1), s = r(4, 1); spark(e.x, y, e.y, Math.cos(a) * s, r(2.5), Math.sin(a) * s, r(0.35, 0.15), 0.04, [1, 0.86, 0.5], 2, { floor: y0 }); } return; }
+        if (e.blocked || e.deflected) { for (let i = 0; i < 6; i++) { const a = e.dir + r(1, -1), s = r(4, 1); spark(e.x, y, e.y, Math.cos(a) * s, r(2.5), Math.sin(a) * s, r(0.35, 0.15), 0.04, [1, 0.86, 0.5], 2, { floor: y0, hot:true }); } return; }
         const n = Math.min(16, 5 + e.damage * 0.3), away = (e.onMe ? e.dir + Math.PI : e.dir);
         for (let i = 0; i < n; i++) { const a = away + r(0.8, -0.8), s = r(3.8, 0.6); spark(e.x, y, e.y, Math.cos(a) * s, r(2.2, -0.2), Math.sin(a) * s, r(0.55, 0.25), r(0.075, 0.03), [0.5, 0.04, 0.03], 2, { floor: y0 }); }
         for (let i = 0; i < 2 + e.damage / 18; i++) { const d = r(1.3); stamp(blood, e.x + Math.cos(away) * d + r(0.3, -0.3), y0, e.y + Math.sin(away) * d + r(0.3, -0.3), r(0.6, 0.18)); }
@@ -178,6 +185,8 @@ export function makeFx(scene,mobile=false) {
     puff(x, y, z) { for (let i = 0; i < 2; i++) spark(x + r(0.15, -0.15), z * FLOOR_H + 0.06, y + r(0.15, -0.15), r(0.4, -0.4), r(0.5, 0.2), r(0.4, -0.4), 0.45, 0.13, [0.9, 0.94, 1], 0.28, { g: 1, drag: 2, grow: 0.3 }); },
 
     update(dt, focus, viewH, below=false,visible) {
+      clock.value+=dt;
+      uLamp.value=levelFloors?.[fx.storey]?.lamp?.value??null;
       uScale.value = viewH * 1.62; shower.update(dt,focus,below);
       fx.shake = Math.max(0, fx.shake - dt * 2.6); fx.hurt = Math.max(0, fx.hurt - dt * 0.8);
       if (!fx.freshMark) fx.hitMark = Math.max(0, fx.hitMark - dt / (fx.marker === 'kill' ? .46 : .28));
@@ -189,9 +198,9 @@ export function makeFx(scene,mobile=false) {
           const deck=heightAt(terrain,x,z);
           for(let i=0;i<3;i++)
             spark(x+r(.44,-.44),deck+1.38,z+r(.56,-.56),.36,r(2.1,1.02),r(.18,-.18),
-              r(.69,.36),r(.63,.31),[2.67,r(1.53,.59),.12],.79,{g:-.7,drag:.36,grow:-.32});
+              r(.69,.36),r(.63,.31),[2.67,r(1.53,.59),.12],.79,{g:-.7,drag:.36,grow:-.32,hot:true});
           if(Math.random()<.43)spark(x,deck+1.59,z,.78,r(2,1),r(.28,-.28),1.93,.81,[.165,.134,.123],.29,{g:-.17,drag:.41,grow:.76});
-          if(Math.random()<.39)spark(x,deck+1.79,z,r(1.4,.17),r(2.3,.85),r(.5,-.5),.81,.048,[2.4,1.26,.38],2,{g:.8});
+          if(Math.random()<.39)spark(x,deck+1.79,z,r(1.4,.17),r(2.3,.85),r(.5,-.5),.81,.048,[2.4,1.26,.38],2,{g:.8,hot:true});
         }
       }
       // Somebody has a stove going. It drifts off down the wind, over the roofs.
@@ -204,10 +213,12 @@ export function makeFx(scene,mobile=false) {
         const k = Math.exp(-p.drag * dt); p.vx *= k; p.vz *= k; p.vy = p.vy * k - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.size += p.grow * dt;
         if (p.alpha > 1.5 && p.y < p.floor + 0.03) { p.y = p.floor + 0.03; p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; }
       }
-      for (const p of parts) { pos[n * 3] = p.x; pos[n * 3 + 1] = p.y; pos[n * 3 + 2] = p.z; col[n * 4] = p.c[0]; col[n * 4 + 1] = p.c[1]; col[n * 4 + 2] = p.c[2]; col[n * 4 + 3] = p.alpha > 1.5 ? 2 : p.alpha * p.life / p.max; siz[n] = p.size; n++; }
+      for (const p of parts) { pos[n * 3] = p.x; pos[n * 3 + 1] = p.y; pos[n * 3 + 2] = p.z; col[n * 4] = p.c[0]; col[n * 4 + 1] = p.c[1]; col[n * 4 + 2] = p.c[2]; col[n * 4 + 3] = p.alpha > 1.5 ? 2 : p.alpha * p.life / p.max; siz[n] = p.size; cold[n]=p.hot?0:1; n++; }
+      const endParts=n;
       n=burning.write(n,fx.storey);
       n=powder.write(n,dt,fx.storey,U.uStorm.value.y,U.uFront.value.x,U.uNight.value,visible);
-      geo.setDrawRange(0, n); for (const k of ['position', 'tint', 'size']) geo.attributes[k].needsUpdate = true;
+      cold.fill(0,endParts,n);
+      geo.setDrawRange(0, n); for (const k of ['position', 'tint', 'size', 'cold']) geo.attributes[k].needsUpdate = true;
 
       let c = 0;
       for (let i = tracers.length - 1; i >= 0; i--) {
@@ -217,14 +228,10 @@ export function makeFx(scene,mobile=false) {
         if (t.t >= t.life) { tracers.splice(i,1); continue; }
         const f = t.t/t.life, dx=t.x2-t.x, dz=t.z2-t.z, b=(1-f)*t.bright;
         Q.setFromUnitVectors(axis,V.set(dx,t.rise,dz).normalize());
-        // Both pieces stay inside the visible segment reported by the server.
-        for (let head=0;head<2;head++) {
-          const length = (1-.8*f)*(head ? .23 : .77), at = (head ? 1 : 1-.23*(1-.8*f))-length/2;
-          const width = head ? .053 : .029;
-          M.compose(V.set(t.x+dx*at,t.y+t.rise*at,t.z+dz*at),Q,S.set(Math.hypot(t.d,t.rise)*length,width,width));
-          line.setMatrixAt(c,M);
-          line.setColorAt(c++,head ? C.setRGB(b,b*.86,b*.53) : C.setRGB(b*.74,b*.39,b*.14));
-        }
+        const length=1-.8*f, at=1-length/2;
+        M.compose(V.set(t.x+dx*at,t.y+t.rise*at,t.z+dz*at),Q,S.set(Math.hypot(t.d,t.rise)*length,1,1));
+        line.setMatrixAt(c,M);
+        line.setColorAt(c++,C.setRGB(b,b,b));
       }
       line.count = c; line.instanceMatrix.needsUpdate = true; if (line.instanceColor) line.instanceColor.needsUpdate = true;
 
