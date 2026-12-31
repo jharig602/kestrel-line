@@ -10,6 +10,7 @@ import {propStudy,reflectedSky,powder} from './surfaceStudy.js';
 import {patinaReady,fieldLoaded,fieldShader,deckShader,waterShader} from './surfaceDetail.js';
 import { hardwareUV, hardwareFinish } from './hardwareFinish.js';
 import { fieldCloth } from './fieldCloth.js';
+import {garmentFold,garmentWeather} from './wornFabric.js';
 import {waterMotion,waterShadows} from './waterMotion.js';
 /**
  * What every surface in the world has in common.
@@ -90,6 +91,7 @@ uniform highp sampler2DArray uBankShape;
 #endif
 #ifdef RIM
 ${fieldCloth}
+float kitPolish=.5;
 varying vec3 vP; varying float vKind;                      // where on the body, and cloth 0, hard 1, skin 2, glass 3
 #endif
 #ifdef ROOF
@@ -997,6 +999,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.102,.068),.28*seamDust);
   diffuseColor.rgb*=1.+hard*(.14*max(0.,kFace.y)-.19*(1.-smoothstep(.06,.35,vP.y)));
   kRough = mix(mix(.88, .34, hard), .6, step(1.5, vKind)); if (vKind > 2.5) kRough = .1;
+  ${garmentFold}
 }
 #endif
 #if !defined(WALL) && !defined(RIM) && !(defined(ROOF) && !defined(GRIME))
@@ -1282,6 +1285,7 @@ const LIGHT = /* glsl */`
     outgoingLight+=reflected*edge*clothFace*(.11+.28*filmWet);
     outgoingLight+=skinFace*vec3(.17,.061,.027)*ambient*edge;
     outgoingLight+=edge*reflected*(.025+diffuseColor.rgb*.38+shiny*.23);
+    ${garmentWeather}
     outgoingLight*=1.-.76*darkReach*(1.-smoothstep(.015,.25,bright+beamLight));
   }
   #endif
