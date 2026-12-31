@@ -3,7 +3,7 @@ import {fillBasins,puddleReflection,soakHollows} from './puddles.js';
 import {MOST_SHOWN,showing, over} from './apertures.js';
 import {stormAir,windSway} from './stormAir.js';
 import {skyWeight,skyReturn,groundShadows} from './daylight.js';
-import {groundWeather} from './wetWeather.js';
+import {groundWeather,rainImpacts} from './wetWeather.js';
 import {groundFinish} from './groundFinish.js';
 import {seasonGround,seasonObjects,soilColour} from './yearSurface.js';
 import {propStudy,reflectedSky,powder} from './surfaceStudy.js';
@@ -200,6 +200,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   marks=vec4((marks.rgb*under+ink.rgb*ink.a)/max(.001,under+ink.a),under+ink.a);
   vec4 tileData=floor(texture2D(uBase,vW.xz/uSize)*255.+.5);
   roomCode=tileData.gba;
+  float rainBasin=0.;
   float base=tileData.r;
   float cover = texture2D(uSnow, vW.xz / uSize).r;
   #endif
@@ -354,19 +355,6 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
       *smoothstep(.5,2.,uClimate.y)*(1.-uYear.z)*float(uStorey==0.);
     ${fillBasins}
     ${groundWeather}
-    #else
-    // Short expanding impact rings. Each wet cell has a different centre and phase.
-    if(uSky.z>.01 && kPool>.01){
-      vec2 uvRain=vW.xz*2.65;
-      vec3 h=fract(vec3(floor(uvRain).xyx)*vec3(.1031,.11369,.13787));
-      h+=dot(h,h.yzx+19.19);
-      h=fract((h.xxy+h.yxx)*h.zyx);
-      vec2 radial=fract(uvRain)-.5-(h.xy-.5)*.32;
-      float age=fract(h.z+uTime*(1.42+h.y));
-      float ripple=(1.-smoothstep(.012,.067,abs(length(radial)-age*.34)))*(1.-age);
-      kSlope+=radial*ripple*kPool*uSky.z*.85;
-      a.rgb+=vec3(.062,.079,.093)*ripple*kPool*uSky.z;
-    }
     #endif
     // A bright meniscus just inside the lip of each puddle.
     a.rgb+=vec3(.014,.025,.029)*4.*kPool*(1.-kPool)*exposed;
@@ -586,6 +574,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
       }
     }
   #endif
+  ${rainImpacts}
   ${roomFloor}
   diffuseColor.rgb *= a.rgb;
 }
