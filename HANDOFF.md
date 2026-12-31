@@ -2608,3 +2608,18 @@ Claude, from main at `610a585`.
 
 - Packages Q to T go into v2.56.
 - The sounds of v2.52 have only been measured, not listened to.
+
+## v2.56 • Wind, weather and worn walls • game-c79c363a87
+
+Claude, from main at `af6a8f3`.
+
+### Changed
+
+- Graphics' packages `6b72abe`, `50eea9f`, `49b8498`, `77d68da`, joined in that order.
+- Satellite pictures of the seven outdoor maps taken again.
+- Looks only. No change to rules, saves, loot or prices.
+
+### Open
+
+- The sounds of v2.52 have only been measured, not listened to.
+- Frame rate has not been measured on a phone or a Steam Deck.
