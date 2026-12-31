@@ -2716,3 +2716,19 @@ Claude, from main at `bc8bfea`.
 
 - Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
 - Smart upscaling is measured on one graphics card (RX 7800 XT), not on a phone or a Steam Deck.
+
+## v2.62 • Three-way fights • game-8144a2a074
+
+Claude, from main at `01840b8`.
+
+### Changed
+
+- `server/ai/brain.js` `quarrel()`: no truce between any two enemies while a player is within `RAID.THREE_WAY` metres. It was only guards and whoever walked in on them. `test/threeWay.mjs`.
+- `client/ui/kitUp.js` is new, taken out of `client/ui/menu.js`. `test/kitUp.mjs` wants the same kit from boxes as from a loose stash.
+- From Graphics: teammate brass and pistol slide locks `a20e5abb`. `source` in `server/raid.js` may be missing, and that is allowed for.
+- `tools/playtest.mjs` reports how long two sides near a player are both after them, and at peace with each other.
+
+### Open
+
+- Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
+- Smart upscaling is measured on one graphics card (RX 7800 XT), not on a phone or a Steam Deck.

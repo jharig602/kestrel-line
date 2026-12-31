@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>KESTREL LINE</title>
-<link rel="stylesheet" href="./game-1a2d841495/client/style.css">
-<link rel="stylesheet" href="./game-1a2d841495/client/winter.css">
-<link rel="stylesheet" href="./game-1a2d841495/client/touch.css">
-<link rel="stylesheet" href="./game-1a2d841495/client/signal.css">
-<link rel="icon" href="./game-1a2d841495/client/app/icon-192.png">
-<link rel="apple-touch-icon" href="./game-1a2d841495/client/app/icon-192.png">
-<link rel="manifest" href="./game-1a2d841495/client/app/app.webmanifest">
+<link rel="stylesheet" href="./game-8144a2a074/client/style.css">
+<link rel="stylesheet" href="./game-8144a2a074/client/winter.css">
+<link rel="stylesheet" href="./game-8144a2a074/client/touch.css">
+<link rel="stylesheet" href="./game-8144a2a074/client/signal.css">
+<link rel="icon" href="./game-8144a2a074/client/app/icon-192.png">
+<link rel="apple-touch-icon" href="./game-8144a2a074/client/app/icon-192.png">
+<link rel="manifest" href="./game-8144a2a074/client/app/app.webmanifest">
 <meta name="theme-color" content="#0a141d">
 <script>addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.kestrelInstall = e; });</script>
 </head>
@@ -25,7 +25,7 @@
   <script type="module">
     // A browser may show a page it remembered from an earlier version, whose files are gone. Fetch the page again, past its memory,
     // and if there is another version start that one. Once: the second time it says so instead.
-    const main = './game-1a2d841495/client/main.js', game = (text) => text.match(/main = '([^']+)'/)?.[1];
+    const main = './game-8144a2a074/client/main.js', game = (text) => text.match(/main = '([^']+)'/)?.[1];
     async function recover() {
       let page;
       try { const r = await fetch(location.href.split('#')[0], { cache: 'reload' }); if (!r.ok) throw 0; page = game(await r.text()); }
