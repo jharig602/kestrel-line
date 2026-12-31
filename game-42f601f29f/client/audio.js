@@ -114,7 +114,7 @@ export function wake(touch = false) {
     .catch(() => {});
   fetch(new URL('./wounds.mp3', import.meta.url)).then(r => r.arrayBuffer())
     .then(data => ac.decodeAudioData(data)).then(buffer => { wounds = buffer; })
-    .catch(() => {}); // filtered breath fallback below also covers offline and early hits
+    .catch(() => {}); // brief impact fallback below also covers offline and early hits
   syncMusic();
 }
 
@@ -301,21 +301,25 @@ export function footstep(surface, k, dest = null, {exposed=false, running=false}
 function voice(tag, dest) { if (tag % 10 === 1) play('radio', dest, { g: mobile ? .24 : 0.5, wobble: 0.08 }); }
 
 // Short transients cut through the report. The air filter still applies to the tail.
-// One mono buffer. Four 450 ms pain takes, then two 1.6 second breaths.
-let wounds, lastPain = -1, lastBreath = -1;
-function wounded(tag, dest) {
-  const breath = !!(tag & WOUND.BREATH);
-  if (!wounds) {
-    hiss(ac.currentTime, breath ? .88 : .21, { type:'bandpass', f:breath ? 1750 : 750, f2:430, a:breath ? .14 : .025, g:.74 }, dest);
+// One mono buffer. Immediate pain uses four 450 ms takes, ongoing
+// bleeding uses four quieter voiced catches in 800 ms slots. The wire
+// tag stays BREATH so existing servers and hearing distances still work.
+let wounds;
+const lastWound=[-1,-1];
+function wounded(tag,dest){
+  const bleed=Number(!!(tag&WOUND.BREATH));
+  if(!wounds){
+    play('soft',dest,{g:bleed?.35:.65,rate:.83});
     return;
   }
-  const take = breath ? (lastBreath = 1 - Math.max(0,lastBreath)) :
-    (lastPain = (lastPain + 1 + Math.floor(Math.random()*3)) % 4);
-  const src = ac.createBufferSource();
-  src.buffer = wounds;
-  src.playbackRate.value = .89 + Math.random() * .18;
+  const last=lastWound[bleed];
+  const take=last<0?Math.floor(Math.random()*4):(last+1+Math.floor(Math.random()*3))%4;
+  lastWound[bleed]=take;
+  const src=ac.createBufferSource();
+  src.buffer=wounds;
+  src.playbackRate.value=bleed?.94+.09*Math.random():.89+.18*Math.random();
   src.connect(dest);
-  src.start(ac.currentTime, breath ? 1.8 + take*1.6 : take*.45, breath ? 1.6 : .45);
+  src.start(ac.currentTime,bleed?1.8+take*.8:take*.45,bleed?.8:.45);
 }
 
 function strike(mat, dest) {
@@ -380,7 +384,7 @@ export function hearWorld(ev, me, map, climate) {
     case NOISE.HANDLING: { const p = place(pan, 0.15 + s * 0.4, muffle, 0.03); for (let i = 0; i < 3; i++) hiss(t + i * 0.16 + Math.random() * 0.05, 0.1, { type: 'bandpass', f: 1200 + Math.random() * 900, q: 0.8, g: 0.35, a: 0.02 }, p); break; }
     case NOISE.WOUND: {
       const self = ev.tag & WOUND.SELF;
-      const level = ev.tag & WOUND.BREATH ? .25 : .62;
+      const level = ev.tag & WOUND.BREATH ? .34 : .62;
       wounded(ev.tag, self ? place(0, level, 8200, .02) : place(pan, level*s*behind, muffle, .07));
       break;
     }
