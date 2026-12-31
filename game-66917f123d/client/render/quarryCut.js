@@ -12,24 +12,38 @@ const beds=[
  [11.67,4.73,.21,0x665447],[12.13,4.87,.12,0x484541],
  [12.42,5.04,.06,0x38413a],[12.91,5.32,0,0x232f32]
 ].map(([h,r,a,c])=>[h,r,a,new THREE.Color(c)]);
-const uv=Array(4).fill([.5,.5]);
-function contour([x,,z]){
+// Tag exposed stone as granite. Its mineral grains, fissures and wet
+// response already live in the shared prop batch.
+const uv=Array(4).fill([55*4+.5,.5]);
+function contour([x,,z],relax){
  const fold=Math.sin(x*.133+z*.094)*.68+.32*Math.cos(z*.223-x*.056);
- const erosion=.86+.12*Math.sin(x*.169-z*.113)+.06*Math.cos(x*.408+z*.415);
+ // Keep the surveyed rim fixed. Below it, the benches follow a rounded
+ // contour, with a short break in strike wherever the rock has sheared.
+ const [dx,dz]=relax?relax(x,z):[0,0];
+ const u=x+dx,v=z+dz;
+ const seam=Math.sin(.38*u-.71*v)+.48*Math.sin(1.13*u+.65*v);
+ const slip=Math.max(0,1-Math.abs(seam)*2.3);
+ const erosion=.86+.13*Math.sin(u*.169-v*.113)+.07*Math.cos(u*.408+v*.415);
  return beds.map(([h,r,a])=>{
-   const run=r*erosion;
-   return [x+(102.5-x)*run/43,-h+fold*a,z+(80.5-z)*run/32];
+   if(!h)return [x,0,z];
+   const fault=.17*Math.sin(.79*u+.22*v+1.33*r)-.21*slip;
+   const run=r*erosion+Math.min(1,r)*fault;
+   const blend=Math.min(1,h*.82);
+   return [x+dx*blend+(102.5-u)*run/43,-h+(fold-.46*slip)*a,
+           z+dz*blend+(80.5-v)*run/32];
  });
 }
-export function quarryCut(b,left,right,scatter){
- const a=contour(left),d=contour(right);
+export function quarryCut(b,left,right,scatter,relax){
+ const a=contour(left,relax),d=contour(right,relax);
  const wash=1+.12*Math.sin(.76*left[0]+.54*left[2])+.09*Math.sin(left[2]*2-left[0]);
  const v=new THREE.Vector3(),w=new THREE.Vector3(),n=new THREE.Vector3();
  for(let j=1;j<a.length;j++){
    const p=a[j],q=d[j],u=a[j-1];
    v.fromArray(q).sub(n.fromArray(p));w.fromArray(u).sub(n);
    n.crossVectors(v,w).normalize();
-   const c=beds[j][3].clone().multiplyScalar(wash);
+   // Interrupt the rust-coloured bands with sloping limestone lenses.
+   const lens=.5+.5*Math.sin(.39*p[0]+.57*p[2]+.71*p[1]+1.3*wash);
+   const c=beds[j][3].clone().lerp(beds[3][3],.27*lens).multiplyScalar(wash);
    b.quad(p,q,d[j-1],u,n.toArray(),uv,c.toArray(),c.multiplyScalar(1.14).toArray());
    if(j===4||j===8||j===14)scatter(j,p,q);
  }
