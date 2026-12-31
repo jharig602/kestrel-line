@@ -24,6 +24,7 @@ import {fieldWear} from './fieldWear.js';
 import * as THREE from '../../node_modules/three/build/three.module.js';
 
 import { materialArray, ROUGH, RELIEF } from './materials.js';
+import {bankReflection} from './bankReflection.js';
 import { slateFinish } from './slateFinish.js';
 import { wallFinish, storageFinish, trunkFinish, windowFinish } from './wallFinish.js';
 
@@ -82,6 +83,9 @@ uniform vec4 uWindow; uniform sampler2D uVis; uniform sampler2D uLamp; uniform s
 uniform vec2 uSettled; uniform vec4 uYear,uClimate,uSky,uStorm,uFront; uniform float uGrade, uNight, uSurvey, uRegionID; uniform vec2 uSize; uniform vec4 uMe; uniform vec4 uBeam; uniform vec3 uTorch; uniform vec4 uTubes; uniform vec4 uFlash[${FLASHES}]; uniform float uTerrain; uniform float uDim; uniform float uTime;
 uniform vec2 uFocus; uniform vec4 uHaze; uniform float uIn; uniform float uLid; uniform sampler2DArray uMat; uniform float uLayer;
 varying vec3 vW; varying vec2 vFaceUV;
+#ifdef BANK_REFLECTION
+uniform highp sampler2DArray uBankShape;
+#endif
 #ifdef RIM
 ${fieldCloth}
 varying vec3 vP; varying float vKind;                      // where on the body, and cloth 0, hard 1, skin 2, glass 3
@@ -1153,6 +1157,7 @@ const LIGHT = /* glsl */`
     float skyView=smoothstep(-.14,.26,reflectedRay.y+.19*(cloudBand-.5));
     float skyLum=(.31+.69*skyView)*(.42+.78*cloudBand);
     vec3 env=mix(vec3(.14,.22,.32),vec3(.34,.39,.43),uSky.x)*skyLum*open*(1.-.95*uNight);
+    ${bankReflection}
     float fresnel=.042+.958*pow(grazing,5.);
     #ifdef ROOF
     #if ROOF == 5
@@ -1386,11 +1391,13 @@ export const matte = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: 
  *   rim     a lit edge, for bodies
  *   roof    1 slate, 2 steel, 3 things standing on one. Open wherever you can see in; `lid` lifts it off
  */
-export function surface(mat, { lamp, fogged = true, ground = null, country = 0, layer = -1, veil = false, glint = false, sway = false, bank = false, grime = false, rim = false, roof = 0, lid = { value: 1 }, dim = { value: 1 } }) {
+export function surface(mat, { lamp, fogged = true, ground = null, country = 0, banks = null, layer = -1, veil = false, glint = false, sway = false, bank = false, grime = false, rim = false, roof = 0, lid = { value: 1 }, dim = { value: 1 } }) {
   mat.defines = { ...(mat.defines || {}), ...(fogged ? { FOGGED: 1 } : {}), ...(ground ? { GROUND: 1 } : {}), COUNTRY:country, ...(layer >= 0 ? { WALL: 1 } : {}), ...(veil ? { VEIL: 1 } : {}), ...(glint ? { GLINT: 1 } : {}), ...(sway ? { SWAY: 1 } : {}), ...(bank ? { BANK: 1 } : {}), ...(grime ? { GRIME: 1 } : {}), ...(rim ? { RIM: 1 } : {}), ...(roof ? { ROOF: roof } : {}) };
+  if(country===2 && banks)mat.defines.BANK_REFLECTION=1;
   const marks = mat.map;
   if (veil || roof) mat.alphaToCoverage = true;              // see-through without a pattern in it
   mat.onBeforeCompile = (s) => {
+    if(country===2 && banks)s.uniforms.uBankShape=banks;
     Object.assign(s.uniforms, U, { uLamp: lamp, uDim: dim, uLayer: { value: layer }, uLid: lid }, ground ? { uBase: ground.base, uSnow: ground.snow, uMarks: { value: marks }, uHasPool:{value:ground.pool?1:0}, uPool:ground.pool||ground.base, uLines:ground.lines, uRegion:ground.region, uStorey:ground.storey } : {});
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec2 vFaceUV;\n#ifdef RIM\nvarying vec3 vP; varying float vKind;\n#endif\n#ifdef ROOF\nvarying vec2 kColour;\n#endif\n#ifdef SWAY\nuniform float uTime; uniform vec4 uStorm,uFront;\n#endif')

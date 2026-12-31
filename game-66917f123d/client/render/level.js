@@ -27,6 +27,7 @@ import {sections,elevation} from './architecture.js';
 import { spotlights,spotlightHead,poolMap } from './spotlights.js';
 import { hardware, wireLights, updateControls } from './controls.js';
 
+import {bankField} from './bankReflection.js';
 import {containerStyles} from './containerStyles.js';
 import {outerProps} from "./expedition.js";
 import { bandAt } from '../../shared/world/border.js';
@@ -119,6 +120,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       const lamp = { value: bakeLight(map, z, lanterns, level.mood) };
       const dim = { value: 1 };
       const opts = { lamp, dim };
+      if(!z && map.light!=='dark' && hasRiver(map.id))opts.banks={value:null};
       const group = new THREE.Group();
       const edge = new THREE.Group();          // railings follow the gallery supporting them
       group.position.y = edge.position.y = z * FLOOR_H;
@@ -223,6 +225,10 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       if(!z){
         yield 'Building structures';
         const span=structures(map);
+        if(opts.banks){
+          opts.banks.value=bankField(map,lift(map,span));
+          disposables.push(opts.banks.value);
+        }
         if(!span.empty)mesh(span,skin({},{grime:true,roof:6}));
       }
       if(map.id!=='freight')drifts(map, z, snow, bare ? (['quarry','freight'].includes(map.id)?'#98644a':'#788153') : outdoors ? '#cbd7e3' : '#5a5f69', wild);
