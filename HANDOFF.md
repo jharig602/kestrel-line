@@ -2542,3 +2542,21 @@ Claude, from main at `05d56f4`.
 
 - First load of the camp on a real phone, and two real devices with a phone as the host.
 - The ground past the edge of the map stays green in winter.
+
+## v2.52 • Better rain, and trees that hide • game-66917f123d
+
+Claude, from main at `e74d515`.
+
+### Changed
+
+- Graphics' audit packages `d1548da`, `494bebb`, `c6d4945`, `3d2c2a8`, joined in that order, with `4512f6d` (firing line), `7e23cba` (Crossing rail snow) and `0001b23` (squad following, reworked so hires keep up).
+- `client/render/apertures.js`: crowns, roofs, spans and the Relay dome open round up to eight people the server has shown you. Anything new that can stand over a person needs `veil` or `roof` in `surface()`.
+- `shared/world/boughs.js`, numbers in `BOUGHS`: somebody quiet, nearly still and showing no laser or lamp behind the low boughs of a fir is not sent to whoever looks from the other side. The same for players and bots. `treeAt()` there decides which tree stands on a square, for the rule and the picture both.
+- Satellite pictures of the seven outdoor maps taken again.
+- No change to saves, loot or prices.
+
+### Open
+
+- The second audit (packages E, F and G) is on issue 129.
+- The new sounds have only been measured, not listened to.
+- Vipers stand out less on wet tarmac than on the old white road, about as much as on dry tarmac. Do not make it darker.

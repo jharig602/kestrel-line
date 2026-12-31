@@ -1,0 +1,16 @@
+export default {
+  'barracks': [['partition',19,3,3,1],['berth',5,13,2,1],['lockers',16,13,2,1],['wash',1,13,2,1]],
+  'winding': [['drum',22,1,3,1],['fence',21,17,1,3],['cables',27,1,1,2]],
+  'winding-level-2': [['glass',21,17,1,3],['levers',1,8,1,2],['diagram',27,1,1,3]],
+  'refuge-b': [['curtain',16,1,1,2],['dispense',1,15,1,2]],
+  'refit': [['wheel',3,13,2,1],['tools',15,3,1,2]],
+  'reserves': [['stock',3,9,3,1],['barrels',14,1,1,2],['till',10,3,2,1]],
+  'generators': [['cables',23,1,2,1],['valves',1,15,1,2]],
+  'comms': [['cables',4,12,2,1],['radio',1,11,1,2]],
+  'workshop': [['tools',4,12,2,1],['valves',19,3,1,2]],
+  'stores': [['fence',6,10,1,3],['counter',2,12,2,1]],
+  'pumps': [['valves',3,13,2,1]],
+  'pump-hall': [['valves',18,4,1,2],['fence',1,15,3,1]],
+  'compressor': [['valves',3,13,2,1],['still',6,12,2,2]],
+  'vault': [['wash',4,10,2,1],['lockers',1,10,2,1]],
+};
