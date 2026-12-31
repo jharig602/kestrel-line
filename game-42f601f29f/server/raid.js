@@ -1169,7 +1169,8 @@ function startPacking(raid, p, m, boxId, repack=false) {
   const most = unloading ? it.mag : Math.min(capacityOf(it) - it.mag, countCarried(p.inv, ammo));
   const n = Math.min(most, m.one ? (same?.n || 0) + 1 : Infinity);
   if (!same) {
-    const each = ACTION.ROUND * handsOf(p.actor), rack=unloading?0:rackDelay(it);
+    const each = (ACTION.ROUND - .01*(p.actor.training?.packingLevel || 0)) * handsOf(p.actor);
+    const rack=unloading?0:rackDelay(it);
     begin(raid, p, { kind: 'pack', boxId, seated: it.magazine?.uid, op: m.op, uid: m.uid, ammo, n, each, rack, time: n * each+rack,
       ...(repack?{repack:true,gun:p.actor.weapon.uid}:{}),
       label: repack ? 'Packing '+itemDef(it.id).name+' · '+itemDef(ammo).name :
@@ -1207,6 +1208,13 @@ function packRounds(raid, p, act) {
     if (!ctx || (!stacking && act.boxId != null && locate(ctx, act.uid).item.magazine?.uid !== act.seated)) return false;
     const err = stacking ? stackRound(ctx, act) : service(ctx, { op: act.op, uid: act.uid, ammo: act.ammo, one: true });
     if (err) { p.conn.send({ t: S2C.NOTE, text: err }); return false; }
+    // Only completed transfers count. Putting rounds back after unloading
+    // them in the same raid must not generate an endless supply of XP.
+    if (!stacking) {
+      if (act.op==='unload') p.unpacked=(p.unpacked||0)+1;
+      else if (p.unpacked) p.unpacked--;
+      else p.gains.reload=(p.gains.reload||0)+1;
+    }
     fieldChanged(raid, p, act.boxId);
     if (p.actor.weapon) p.actor.weapon.cooldown = Math.max(p.actor.weapon.cooldown, ACTION.SWITCH_TIME * handsOf(p.actor));
   }

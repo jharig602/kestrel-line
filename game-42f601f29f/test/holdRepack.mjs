@@ -5,7 +5,8 @@ import { makeItem,capacityOf } from '../shared/items/registry.js';
 import { nextRepack } from '../shared/items/repack.js';
 import { makeInventory,addToGrid,stow,countCarried } from '../shared/items/inventory.js';
 import { reloadInput } from '../client/reloadInput.js';
-import { createRaid,joinRaid,acceptCommands,tickRaid } from '../server/raid.js';
+import { trainingOf } from "../shared/data/training.js";
+import { raidAsk,createRaid,joinRaid,acceptCommands,tickRaid } from '../server/raid.js';
 
 function fixture(){
   const inv=makeInventory(),gun=inv.equip.primary=makeItem('carbine-line',{mag:18});
@@ -26,7 +27,7 @@ function fixture(){
     return cmd.buttons;
   };
   tick(0);
-  return {gun,spare,second,wrong,inv,raid,p,tick};
+  return {gun,spare,second,wrong,inv,raid,p,tick,conn};
 }
 {
   const {gun,inv,tick}=fixture();
@@ -65,3 +66,25 @@ for(const interruption of ['release','silent','fire']){
   assert.equal(spare.mag,17);
 }
 console.log('Tap, hold, seated-first, matching spare magazines, mixed loads, fire, release and stale input passed.');
+
+for(const level of [0,5,10]){
+  const {p,raid,conn,spare,tick}=fixture();
+  p.actor.training=trainingOf({reload:40*level*level});
+  const each=.30-level*.01;
+  const pack=op=>{
+    assert.equal(raidAsk(raid,conn,{op,uid:spare.uid,ammo:'545-standard',one:true}),null);
+    assert.equal(p.action.each,each);
+    while(p.action)tick(0);
+  };
+  pack('load');
+  assert.equal(p.gains.reload,1);
+  pack('unload');pack('load');
+  assert.equal(p.gains.reload,1);
+  for(let i=0;i<12;i++)tick(BTN.RELOAD);
+  assert.equal(p.action.each,each);
+  assert.equal(p.gains.reload,1);
+  while(p.gains.reload===1)tick(BTN.RELOAD);
+  tick(0);
+  assert.equal(p.gains.reload,2);
+}
+console.log('Trained packing rates, credited rounds and unload/reload protection passed.');
