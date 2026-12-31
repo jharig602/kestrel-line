@@ -1,6 +1,8 @@
-import { boltCycles, manualCycles, caseProfiles } from './rifleEffects.js';
+import { boltCycles, pumpCycles, firingCycle, caseProfiles } from './rifleEffects.js';
 // Local cosmetic effects only. Coordinates follow the simulation (x,y,floor)
 // with height in world metres. The same contact drives the picture and sound.
+import { RELEASE, CYCLE } from './reloadMotion.js';
+import { reloadFactor, rackDelay } from '../shared/sim/weapon.js';
 import { WEAPONS } from '../shared/items/weapons.js';
 import { matAtWorld } from '../shared/sim/grid.js';
 import { MAT, isSolid } from '../shared/sim/materials.js';
@@ -8,12 +10,12 @@ import { ground, gunHeight } from '../shared/sim/anatomy.js';
 import { surfaceAt } from '../shared/world/floors.js';
 import { footSurface } from '../shared/world/day.js';
 
-const hinged=new Set(['shotgun-farm','shotgun-heath','shotgun-twin','shotgun-stub']);
+
 export function mechanism(def){
   if(def.cylinder)return 'cylinder';
-  if(hinged.has(def.id))return 'hinge';
+  if(!firingCycle(def.id))return 'hinge';
   if(boltCycles[def.id])return 'bolt';
-  if(def.shellTime && def.id!=='shotgun-weir')return 'pump';
+  if(pumpCycles[def.id])return 'pump';
   return 'auto';
 }
 
@@ -41,21 +43,26 @@ export function casePool(limit,hit,random=Math.random) {
       delay,life:11+random()*7,rest:false,bounces:0,
       def,shell,radius,length,climate};
     position(c,a,map,loose);
+    c.key=a.weapon.uid||def.id;
+    c.loose=loose;
     cases.push(c);
   }
-  function position(c,a,map,loose){
+  function position(c,a,map,loose,port){
     c.x=a.x;c.y=a.y;c.z=a.z;
     c.h=gunHeight(map,a)-(loose?.16:0);
     c.yaw=a.aim+c.side;
     c.vx=Math.cos(c.yaw)*c.speed+(a.vx||0)*.38;
     c.vy=Math.sin(c.yaw)*c.speed+(a.vy||0)*.38;
     // Ejection port just off the shoulder. Don't start beyond a close wall.
-    const dx=Math.cos(a.aim)*(loose?.19:.28)-Math.sin(a.aim)*.13;
-    const dy=Math.sin(a.aim)*(loose?.19:.28)+Math.cos(a.aim)*.13;
+    const socket=port && Math.hypot(port.x-a.x,port.z-a.y)<1.2;
+    if(socket)c.h=port.y;
+    const dx=socket?port.x-a.x:Math.cos(a.aim)*(loose?.19:.28)-Math.sin(a.aim)*.13;
+    const dy=socket?port.z-a.y:Math.sin(a.aim)*(loose?.19:.28)+Math.cos(a.aim)*.13;
     const g=map.floors[a.z].walls;
-    for(let i=0;i<6;i++){
-      if(isSolid(matAtWorld(g,c.x+dx/6,c.y+dy/6)))break;
-      c.x+=dx/6;c.y+=dy/6;
+    const steps=Math.max(6,Math.ceil(Math.hypot(dx,dy)*12));
+    for(let i=0;i<steps;i++){
+      if(isSolid(matAtWorld(g,c.x+dx/steps,c.y+dy/steps)))break;
+      c.x+=dx/steps;c.y+=dy/steps;
     }
   }
   // Called on weapon ticks, never on render frames. Retain only cases we
@@ -69,11 +76,15 @@ export function casePool(limit,hit,random=Math.random) {
       if(w.justFired)spent.set(key,Math.min(def.magSize,(spent.get(key)||0)+1));
       if(w.reloading>0 && !opening){
         const n=spent.get(key)||0;
-        for(let i=0;i<n;i++)eject(a,map,climate,def,action,.075+i*.024);
+        // The action opens at the end of the initial wrist roll. A dry
+        // trigger adds time at the tail, not during opening.
+        const rack=rackDelay(w);
+        const openingTime=Math.max(0,w.reloading-rack)*reloadFactor(a)*RELEASE/(rack?CYCLE:1);
+        for(let i=0;i<n;i++)eject(a,map,climate,def,action,openingTime+i*.024);
         spent.delete(key);opening=key;
       }
     }else if(w.justFired){
-      const delay=manualCycles[def.id]?.eject ?? (action==='pump'?Math.min(.29,22/def.rpm):.018);
+      const delay=firingCycle(def.id).eject;
       eject(a,map,climate,def,action,delay);
     }
   }
@@ -103,20 +114,33 @@ export function casePool(limit,hit,random=Math.random) {
       c.rest=true;c.tilt=Math.PI/2;
     }
   }
-  function update(dt,map,listener){
+  function update(dt,map,listener,rig){
     if(!cases.length)return;
     lag+=Math.min(.2,Math.max(0,dt));
     const n=Math.floor(lag/fixed);lag-=n*fixed;
     for(let i=cases.length-1;i>=0;i--){
       const c=cases[i];
       if((c.life-=dt)<=0 || !map?.floors?.[c.z]){cases.splice(i,1);continue;}
+      if(c.loose && c.delay>0 && listener){
+        const w=listener.weapon;
+        if(!w?.reloading || (w.uid||w.id)!==c.key){
+          // Cancelled before the case cleared. Keep it for the next opening.
+          spent.set(c.key,Math.min(c.def.magSize,(spent.get(c.key)||0)+1));
+          cases.splice(i,1);
+          continue;
+        }
+      }
       for(let j=0;j<n && !c.rest;j++){
         if(c.delay>0){
           c.delay-=fixed;
           // A walking shooter can move several steps during a manual cycle.
           // Release at the current port, once, before the first visible frame.
-          if(c.delay<=0 && manualCycles[c.def.id] && listener?.weapon?.id===c.def.id &&
-             map.floors[listener.z])position(c,listener,map,false);
+          if(c.delay<1e-8){
+            c.delay=0;
+            const w=listener?.weapon;
+            if(w && (w.uid||w.id)===c.key && map.floors[listener.z])
+              position(c,listener,map,c.loose,rig?.port?.(w.id));
+          }
         }else advance(c,map,listener);
       }
     }

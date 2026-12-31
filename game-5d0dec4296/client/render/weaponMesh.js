@@ -34,7 +34,7 @@ function boxSeam(id,faces){
 export function meshFaces(target,faces,point,carried=false,bone=3,host,autoBevel=true){
   if(!carried&&remotePickup(host)){faces=scoutFloor(faces);autoBevel=false;}
   const seam=!carried&&host?boxSeam(host,faces):0;
-  for(const {pts,color,material,round,edge,mag,part} of faces){
+  for(const {pts,color,material,round,edge,mag,part,firing} of faces){
     const base=target.p.length/3;
     a.fromArray(pts[1]).sub(n.fromArray(pts[0]));
     b.fromArray(pts[2]).sub(n);
@@ -52,7 +52,7 @@ export function meshFaces(target,faces,point,carried=false,bone=3,host,autoBevel
       const ny=round?(y-round[0])/round[2]:n.y,nz=round?(z-round[1])/round[2]:n.z;
       target.p.push(X,Y,Z);
       if(carried){
-        target.n.push(n.x,ny,nz);target.hang([mag?14:bone]);target.uv.push(material==='glass'?3:material==='cloth'?0:1,0);
+        target.n.push(n.x,ny,nz);target.hang([firing?15:mag?14:bone]);target.uv.push(material==='glass'?3:material==='cloth'?0:1,0);
       }else{
         target.n.push(n.x,nz,-ny);target.uv.push(gloss,0);
       }
@@ -119,8 +119,20 @@ export function heldWeapon(body,id,parts,shape,y,z,len,articulate=false){
   // cylinder or barrel group on animated people only, including the muzzle.
   const mechanism=articulate && ['wheel','double','stub','twin'].includes(kind);
   let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
+  let portBack=Infinity,portFront=-Infinity;
+  const slide=kind==='pistol';
   for(const f of faces){
     if(mechanism && (f.moving || (kind!=='wheel' && f.part && f.part===item.mods.muzzle?.id))) f.mag=true;
+    if(articulate && !mechanism){
+      // A slide-mounted sight follows the slide. Barrel, suppressor, rails
+      // and stock are rigid. Scope bridges on long guns stay on the receiver.
+      f.firing=!!f.stroke || (slide && f.part && f.part===item.mods.optic?.id);
+      if (f.stroke) for(const [u,v,w] of f.pts){
+        if(w>0 && v>=-10 && v<=10 && u<grip+100){
+          portBack=Math.min(portBack,u); portFront=Math.max(portFront,u);
+        }
+      }
+    }
     if(f.mag)for(const [u,v] of f.pts){
       left=Math.min(left,u);right=Math.max(right,u);low=Math.min(low,v);high=Math.max(high,v);
     }
@@ -128,6 +140,12 @@ export function heldWeapon(body,id,parts,shape,y,z,len,articulate=false){
   meshFaces(body,faces,(u,v,w)=>[origin+scale*u,y+depth*v,z+depth*w],true);
   // The glass of whatever shines, measured from the gun bone. Its light starts there and nowhere else.
   body.mounts={};
+  if(articulate){
+    // Model the part of the stationary barrel uncovered during slide travel.
+    if(slide && body.bar)body.bar([origin+len-.082,y,z],[origin+len-.009,y,z],.014,'#555f65');
+    const u=slide?length*.49:portBack!==Infinity?(portBack+portFront)/2:grip+52;
+    body.mounts.port=[origin+scale*u,.002,z+depth*14];
+  }
   if(left!==Infinity){
     if(mechanism){
       body.mounts.pivot=[origin+scale*left,kind==='wheel'?depth*(high+low)/2:-.028,z];

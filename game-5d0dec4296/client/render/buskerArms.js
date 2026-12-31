@@ -47,10 +47,14 @@ function freight(t,{loft,pin,stamp,trigger}){
   trigger(203,-26);
   box(173,-20,99,2.05,26.36,spring);
   box(216,-8.84,55,14.32,27.22,ink);
+  let actionStart=t.faces.length;
   box(219,-6.42,50,10.62,27.62,spring);box(224,.46,43,2.42,27.97,steel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('night',166,-6,13.56,6.51,slate);
   pin(167,-14.71,13.34,2.33);pin(271,-15.23,13.23,2.68,steel);
+  actionStart=t.faces.length;
   paddle(t,255,-7,12.24,black);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   if(!attach('optic')){
     box(169,8,32,4.38,11.21,black);box(173,12,9,5,12.13,steel);
     for(const side of [-1,1])box(174,12.3,8,4.7,2.16,black,5.46*side);
@@ -63,6 +67,7 @@ function freight(t,{loft,pin,stamp,trigger}){
     box(x,-17,7.41,17,16.72,iron);
   }
   // The palm centre projects to 370.43, clear of the receiver and bands.
+  actionStart=t.faces.length;
   loft([[304,-12,-24,11.1],[317,-7.6,-31,13.67],[329,-6.71,-33,14.21],
     [410,-7.41,-32,14.47],[429,-9,-28,13.89],[435,-14,-24,11.18]],dark,'rubber',.61);
   for(let i=0;i<8;i++){
@@ -71,6 +76,7 @@ function freight(t,{loft,pin,stamp,trigger}){
     if(studio)box(x+1.66,-27,1.13,15.67,29.28,bright);
   }
   box(317,-11,103,2.46,28.24,bright);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(298,7,185,2.16,5.77,steel);
   box(476,7,9,5.61,5.16,iron);box(477,12,6,2.43,3.22,brass);
   tube(487,0,15.13,9.19,iron);endcap(t,505,9.77,blue);
@@ -105,8 +111,10 @@ function basin(t,{loft,pin,stamp,trigger}){
   stamp('basin',135,-5.31,12.74,6.24,black);
   for(const [x,y] of [[145,-13],[150,-13],[147.5,-16.8]])pin(x,y,13.18,1.89,copper);
   box(178,-8,56.51,13.67,27.51,ink);
+  let actionStart=t.faces.length;
   box(182,-6.32,47,10.32,27.82,steel);box(183,-4,43,2.11,28.23,pewter);
   paddle(t,198,-5,10.48,iron);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   pin(239,-12,13.81,2.36);box(174,-19,24,3.47,26.31,copper);
   if(!attach('optic')){
     box(135,9,88,3.17,14.24,black);
@@ -159,7 +167,9 @@ function slate(t,{loft,pin,trigger,stamp}){
   box(201,-33,45,4.25,26.12,iron);
   box(132,-15,106,2.64,27.11,deep);stamp('slate',135,-6.1,13.72,7.19,deep);
   box(180,-7.83,53,12.96,27.57,ink);box(182,-6.49,49,10.32,27.97,spring);
+  let actionStart=t.faces.length;
   box(183,-.18,46,2.11,28.21,steel);paddle(t,217,-5.22,14.28,stone);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   pin(145,-15,13.75,2.81);pin(234,-15,13.78,2.77);
   if(!attach('optic')){
     box(134,9,116,4.22,17.89,deep);
@@ -214,9 +224,11 @@ function pike(t,{loft,pin,trigger,stamp}){
   loft([[164,10,-8,11.63],[175,12,-9,13.14],[254,12,-9,13.37],[286,9,-8,11.77]],steel,'satin');
   stamp('pike',165,-4.54,13.46,6.67,iron);stamp('333',257,-4.44,13.46,5.22,spring);
   box(198,-5,54,12.84,27.23,ink);box(202,-3.61,46,9.81,27.56,pewter);
+  let actionStart=t.faces.length;
   box(208,1.44,36,1.55,28.38,silver);
   box(191,-4,7,7,9.27,spring,16.49);
   panel([[191,-1],[198,-3],[189,-15],[184,-16]],6.56,pewter,20.31);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(181,-20,10.39,9.02,8.07,black,19.965);
   box(178,-7,11,4.42,12.17,iron,-17.915);
   pin(174,-14,12.71,2.43);pin(280,-16.4,13.49,2.75);

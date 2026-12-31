@@ -59,11 +59,13 @@ export function sluice(t,{loft,pin,stamp,trigger}){
   box(172,-11.9,100,1.9,31.1,ink);
   stamp('sluice',174.5,-5.9,15.49,6.87,deep);
   panel([[222,-7],[225,3],[267,3],[269,0],[265,-7]],2.12,ink,15.07);
+  let actionStart=t.faces.length;
   box(231,-5.5,29.6,7.1,1.72,steel,15.71);
   box(232,-1.2,27,1.44,1.1,silver,16.18);
   box(258,-5.7,2,7.2,1.43,brass,16.24);
   box(228,-4.7,5.3,5.2,4.1,iron,17);
   box(224,-4.8,12,4.9,2.5,rubber,19.52);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(222,-5.2,41,6.1,1.4,deep,-15.12);
   box(226,-3.8,30,2.9,1.12,pewter,-15.48);
   for(const x of [165.8,217.9,274.1])pin(x,-5.5,15.68,2.56,steel);
@@ -192,12 +194,14 @@ export function plover(t,{loft,pin,stamp,trigger}){
   panel([[170,-5],[176,3.8],[210,3.8],[216,-2],[211,-9],[176,-9]],28.85,brass);
   stamp('plover',175.05,-6.24,14.62,6.21,blued);
   panel([[219,-2],[225,4.4],[263,4.4],[268,-.2],[263,-7],[222,-7]],1.8,ink,13.81);
+  let actionStart=t.faces.length;
   box(227,-5.7,31.9,8.62,1.52,steel,14.5);
   box(229,.17,28.6,2.31,1.57,silver,14.84);
   box(256,-4.8,2.4,6.61,1.17,brass,15.37);
   stud(232,-2.46,15.71,3.72,blue);
   box(228,-4.1,12.9,3.72,4.41,iron,17.35);
   box(228.91,-5,12.12,5.52,2.42,walnut,20);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[240,-6],[260,0],[262,-4],[255,-7]],1.13,blue,-14.2);
   flight(t,247,-4,14.94,.78,brass);
   pin(166,-7.1,13.26,2.7,brass);pin(275,-3.7,13.64,2.93,steel);

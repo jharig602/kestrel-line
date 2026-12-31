@@ -44,11 +44,15 @@ export function thresher(t,{loft,pin,stamp,trigger}){
  for(const x of [143,185,244])pin(x,-13.6,15.9,2.9,steel);
  stamp('THRESHER',151,-3.5,15,6.5,black);
  panel([[208,5],[240,5],[238,-6],[205,-6]],2,ink,14.7);
+  let actionStart=t.faces.length;
  box(211,-4,21,7,1.7,steel,15.3);
  box(228,-5,4,8,4.2,black,16.3);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
  box(204,-4,30,6,1.9,black,-15);
+  actionStart=t.faces.length;
  box(212,-2,21,2,1.9,steel,-15.4);
  box(209,-4,7,6,5,slate,-16);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
  panel([[149,-14],[166,-13],[171,-18],[152,-18]],30,slate);
  pin(155,-15,16.4,3,steel);box(159,-15,9,2,31.5,gold);
  if(close){

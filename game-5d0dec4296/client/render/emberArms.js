@@ -54,12 +54,14 @@ function cirque(t,{loft,pin,stamp,trigger}){
   tube(157,0,156.2,11.87,iron);
   box(154,-6,152,12,24.03,slate);
   panel([[208,-6],[211,6],[278,6],[286,1],[278,-6]],1.47,ink,12.51);
+  let actionStart=t.faces.length;
   tube(212,.2,64,4.68,steel,10.02);tube(216,.62,45.47,3.23,satin,11.71);
   box(201,-.72,5.76,6.02,42.56,steel);
   stud(203.7,1.64,24,3.41,iron);
   box(184,-10.5,23.56,5.1,5.71,steel,20);
   box(180,-14,13,11.24,10,black,21);
   for(let i=0;i<4;i++)box(181.61+3*i,-13.42,1,9.78,10.6,steel,20.7);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('cirque',246,-16.3,13.42,5.21,iron);
   for(const x of [158,217,288])pin(x,-13,13.53,2.89,satin);
   if(!attach('optic')){
@@ -107,7 +109,9 @@ function rook(t,{loft,pin,stamp,trigger}){
   panel([[205,-15],[247,-15],[248,-29],[240,-33],[204,-32]],26.7,navy);
   box(204,-33,42,3.41,27.66,iron);
   panel([[176,6],[229,6],[237,2],[232,-6],[173,-5]],1.51,ink,13.01);
+  let actionStart=t.faces.length;
   box(179,-3.47,47.53,7.51,1.49,ash,13.57);box(183,.6,40,1.5,1.37,nickel,13.89);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('rook',141,-2.71,13.34,5.02,blue);
   controls(t,[139,-16,22,4.67,iron],[193,-17,9.47,5.37,steel],lateral(t));
   for(const x of [134,166,236])pin(x,-13,13.69,2.55);
@@ -155,7 +159,9 @@ function kite(t,{loft,pin,stamp,trigger}){
   panel([[146,-13],[193,-15],[188,-36],[147,-35]],26.18,iron);
   box(147,-37,41,4,27.46,black);box(154,-29,27,3.61,26.61,steel);
   panel([[130,-5],[132,7],[176,7],[182,1],[179,-6]],1.5,ink,13.15);
+  let actionStart=t.faces.length;
   box(134,-3.41,39,7.64,1.74,steel,13.54);box(141,1.4,29,2.2,1.42,nickel,13.94);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('kite',95,-4,13.51,5.38,teal);
   controls(t,[89,-16,16,5.5,black],[138,-16.5,8.4,6.2,bronze],lateral(t));
   for(const x of [84,116,181])pin(x,-12.69,13.57,2.49);
@@ -201,7 +207,9 @@ function dart(t,{loft,pin,stamp,trigger}){
   panel([[141,-12],[181,-13],[180,-29],[141,-29]],26.08,black);
   box(140,-30,41,3.76,27.1,steel);
   panel([[117,-4],[119,6],[161,6],[167,2],[165,-5]],1.73,ink,12.25);
+  let actionStart=t.faces.length;
   box(122,-2.33,37.46,6.41,1.28,steel,13.21);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('dart',89,-4.16,12.72,4.5,ink);
   controls(t,[90,-14,17.44,4.51,steel],[127,-17,10.64,5.26,black],lateral(t));
   pin(81,-12,13.07,2.46);pin(169,-12,13.68,2.39,bronze);
@@ -229,13 +237,16 @@ function dart(t,{loft,pin,stamp,trigger}){
 function fjord(t,{loft,pin,stamp,trigger}){
   const {panel,stud,box,tube,attach,studio}=t;
   const orange=0xd46f32, ember=0x934222, blue=0x345566, snow=0xc2dce2;
+  let actionStart=t.faces.length;
   loft([[1,-1,-9,9.21],[6,9,-10,11.67],[14,12.66,-10,12.52],
     [86,12.66,-10,12.77],[104,11.21,-10,12.71],[177,11.21,-10,12.49],
     [187,5.33,-9,10.11]],orange,'satin',.38);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[-7,7],[-5,10],[5,7],[13,-7],[7,-12],[-2,-4]],11.72,iron);
   stud(.5,1.31,6.4,3.71,steel);stud(.5,1.31,6.57,2.3,ink);
   panel([[-6,-11],[4,-8],[185,-9],[177,-15],[106,-20],[27,-24],[5,-18]],23.41,ember);
   box(5,-11.37,176,2.14,24.83,ink);
+  actionStart=t.faces.length;
   panel([[16,9],[78,9],[95,12],[26,12.74]],23.7,0xe18e51);
   for(let j=0;j<7;j++){
     const x=9+4.33*j;
@@ -249,15 +260,18 @@ function fjord(t,{loft,pin,stamp,trigger}){
     const x=150+i*5.62;
     panel([[x,-7],[x+2.2,-7],[x+5.1,6],[x+3,6]],25.64,ember);
   }
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[45,-13],[172,-13],[155,-22],[89,-25],[49,-24]],22.11,orange);
   for(let i=0;i<5;i++)box(100+10.4*i,-23.8,5.7,4.92,22.93,steel);
   tube(180,0,7.64,8.52,iron);
   if(!attach('muzzle')){tube(186,0,4.22,7.73,steel);tube(190,0,1.4,5.56,ink)}
+  actionStart=t.faces.length;
   if(!attach('optic')){
     panel([[15,10],[17,17],[29,17],[35,10]],16.9,black);
     for(const s of [-1,1])box(17,16,8,5,4.18,iron,s*6.26);
   }
   panel([[164,10],[171,15],[175,15],[179,10]],6.1,black);box(171,14.1,3,2.11,6.32,snow);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[8,-16],[54,-22],[51,-36],[36,-92],[3,-92],[1,-73]],23.43,orange,0,false,'rubber');
   panel([[12,-24],[47,-29],[33,-87],[6,-87],[4,-75]],25.28,iron,0,false,'check');
   for(const [x,y] of [[44,-37],[40,-52],[36,-67]])stud(x,y,12.61,4.78,blue);
@@ -278,10 +292,13 @@ function fjord(t,{loft,pin,stamp,trigger}){
 function adler(t,{loft,pin,stamp,trigger}){
   const {box,panel,tube,stud,attach,studio}=t;
   const olive=0x69744a,moss=0x494f36,sage=0x90956a;
+  let actionStart=t.faces.length;
   loft([[0,1,-6,9.19],[5,10.41,-9,11.8],[12,13.3,-9,12.66],
     [154,13.3,-9,12.9],[172,11.3,-8,12.26],[180,6,-6,9.39]],iron,'satin',.38);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[4,-8],[178,-7],[177,-15],[87,-23],[12,-21],[.2,-14]],24.17,olive,0,false,'polymer');
   box(8,-10.2,168,2.21,24.83,ink);
+  actionStart=t.faces.length;
   panel([[11,7],[24,12],[149,12],[163,7]],24.64,steel);
   for(let j=0;j<8;j++)box(10+j*4.3,-6,1.73,14.3,26.02,black);
   panel([[50,-4.21],[55,7.7],[87,7.7],[92,3],[90,-5]],1.83,ink,12.63);
@@ -290,15 +307,18 @@ function adler(t,{loft,pin,stamp,trigger}){
   box(54,12,32,1.94,13.67,ink,1.88);box(59,12.81,25,1.37,11.68,steel,1.94);
   stamp('adler',102,-4.34,12.86,5.79,black);
   panel([[132,-6],[150,-6],[167,2],[164,5],[151,1],[135,1]],25.93,black);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[49,-18],[165,-12],[154,-24],[91,-26],[54,-24]],22.32,moss);
   for(let i=0;i<4;i++)box(110+i*11.13,-24.11,7.4,5.13,22.97,olive);
   tube(173,0,6.41,7.93,black);
   if(!attach('muzzle')){tube(179,0,3,7.47,satin);tube(181.8,0,1.6,5.63,ink)}
+  actionStart=t.faces.length;
   if(!attach('optic')){
     box(8,11,23,5.67,16.41,black);
     for(const s of [-1,1]){box(11,16,11,6,5,black,s*5.48);box(14,17,4,3.77,5.33,sage,s*5.51)}
   }
   panel([[151,12],[157,17],[166,17],[171,11]],6.18,black);box(157,15,5,2.72,6.37,bronze);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[12,-17],[57,-21],[53,-37],[37,-89],[4,-91],[.52,-73]],23.82,olive,0,false,'polymer');
   panel([[10,-26],[48,-33],[35,-79],[29,-87],[8,-85],[4,-77]],25.88,moss,0,false,'rubber');
   panel([[16,-32],[43,-36],[31,-81],[9,-80],[6,-73]],26.56,black,0,false,'check');

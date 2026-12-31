@@ -55,11 +55,11 @@ const sealedHelmet=helm=>helm==='helm-lock'||helm==='helm-switchyard'||helm==='h
 const ownsFaceKit=helm=>sealedHelmet(helm)||(hasEquipment(helm)&&!fieldEquipment(helm));
 const HELM = { 'helm-patrol':'#846449', 'helm-liner': '#6e6655', 'helm-signals': '#56624a', 'helm-breaker': '#2f353c' };
 const BAG = { 'bag-courier':[.2,.49,.31,'#76504a'], 'bag-sling': [0.14, 0.26, 0.28, '#75654a'], 'bag-day': [0.18, 0.38, 0.31, '#4d5a49'], 'bag-line': [0.23, 0.48, 0.35, '#44505c'] };
-/** Hips, chest, head, gun, both legs, both arms, then the magazine. */
+/** Hips, chest, head, gun, both legs, both arms, then the magazine and firing mechanism. */
 const HIPS = 0, CHEST = 1, HEAD = 2, GUNS = 3, LEG = [4, 7];
 const HIP_Y = 0.865, THIGH = 0.41, SHIN = 0.4, HIP_Z = 0.095;
 const BIND = [[0, HIP_Y, 0], [0, 1, 0], [0.01, 1.45, 0], [0, 1.2, 0], ...[HIP_Z, -HIP_Z].flatMap((z) => [[0, HIP_Y, z], [0.012, HIP_Y - THIGH, z], [0, HIP_Y - THIGH - SHIN, z]]),
-  ...Array(4).fill([0,1,0]), [0,1.2,0]];
+  ...Array(4).fill([0,1,0]), [0,1.2,0], [0,1.2,0]];
 export const BONE_COUNT = BIND.length;
 
 /** Hard parts, and what every point of the body hangs from. */
@@ -922,7 +922,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
   const soleAngles = new THREE.Euler(), soleRotation = new THREE.Quaternion(), ankleRotation = new THREE.Quaternion();
   const [hips, chest, head, gun] = bones, legs = LEG.map((k) => bones.slice(k, k + 3));
   const rig={bones,hips,chest,head,gun,legs};
-  root.add(body); body.add(hips, chest); chest.add(head, gun, ...bones.slice(10,14)); gun.add(bones[14]);
+  root.add(body); body.add(hips, chest); chest.add(head, gun, ...bones.slice(10,14)); gun.add(bones[14],bones[15]);
   head.position.set(0.01, 0.45, 0); gun.position.set(0, 0.2, 0);
   legs.forEach(([thigh, shin, foot], k) => { thigh.position.z = k ? -HIP_Z : HIP_Z; hips.add(thigh); thigh.add(shin); shin.add(foot); shin.position.set(0, -THIGH, 0); foot.position.set(0, -SHIN, 0); });
   let visor, skeleton = new THREE.Skeleton(bones, BIND.map(([x, y, z]) => new THREE.Matrix4().makeTranslation(-x, -y, -z)));
@@ -942,8 +942,15 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     root, tools: [], look: null, tip: 0.8, walk: (look ? look[0] : 0) * 1.7, crouch: 0, prone: 0, fall: 0, kick: 0, legYaw: 0, lean: 0, z: -1, sensed: false, mesh: null, ghost: null, age: (look ? look[0] : 0) * 2.3,
   };
 
+  // Trigger at ignition, never from the decaying recoil value. A fresh
+  // round can arrive before the previous kick has settled.
+  p.fire = (id,empty=false,kick=1) => {
+    p.kick=kick;
+    p.cycling={id,time:0,empty};
+  };
   p.dress = (l) => {
     if (p.look === l && !p.waiting) return;
+    if (p.look?.[2]!==l?.[2]) p.cycling=null;
     p.look = l;
     // Your own first body is made on the spot, before there is a picture. A change of clothes shows when it is ready.
     let g = studio ? ready(shape(l, me)) : geometry(l || PLAIN, me, me && !p.mesh);
@@ -1224,10 +1231,25 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
 
     if (a.alive === false) poseFall(p,a,dt,body,bones);
     else p.fall=0;
+    if(p.cycling){
+      const refilled=p.cycling.empty && a.weapon?.id===p.cycling.id && a.weapon.mag>0;
+      if(refilled || a.alive===false || a.fallen || sensed || p.cycling.id!==p.look?.[2] ||
+        (action && !['reload','shell'].includes(action.kind)))p.cycling=null;
+      else p.cycling.time+=dt;
+    }
     p.animate(p,action,p.mesh.material);
     if(!studio)reactToHit(p,a,dt,rig,speed);
   };
 
+  const port=new THREE.Vector3();
+  p.port = id => {
+    if(id!==p.look?.[2] || p.waiting || !p.mounts?.port)return null;
+    const pivot=p.mounts.pivot, socket=pivot?bones[14]:gun;
+    socket.updateWorldMatrix(true,false);
+    port.fromArray(pivot||p.mounts.port);
+    if(pivot)port.y+=.024;
+    return port.applyMatrix4(socket.matrixWorld);
+  };
   p.muzzle = () => { gun.updateWorldMatrix(true, false); return gun.localToWorld(new THREE.Vector3(p.tip, 0.02, 0.05)); };
   /** Where the glass of the light or the laser is just now, or null without one. */
   p.lens = (slot) => { const m = p.mounts?.[slot]; if (!m) return null; gun.updateWorldMatrix(true, false); return gun.localToWorld(new THREE.Vector3(...m)); };

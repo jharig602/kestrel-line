@@ -61,10 +61,12 @@ export function lineCarbine({faces,box,panel,stud,tube,studio,stock,muzzle}){
   box(131,1,9,3,8,steel);
   // Asymmetric controls. The bolt runs only on the right-hand side.
   panel([[186,-6],[191,3.2],[228,4],[239,1],[236,-6.8]],2.1,black,11.85);
+  let actionStart=faces.length;
   panel([[206,-5.8],[211,2.9],[232,2.5],[236,-.2],[233,-5.8]],2.4,nickel,12);
   box(209,-4.8,23,2.6,2.5,steel,12.4);
   panel([[207,-4],[202,-1],[204,2],[213,.4],[213,-4]],10,steel,16.6);
   box(202,-3,6,4.3,4,blue,22.7);
+  for(let i=actionStart;i<faces.length;i++)faces[i].stroke=true;
   panel([[153,-13],[205,-7.6],[207,-10.4],[157,-18],[153,-17]],2.2,ox,12.15);
   box(199,-10,9,2.2,5,steel,14.4);box(192,-13,2,1.65,1,0xb44424,12);
   panel([[144,-10],[150,-6],[207,-6],[201,-14],[149,-14]],3,ox,-12.9);

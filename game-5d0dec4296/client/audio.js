@@ -1,4 +1,4 @@
-import { manualCycles } from './rifleEffects.js';
+import { manualCycles, fireContacts } from './rifleEffects.js';
 import { fieldAudio } from './fieldAudio.js';
 import { createFoley } from './foley.js';
 import { bootContact } from './bootAudio.js';
@@ -298,6 +298,13 @@ function gunshot(tag, map, at, ear, pan, near, behind = 1) {
   // The suppressor only damps the report. Reduce distant action detail.
   if (manualCycles[id]) play('cycle '+id, air, {
     at:space.delay, g:.135*spec.act[0]*near/(quiet?1.3:1), wobble:0
+  });
+  else if(near>.06)fireContacts(id,w?.mag===0,(kind,when)=>{
+    const [gain,size]=spec.act;
+    const back=kind==='extract', wheel=kind==='index';
+    const level=(wheel?.095:back?.165:.13)*gain*near/(quiet?1.3:1);
+    play(wheel?'tick':'bolt',air,{at:space.delay+when,g:level,
+      rate:(back?1.15:.93)/Math.sqrt(size),wobble:.012});
   });
   if (!quiet && reports) {
     const take = reportTakes.get(id) || 0;

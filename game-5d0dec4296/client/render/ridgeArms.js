@@ -59,10 +59,12 @@ export function bearing(t,{loft,pin,stamp,trigger}){
   box(143,7.2,102,1.8,27.9,steel);
   stamp('BEARING',147,-4.5,14.1,5.7);
   panel([[196,-5.5],[198,4.7],[237,4.7],[241,1.1],[236,-6.1]],2.5,ink,13.8);
+  let actionStart=t.faces.length;
   box(205,-4,30,7.6,1.9,steel,14.5);
   box(214,-3,14,2.9,1.6,iron,15.2);
   box(208,2.1,24,1,1.8,bright,15.25);
   box(232,-4,2.3,7,1.7,brass,15.3);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   tube(196,-7.3,43,1.35,tyre,14.6);
   box(192,-3.4,51,6,2.7,ink,-13.7);
   box(199,-2.1,26,3.4,2.5,steel,-14.1);
@@ -175,11 +177,13 @@ export function lantern(t,{loft,pin,stamp,trigger,crown}){
   panel([[175,6],[268,6],[278,3],[184,3]],28.1,slate);
   stamp('LANTERN',172,-6.2,14.7,6.1,0x282b30);
   panel([[220,-6],[224,5],[267,5],[274,1],[267,-7]],2.7,ink,14.3);
+  let actionStart=t.faces.length;
   box(229,-4.8,34,8.7,2.1,pewter,15.2);
   box(236,-3.8,24,4,2,steel,15.8);
   box(231,2,28,1,2,bright,15.8);
   box(262,-5.2,3.8,9,2.7,brass,15.6);
   panel([[248,-2],[254,1],[265,-14],[259,-17]],4.6,slate,17.6);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[257,-16],[263,-19],[271,-16],[269,-11],[261,-10]],8.7,tyre,21,false,'rubber');
   for(let j=0;j<3;j++)box(262+j*2.4,-16,1.1,4,1.6,iron,25);
   box(223,-5,46,8,2,ink,-14.3);

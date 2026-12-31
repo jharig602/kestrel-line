@@ -21,10 +21,14 @@ export function boar(t,{loft,pin,stamp,trigger}){
   box(183,-42,41,3.54,9,iron);panel([[221,-40],[232,-22],[238,-22],[226,-42]],9.04,iron);
   trigger(203,-23);
   box(177,-17,99,2.43,26.86,steel);
-  box(215,-8,55,13,27.74,ink);box(223,-6.71,41,10.26,28.14,steel);
-  box(225,-1,36,2.16,28.49,nickel);stamp('boar',171,-8.84,13.22,7.82,black);
+  box(215,-8,55,13,27.74,ink);
+  let actionStart=t.faces.length;
+  box(223,-6.71,41,10.26,28.14,steel);
+  box(225,-1,36,2.16,28.49,nickel);
   const reach=studio?17:floor?16:16.55;
   box(227,-5,9,6,2*reach,black);box(222,-4.34,18,3.7,2*reach,steel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
+  stamp('boar',171,-8.84,13.22,7.82,black);
   pin(174,-15,13.37,2.61);pin(276,-12,13.27,2.76,nickel);
   tube(283,0,250.31,8.88,steel,0,'satin');
   tube(282,-17,223,7.18,iron);tube(492,-17,17,8.13,steel);tube(506,-17,6,8.29,black);
@@ -36,6 +40,7 @@ export function boar(t,{loft,pin,stamp,trigger}){
   box(287,10,229,3,6.77,black);
   for(let i=0;i<7;i++)box(288+35.85*i,6,7.81,5.12,6.23,iron);
   box(504,12,10,4.99,4.16,iron);box(505,15,7,2,4.21,lacquer);
+  actionStart=t.faces.length;
   loft([[298,-8,-23,10],[308,-6,-30,13.24],[329,-6,-32,14.22],
     [416,-6,-32,14.24],[438,-7,-31,13.81],[447,-11,-24,10.57]],red,'satin',.58);
   for(let j=0;j<11;j++){
@@ -44,6 +49,7 @@ export function boar(t,{loft,pin,stamp,trigger}){
     if(studio)panel([[u+3.51,-12],[u+4.64,-12],[u+2.43,-26],[u+1.27,-26]],28.91,lacquer);
   }
   box(315,-12,116,2.19,28.17,lacquer);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   tube(514,0,8,9.63,iron);tube(522,0,10,9.72,black);
   if(!attach('muzzle')){
     tube(532,0,3.31,9.83,nickel);tube(535.23,0,studio?2.04:.77,6.78,ink);

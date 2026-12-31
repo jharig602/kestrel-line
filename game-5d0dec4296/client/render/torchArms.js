@@ -32,13 +32,16 @@ function bushing(t,end,r,metal){
 // sculpted thumb shelves and separate wraparound rubber backstrap.
 function morava(t,{loft,pin,stamp,trigger}){
   const {box,panel,stud,attach}=t,bright=0x909ea9,navy=0x344453;
+  let actionStart=t.faces.length;
   loft([[2,3,-7,8.87],[10,11.81,-9,12.26],[92,11.7,-9,12.73],
     [167,10.41,-8,12.48],[182,5,-7,10.47]],bright,'satin',.43);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[-3,-8],[8,-5],[182,-6],[179,-12],[85,-18],[22,-19],[1,-12]],24.67,navy);
   panel([[9,-14],[169,-11],[154,-20],[96,-24],[17,-24]],23.74,steel);
   box(25,-12.79,147,1.37,25.26,black);
   panel([[-3,-4],[-2,8],[3,13],[7,12],[12,4],[13,-7]],9.18,iron);
   stud(3.1,7,5.67,3.16,satin);stud(3.1,7,5.77,1.74,black);
+  actionStart=t.faces.length;
   for(let j=0;j<8;j++){
     const x=15+3.24*j;
     panel([[x,-4.2],[x+1.65,-4.2],[x+4,6.7],[x+2.4,6.7]],26.15,blue);
@@ -52,6 +55,7 @@ function morava(t,{loft,pin,stamp,trigger}){
     for(const side of [-1,1])box(16,15,7,5,3.77,iron,side*5.53);
   }
   box(164,9,8,6.44,4.62,black);box(165,14,3.21,2.16,4.91,bronze);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   bushing(t,185,7.47,satin);
   panel([[9,-17],[54,-21],[54,-33],[37,-91],[4,-91],[1,-75]],23.91,iron);
   panel([[11,-24],[47,-29],[36,-85],[6,-86],[4,-72]],25.66,black,0,false,'rubber');
@@ -71,12 +75,15 @@ function morava(t,{loft,pin,stamp,trigger}){
 // have vertical ribs around a brass flower on both sides.
 function jade(t,{loft,pin,stamp,trigger}){
   const {box,panel,stud,attach}=t,jade=0x26735d,green=0x164b43,gun=0x344b5a;
+  let actionStart=t.faces.length;
   loft([[2,4,-7,8.72],[9,11.71,-10,12.23],[137,11.23,-10.48,12.51],
     [166,10.34,-9,11.62],[176,5.71,-7,9.82]],gun,'satin',.61);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[0,-9],[6,10],[11,9],[13,-8]],10.31,black);
   panel([[1,-8],[170,-8],[164,-16],[47,-21],[5,-18]],24.41,iron);
   box(8,-11,155,1.66,24.96,ink);
   panel([[7,-16],[157,-13],[148,-19],[55,-23],[12,-23]],22.71,blue);
+  actionStart=t.faces.length;
   for(let j=0;j<9;j++)box(10+j*3.36,-6,1.68,13.47,25.24,ink);
   port(t,59,-5,38,steel);
   stamp('jade',110,-5,12.68,5.35,green);
@@ -85,6 +92,7 @@ function jade(t,{loft,pin,stamp,trigger}){
     for(const side of [-1,1])box(12,13,7,5,3.11,black,side*4.33);
   }
   panel([[155,9],[162,15],[167,15],[172,8]],4.37,black);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   bushing(t,178,7.17,steel);
   panel([[11,-18],[53,-21],[48,-48],[38,-92],[4,-92],[2.24,-79]],23.87,ink);
   panel([[13,-24],[48,-27],[34,-87],[6,-87]],25.51,green);
@@ -111,12 +119,15 @@ function jade(t,{loft,pin,stamp,trigger}){
 // arched backstrap. Individual ring hammer and recessed slide port.
 function crane(t,{loft,pin,stamp,trigger}){
   const {box,panel,stud,attach}=t,sand=0xbc9b67,gold=0x9a784e,dune=0x6b563f;
+  let actionStart=t.faces.length;
   loft([[1,3,-7,9],[6,10,-10,12.29],[75,12.34,-10,12.71],
     [149,11.1,-10,12.49],[170,5,-8,10.06]],iron);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[-7,-10],[4,-8],[167,-8],[151,-20],[79,-25],[10,-23]],24.77,sand);
   box(3,-11.33,151,1.77,25.19,black);
   panel([[-6,7],[0,12],[7,8],[10,-6],[3,-9]],10.58,black);
   stud(-1,5,6,4.53,steel);stud(-1,5,6.43,2.9,ink);
+  actionStart=t.faces.length;
   for(let j=0;j<7;j++){
     const x=10+j*4;
     panel([[x,-6],[x+2.16,-6],[x+4.67,7],[x+2.39,7]],25.99,black);
@@ -124,12 +135,15 @@ function crane(t,{loft,pin,stamp,trigger}){
   port(t,58,-5.38,38,steel);stamp('crane',103,-4.51,12.84,5.1,black);
   box(60,10,35,3.16,10.23,black);
   box(62,11.72,30,1.92,8.74,steel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   for(let j=0;j<5;j++)box(101+9.92*j,-21,6.78,5.92,25.07,dune);
+  actionStart=t.faces.length;
   if(!attach('optic')){
     box(9,9.74,16,4,15.44,iron);
     for(const side of [-1,1])box(11,13.24,9,4.76,4.41,black,side*5.51);
   }
   panel([[149,10],[156,15],[161,15],[166,8]],6.67,black);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   bushing(t,172,7.84,steel);
   panel([[6,-18],[54,-20],[51,-41],[37,-90],[5,-91],[0,-74]],23.87,gold);
   panel([[11,-24],[49,-28],[37,-83],[9,-87],[4,-75]],25.33,sand);
@@ -313,7 +327,9 @@ function rampart(t,{loft,pin,stamp,trigger}){
   panel([[195,-39],[199,-25],[206,-23],[202,-39],[198,-43]],10.91,iron);trigger(181,-24);
   panel([[203,-16],[246,-15],[250,-33],[202,-34]],27.16,iron);box(202,-35,49,4.11,27.92,black);
   panel([[164,-6],[169,6],[237,6],[242,.32],[238,-6]],1.45,black,13.01);
+  let actionStart=t.faces.length;
   tube(174,-.4,59,4.46,satin,10.4);box(181,1.62,46,1.21,1.42,silver,13.44);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('rampart',129,-3.71,13.17,4.43,iron);
   knurledLatch(t,143,-12.9,steel,true);
   for(const x of [135,191,236])pin(x,-15.28,13.59,2.21,satin);
@@ -358,8 +374,10 @@ function weir(t,{loft,pin,stamp,trigger}){
   box(187,-44,40,4.19,11,iron);panel([[223,-41],[229,-22],[236,-22],[229,-44]],11.03,steel);
   trigger(209,-24);
   panel([[199,-7],[206,6],[262,6],[267,0],[262,-8]],1.43,ink,13.04);
+  let actionStart=t.faces.length;
   box(206,-6,48,10.63,1.74,steel,13.62);
   box(214,1,34,2.17,1.37,satin,14.23);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('weir',170,-4.16,13.53,5.83,black);
   knurledLatch(t,206,-12.61,bronze);pin(172,-14.21,13.16,2.47);pin(260,-13,13.24,2.49,bronze);
   if(!attach('optic')){box(166,8,31,5.31,14.67,steel);box(171,13,11,4,7,black)}
@@ -399,7 +417,9 @@ function spur(t,{loft,pin,stamp,trigger}){
   panel([[148,-12],[190,-13],[187,-35],[150,-35]],26.42,iron);
   box(149,-37,39,4.17,27.21,black);box(154,-30,28,3.6,26.87,tan);
   panel([[125,-6],[129,6],[177,6],[185,2],[179,-6]],1.47,ink,13.15);
+  let actionStart=t.faces.length;
   box(130,-3,47,7,1.71,steel,13.69);box(133,2,37,1.23,1.21,satin,14.32);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('spur',91,-3.34,13.29,5.68,iron);
   knurledLatch(t,108,-15,black);pin(84,-11.19,13.61,2.31,satin);pin(177,-16,13.79,2.79,bronze);
   if(!attach('optic')){

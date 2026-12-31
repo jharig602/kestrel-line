@@ -1,5 +1,6 @@
 /** Hand targets in chest space. The simulation owns all clocks and outcomes. */
 import { CYCLE, PULL, RELEASE, SEAT, CLOSE, FEED, reloadTime } from '../reloadMotion.js';
+import { firingCycle, pumpCycles, boltCycles } from '../rifleEffects.js';
 import { mechanism } from '../ejection.js';
 import { WEAPONS } from '../../shared/items/weapons.js';
 import { THREE, Builder, matrixAt } from './surface.js';
@@ -10,6 +11,12 @@ const smooth = (lo,hi,t) => {
   return k*k*(3-2*k);
 };
 const pulse = (a,b,c,d,t) => smooth(a,b,t)*(1-smooth(c,d,t));
+// Bolt handle centres in the held model's local coordinates.
+const handle={
+  'rifle-curlew':[.411,-.055,.092], 'rifle-thistle':[.410,-.055,.092],
+  'rifle-gannet':[.410,-.065,.093], 'rifle-ash':[.32,-.029,.09],
+  'rifle-cirque':[.34,-.017,.091]
+};
 const TAU=2*Math.PI;
 const metal='#667887', ink='#273039', tape='#eee5c8', brass='#e4ae50', red='#ce4932';
 const props=new Map(), cylinder=new THREE.CylinderGeometry(.5,.5,1,10);
@@ -127,6 +134,45 @@ export function makeHands(bones,layout) {
   }
 
   const anchor=new V(), axis=new V(), local=new V();
+  const stroke=bones[15];
+  function drive(distance,turn){
+    stroke.rotation.x=-turn;
+    // Rotate the bolt about the bore, not the centre of the pawn.
+    stroke.position.set(-distance,-.05*Math.sin(turn),.05*(1-Math.cos(turn)));
+  }
+  function firePose(p,g,t){
+    if(stroke){stroke.position.set(0,0,0);stroke.quaternion.identity();}
+    const shot=p.cycling;
+    if(!shot || !stroke)return;
+    const {id,time:s}=shot, clock=firingCycle(id);
+    if(!clock){p.cycling=null;return;}
+    const {lift,eject,close}=clock;
+    const pump=pumpCycles[id], bolt=boltCycles[id];
+    const locked=shot.empty && id.startsWith('pistol-');
+    if(locked && g?.kind==='reload' && t>=CLOSE){p.cycling=null;return;}
+    if(!locked && s>=close+(bolt?.15:0)){p.cycling=null;return;}
+    if(!eject){
+      // Index by one chamber. Spent cases remain until the cylinder opens.
+      if(g || !p.mounts?.pivot)return;
+      anchor.fromArray(p.mounts.pivot);
+      mag.rotation.x=TAU/WEAPONS[id].magSize*smooth(0,close,s);
+      mag.position.copy(anchor).sub(local.copy(anchor).applyQuaternion(mag.quaternion));
+      return;
+    }
+    const back=pump?eject+.019:bolt?eject+.48*(close-eject):eject+.005;
+    const amount=locked?smooth(0,eject,s):pulse(lift, eject,back,close,s);
+    const travel=pump?.098:bolt?.103:clock.travel;
+    const angle=bolt?.86*pulse(lift-.042,lift,close,close+.046,s):0;
+    drive(travel*amount,angle);
+    if(g)return;
+    if(pump){
+      L.add(local.set(-travel*amount,0,0).applyQuaternion(gun.quaternion));
+    }else if(bolt){
+      local.fromArray(handle[id]).applyQuaternion(stroke.quaternion).add(stroke.position)
+        .applyQuaternion(gun.quaternion).add(gun.position);
+      R.lerp(local,pulse(lift-.158,lift-.042,close+.046,close+.15,s));
+    }
+  }
   let lastFeed, continuing=false;
   return function animate(p,g,material) {
     for (const item of p.tools) if (item) item.visible=false;
@@ -176,6 +222,7 @@ export function makeHands(bones,layout) {
       head.rotation.z-=.23*mix;
     }
     for (const a of arms) a.goal.copy(a.grip).applyQuaternion(gun.quaternion).add(gun.position);
+    firePose(p,g,t);
     // Plant the support palm in the direction of travel, including lateral
     // and reverse motion. Solve in chest space so breathing and the gun pose
     // do not drag it along. The firing hand stays on the weapon.
@@ -259,6 +306,10 @@ export function makeHands(bones,layout) {
         const cycle=pulse(.68,PULL,CLOSE,.956,t);
         const pull=pulse(PULL,.837,.844,CLOSE,t);
         const pump=action==='pump', bolt=action==='bolt';
+        if(stroke && !p.cycling){
+          const travel=pump?.098:bolt?.103:firingCycle(id)?.travel||.06;
+          drive(travel*pull,bolt?.86*pulse(.749,PULL,.847,CLOSE,t):0);
+        }
         const x=pump?.627:pistol?.361:bolt?.442:.454;
         local.set(x-(pump?.146:pistol?.075:.109)*pull,pump?-.047:.027,bolt?.089:.026);
         if (bolt) {

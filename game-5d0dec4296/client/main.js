@@ -1166,12 +1166,12 @@ function currentReload(me) {
 
 function hands(me, cmd) {
   const w = me.weapon;
-  view.fx.brass(me,game.map,view.climate,sound.caseContact);
+  view.fx.brass(me,game.map,view.climate,sound.caseContact,view.me);
   if (!w) { trackGun(null); return; }
   if (w.justFired && view.me) {
     const def = playerWeapon(w.id), quiet = modEffects(w, itemDef).loud < .6, p = view.me.muzzle();
     view.fx.flash(p, quiet ? 0.35 : w.mods?.muzzle ? itemDef(w.mods.muzzle.id).flare || 1 : 1, me.aim, def, quiet, me.z);
-    view.fx.shake = Math.min(1, view.fx.shake + (0.16 + def.recoilPerShot * 4) * (touch?.shakeScale() ?? 1)); view.me.kick = 1;
+    view.fx.shake = Math.min(1, view.fx.shake + (0.16 + def.recoilPerShot * 4) * (touch?.shakeScale() ?? 1)); view.me.fire(w.id,w.mag===0);
     gamepad.rumble(Math.min(1, 0.12 + def.recoilPerShot * 9), 0.35, 60);
     const load = AMMO[w.firedAmmo || w.ammoId]?.loud || 1;
     const hushed = load === 1 ? quiet : modEffects(w, itemDef).loud * load < .6;
@@ -1243,7 +1243,17 @@ function renderOnce(now) {
   for (const e of pred.freshEvents) {
     if(e.kind===EVENT.HIT)view.physical.hit(e,me);
     view.fx.event(e, now, me); if (e.kind === EVENT.SHOT) pace.note('shooting');
-    if (e.kind === EVENT.SHOT && e.first && !e.mine) for (const q of view.people.values()) if (Math.hypot(q.root.position.x - e.x, q.root.position.z - e.y) < 1.2) q.kick = 1;
+    if (e.kind === EVENT.SHOT && e.first && !e.mine) {
+      // Shot snapshots contain a muzzle position. Choose one visible
+      // shooter instead of cycling every weapon in a tight squad.
+      let shooter, best=1.45;
+      for(const q of view.people.values()){
+        if(!q.drawnAlive || !q.root.visible || !q.look?.[2] || q.z!==e.z)continue;
+        const muzzle=q.muzzle(), d=Math.hypot(muzzle.x-e.x,muzzle.z-e.y);
+        if(d<best){best=d;shooter=q;}
+      }
+      if(shooter)shooter.fire(shooter.look[2]);
+    }
   }
   if (pred.freshEvents.length) {
     const { marker, hurt, impact } = confirmations(pred.freshEvents);

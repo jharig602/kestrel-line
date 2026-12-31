@@ -393,9 +393,11 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
     if(!wheel&&!sawed){
       const port=x+(shotgun?49:compact?61:65);
       panel([[port,-5],[port+34,-5],[port+39,0],[port+38,6],[port+3,6],[port,3]],28,black);
+      const actionStart=faces.length;
       box(port+3,-3,25,7,28.5,0x727f83);
       box(port+4,2.5,22,1,29,edge);
       box(port+28,-3,3,6,29,brass);
+      for(let i=actionStart;i<faces.length;i++)faces[i].stroke=true;
       if(compact||kind==='rail')for(let i=0;i<5;i++)box(x+7+i*5,-5,2,11,27,dark);
     }
   }
@@ -404,8 +406,10 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   if(!attach('optic'))box(x+10,11,12,6,14,dark);
   if(sawed)box(end-12,10,6,5,6,brass);
   if(long) {
+    const handleStart=faces.length;
     box(x+50,0,5,7,44,blue);
     stud(x+52,3,24,5,dark);
+    for(let i=handleStart;i<faces.length;i++)faces[i].stroke=true;
   }
   if(id==='rifle-registrar') for(let i=0;i<3;i++) box(x+65+i*9,-19,5,8,26,brass);
   // Build parts in their own local coordinates. These same faces are used

@@ -65,12 +65,14 @@ export function finalStamp(t,{loft,pin,stamp}){
   box(143.77,7.92,101.36,2.17,27.47,carbon);
   box(145.16,8.47,94.87,.93,27.79,gold);
   panel([[167.47,4.33],[173.36,6.52],[224.53,6.77],[229.16,1.19],[224.74,-5.59],[172.63,-5.94],[167.31,-3.66]],28.47,ink);
+  let actionStart=t.faces.length;
   box(175.41,-3.88,47.38,8.59,28.73,steel);
   box(178.12,1.42,43.82,1.42,29.21,nickel);
   box(183.39,-3.43,16.64,2.53,29.13,iron);
   for(const x of [202.21,206.62,211.03])box(x,-3.41,1.81,2.37,29.46,carbon);
   box(219.76,-.51,8.23,4.28,30.61,ink);
   pin(223.85,1.42,15.38,2.61,nickel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   for(const [r,z,c] of [[9.52,14.2,carbon],[8.48,14.54,brass],[6.74,14.91,mahogany],[4.42,15.19,gold]])stud(154.17,-4.44,z,r,c);
   box(151.61,-6.92,5.14,5.12,30.81,mahogany);
   stamp('registrar',173.64,-15.49,14.39,5.93,carbon);

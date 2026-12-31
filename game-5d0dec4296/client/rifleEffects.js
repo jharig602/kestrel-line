@@ -39,3 +39,34 @@ export const pumpCycles = {
   'shotgun-boar':   {lift:.08, eject:.167, close:.264},
 };
 export const manualCycles = {...boltCycles,...pumpCycles};
+
+// The action runs at a fixed rate even when a different load or muzzle
+// changes the pitch of the report. Distances here are in the held rig's metres.
+const pistol={lift:0,eject:.026,close:.084,travel:.052};
+const smg={lift:0,eject:.018,close:.056,travel:.042};
+const carbine={lift:0,eject:.022,close:.067,travel:.054};
+const rifle={lift:0,eject:.018,close:.094,travel:.066};
+const autoloader={lift:0,eject:.034,close:.114,travel:.079};
+const wheel={lift:0,close:.079};
+const fixedBreech=new Set(['shotgun-farm','shotgun-heath','shotgun-twin','shotgun-stub']);
+export function firingCycle(id) {
+  if(!id)return null;
+  if(manualCycles[id])return manualCycles[id];
+  if(fixedBreech.has(id))return null;
+  if(id.startsWith('revolver-'))return wheel;
+  if(id.startsWith('pistol-'))return pistol;
+  if(id.startsWith('smg-')||id==='rifle-hail')return smg;
+  if(id.startsWith('shotgun-'))return autoloader;
+  if(id.startsWith('carbine-')||id==='rifle-sleet')return carbine;
+  return rifle;
+}
+
+// Automatic actions and cylinder detents are separate from the report so
+// pitch changes never retime their transients. A held slide has no closing hit.
+export function fireContacts(id,empty,emit) {
+  const cycle=firingCycle(id);
+  if(!cycle || manualCycles[id])return;
+  if(!cycle.eject){emit('index',cycle.close);return;}
+  emit('extract',cycle.eject);
+  if(!(empty && id.startsWith('pistol-')))emit('close',cycle.close);
+}

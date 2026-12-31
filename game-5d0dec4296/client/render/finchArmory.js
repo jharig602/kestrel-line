@@ -93,9 +93,11 @@ export function breakwater(t,{loft,pin,stamp,trigger}){
   for(let j=0;j<3;j++)box(211.14+j*9.71,-29.26+j*.86,4.21,7.19,26.41,tide);
   pin(209.44,-18.82,13.81,3.06,brass);
   box(199.18,-3.94,42.74,10.42,1.83,ink,13.61);
+  let actionStart=t.faces.length;
   panel([[206.21,-2.17],[232.24,-2.17],[237.88,4.67],[233.11,5.37],[205.61,5.37]],1.78,steel,14.18);
   box(207.83,3.16,25.18,.98,1.24,zinc,14.92);
   box(203.81,-4.73,4.37,10.58,2.92,black,15.54);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(157.17,-3.53,62.84,5.73,2.34,ink,-13.36);
   box(164.12,-2.34,44.83,2.67,2.42,steel,-13.67);
   box(214.37,-4.38,8.23,7.24,4.11,black,-14.945);

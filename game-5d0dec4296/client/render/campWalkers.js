@@ -50,7 +50,7 @@ export function campWalkers(gl,{rotation}){
         if(person.look!==look){
           person.mesh.geometry.dispose();person.dress(look);person.campArms=null;
         }
-        if(p.kick){person.kick=1.65;p.kick=false;}
+        if(p.kick){person.fire(look[2],!!p.lastRound,1.65);p.kick=false;}
         person.update({...p,x:0,y:0,z:0,stance:STANCE.STAND,alive:true},dt,{ads:p.shooting});
         if(person.activityId!==pose?.id){
           person.accessory?.removeFromParent();
@@ -66,7 +66,10 @@ export function campWalkers(gl,{rotation}){
           }else prop.position.set(pose.hands[0][0],pose.hands[0][1],0);
         }
         person.root.position.set(0,0,0);
-        if(p.shooting)p.tip=person.muzzle();
+        if(p.shooting){
+          p.tip=person.muzzle();
+          p.casePort=person.port(look[2]);
+        }
         person.root.position.copy(right).multiplyScalar((i+.5-SQUAD.MOST/2)*span);
       });
       const old=gl.getRenderTarget(),face=gl.getActiveCubeFace(),mip=gl.getActiveMipmapLevel();

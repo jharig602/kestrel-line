@@ -47,10 +47,14 @@ function rime(t,{loft,pin,trigger,stamp}){
   stamp('rime',166,-4.81,12.58,5.54,blue);
   stamp('33',200,-5.13,12.64,4.76,iron);
   box(217,-6.3,55,11.4,1.6,ink,12.2);
+  let actionStart=t.faces.length;
   box(221,-4.81,46,8.54,1.78,nickel,12.62);box(226,1.42,38,1.1,1.4,silver,13.24);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(182,-3,68,3,1.94,steel,-12.52);
+  actionStart=t.faces.length;
   box(217,-6,6.72,6.29,8.77,iron,16.28);
   panel([[216,-4],[220,-4],[215,-15],[211,-14]],6.7,steel,20.65);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(209,-16,7.86,5.47,7.3,black,20.35);
   pin(173,-14.4,12.62,2.47);pin(283,-15,13.29,2.33);
   tube(279,0,175.9,5.66,flake,0,'satin');tube(281,0,32,8.2,blue);
@@ -89,8 +93,11 @@ function tug(t,{loft,pin,trigger,stamp}){
   panel([[134,-40],[143,-22],[149,-22],[141,-42],[136,-42]],10,iron);
   trigger(121,-23);
   stamp('tug',92,-6.46,13.12,7.64,deep);
-  box(125,-5,49,10,2.2,ink,13.1);box(129,-3.65,39,7.32,1.76,stone,13.68);
+  box(125,-5,49,10,2.2,ink,13.1);
+  let actionStart=t.faces.length;
+  box(129,-3.65,39,7.32,1.76,stone,13.68);
   box(133,1.55,30,1.33,1.4,silver,14);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   latch(t,114,-17,steel);pin(84,-12,13.21,2.36,stone);pin(174,-17,13.32,2.66);
   if(!attach('optic')){
     panel([[86,8],[95,8],[110,30],[101,31]],12.44,deep);
@@ -140,8 +147,10 @@ function larch(t,{loft,pin,stamp,trigger}){
   box(185,-41,39,4.14,10,blued);panel([[221,-40],[229,-24],[235,-24],[226,-41]],10,blued);
   trigger(204,-24);
   box(179,-4.4,50,8.72,26.21,iron);stamp('larch',183,-3.7,13.21,6.92,black);
+  let actionStart=t.faces.length;
   box(232,-5.9,43,10,26.2,ink);box(235,-5,35,8.21,26.4,nickel);box(240,.41,24,1.32,26.65,silver);
   box(222,-7,6,5,45.34,iron);box(220,-9,10,9,48,steel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   if(studio)for(let i=0;i<3;i++)box(221+i*3,-8,1,7,48,black);
   for(const x of [174,290])pin(x,-13,12.81,2.45,brass);
   tube(287,0,194,6.84,blued,0,'satin');tube(288,0,28,9.75,iron);
@@ -178,8 +187,12 @@ function shrew(t,{loft,pin,stamp,trigger}){
   panel([[88,-29],[107,-32],[99,-66],[84,-66],[83,-56]],22.85,coal,0,false,'check');
   box(80,-75,25,5,23.32,ink);pin(92,-57,11.76,2.32,brass);
   box(107,-41,25,3.91,8.87,black);panel([[129,-40],[141,-23],[146,-23],[134,-41]],8.9,black);trigger(121,-24);
-  box(122,-5,42,9.63,26.62,ink);box(128,-3,32,6.47,26.86,steel);
-  box(130,1.14,26,1.34,27.01,nickel);stamp('shrew',84,-5.44,12.84,6.43,oxide);
+  box(122,-5,42,9.63,26.62,ink);
+  let actionStart=t.faces.length;
+  box(128,-3,32,6.47,26.86,steel);
+  box(130,1.14,26,1.34,27.01,nickel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
+  stamp('shrew',84,-5.44,12.84,6.43,oxide);
   latch(t,101,-17.4,red);pin(79,-10.67,12.98,2.57);pin(174,-17,13.35,2.77);
   box(82,9,94,5,16.81,coal);
   if(!attach('optic')){
@@ -285,8 +298,11 @@ function sleet(t,{loft,pin,stamp,trigger}){
   box(156,-42,22,3.94,9.1,iron);panel([[175,-41],[185,-23],[191,-23],[181,-42]],9.12,iron);
   trigger(170,-22);pin(139,-15,14.13,2.87);
   box(189,-15,72,6.15,31.22,blue);box(189,-13,23,4.31,34.7,slate);
-  box(195,-7,46,9.2,31.13,ink);box(199,-5,39,5.89,31.42,steel);
+  box(195,-7,46,9.2,31.13,ink);
+  let actionStart=t.faces.length;
+  box(199,-5,39,5.89,31.42,steel);
   box(204,-2,29,1.16,31.62,silver);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('sleet',145,-8.46,14.78,6.61,blue);
   if(!attach('optic')){
     panel([[142,14],[145,23],[161,23],[169,14]],18.46,iron);

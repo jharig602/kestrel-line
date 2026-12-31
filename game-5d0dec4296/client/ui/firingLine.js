@@ -15,6 +15,12 @@ import { own, caseContact, hearWorld, rangeImpact, handling, around } from '../a
 // Keep the lane on the same map while the camera looks downrange.
 export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
   const brass=casePool(24,caseContact), sprites=[];
+  // Camp walkers are rendered at the origin and projected onto the lane.
+  // Translate the current port to the practice actor's coordinates once at release.
+  const rangeRig={port(){
+    const offset=me.casePort,a=session.sim.actor;
+    return offset && {x:a.x+offset.x,y:offset.y,z:a.y+offset.z};
+  }};
   function drawCases(sim){
     let count=0;
     for(const c of brass.cases){
@@ -61,7 +67,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       a.baseLook=a.look;
       a.look=a.look.slice();a.look[2]=kit[0];a.look[8]=kit[1];a.look[11]=kit[2];
     }else if(!kit&&a.shooting){
-      a.look=a.baseLook;a.tip=null;
+      a.look=a.baseLook;a.tip=a.casePort=null;
     }
     a.shooting=!!kit;a.gesture=gesture;
     a.el.classList.toggle('shooting',a.shooting);
@@ -71,6 +77,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     const mark=h('i.'+(shot?'line-flash':'line-hit')+(fx.tag>=HUSHED?'.quiet':''));
     if(shot){
       a.kick=true;
+      a.lastRound=a===me && session.sim.actor.weapon.mag===0;
       const tip=a.tip;
       place(mark,project(a.x+(tip?.x??.98),a.y+(tip?.z??0),-.39+(tip?.y??1.37)));
       if(a===me)own.shot(fx.tag,session.sim.world.map,session.sim.actor);
@@ -193,7 +200,8 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     // Keep a slow GPU from stretching a timed challenge. Walk physics
     // clamps long frames separately. Never catch up after leaving the tab.
     const now=performance.now();
-    s.clock+=Math.min(.5,(now-s.last)/1000);s.last=now;
+    const elapsed=Math.min(.5,(now-s.last)/1000);
+    s.clock+=elapsed;s.last=now;
     while(s.clock>=SIM.DT){
       s.clock-=SIM.DT;
       const buttons=BTN.ADS|(reload?BTN.RELOAD:held!=null||pending?BTN.FIRE:0);
@@ -201,7 +209,6 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       s.inputs.push(row);pending=reload=false;
       drillInput(sim,row);
       brass.observe(sim.actor,sim.world.map);
-      brass.update(SIM.DT,sim.world.map,sim.actor);
       const w=sim.actor.weapon;
       trackGun(w,!!(buttons&BTN.FIRE),!!weapon(w.id).shellTime,false,reloadPose(sim.actor));
       lineEffects(sim,fx=>effect(me,fx));
@@ -211,6 +218,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       const interval=sq?.members.length>1 && (trigger||motion) ? (trigger?1:3) : SIM.HZ;
       if(s.inputs.length>=interval)flush(s);
     }
+    brass.update(elapsed,sim.world.map,sim.actor,rangeRig);
     drawCases(sim);
     me.gesture=reloadPose(sim.actor);
     score();

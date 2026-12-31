@@ -183,17 +183,21 @@ export function ashRifle(t,{loft,pin,stamp}){
   tube(165.37,4.32,131.64,8.91,iron);
   tube(161.23,4.32,13.42,7.36,steel);
   box(179.34,-1.63,61.23,11.62,27.32,ink);
+  let actionStart=t.faces.length;
   tube(184.39,4.12,48.74,4.17,steel,10.41);
   box(184.72,3.13,46.66,1.62,29.32,zinc);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(233.44,-14.31,45.12,3.32,25.91,iron);
   box(242.31,-12.13,26.52,.83,26.34,brass);
   stamp('ash',251.93,-7.97,12.52,6.13,black);
   pin(279.19,-5.34,12.76,2.39,steel);
   // Off-centre bolt throw and the opposing thumb catch.
+  actionStart=t.faces.length;
   box(178.71,1.32,9.52,5.11,11.51,steel,15.47);
   panel([[179.49,5.44],[185.41,6.16],[179.97,-14.36],[174.03,-15.41]],5.38,zinc,20.52);
   tube(169.91,-14.64,13.51,5.82,iron,20.18);
   tube(172.31,-14.64,2.57,5.49,black,20.48);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(174.19,-.33,11.21,4.16,9.72,iron,-15.28);
   panel([[174.31,.16],[181.21,3.21],[172.41,8.19],[164.68,8.47],[163.44,4.83]],6.42,steel,-20.79);
   if(!attach('optic')){

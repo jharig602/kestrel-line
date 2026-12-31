@@ -35,9 +35,11 @@ export function anvil(t,{loft,pin,stamp}){
   box(187.21,-12.21,75.4,2.32,33.71,black);
   panel([[127.42,-11.63],[170.61,-12.38],[185.76,-18.33],[177.27,-24.37],[142.47,-25.28],[130.09,-20.62]],26.81,camo);
   panel([[163.63,4.63],[170.08,9.78],[218.21,9.51],[224.37,6.21],[218.47,3.37],[167.13,3.41]],31.68,ink);
+  let actionStart=t.faces.length;
   box(173.61,4.74,35.39,3.97,32.18,steel);
   box(175.22,6.54,31.61,1.13,32.59,zinc);
   box(202.66,4.32,8.41,5.38,33.41,iron);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('anvil',138.67,-9.92,14.68,6.07,black);
   pin(137.64,-15.18,13.78,3.31);
   pin(247.14,4.63,15.96,4.61,zinc);
@@ -164,17 +166,21 @@ export function spire(t,{loft,pin,stamp}){
   box(203.47,-23.04,42.64,2.86,26.84,moss);
   box(207.21,-22.17,33.78,1.14,27.21,steel);
   panel([[162.77,-6.12],[168.14,4.56],[216.74,4.31],[224.91,-.36],[217.46,-6.63]],28.18,ink);
+  let actionStart=t.faces.length;
   tube(171.69,-.56,43.76,3.73,steel,11.22);
   box(176.42,-1.72,32.91,1.74,29.94,nickel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('spire',214.64,-16.83,13.94,5.41,moss);
   pin(146.91,-13.81,13.73,2.74,steel);
   pin(236.39,.37,13.93,3.46,iron);
   box(179.41,-16.89,12.67,2.76,27.81,moss);
   box(187.36,-16.48,3.93,1.86,28.11,brass);
   // Side lever is asymmetric, terminating at the original outer extent.
+  actionStart=t.faces.length;
   panel([[177.51,1.43],[185.37,.53],[171.39,-22.51],[164.12,-20.14]],6.18,steel,16.63);
   panel([[158.43,-21.38],[164.2,-27.61],[172.27,-26.42],[175.64,-19.32],[168.54,-15.69],[160.11,-16.34]],12,black,20);
   box(162.21,-23.19,9.12,1.39,1.46,zinc,25.24);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(159.47,-6.83,3.41,11.42,2*pad,iron);
   if(studio){
     for(let i=0;i<3;i++)box(143.56+i*4.21,-5.76,2.03,7.83,27.14,black);

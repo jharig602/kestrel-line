@@ -11,6 +11,7 @@ const nickel=0xb2bdb9, gold=0xd39c50, torch=0xffb33f;
 export function needle(t,{loft,pin,stamp,trigger}){
   const {panel,box,stud,attach}=t, detail=t.studio&&!t.floor;
   const sea=0x306477, blue=0x204051, frost=0x7896a8, ice=0x67d6cf;
+  let actionStart=t.faces.length;
   loft([[4,5.8,-6.3,8],[9,11.8,-7.4,12.7],[17,13.8,-7.4,13.2],
     [155,13.8,-7.4,13.2],[174,11.7,-7.1,12.6],[182,7.8,-5.2,10.4]],0x536978,'satin',.38);
   panel([[10,5.5],[18,11],[153,11],[173,8.8],[165,5.5]],26.2,frost);
@@ -46,6 +47,7 @@ export function needle(t,{loft,pin,stamp,trigger}){
     panel([[161,12],[166,18],[171,18],[172,11]],5,coal);
     box(165,16.1,5.6,2.1,5.4,ice);
   }
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   const {turn}=mill(t);
   turn([[177,6.2],[182.7,6.2,coal],[184,6.65,steel],[186,6.65,iron]]);
   if(!attach('muzzle'))turn([[185.8,6.7],[187.4,6.7,coal],[188,5.8,nickel],
@@ -125,9 +127,11 @@ export function stoker(t,{loft,pin,stamp,trigger}){
   box(84,-7.8,103,1.6,26.3,ink);
   panel([[82,-11],[139,-11],[145,-17],[138,-20],[93,-19]],26.4,soot);
   panel([[133,1],[136,8],[179,8],[182,3],[178,-4],[136,-4]],2.2,ink,12.11);
+  let actionStart=t.faces.length;
   box(142,-2.5,33,9,1.58,steel,13.23);
   box(145,3.8,28,1.9,1.4,nickel,13.55);
   box(173,-2,3.4,7.9,1.7,copper,13.59);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(92,1,39,5.8,1.8,ink,-12);
   box(98,2.7,28,1.85,1.4,steel,-12.6);
   box(103,-.2,10.6,8.5,4.6,iron,-14.31);

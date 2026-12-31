@@ -31,10 +31,12 @@ export function cairn(t,{loft,pin,stamp,trigger,crown}){
   stamp('cairn',172,-8.23,13.4,7.24,moss);
   box(171,-16.43,93.61,1.89,26.3,sage);
   box(216,-9,54,14,27.37,ink);
+  let actionStart=t.faces.length;
   box(221,-7.56,39,10.37,27.89,steel);
   box(224,-1.2,34,2.71,28.34,alloy);
   const half=studio?17:floor?16:16.55;
   box(229,-6,9,5,2*half,ink);box(226,-5.48,16,3.76,2*half,steel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   pin(276,-10,13.4,2.29,alloy);pin(180,-15,13.34,2.29,steel);
   if(!attach('optic')){
     box(189,10,57,4.1,15.37,iron);
@@ -51,6 +53,7 @@ export function cairn(t,{loft,pin,stamp,trigger,crown}){
   for(let i=0;i<5;i++)box(294+21*i,6,7.05,3.97,5.74,steel);
   box(381,10.58,10,4.42,4.77,iron);box(383,14,6,3,4.11,blaze);
   tube(393,0,attach('muzzle')?10:11.21,9.14,iron);crown(studio?407.27:406,9.57);
+  actionStart=t.faces.length;
   loft([[288,-10,-24,10],[296,-6,-29,12.56],[308,-6,-31.67,13.43],
     [350,-6,-31.67,13.43],[364,-7,-33,14.28],[371,-11,-26,11.46]],green,'polymer',.57);
   for(let i=0;i<7;i++){
@@ -59,4 +62,5 @@ export function cairn(t,{loft,pin,stamp,trigger,crown}){
     if(studio)panel([[u,-12],[u+1.37,-12],[u-1.46,-26],[u-2.7,-26]],27.52,sage);
   }
   box(355,-26,4.63,15.66,28.35,blaze);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
 }

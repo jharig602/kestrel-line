@@ -74,8 +74,10 @@ export function hail50(t,{loft,pin,stamp}){
   box(161.36,-15.12,2.82,1.81,27.62,0xc87244);
   panel([[187.41,-8.08],[191.73,-.54],[229.7,-.45],[234.86,-4.45],
     [231.5,-9.04],[191.34,-9.03]],30.14,ink);
+  let actionStart=t.faces.length;
   box(193.48,-6.59,32.68,4.57,30.61,steel);
   box(195.12,-4.68,25.19,1.07,30.76,nickel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   for(const s of [-1,1]){
     box(202.62,5.3,28.31,4.27,1.18,night,s*15.52);
     box(205.46,6.33,17.22,1.13,1.08,steel,s*16.06);

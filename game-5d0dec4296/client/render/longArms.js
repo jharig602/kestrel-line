@@ -14,6 +14,7 @@ function action(t,{loft,pin,stamp,trigger},{name,body,trim,floor,lever=null,tall
   stamp(name,first,-6.4,14.6,5.6,0x282b30);
   // The open side of the action, with the bright bolt lying in it.
   panel([[219,-6],[223,5],[268,5],[274,1],[267,-7]],2.7,ink,14.3);
+  let actionStart=t.faces.length;
   box(228,-4.6,36,8.4,2.1,bright,15.1);box(230,2.2,31,1,2,steel,15.7);box(262,-5,3.6,8.8,2.7,trim,15.5);
   if(lever){
     // Root, shank and knob, swept back and down out of the way of the thumb.
@@ -25,6 +26,7 @@ function action(t,{loft,pin,stamp,trigger},{name,body,trim,floor,lever=null,tall
   }else{
     box(196,-3.6,45,5.8,2.6,ink,-14);panel([[203,-4],[216,-4],[218,3],[209,6],[203,3]],7,tyre,-16.6);tube(222,-8.3,38,1.4,tyre,15);
   }
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   for(const x of [170,212,277])pin(x,-14.3,14.8,2.5,steel);
   panel([[217,-14],[272,-14],[267,-26],[221,-27]],27,floor);
   panel([[220,-23],[268,-22],[268,-27.4],[220,-28.4]],28.6,tyre);

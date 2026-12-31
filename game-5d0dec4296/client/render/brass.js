@@ -24,17 +24,17 @@ export function brassBatch(scene,mobile){
     m.frustumCulled=false;m.count=0;scene.add(m);return m;
   }
   const body=batch(false),hulls=batch(true);
-  let listener;
+  let listener,rig;
   return {
-    reset(){pool.reset();body.count=hulls.count=0;listener=null;},
-    observe(a,map,climate,contact){
-      listener=a;
+    reset(){pool.reset();body.count=hulls.count=0;listener=rig=null;},
+    observe(a,map,climate,contact,person){
+      listener=a;rig=person;
       pool.observe(a,map,climate);
       for(let i=pool.cases.length-1;i>=0&&!pool.cases[i].contact;i--)pool.cases[i].contact=contact;
     },
     update(dt,map,z){
       if(!pool.cases.length)return;
-      pool.update(dt,map,listener);
+      pool.update(dt,map,listener,rig);
       body.count=hulls.count=0;
       for(const c of pool.cases){
         if(c.z!==z || c.delay>0)continue;

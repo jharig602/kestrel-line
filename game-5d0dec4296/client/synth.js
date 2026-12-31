@@ -151,8 +151,6 @@ export function shot(R, rng, id) {
   for (let i = 0; i < n; i++) { const t = i / R; out[i] += wave(t, T) * 2.8 * (s.attack || 1) + wave(t - back, T * 1.5) * 1.2 + wave(t, T * 6) * s.push * 1.6 + wave(t - 0.0012, 0.0062 * s.burn) * s.push * 1.5; }
   // Too loud for the ear, and for any microphone. Pushing and pulling do not clip the same.
   for (let i = 0; i < n; i++) { const q = out[i] * s.drive * 0.5; out[i] = q > 0 ? Math.tanh(q) : Math.tanh(q * 0.82) * 1.06; }
-  const [g, size, at] = s.act;
-  if (g && !manualCycles[id]) { mixIn(out, clack(R, rng, { size, ring: 0.02 }), at * R, 0.11 * g); mixIn(out, clack(R, rng, { size: size * 1.2, ring: 0.014, body: 0.8 }), (at + 0.034) * R, 0.08 * g); }
   highpass(out, R, 30);
   // Keep the initial pressure front above the slower gas and action, even
   // when a random resonance lands unusually hard late in the shot.
@@ -172,7 +170,7 @@ export function shot(R, rng, id) {
 /** With a can on it: a hard cough, and mostly the sound of the gun working. */
 export function hushed(R, rng, id) {
   const s = GUNS[id] || GUNS['carbine-line'], n = Math.round(R * 0.34), out = new Float32Array(n);
-  // Keep the characteristic resonance and action of each gun under the
+  // Keep the characteristic resonance of each gun under the
   // muzzle device. Suppress the high crack without flattening the midrange.
   const [bass, low, mid, snap, air] = s.mix;
   const [loBody, hiBody, body] = s.bore;
@@ -184,14 +182,15 @@ export function hushed(R, rng, id) {
   ];
   // A suppressed smoothbore keeps a broad, slower gas tail even before
   // the pump starts moving. Keep this separate from the case sound.
-  if(pumpCycles[id]) bands.push([94,360,.38+.21*s.push,.045]);
+  if(id.startsWith('shotgun-')) bands.push([94,360,.38+.21*s.push,.045]);
+  // Escaping gas at the cylinder gap has a short bright edge even with
+  // a quiet load. It belongs to ignition, separate from the indexing click.
+  if(id.startsWith('revolver-')) bands.push([2350,6650,.65+.22*s.snap,.007]);
   for (const [lo, hi, g, tau] of bands) {
     const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = rng.range(-1, 1); band(x, R, lo, hi); const even = Math.sqrt(n) / loud(x);
     for (let i = 0; i < n; i++) { const t = i / R; out[i] += x[i] * even * g * 0.5 * Math.min(1, t / 0.003) * (Math.exp(-t / (tau * (0.6 + 0.4 * s.burn))) + 0.1 * Math.exp(-t / 0.07)); }
   }
   for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * 1.6 + wave(i / R, .0015 + .0013*s.burn) * .49 * s.push);
-  const [g, size, at] = s.act;
-  if (g && !manualCycles[id]) { mixIn(out, clack(R, rng, { size }), (at || 0.02) * R, 0.24 + 0.2 * g); mixIn(out, clack(R, rng, { size: size * 1.2 }), ((at || 0.02) + 0.036) * R, 0.2); }
   return finish(out, R, 0.19);
 }
 

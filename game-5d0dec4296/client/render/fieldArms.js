@@ -134,7 +134,9 @@ function marker(t){
   box(153,-42,33,2.5,9,web);
   panel([[183,-42],[191,-41],[199,-20],[193,-20]],9,web);trigger(172,-22);
   panel([[193,-5],[197,4],[235,4],[238,-2],[235,-6]],2.6,ink,11.9);
+  let actionStart=t.faces.length;
   box(207,-4.6,25,7.1,2.4,gunmetal,12.45);box(208,.8,23,.85,2.6,nickel,12.65);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[194,-7.9],[235,-7.9],[233,-14.8],[198,-14.8]],2.4,blue,12.3);
   tube(193,-7.2,44,1.3,black,13.6);
   box(188,-3,53,4,2,blue,-12);
@@ -210,8 +212,10 @@ function cutter(t){
   pin(95,-16,13.5,3.1);pin(85,-15,12.8);pin(188,-14,12.7);
   stud(107,-14,12.3,1.2,0xb2593d);
   panel([[147,-5],[149,4],[181,4],[187,-1],[184,-6]],2.4,ink,10.9);
+  let actionStart=t.faces.length;
   box(158,-4,23,6.8,2,0x818787,11.55);
   box(156,-2,21,1.3,2.4,nickel,11.8);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(143,-4,48,4,2.2,blue,-11.1);
   stamp('cutter',103,-5,11.6,4.8);
   // The rear drum can remain mounted beside the low optic shoe.
@@ -269,10 +273,12 @@ function drover(t){
   trigger(178,-22);
   // Recessed breech with a polished carrier and a right-hand charging knob.
   panel([[209,-6],[212,5.6],[260,5.5],[265,1],[261,-7.4],[214,-8.4]],2.2,ink,12.3);
+  let actionStart=t.faces.length;
   panel([[228,-6.7],[230,4.6],[258,4.5],[262,.5],[259,-6.7]],2.1,nickel,12.65);
   box(231,1.8,27,1.9,2.2,alloy,12.8);box(223,-4,14,4,2.5,blue,12.5);
   box(239,-3.5,5,4.8,10,gunmetal,17);
   box(237,-4.4,9,6.5,5.6,blued,23);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   pin(173,-12,13.6,2);pin(206,-13.6,13.7,1.9);pin(268,-10,13);
   stud(253,-14,13.4,2.7,black);stud(253,-14,13.8,1.9,gunmetal);
   stamp('drover',174,-6.8,12.9,4.25);
@@ -287,6 +293,7 @@ function drover(t){
   for(let i=0;i<11;i++)box(281+i*18,7,6.8,4.1,4,blued);
   box(462,12.3,5.5,2.4,2.6,amber);
   tube(470,0,3,7.9,gunmetal);crown(476,7.75);
+  actionStart=t.faces.length;
   loft([[278,-4,-24,10],[284,-3,-27,13],[300,-4,-29,14],[344,-5,-28,14.6],
     [358,-6,-26,13.4],[371,-7,-24,11.8],[377,-10,-20,8.5]],cherry,'wood',.75);
   for(let i=0;i<9;i++){
@@ -294,6 +301,7 @@ function drover(t){
     const w=14+Math.min(i,6)*.095;
     loft([[x,-5,-27,w],[x+.9,-4.5,-28.9,w+.5],[x+2.3,-5,-28,w]],russet,'wood',.73);
   }
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   if(studio){
     box(286,-13.3,74,1.4,29.3,oil,0,true);
     for(let i=0;i<4;i++)tube(420+i*2.45,-16,1,7.25,gunmetal);
@@ -307,8 +315,10 @@ function vessel(t){
   const {box,panel,stud,tube,studio}=t;
   const {loft,pin,stamp,trigger,crown}=workshop(t);
   const brushed=0x909899, polished=0xb4b5af, steel=0x4c545a;
+  let actionStart=t.faces.length;
   loft([[5,6,-9,9],[11,11.6,-10,11.6],[36,12.4,-10,12],
     [129,12.2,-10,12],[156,10.6,-9.8,11.8],[165,7.7,-9.3,10.6]],brushed,'satin',.5);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   tube(160,0,t.attach('muzzle')?8:6.35,6.6,blue);crown(169,6.9);
   tube(153,-11,10.6,3.3,gunmetal);
   panel([[6,-10],[157,-10],[152,-18],[104,-22],[27,-23],[7,-16]],22.9,steel);
@@ -332,6 +342,7 @@ function vessel(t){
   trigger(66,-22);
   panel([[5,-7],[10,1],[4,15],[0,13]],8,steel);
   stud(5,12,4.3,4.6,blue);stud(5,12,4.55,2.2,black);
+  actionStart=t.faces.length;
   box(15,10,13,4,14,black);
   for(const z of [-4.6,4.6])box(17,13,6,3.6,4,ink,z);
   box(148,10,6,4,3.7,black);box(149,13.3,4,1.8,2.1,amber);
@@ -343,10 +354,13 @@ function vessel(t){
   panel([[82,-2],[84,7],[105,7],[105,-2]],2.6,polished,11.5);
   box(84,11,25,1.6,14,steel,3);
   box(84,11.8,20,1.3,12,polished,3);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(20,-19,23,3.5,3,blue,-12);
   pin(45,-24,12.5,3.3);pin(67,-15,12.2,2.5);pin(15,-22,12.3,2.7);
   stud(38,-30,13,2.5,black);stud(38,-30,13.35,1.85,gunmetal);
+  actionStart=t.faces.length;
   stamp('mk3',48,-5,12.25,4.6);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   if(studio){
     box(105,-16,39,1.5,23.3,gunmetal);
     box(16,-18,16,2.6,26,blue);
@@ -384,10 +398,12 @@ function rattle(t){
   box(104,-42,31,2.3,9,iron);
   panel([[132,-42],[137,-40],[144,-16],[140,-16]],9,iron);trigger(122,-21);
   panel([[131,-3],[134,5],[176,5],[177,-3]],2.6,ink,11.1);
+  let actionStart=t.faces.length;
   box(156,-2.4,18,6.5,2,patina,11.9);
   box(157,-.5,15,2.2,2,nickel,12.3);
   box(146,-2,4.2,4.2,14,iron,18.9);
   box(144,-3,8,6,4,gunmetal,26);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   pin(82,-13,12,2.3);pin(111,-14,12.1);pin(184,-12,12.1,2.4);pin(162,-32,12.2,2);
   stamp('rattle',93,-5,11.7,4.1);
   box(83,10,15,4.5,12,black);box(86,14,4.7,4.7,7,iron);
@@ -449,9 +465,11 @@ function drift(t){
   // Charging lever, folded selector and catch on the right. Separate
   // dovetail and stop plate on the left leave the dust cover uninterrupted.
   panel([[180,-6],[187,1],[211,5],[229,4],[235,-1],[231,-6]],2.6,ink,11.86);
+  let actionStart=t.faces.length;
   panel([[199,-5],[202,3],[227,3],[231,-1],[229,-5]],2.8,gunmetal,12.46);
   box(211,1,16,1.1,2.9,nickel,12.7);
   box(195,-3,10,3,3.2,blue,13);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[157,-17],[164,-12],[213,-7],[219,-8],[206,-12],[165,-18]],2.8,dark,12.98);
   box(204,-11.2,13,2.6,4,gunmetal,13.4);
   panel([[143,-7],[204,-7],[195,-15],[146,-15]],3.5,black,-13.02);
@@ -553,11 +571,13 @@ function kestrel(t){
   box(234,-27,41,2,25,black);pin(229,-21,13.4,2.3);
   // Full-width breech recess and one-sided swept charging lever.
   panel([[210,-6],[215,6],[259,6],[264,2],[260,-7]],2.5,ink,12.21);
+  let actionStart=t.faces.length;
   panel([[222,-5],[226,5],[256,5],[259,2],[255,-5]],2.65,steel,12.66);
   box(224,2.4,28,1.34,2.72,nickel,12.88);
   box(227,-3.4,27,1.47,2.66,blue,12.86);
   box(233,-1.3,4,6.7,3.05,black,12.76);
   panel([[214,3],[220,3],[204,-15],[200,-14]],7,gunmetal,15.4);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[197,-17],[201,-21],[206,-20],[208,-14],[203,-11],[199,-12]],9.4,blue,19.3);
   panel([[199,-16],[201,-18],[205,-17],[204,-14],[201,-13]],.85,gunmetal,23.45);
   // A slotted aperture adjustment wheel on the opposite flank.
@@ -818,8 +838,10 @@ function union(t){
   const {loft,pin,stamp}=workshop(t);
   const steel=0x636b6f, matte=0x414a51, brushed=0x808587;
   const walnut=0x864922, burl=0x935831, diamonds=0x69371e;
+  let actionStart=t.faces.length;
   loft([[4,5.23,-8.9,9],[8,10.8,-9.34,11.3],[18,12,-9.73,12.14],
     [157,12,-9.73,12.14],[170,11.11,-9.43,12.04],[174,8.23,-8.99,10.73]],steel,'satin',.37);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[9,-8.45],[40,-8.45],[43,-8.04],[165,-8.04],[173,-5.53],[168,-9.9],[9,-10.34]],24.55,matte);
   panel([[4,-9.52],[133,-9.52],[128,-17.56],[107,-21.01],[41,-24.17],[10,-20.49]],23.93,matte);
   tube(108,-12.64,64.5,4.6,steel);
@@ -830,6 +852,7 @@ function union(t){
     tube(177.93,0,.47,5.58,ink);
   }
   // Slide serrations and polished barrel hood on the ejection side.
+  actionStart=t.faces.length;
   for(let i=0;i<10;i++){
     const x=15+2.47*i;
     panel([[x,-7.99],[x+1.31,-7.99],[x+4.58,6.72],[x+3.31,6.72]],24.86,blue,0,false,'rolled');
@@ -840,6 +863,7 @@ function union(t){
   box(83.2,11.46,29.89,1.16,10.1,nickel,4.17);
   box(84,3.39,28.38,1.03,1.42,nickel,12.13);
   stamp('union',46,-3.13,11.85,4.29,matte);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   // Rounded beavertail, hammer, grip safety and barrel link area.
   panel([[-10,-8.98],[-8,-4.47],[11,-8.29],[23,-11.12],[20,-17.57],[4,-15.68]],14.06,steel);
   panel([[-5,9.36],[-3,14],[8,11.73],[15,1.26],[11,-8.9],[4,-9]],9.46,blue);
@@ -868,12 +892,14 @@ function union(t){
   stud(64,-17.7,13.3,2.52,steel);
   box(54,-18.76,10.33,2.76,2*(reach-13.21),matte,13.21);
   pin(15,-22.37,12.21,2.05,brushed);pin(42.93,-26.43,12.59,2.74,steel);
+  actionStart=t.faces.length;
   if(!attach('optic')){
     box(14,11.04,12.63,3.37,14.11,blue);
     for(const side of [-1,1])box(14.5,13.93,5.57,4.07,5.26,black,side*5.24);
   }
   panel([[156,11.1],[160,15.94],[166,15.94],[168,11.1]],4.14,blue);
   box(160,15.3,5.35,1.11,4.21,amber);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   if(studio){
     for(let j=0;j<5;j++)box(14+j*1.95,-16.11,.61,3.87,.67,steel,-16.21);
     for(let j=0;j<6;j++){
@@ -890,12 +916,15 @@ function zarya(t){
   const {loft,pin,stamp,trigger}=workshop(t);
   const blued=0x364354, satin=0x4d5e71, bright=0x7d8995;
   const crimson=0x742d28, oxide=0x4b211e, lacquer=0x963e31;
+  let actionStart=t.faces.length;
   loft([[3,6.2,-9.42,7.2],[8,11.51,-10.14,10.42],[15,12.2,-10.65,11.25],
     [133,12.2,-10.65,11.25],[151,11.36,-10.27,11.01],[158,8.26,-9.22,9.4]],satin,'satin',.69);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[8,-9.31],[13,3.22],[138,3.22],[155,.81],[155,-7.91],[142,-10.14],[12,-10.14]],22.57,blued);
   panel([[12,-10.08],[132,-10.08],[124,-16.93],[106,-20.23],[15,-21.04],[5,-16.86]],21.76,blued);
   box(10.61,-10.87,130.96,1.41,22.99,ink);
   // The wide and fine grooves alternate on this slide.
+  actionStart=t.faces.length;
   for(let j=0;j<7;j++){
     const x=14+j*4;
     panel([[x,-8.3],[x+2.04,-8.3],[x+2.58,5.22],[x+.6,5.22]],23.15,blue,0,false,'rolled');
@@ -906,6 +935,7 @@ function zarya(t){
   box(71.4,9.1,30.4,3.25,12.47,blue,3.53);
   box(75,11,20.87,1.7,7.5,nickel,3.46);
   stamp('zarya',110,-5.41,11.02,3.86,blue);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   tube(94,-12.52,58,4.44,gunmetal);
   tube(123,-12.32,33,4.16,blued);
   // Carry the collar through the end of the slide into the shared socket.
@@ -952,12 +982,14 @@ function zarya(t){
   box(23,-18.27,13.21,4.35,reach-11.82,blue,-(reach+11.82)/2);
   box(27.55,-17.7,14.44,3.18,reach-11.23,gunmetal,(reach+11.23)/2);
   if(studio)for(let i=0;i<4;i++)box(24.43+i*2.91,-18.17,.76,4.1,.45,satin,-16.18);
+  actionStart=t.faces.length;
   if(!attach('optic')){
     box(15.76,11.13,12.14,3.14,13.67,blue);
     for(const side of [-1,1])box(17,14,6.71,4,4.63,blued,side*4.23);
   }
   panel([[141,11.01],[146,15.81],[150.17,15.81],[152.4,10.75]],4.13,blue);
   box(146.6,15.61,2.86,1.11,4.22,nickel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
 }
 
 // Volna K. Short round-topped slide, heel catch and deep amber grips.
@@ -967,12 +999,15 @@ function volna(t){
   const {loft,pin,trigger,stamp}=workshop(t);
   const carbon=0x2b3035, worn=0x464b50, charcoal=0x20262a;
   const honey=0xb46b2e, scale=0x7c411f, border=0x5c2f19;
+  let actionStart=t.faces.length;
   loft([[1,2.81,-9.46,7.7],[4,8.61,-10.23,10.71],[12,11.8,-11.08,11.6],
     [111,11.75,-11.23,11.73],[131.75,10.77,-11.26,11.13],[138.6,7.08,-9.65,9.85]],carbon,'satin',.68);
   panel([[4,-4],[8,2.2],[124,2.2],[137,-1.81],[137,-8.63],[132,-10.54],[9,-10.54]],23.1,charcoal);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   panel([[1,-10.56],[131,-10.56],[122.41,-15.91],[96.11,-20.1],[18,-20.77],[4,-16.31]],22.18,worn);
   box(8,-11.84,116,1.4,23.18,ink);
   // Rear cuts and rounded extractor recess.
+  actionStart=t.faces.length;
   for(let j=0;j<9;j++){
     const x=13.1+j*2.82;
     panel([[x,-8.42],[x+1.35,-8.42],[x+4.81,5.34],[x+3.5,5.34]],23.87,worn,0,false,'rolled');
@@ -983,6 +1018,7 @@ function volna(t){
   box(65.7,9.11,21.34,2.82,11.56,charcoal,3.21);
   box(69.3,11.15,15.61,1.23,7.41,gunmetal,3.26);
   stamp('volna',95.3,-5.54,11.19,3.65,charcoal);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   tube(133.5,0,7.36,8.78,gunmetal);
   if(!attach('muzzle')){
     tube(140.7,0,2.71,6.44,nickel);tube(143.4,0,1,4.76,ink);
@@ -990,12 +1026,14 @@ function volna(t){
   tube(105,-10.87,29.73,3.26,carbon);
   panel([[-10,-11],[-7,-7.6],[12,-9.02],[26,-16.6],[12,-20.48],[-6,-16.97]],15.71,blue);
   panel([[-4,-6],[-2,6],[-4.7,12],[.65,13.54],[10,4.52],[11,-9]],7.43,gunmetal);
+  actionStart=t.faces.length;
   if(!attach('optic')){
     box(13,10.7,13.92,3.5,14.6,black);
     for(const s of [-1,1])box(15,13.5,6.86,4.5,5.19,carbon,s*4.26);
   }
   panel([[116,10.18],[122,15.13],[126.3,15.13],[128.2,9.65]],4.19,charcoal);
   box(122.43,14.55,2.26,1.35,4.31,nickel);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   // The lower front of the grip clears the magazine toe.
   panel([[6,-13.94],[46.3,-15.38],[56.41,-22.9],[49.5,-34.31],[28,-44.42],[8.7,-34.27]],22.76,carbon);
   panel([[9.5,-18.72],[51.73,-24.36],[33.9,-91],[-3.11,-91],[-7.3,-80.19]],23.36,carbon);
@@ -1120,8 +1158,10 @@ function switchback(t){
   panel([[203,-13.12],[245.43,-12.14],[247.78,-26.63],[205.63,-30.69]],25.95,steel);
   panel([[204.19,-28.35],[247.02,-24.76],[249.16,-28.31],[203.93,-32.64]],27.26,blue);
   panel([[206,-6.77],[208.29,6.37],[239.23,6.26],[242.59,2.14],[240.17,-5.33]],2.06,ink,13.74);
+  let actionStart=t.faces.length;
   panel([[215,-5.13],[215,5.12],[236.91,4.78],[238.9,1.71],[236.8,-4.69]],2.32,zinc,13.95);
   box(219,1.16,15.71,1.24,.91,nickel,14.74);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(153,-6.47,59.93,3.83,3.58,ink,-12.52);
   const reach=studio?17:floor?16:16.55;
   box(163,-7.44,15.16,5.85,reach-12.88,zinc,-(reach+12.88)/2);
@@ -1233,8 +1273,10 @@ function talus(t){
   panel([[143.44,4.21],[149.76,8.62],[184.34,8.6],[191.31,4.48],[184.74,.59],[149.88,.72]],28.13,blue);
   stamp('talus',153.54,2.71,14.23,4.2,carbon);
   panel([[193.52,-5.57],[197,5.81],[235.34,5.81],[238.29,2.72],[235.61,-5.67]],1.14,ink,13.8);
+  let actionStart=t.faces.length;
   panel([[202.86,-3.41],[202.47,4.64],[232.6,4.57],[236.11,1.78],[233.62,-3.11]],1.53,steel,14);
   box(203,.71,27.73,1.16,.91,nickel,14.67);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(141.23,-8.61,77.19,4.61,1.15,ink,-13.91);
   const reach=studio?17:floor?16:16.55;
   box(157.72,-9.11,19.33,5.88,reach-12.98,steel,-(reach+12.98)/2);
@@ -1451,11 +1493,13 @@ function bell(t){
   box(179.91,6.19,82.26,1.35,26.65,brass);
   box(172.5,-15.28,91.42,1.18,26.78,patina);
   panel([[205.4,-9.83],[208.62,4.18],[259.08,4.27],[265.87,.12],[260.16,-9.93]],1.63,ink,12.96);
+  let actionStart=t.faces.length;
   panel([[222.71,-8.72],[224.69,3.1],[258,3.1],[262.31,-.11],[258.42,-8.77]],1.53,gunmetal,13.42);
   box(229.17,.26,28.21,1.55,1.08,nickel,14.21);
   box(210.38,-7.35,10.64,4.82,1.17,steel,13.52);
   const reach=studio?17:floor?16:16.55;
   box(237.74,-6.35,12.25,4.35,reach-13.26,steel,(reach+13.26)/2);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   box(217.11,-13.61,37.78,8.91,1.61,patina,-12.91);
   box(219,-12.07,34.57,6.23,1.61,bronze,-13.32);
   box(193.22,-19.19,14.52,3.56,reach-11.77,blue,-(reach+11.77)/2);
@@ -1490,6 +1534,7 @@ function bell(t){
     tube(528.66,0,studio?2.61:1.34,6.46,ink);
   }
   // Scalloped walnut slide surrounding the lower tube.
+  actionStart=t.faces.length;
   loft([[285,-7.72,-22.73,10.7],[293,-5.23,-28.41,13.27],
     [309,-4.49,-32.28,14.74],[365,-4.38,-32.73,14.63],
     [387,-6.24,-27.11,12.9],[395,-9.44,-22.32,9.66]],russet,'wood',.74);
@@ -1498,6 +1543,7 @@ function bell(t){
     loft([[x,-5.11,-32.16,14.67],[x+1.25,-4.96,-33.33,15.1],[x+2.71,-5.44,-32.36,14.71]],walnut,'wood',.74);
   }
   tube(287,-16,4.51,9.72,gunmetal);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   if(studio){
     for(let j=0;j<5;j++)tube(476+j*2.12,-15.46,1.17,7.43,gunmetal);
     for(let j=0;j<5;j++)box(224.23+j*5.87,-11.13,1.41,4.17,.73,brass,-14.12);
@@ -1543,12 +1589,15 @@ function signal(t){
   loft([[264.46,14.06,-21.21,14.48],[266.03,14.21,-21.21,14.6],
     [272.67,14.21,-21.21,14.61],[274.09,14.05,-21.16,14.47]],red,'satin',.41);
   panel([[208,-6.14],[211.42,7.22],[255.63,7.15],[261.32,1.41],[257.72,-7.12]],1.76,ink,13.95);
+  let actionStart=t.faces.length;
   panel([[215.93,-4.78],[217.5,5.41],[253.91,5.44],[257.26,.7],[254.44,-5.22]],2.21,satin,14.24);
   box(220,2.61,33.1,1.51,1.29,nickel,14.92);
   box(203.11,-3.63,9.83,9.87,1.81,black,-13.76);
   box(216.62,-3.2,36.82,3.57,1.43,gunmetal,-14.11);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   stamp('signal',177.24,-4.85,14.32,4.43,dark);
   // Turned bolt at one side and a short round receiver boss opposite.
+  actionStart=t.faces.length;
   box(210.45,-5.67,7.26,9.63,8.21,gunmetal,16.52);
   for(const side of [-1,1]){
     const z=side*19.52;
@@ -1557,6 +1606,7 @@ function signal(t){
     tube(217.46,side>0?-3.17:1.68,1.72,3.26,satin,z);
   }
   box(209.33,-1.47,8.26,6.33,8.06,iron,-16.49);
+  for(let i=actionStart;i<t.faces.length;i++)t.faces[i].stroke=true;
   // Short magazine surround, integrated wrist and rounded guard.
   panel([[221,-18.41],[278.92,-15.58],[283.01,-26.87],[277.15,-30.09],[234.88,-30.51]],27.9,merlot,0,true);
   box(230.72,-30.92,50.55,3.16,27.78,iron);
