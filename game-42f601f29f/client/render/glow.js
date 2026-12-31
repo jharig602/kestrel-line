@@ -6,6 +6,8 @@
  * way film does it. Doing it in this order is why a lamp can glow without the snow washing out.
  */
 
+import { easu, rcas } from './fsr1.js';
+import { upscaling, setUpscaling, sourceSize } from '../upscaling.js';
 import { THREE } from './surface.js';
 
 const LOOK = {
@@ -17,7 +19,7 @@ const LOOK = {
 const VERT = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const LEVELS = 5;
 
-export function makeGlow(gl) {
+export function makeGlow(gl, syncResolution=()=>{}) {
   const size = new THREE.Vector2(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), scene = new THREE.Scene(), flat = new THREE.Camera();
   quad.frustumCulled = false; scene.add(quad);
   const soft = () => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: THREE.HalfFloatType });
@@ -43,8 +45,35 @@ export function makeGlow(gl) {
   const first = pass({}, `void main(){ vec3 s=vec3(0.); for(int i=0;i<4;i++){ vec3 c=min(texture2D(t,v+px*vec2(i%2==0?-1.:1.,i<2?-1.:1.)).rgb,vec3(24.)); float m=max(c.r,max(c.g,c.b)); s+=c*max(0.,m-${LOOK.over.toFixed(2)})/(m+.4); } gl_FragColor=vec4(s*.25,1.); }`);
   const down = pass({}, 'void main(){ vec3 c=texture2D(t,v).rgb*.25; for(int i=0;i<4;i++) c+=texture2D(t,v+px*vec2(i%2==0?-1.2:1.2,i<2?-1.2:1.2)).rgb*.1875; gl_FragColor=vec4(c,1.); }');
   const up = pass({ base: { value: null } }, 'uniform sampler2D base; void main(){ vec3 c=vec3(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) c+=texture2D(t,v+px*vec2(x,y)).rgb*(x==0?2.:1.)*(y==0?2.:1.); gl_FragColor=vec4(texture2D(base,v).rgb+c/16.*1.12,1.); }');
-  const last = pass({ glow: { value: null }, shade: { value: null }, time: { value: 0 }, tubes: { value: new THREE.Vector4() } }, `uniform sampler2D glow; uniform sampler2D shade; uniform float time; uniform vec4 tubes; // how far down, how white, how grainy, how many
+  // Film grain and night-vision noise must remain at display resolution.
+  const display=`
+    uniform float time;
+    uniform vec4 tubes;
     float speck(vec2 at,float k){ return fract(sin(dot(at+k,vec2(12.9898,78.233)))*43758.5453); }
+    vec3 displayEffects(vec3 c,float l,float haloEnergy){
+      float n=fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)*${LOOK.grain}*(1.-l*.6);
+      if(tubes.x>0.){
+        // One colour, because behind the tubes there is a screen and not the world. What is too bright runs over its edges.
+        float y=dot(c,vec3(.36,.52,.12))+.16*haloEnergy;
+        vec2 cell=floor(gl_FragCoord.xy/2.);
+        // The grain is the light arriving a little at a time: worst where there is least.
+        float a=speck(cell,floor(time*31.)), b=speck(cell.yx,floor(time*31.)+7.);
+        y+=(a-.5)*tubes.z*(.5+.5*exp(-y*4.))+step(1.-.012*tubes.z*exp(-y*6.),b)*.34;
+        y=max(0.,y);
+        vec3 green=vec3(.20,1.,.34)*y+vec3(.55,.10,.42)*y*y*.75, white=vec3(.80,.98,1.)*y;
+        // The rim of the eyepiece. One of them is a smaller window than four.
+        vec2 r=(v-.5)*vec2(2.,1.85); float e=length(pow(abs(r),vec2(2.4)));
+        float rim=1.-smoothstep(tubes.w>1.5?.86:.62,tubes.w>1.5?1.24:1.05,e)*.72;
+        c=mix(c,mix(green,white,tubes.y)*rim,tubes.x);
+      }
+      return c;
+    }
+  `;
+  const lens={time:{value:0},tubes:{value:new THREE.Vector4()}};
+  const last = pass({ ...lens, glow:{value:null}, shade:{value:null}, reconstruct:{value:false} }, `
+    uniform sampler2D glow,shade;
+    uniform bool reconstruct;
+    ${display}
     // Sharpen resolved scene detail before bloom, tone mapping and UI. Use a
     // single gain for all channels so dark cloth keeps its original hue.
     float luminanceAt(vec2 offset) {
@@ -72,7 +101,9 @@ export function makeGlow(gl) {
       c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);
       return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.); }
     void main(){
-      vec3 c=resolveDetail(texture2D(t,v).rgb); float s=texture2D(shade,v).r;
+      vec3 c=texture2D(t,v).rgb;
+      if(!reconstruct)c=resolveDetail(c);
+      float s=texture2D(shade,v).r;
       // Shade is not black: a little of what is round it still gets in.
       c*=mix(vec3(s*s,s*s*1.009,s*s*1.025),vec3(1.),.21);
       vec3 halo=texture2D(glow,v).rgb;
@@ -89,29 +120,84 @@ export function makeGlow(gl) {
       // Fade the warm shoulder back to neutral for white snow and tracers.
       c+=vec3(.007,.004,-.002)*smoothstep(.34,.76,l)*(1.-smoothstep(.8,1.,l));
       vec2 q=(v-.5)*vec2(1.12,1.); c*=1.-smoothstep(.34,.88,length(q))*${LOOK.vignette};
-      float n=fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)*${LOOK.grain}*(1.-l*.6);
-      if(tubes.x>0.){
-        // One colour, because behind the tubes there is a screen and not the world. What is too bright runs over its edges.
-        float y=dot(c,vec3(.36,.52,.12))+.16*min(1.4,dot(halo,vec3(.33)));
-        vec2 cell=floor(gl_FragCoord.xy/2.);
-        // The grain is the light arriving a little at a time: worst where there is least.
-        float a=speck(cell,floor(time*31.)), b=speck(cell.yx,floor(time*31.)+7.);
-        y+=(a-.5)*tubes.z*(.5+.5*exp(-y*4.))+step(1.-.012*tubes.z*exp(-y*6.),b)*.34;
-        y=max(0.,y);
-        vec3 green=vec3(.20,1.,.34)*y+vec3(.55,.10,.42)*y*y*.75, white=vec3(.80,.98,1.)*y;
-        // The rim of the eyepiece. One of them is a smaller window than four.
-        vec2 r=(v-.5)*vec2(2.,1.85); float e=length(pow(abs(r),vec2(2.4)));
-        float rim=1.-smoothstep(tubes.w>1.5?.86:.62,tubes.w>1.5?1.24:1.05,e)*.72;
-        c=mix(c,mix(green,white,tubes.y)*rim,tubes.x);
+      float energy=min(1.4,dot(halo,vec3(.33)));
+      if(reconstruct){
+        gl_FragColor=vec4(clamp(c,0.,1.),energy/1.4);
+        return;
       }
+      c=displayEffects(c,l,energy);
       gl_FragColor=vec4(c,1.); }`, { blending: THREE.NoBlending });
+
+  const output=new THREE.Vector2();
+  // RGBA8 holds perceptual values verbatim. An sRGB texture would decode
+  // them back to linear light before EASU. Allocate only while enabled.
+  const buffer=()=>new THREE.WebGLRenderTarget(1,1,{depthBuffer:false});
+  const scale=pass({},easu,{blending:THREE.NoBlending});
+  const sharpen=pass({...lens,gain:{value:0}},`
+    ${display}
+    ${rcas}
+    void main(){
+      vec4 colour=sharpen();
+      float l=dot(colour.rgb,vec3(.30,.59,.11));
+      gl_FragColor=vec4(displayEffects(colour.rgb,l,colour.a*1.4),1.);
+    }`,{blending:THREE.NoBlending});
+  let graded=null, enlarged=null;
+  function prepare(){
+    syncResolution();
+    gl.getDrawingBufferSize(output);
+    size.copy(output);
+    if(upscaling.mode==='off'){
+      graded?.dispose();enlarged?.dispose();
+      graded=enlarged=null;
+      return;
+    }
+    size.set(sourceSize(output.x,upscaling.ratio),sourceSize(output.y,upscaling.ratio));
+    graded??=buffer();
+    graded.setSize(size.x,size.y);
+    if(size.equals(output)){
+      enlarged?.dispose();enlarged=null;
+    }else{
+      enlarged??=buffer();
+      enlarged.setSize(output.x,output.y);
+    }
+  }
 
   const draw = (mat, from, to, w, h) => { mat.uniforms.t.value = from; mat.uniforms.px.value.set(1 / w, 1 / h); quad.material = mat; gl.setRenderTarget(to); gl.render(scene, flat); };
 
+  // Three reports a shader link failure through its debug callback. Keep
+  // the original final pass available if a driver rejects the optional GLSL.
+  let failed, previous;
+  function shaderError(ctx,program,...args){
+    failed=true;
+    console.warn('FSR 1 unavailable on this device',ctx.getProgramInfoLog(program));
+    previous?.(ctx,program,...args);
+  }
+  function present(){
+    failed=false;
+    previous=gl.debug.onShaderError;
+    gl.debug.onShaderError=shaderError;
+    try{
+      if(enlarged)draw(scale,graded.texture,enlarged,size.x,size.y);
+      if(!failed){
+        sharpen.uniforms.gain.value=upscaling.strength/100;
+        draw(sharpen,(enlarged||graded).texture,null,output.x,output.y);
+      }
+    }finally{
+      gl.debug.onShaderError=previous;
+    }
+    if(failed){
+      // Evict the failed program so a retry cannot silently reuse it.
+      scale.dispose();
+      sharpen.dispose();
+      setUpscaling('off',upscaling.strength);
+      last.uniforms.reconstruct.value=false;
+      draw(last,picture.texture,null,size.x,size.y);
+    }
+  }
   return {
     /** Where the world should be drawn. */
     begin() {
-      gl.getDrawingBufferSize(size);
+      prepare();
       if (picture.width !== size.x || picture.height !== size.y) {
         const at = (k) => [Math.max(1, size.x >> k), Math.max(1, size.y >> k)];
         picture.setSize(size.x, size.y); shadeA.setSize(...at(1)); shadeB.setSize(...at(1));
@@ -132,8 +218,14 @@ export function makeGlow(gl) {
       let from = steps[LEVELS - 1];
       for (let k = LEVELS - 2; k >= 0; k--) { up.uniforms.base.value = steps[k].texture; draw(up, from.texture, back[k], from.width, from.height); from = back[k]; }
       last.uniforms.glow.value = from.texture; last.uniforms.shade.value = shadeA.texture; last.uniforms.time.value = now % 1000;
-      draw(last, picture.texture, null, size.x, size.y);
-      gl.autoClear = clear;
+      try{
+        last.uniforms.reconstruct.value=!!graded;
+        draw(last,picture.texture,graded,size.x,size.y);
+        if(graded)present();
+      }finally{
+        gl.setRenderTarget(null);
+        gl.autoClear=clear;
+      }
     },
   };
 }

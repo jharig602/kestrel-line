@@ -34,6 +34,7 @@ import { initPeople, makePerson, forgetPeople } from './people.js';
 import { makeFx } from './fx.js';
 import { gunUp, makeSights } from './sights.js';
 import { lampOn, nightSight } from '../../shared/sim/beams.js';
+import { upscaling, sourceSize } from '../upscaling.js';
 import { makeGlow } from './glow.js';
 import { VISION, VIEW } from '../../shared/tuning.js';
 import { castRay, lineOfSight } from '../../shared/sim/grid.js';
@@ -91,7 +92,7 @@ export function makeView(canvas) {
   const maskMat = (v) => new THREE.ShaderMaterial({ depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, vertexShader: 'void main(){gl_Position=vec4(position,1.);}', fragmentShader: `void main(){gl_FragColor=vec4(${v},0.,1.);}` });
   const cone = new THREE.Mesh(fanGeo(LOOK.coneRays), maskMat('1.,0.')), round = new THREE.Mesh(fanGeo(LOOK.roundRays), maskMat('.62,0.')), all = new THREE.Mesh(fanGeo(LOOK.allRays), maskMat('0.,1.'));
   cone.frustumCulled = round.frustumCulled = all.frustumCulled = false; maskScene.add(all, round, cone);
-  const soften = blurPass(mask), finish = makeGlow(gl), linear = new THREE.Color();
+  const soften = blurPass(mask), finish = makeGlow(gl, syncResolution), linear = new THREE.Color();
 
   const view = {
     gl, scene, cam, level: null, fx: makeFx(scene,touchLayout), sights: makeSights(scene), w: 1, h: 1, zoom: 1, zoomTo: 1, target: new THREE.Vector3(), eye: new THREE.Vector3(),
@@ -99,9 +100,24 @@ export function makeView(canvas) {
   };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v3 = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
+  // Manual modes own the internal scale. The browser canvas stays at its
+  // usual device-pixel cap, so the adaptive controller cannot downscale twice.
+  let adaptive=view.sharp, activeMode;
+  function syncResolution(){
+    if(activeMode!==upscaling.mode)view.resize(view.w, view.h);
+  }
+  // Particle point sizes are measured in scene pixels before upscaling.
+  function effectHeight(){
+    syncResolution();
+    return sourceSize(gl.domElement.height,upscaling.ratio);
+  }
   view.resize = (w, h) => {
     view.w = w; view.h = h;
-    gl.setDrawingBufferSize(w, h, Math.min(window.devicePixelRatio || 1, touchLayout ? 1.35 : 1.75) * view.sharp);
+    if(activeMode==='off')adaptive=view.sharp;
+    activeMode=upscaling.mode;
+    view.sharp=activeMode==='off'?adaptive:1/upscaling.ratio;
+    const density=Math.min(window.devicePixelRatio || 1, touchLayout ? 1.35 : 1.75);
+    gl.setDrawingBufferSize(w,h,density*(activeMode==='off'?adaptive:1));
     cam.aspect = w / h; cam.updateProjectionMatrix();
   };
 
@@ -110,6 +126,8 @@ export function makeView(canvas) {
    * missed frames, comes back up only after a long smooth spell, and never hunts between the two.
    */
   view.keepUp = (ms, now) => {
+    syncResolution();
+    if(activeMode!=='off')return;
     if (ms > 200) return;                                   // the tab was away
     view.pace += (ms - view.pace) * 0.04;
     if (now < (view.nextLook || 0)) return;
@@ -470,7 +488,7 @@ export function makeView(canvas) {
     aimCamera(view.target.x, view.target.z, LOOK.dist * 1.1);
     U.uWindow.value.set(0,0,map.w,map.h);
     gl.setRenderTarget(mask); gl.setClearColor(0xffffff, 1); gl.clear(); gl.setRenderTarget(null);
-    view.fx.base = 0; view.fx.update(dt, view.target, gl.domElement.height);
+    view.fx.base = 0; view.fx.update(dt, view.target, effectHeight());
   }
   function scenicFrame(now){
     finish.begin(); gl.setClearColor(0, 1); gl.render(scene, cam); finish.finish(now, cam);
@@ -627,7 +645,7 @@ export function makeView(canvas) {
       view.sights.laser(at, aim, id && itemDef(id).dot, { grid, bodies, night: U.uNight.value, eye: from });
     }
 
-    view.fx.update(dt, view.target, gl.domElement.height, me.z===map.basement,
+    view.fx.update(dt, view.target, effectHeight(), me.z===map.basement,
       (x,y)=>lineOfSight(grid,eye.x,eye.y,x,y));
     finish.begin(); gl.setClearColor(0, 1); gl.render(scene, cam); finish.finish(now, cam);
   };

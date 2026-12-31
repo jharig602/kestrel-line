@@ -1,3 +1,4 @@
+import { presets, upscaling, setUpscaling } from '../upscaling.js';
 import { h } from './dom.js';
 
 // These are browser preferences. Never send them to a squad or a save slot.
@@ -34,8 +35,24 @@ export function displayPanel(){
       try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}
     }},sizes.map(n=>h('option',{value:n,selected:prefs[id]===n},n+'%'))));
   }
+  const note=h('p.hint',{'aria-live':'polite'});
+  const mode=h('select',{'aria-label':'3D resolution',onchange:update},
+    presets.map(([value,title])=>h('option',{value,selected:value===upscaling.mode},title)));
+  const strength=h('select',{'aria-label':'Sharpening',onchange:update},
+    [0,25,50,75,100].map(n=>h('option',{value:n,selected:n===upscaling.strength},n+'%')));
+  function describe(){
+    const {mode,ratio}=upscaling;
+    strength.disabled=mode==='off';
+    note.textContent=mode==='off'?'The game adjusts resolution to keep up with your frame rate.':
+      mode==='native'?'Full game resolution with adaptive sharpening. Best for fine details when performance is good.':
+      'AMD FSR 1 scales the 3D scene from '+Math.round(100/ratio)+'% per axis. Text and HUD stay at full size.';
+  }
+  function update(){setUpscaling(mode.value,Number(strength.value));describe();}
+  describe();
   function render(){
-    panel.replaceChildren(sizePicker('text','Reading text'),sizePicker('scale','Menu controls'),
+    panel.replaceChildren(h('label.size-choice',{},'3D resolution',mode),
+      h('label.size-choice',{},'Sharpening',strength),note,
+      sizePicker('text','Reading text'),sizePicker('scale','Menu controls'),
       h('p.hint',{},'Change raid panel sizes separately under HUD. Inventory grids keep their true dimensions.'),...choices.map(([id,label,note])=>h('button.screen-option',{
       'aria-pressed':String(prefs[id]),onclick:e=>{
         prefs[id]=!prefs[id];
