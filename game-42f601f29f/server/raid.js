@@ -1,3 +1,4 @@
+import {fallVisual} from './fallVisual.js';
 import { shotDirection } from './shotDirection.js';
 import { hearPass } from './shotPass.js';
 import {deployTool,toolReadout} from './tools.js';
@@ -826,6 +827,7 @@ function greet(raid, p) {
   });
   p.dirty = true;
   p.knownGround.clear();
+  p.knownFalls?.clear();
   p.knownLooks.clear();
 }
 
@@ -1713,6 +1715,7 @@ const manner = (raid, p, a, k) => ({
 /** Somebody died, one way or another. Turn them into something you can search. */
 function bury(raid, a) {
   if (a.buried) return;
+  a.fallVisual=fallVisual(raid,a);
   a.buried = true; if (a.health) a.health.down = false; walkFell(raid, a, a.killer?.id || a.health?.killedBy);
   const id = `c${a.id}`, own = raid.drivers.get(a.id), left = own?.conn ? leftover(own) : null;
   cancelReload(a.weapon);
@@ -1721,7 +1724,7 @@ function bury(raid, a) {
   if (own?.employer) for (const k of ['primary', 'secondary', 'sidearm', 'body', 'helmet']) if (!own.issued || own.issued.has(a.inv.equip[k]?.uid)) a.inv.equip[k] = null;
   if (own && !own.conn && !own.employer) for (const k of ['primary', 'secondary', 'sidearm']) if (a.inv.equip[k]) (raid.foeGuns ||= new Set()).add(a.inv.equip[k].uid);
   raid.ground.set(id, {
-    id, x: a.x, y: a.y, z: a.z, corpse: a.id, name: a.kind === 'player' ? `${a.name}` : `Body: ${a.name}`,
+    id, x: a.x, y: a.y, z: a.z, corpse: a.id, fall:a.fallVisual, name: a.kind === 'player' ? `${a.name}` : `Body: ${a.name}`,
     evidence: a.kind==='boss' ? BOSS_FILES.find(file=>file.boss===a.bossId)?.id : undefined,
     grid: layOut(a.inv), touched: false, looks,
   });
@@ -2101,7 +2104,7 @@ function looksOf(a) {
 
 function groundView(g) {
   const {id,x,y,z,item}=g;
-  if(!item)return {id,x,y,z,corpse:g.corpse,name:g.name};
+  if(!item)return {id,x,y,z,corpse:g.corpse,name:g.name,fall:g.fall?.slice(0,9)};
   const view={id,x,y,z,item:item.id,n:item.n};
   if(itemDef(item.id).type==='weapon'){
     const parts=Object.values(item.mods||{}).filter(Boolean).map(m=>m.id);
@@ -2155,6 +2158,15 @@ function broadcastSnapshots(raid) {
     deviceSnapshot(raid, p, v, snap);
     for (const row of snap.e) {
       if (row[7] !== 2 && row[0] !== v.actor.id) continue;
+      // One reliable cue on first full sight. The body packet also has
+      // the resting pose for late arrivals after the actor is forgotten.
+      if(!(row[6]&1)&&!p.knownFalls?.has(row[0])){
+        const dead=raid.world.actors.get(row[0]);
+        if(dead?.fallVisual){
+          row[9]=raid.world.tick-dead.buriedAt>SIM.HZ ? dead.fallVisual.slice(0,9) : dead.fallVisual;
+          (p.knownFalls??=new Set()).add(row[0]);
+        }
+      }
       const pose=poses.get(row[0]);
       if (pose) row[8]=pose;
     }

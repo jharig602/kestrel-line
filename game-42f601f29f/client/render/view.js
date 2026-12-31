@@ -408,11 +408,14 @@ export function makeView(canvas) {
     for (const id of gone) { const l = view.loose.get(id); if (l) { dropLoose(l); view.loose.delete(id); } const c = view.corpses.get(id); if (c) { c.remove(); view.corpses.delete(id); } }
     for (const g of add) {
       if (g.item) { if (!view.loose.has(g.id)) { const m = looseMesh(g, view.level); scene.add(m); view.loose.set(g.id, m); } } else if (!view.corpses.has(g.id)) {
-        const live = view.people.get(g.corpse);
-        const p = live || makePerson(scene, view.looks.get(g.corpse));
+        const own=view.me?.look?.[0]===g.corpse;
+        const live=own?view.me:view.people.get(g.corpse);
+        const p=live||makePerson(scene,view.looks.get(g.corpse));
+        if(own)view.me=null;
+        if(p.ghost)p.ghost.visible=false;
         view.people.delete(g.corpse);
-        if (!live) p.fall = 0.6;
-        p.at = { x: g.x, y: g.y, z: g.z, aim: p.root.rotation.y ? -p.root.rotation.y : g.x * 7 % 6, vx: 0, vy: 0, stance: 2, alive: false, perception: 2 };
+        p.at=view.physical.pose(view.level.map,p,{id:g.corpse,x:g.x,y:g.y,z:g.z,
+          aim:live?-p.root.rotation.y:0,vx:0,vy:0,stance:2,alive:false,perception:2},g.fall);
         p.owner = g.corpse;
         view.corpses.set(g.id, p);
       }
@@ -570,13 +573,14 @@ export function makeView(canvas) {
 
     // --- people ---
     if (!view.me) view.me = makePerson(scene, view.looks.get(me.id), { me: true });
-    view.me.root.visible = !me.gone;
+    const buried = new Set([...view.corpses.values()].map((c) => c.owner));
+    view.me.root.visible = !me.gone && !buried.has(me.id);
     view.me.dress(view.looks.get(me.id) || view.me.look);
     view.me.update(view.physical.pose(map,view.me,{...me,climb,alive:!me.dead,perception:2}),dt,me);
+    view.me.drawnAlive=!me.dead&&!me.gone;
     view.me.root.position.y+=heightAt(map,me.x,me.y);
     view.fx.poseFlame(view.me,!me.dead&&!me.gone);
     const seen = new Set();
-    const buried = new Set([...view.corpses.values()].map((c) => c.owner));
     const sameSide = z => (z===map.basement)===(me.z===map.basement);
     for (const other of others) {
       let o=other;
@@ -585,6 +589,7 @@ export function makeView(canvas) {
       let p = view.people.get(o.id);
       if (!p) { p = makePerson(scene, view.looks.get(o.id)); view.people.set(o.id, p); }
       o=view.physical.pose(map,p,o.alive===false?{...o}:o);
+      p.drawnAlive=o.alive!==false&&o.perception===2;
       if (o.perception === 2) p.dress(view.looks.get(o.id) || p.look);
       p.update({ ...o, climb:stairPose(map,o) }, dt); p.root.position.y+=heightAt(map,o.x,o.y);tread(p, o, map);
       view.fx.poseFlame(p,o.perception===2&&o.alive!==false);

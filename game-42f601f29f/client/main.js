@@ -655,6 +655,7 @@ function onSnapshot(snap) {
   game.tools=snap.tools;game.vitals=snap.vitals; grenades=snap.grenades; game.down = snap.down; game.mates = snap.mates || []; for (const c of snap.hires || []) { const m = game.mates.find((q) => q.id === c.id); if (m) m.hired = c; } if (snap.hires?.length && !game.crewTold) { game.crewTold = true; if (!touchLayout) hud.say(keyOf('mark') ? `${keyOf('mark')}: your crew stays or follows. More in your bag` : 'T: your crew stays or follows. Y: they hold fire'); } view.mates = new Set(game.mates.map((m) => m.id));
   const first = pred.awaitingFirstFix, w = game.watching; if (w) w.from = first ? null : w.now;
   pace.heard();
+  view.physical.observe(snap.actors);
   applySnapshot(pred, snap, game.map, performance.now());
   const held = game.inv?.equip[game.hand];
   if(held&&!w&&snap.weapon)held.fouling=snap.foul||0;

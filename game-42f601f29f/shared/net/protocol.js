@@ -270,6 +270,7 @@ export function readSnapshot(msg) {
       if (p[8]) a.gesture = decodePose(p[8]);
       if(a.perception===2){
         if(p[6]&(3<<17))a.hurtLeg=p[6]&(1<<17)?-1:1;
+        if(!a.alive&&p[9])a.fallVisual=p[9];
       }
       return a;
     }),

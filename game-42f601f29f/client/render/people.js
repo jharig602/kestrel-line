@@ -1,4 +1,5 @@
 import {reactToHit} from './hitResponse.js';
+import {poseFall} from './fallPose.js';
 import {carryMotion} from './carryMotion.js';
 import {commandDress,commandCoat,commandHead} from './fieldCommand.js';
 import {fieldCoat,fieldSleeve,fieldLeg} from './fieldClothing.js';
@@ -938,7 +939,6 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
   const p = {
     crawl:{ready:false,phase:0,amount:0},
     root, tools: [], look: null, tip: 0.8, walk: (look ? look[0] : 0) * 1.7, crouch: 0, prone: 0, fall: 0, kick: 0, legYaw: 0, lean: 0, z: -1, sensed: false, mesh: null, ghost: null, age: (look ? look[0] : 0) * 2.3,
-    fallDir: (look && look[0] % 2 ? 1 : -1),
   };
 
   p.dress = (l) => {
@@ -1221,15 +1221,8 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
       leg[1].rotation.z-=2.12*bend(action)*p.prone;
     }
 
-    if (a.alive === false) p.fall = Math.min(1, p.fall + dt * 2.6); else p.fall = 0;
-    if (p.fall > 0) {
-      // Knees first, then over. Nobody lies the same way twice.
-      const t = 1 - (1 - p.fall) ** 2, q = Math.min(1, p.fall * 2.2), d = p.fallDir, n = (k) => Math.sin((p.look?.[9] || 3) * 1.7 + k * 2.4);
-      body.rotation.x = d * t * 1.5; body.position.set(-t * 0.1, t * 0.17 - (1 - t) * q * 0.2, 0);
-      chest.rotation.set(0, d * 0.35 * t * n(1), 0.12 * t * n(2) - 0.25 * q * (1 - t)); head.rotation.set(d * 0.3 * t, 0.7 * t * n(3), -0.3 * t);
-      gun.rotation.set(d * 0.35 * t, 0.5 * t * n(4), -0.95 * t);
-      legs.forEach(([thigh, shin, foot], k) => { thigh.rotation.set(-d * (k ? 0.05 : 0.18) * t, 0, (0.35 + 0.45 * n(5 + k)) * t); shin.rotation.z = -(0.55 + 0.45 * n(7 + k)) * t - 0.5 * q * (1 - t); foot.rotation.z = -0.5 * t; });
-    }
+    if (a.alive === false) poseFall(p,a,dt,body,bones);
+    else p.fall=0;
     p.animate(p,action,p.mesh.material);
     if(!studio)reactToHit(p,a,dt,rig,speed);
   };
