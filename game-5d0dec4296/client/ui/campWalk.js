@@ -256,7 +256,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
       arrive(id);
     }
   }
-  function forget(a){a.el.remove();crew.delete(a.seat);}
+  function forget(a){line.remote(a,null);a.el.remove();crew.delete(a.seat);}
   // Polling the existing request channel works on both hosted and peer
   // games. At most one request in flight. No network traffic when solo.
   function sync(now){
@@ -354,7 +354,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     if(action.textContent!==label)action.textContent=label;
     home.hidden=!(me.y< -5 || me.y>8 || me.x< -12 || destination==='home') || !!destination&&destination!=='home';
     hint.hidden=busy||atLine||!action.hidden||!!route.length;
-    line.tick(atLine&&roaming());
+    line.tick(atLine&&roaming(),dt);
     if(line.practicing)pos.aim=me.aim;
   }
   function dispose(){

@@ -9,13 +9,17 @@ export function lineKit({actor:{weapon:w}}){
 }
 export function lineEffects(sim,emit){
   const shot=sim.world.sounds.find(s=>s.kind===NOISE.GUNSHOT);
-  if(shot)emit({tag:shot.tag,aim:shot.aim,tone:shot.tone});
+  if(shot)emit({tag:shot.tag,aim:shot.aim,tone:shot.tone,...(slideLocked(sim)?{slideLocked:true}:{})});
   for(const t of sim.targets)if(t.flash===sim.world.tick+5)
     emit({distance:t.distance,offset:t.base-14.5});
+}
+function slideLocked(sim){
+  const w=sim.actor.weapon;
+  return w?.id.startsWith('pistol-') && w.mag===0;
 }
 // Allow a delayed poll to catch up. Recipients discard event numbers
 // they have seen, and leaving the line drops the report immediately.
 export function lineReport(d,now){
   const {id,kit,events}=d.line;
-  return {id,kit,reload:reloadPose(d.sim.actor),events:events.filter(e=>now-e.at<1100).map(e=>e.fx)};
+  return {id,kit,locked:slideLocked(d.sim),reload:reloadPose(d.sim.actor),events:events.filter(e=>now-e.at<1100).map(e=>e.fx)};
 }

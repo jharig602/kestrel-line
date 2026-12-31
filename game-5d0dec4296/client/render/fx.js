@@ -135,7 +135,7 @@ export function makeFx(scene,mobile=false) {
       if (dir !== null) powder.emit(p,dir,z,def,quiet,remote);
       if (dir !== null) for (let i = 0; i < 4 * power; i++) { const a = dir + r(0.35, -0.35), s = r(11, 5); spark(p.x, p.y, p.z, Math.cos(a) * s, r(1.4, -0.6), Math.sin(a) * s, r(0.12, 0.05), 0.035, [1, 0.8, 0.42], 2, { g: 4, hot:true }); }
     },
-    brass:brass.observe,
+    brass:brass.observe, teammateBrass:brass.teammate,
     base: 0, storey: 0,
 
     event(e, now, me) {
@@ -184,7 +184,7 @@ export function makeFx(scene,mobile=false) {
 
     update(dt, focus, viewH, below=false,visible) {
       clock.value+=dt;
-      brass.update(dt,terrain,fx.storey);
+      brass.update(dt,terrain,fx.storey,visible);
       uLamp.value=levelFloors?.[fx.storey]?.lamp?.value??null;
       uScale.value = viewH * 1.62; shower.update(dt,focus,below);
       fx.shake = Math.max(0, fx.shake - dt * 2.6); fx.hurt = Math.max(0, fx.hurt - dt * 0.8);

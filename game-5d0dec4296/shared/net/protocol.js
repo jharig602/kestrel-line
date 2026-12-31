@@ -1,3 +1,4 @@
+import { NET, SIM } from '../tuning.js';
 import { decodePose } from '../sim/gestures.js';
 /**
  * The wire protocol.
@@ -142,7 +143,8 @@ export function unpackActor(p) {
  *
  * `sounds` are already filtered and fuzzed for this listener by shared/sim/sound.js.
  */
-export function makeSnapshot(world, viewer, perception, sounds = [], events = []) {
+export function makeSnapshot(world, viewer, perception, sounds = [], events = [], mates = []) {
+  const squad=new Set();
   const actors = [];
   for (const [id, a] of world.actors) {
     if (id !== viewer.id && perception && !perception.has(id)) continue;
@@ -159,6 +161,17 @@ export function makeSnapshot(world, viewer, perception, sounds = [], events = []
     }
     // Lit because they are aiming. Said only of a gun set that way, and only to somebody who sees them.
     if(packed[7]===2&&a.aiming&&a.weapon?.lit==='aim'&&!a.weapon.dark)packed[6]|=1<<19;
+    // Visible squad hardware only. One trigger per firing tick, even for
+    // buckshot, fully clipped tracers or shots into a nearby wall.
+    if(packed[7]===2 && id!==viewer.id && a.alive && a.weapon &&
+        mates.some(m=>m.actor.id===id)){
+      squad.add(id);
+      packed[6]|=1<<20;
+      if(a.weapon.id.startsWith('pistol-') && a.weapon.mag===0)packed[6]|=1<<21;
+      const age=world.tick-a.firedAt;
+      if(age>0 && age<=SIM.HZ/NET.SNAPSHOT_HZ && a.weapon.sinceShot<1/NET.SNAPSHOT_HZ)
+        packed[6]|=1<<22;
+    }
     actors.push(packed);
   }
 
@@ -172,6 +185,7 @@ export function makeSnapshot(world, viewer, perception, sounds = [], events = []
   };
   if (events && events.length) msg.v = events.map(e=>{
     const row=packEvent(e);
+    if(e.kind===EVENT.SHOT && e.first && squad.has(e.shooterId))row[6]|=8;
     // A shooter's hit confirmation may concern somebody behind cover.
     // Only associate a rig when that exact target is in full view.
     if(e.kind===EVENT.HIT&&!e.killed&&perception?.get(e.targetId)===2&&world.actors.get(e.targetId)?.alive)
@@ -183,6 +197,7 @@ export function makeSnapshot(world, viewer, perception, sounds = [], events = []
       const row = [qi(s.x, POS_SCALE), qi(s.y, POS_SCALE), s.kind, Math.round(s.strength * 255), s.z || 0, s.tag || 0];
       if (directional(s.kind, s.direction)) row.push(s.direction);
       if (reportTone(s.kind,s.tone)) { if(row.length===6)row.push(null); row.push(s.tone); }
+      if(squad.has(s.slideSource)){while(row.length<8)row.push(null);row.push(1);}
       return row;
     });
   }
@@ -275,6 +290,7 @@ export function readSnapshot(msg) {
       a.perception = p.length > 7 ? p[7] : 2;
       if (p[8]) a.gesture = decodePose(p[8]);
       if(a.perception===2){
+        if(a.alive && (p[6]&(1<<20)))a.squadGun={locked:!!(p[6]&(1<<21)),fired:!!(p[6]&(1<<22))};
         if(p[6]&(3<<17))a.hurtLeg=p[6]&(1<<17)?-1:1;
         if(!a.alive&&p[9])a.fallVisual=p[9];
       }
@@ -284,6 +300,7 @@ export function readSnapshot(msg) {
       x: uq(s[0], POS_SCALE), y: uq(s[1], POS_SCALE), kind: s[2], strength: s[3] / 255,
       z: s[4] || 0, tag: s[5] || 0,
       ...(directional(s[2], s[6]) ? {direction: s[6]} : {}),
+      ...(s[2]===NOISE.GUNSHOT && s[8]===1 ? {slideLocked:true} : {}),
       ...(reportTone(s[2],s[7]) ? {tone:s[7]} : {}),
     })),
     health: msg.h ? unpackHealth(msg.h) : null,
@@ -343,7 +360,7 @@ export function unpackEvent(a) {
   const kind = a[0];
   const base = { kind, x: uq(a[1], POS_SCALE), y: uq(a[2], POS_SCALE), z: a[3] };
   if (kind === EVENT.SHOT) {
-    return { ...base, x2: uq(a[4], POS_SCALE), y2: uq(a[5], POS_SCALE), tracer: !!(a[6] & 1), first: !!(a[6] & 2), mine: !!(a[6] & 4) };
+    return { ...base, x2: uq(a[4], POS_SCALE), y2: uq(a[5], POS_SCALE), tracer: !!(a[6] & 1), first: !!(a[6] & 2), mine: !!(a[6] & 4), ...(a[6]&8 ? {squadShot:true} : {}) };
   }
   if (kind === EVENT.IMPACT) return { ...base, mat: a[4], dir: uq(a[5], 100), strength: (a[6] || 0) / 255 };
   if (kind === EVENT.HIT) {

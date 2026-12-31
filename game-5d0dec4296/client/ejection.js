@@ -1,7 +1,7 @@
 import { boltCycles, pumpCycles, firingCycle, caseProfiles } from './rifleEffects.js';
 // Local cosmetic effects only. Coordinates follow the simulation (x,y,floor)
 // with height in world metres. The same contact drives the picture and sound.
-import { RELEASE, CYCLE } from './reloadMotion.js';
+import { RELEASE, CYCLE, reloadTime } from './reloadMotion.js';
 import { reloadFactor, rackDelay } from '../shared/sim/weapon.js';
 import { WEAPONS } from '../shared/items/weapons.js';
 import { matAtWorld } from '../shared/sim/grid.js';
@@ -27,9 +27,9 @@ const hitSurface=m=>m===MAT.SHEET || m===MAT.FENCE?'metal':m===MAT.TREE || m===M
 const fixed=1/120;
 export function casePool(limit,hit,random=Math.random) {
   const cases=[],spent=new Map();
-  let lag=0,opening=null;
-  function reset(){cases.length=0;spent.clear();opening=null;lag=0;}
-  function eject(a,map,climate,def,action,delay){
+  let lag=0,opening=null,peers=new WeakMap(),frame=0;
+  function reset(){cases.length=0;spent.clear();peers=new WeakMap();opening=null;lag=0;}
+  function eject(a,map,climate,def,action,delay,peer){
     if(cases.length>=limit)cases.shift();
     const loose=action==='hinge'||action==='cylinder';
     const profile=caseProfiles[def.calibre];
@@ -43,7 +43,9 @@ export function casePool(limit,hit,random=Math.random) {
       delay,life:11+random()*7,rest:false,bounces:0,
       def,shell,radius,length,climate};
     position(c,a,map,loose);
-    c.key=a.weapon.uid||def.id;
+    if(peer){
+      c.remote=true;c.source=peer;c.contact=peer.contact;
+    }else c.key=a.weapon.uid||def.id;
     c.loose=loose;
     cases.push(c);
   }
@@ -88,6 +90,31 @@ export function casePool(limit,hit,random=Math.random) {
       eject(a,map,climate,def,action,delay);
     }
   }
+  // Shared by the raid and range. The shooter owns the port and spent
+  // chambers. Only the listener owns the stereo position of a contact.
+  function teammate(rig,a,id,shots,map,climate,contact){
+    const def=WEAPONS[id];
+    if(!def || !map?.floors?.[a.z])return;
+    let peer=peers.get(rig);
+    if(!peer || peer.id!==id || peer.frame<frame-1 || peer.a.z!==a.z){
+      peer={rig,id,spent:0};
+      peers.set(rig,peer);
+    }
+    peer.a=a;peer.frame=frame;peer.contact=contact;
+    const action=mechanism(def);
+    const loose=action==='hinge'||action==='cylinder';
+    if(shots)for(const shot of shots){
+      if(shot.tick<=(peer.last??-1))continue;
+      peer.last=shot.tick;
+      if(loose)peer.spent=Math.min(def.magSize,peer.spent+1);
+      else eject(a,map,climate,def,action,firingCycle(id).eject,peer);
+    }
+    const pose=a.gesture;
+    if(peer.spent && (pose?.kind==='shell'||pose?.kind==='reload') && reloadTime(pose)>=RELEASE){
+      for(let i=0;i<peer.spent;i++)eject(a,map,climate,def,action,fixed+i*.024,peer);
+      peer.spent=0;
+    }
+  }
   function advance(c,map,listener){
     const grid=map.floors[c.z].walls;
     c.vh-=9.81*fixed;
@@ -115,13 +142,20 @@ export function casePool(limit,hit,random=Math.random) {
     }
   }
   function update(dt,map,listener,rig){
+    const current=frame++;
     if(!cases.length)return;
     lag+=Math.min(.2,Math.max(0,dt));
     const n=Math.floor(lag/fixed);lag-=n*fixed;
     for(let i=cases.length-1;i>=0;i--){
       const c=cases[i];
       if((c.life-=dt)<=0 || !map?.floors?.[c.z]){cases.splice(i,1);continue;}
-      if(c.loose && c.delay>0 && listener){
+      // Stop queued extractions when the rig disappears or changes gun.
+      // Cases already in flight continue on their own.
+      const peer=c.source;
+      if(peer && (peer.frame!==current || peers.get(peer.rig)!==peer || peer.a.z!==c.z)){
+        cases.splice(i,1);continue;
+      }
+      if(!peer && c.loose && c.delay>0 && listener){
         const w=listener.weapon;
         if(!w?.reloading || (w.uid||w.id)!==c.key){
           // Cancelled before the case cleared. Keep it for the next opening.
@@ -138,12 +172,15 @@ export function casePool(limit,hit,random=Math.random) {
           if(c.delay<1e-8){
             c.delay=0;
             const w=listener?.weapon;
-            if(w && (w.uid||w.id)===c.key && map.floors[listener.z])
+            if(peer){
+              position(c,peer.a,map,c.loose,peer.rig.port?.(peer.id));
+              c.source=null;
+            }else if(w && (w.uid||w.id)===c.key && map.floors[listener.z])
               position(c,listener,map,c.loose,rig?.port?.(w.id));
           }
         }else advance(c,map,listener);
       }
     }
   }
-  return {cases,reset,observe,update};
+  return {cases,reset,observe,teammate,update};
 }

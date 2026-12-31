@@ -1,4 +1,4 @@
-import { targetPoint } from '../../shared/camp.js';
+import { lineX, lineY, targetPoint } from '../../shared/camp.js';
 import { h } from './dom.js';
 import { practice, rangeGuns, drillInput, yard } from '../../shared/sim/practice.js';
 import { lineKit, lineEffects } from '../../shared/sim/lineEffects.js';
@@ -21,9 +21,9 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     const offset=me.casePort,a=session.sim.actor;
     return offset && {x:a.x+offset.x,y:offset.y,z:a.y+offset.z};
   }};
-  function drawCases(sim){
+  function drawCases(pool,sprites,x,y){
     let count=0;
-    for(const c of brass.cases){
+    for(const c of pool.cases){
       if(c.delay>0)continue;
       let el=sprites[count++];
       if(!el){
@@ -33,9 +33,25 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       }
       el.style.background=c.shell?'linear-gradient(to right,#efbd67 25%,#ae432c 26%)':'#d5ab65';
       el.style.transform='rotate('+c.tilt+'rad)';
-      place(el,project(me.x+c.x-sim.actor.x,me.y+c.y-sim.actor.y,c.h-.39));
+      place(el,project(x+c.x,y+c.y,c.h-.39));
     }
     while(sprites.length>count)sprites.pop().remove();
+  }
+  // Keep the other lanes running for spectators, even with no local
+  // practice session. Project back from the shared yard in metres.
+  const lanes=new Map(), shared=casePool(36,caseContact), otherSprites=[];
+  const yardX=8.5-lineX, yardY=14.5-lineY;
+  function drawTeammates(dt){
+    if(!lanes.size && !shared.cases.length && !otherSprites.length)return;
+    const ground=acousticMap??=yard(0);
+    for(const [a,lane] of lanes){
+      const actor=lane.actor;
+      actor.x=a.x+yardX;actor.y=a.y+yardY;actor.aim=a.aim;actor.gesture=a.gesture;
+      shared.teammate(lane,actor,lane.id,lane.shots,ground);
+      lane.shots.length=0;
+    }
+    shared.update(dt,ground,{x:me.x+yardX,y:me.y+yardY,z:0});
+    drawCases(shared,otherSprites,-yardX,-yardY);
   }
   const trackGun=gunCues(own,handling);
   let session,held=null,reload=false,pending=false,selected,acousticMap;
@@ -67,7 +83,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       a.baseLook=a.look;
       a.look=a.look.slice();a.look[2]=kit[0];a.look[8]=kit[1];a.look[11]=kit[2];
     }else if(!kit&&a.shooting){
-      a.look=a.baseLook;a.tip=a.casePort=null;
+      a.look=a.baseLook;a.tip=a.casePort=a.squadGun=null;a.kick=a.lastRound=false;
     }
     a.shooting=!!kit;a.gesture=gesture;
     a.el.classList.toggle('shooting',a.shooting);
@@ -77,13 +93,14 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     const mark=h('i.'+(shot?'line-flash':'line-hit')+(fx.tag>=HUSHED?'.quiet':''));
     if(shot){
       a.kick=true;
-      a.lastRound=a===me && session.sim.actor.weapon.mag===0;
+      a.lastRound=a===me ? session.sim.actor.weapon.mag===0 : !!fx.slideLocked;
+      if(a!==me)lanes.get(a).shots.push({tick:fx.n,locked:a.lastRound});
       const tip=a.tip;
       place(mark,project(a.x+(tip?.x??.98),a.y+(tip?.z??0),-.39+(tip?.y??1.37)));
       if(a===me)own.shot(fx.tag,session.sim.world.map,session.sim.actor);
       else{
         const dx=me.x-a.x,dy=me.y-a.y;
-        hearWorld({kind:NOISE.GUNSHOT,tag:fx.tag,tone:fx.tone,x:14,y:5,z:0,strength:.93/(1+.13*Math.hypot(dx,dy))},
+        hearWorld({kind:NOISE.GUNSHOT,tag:fx.tag,tone:fx.tone,slideLocked:fx.slideLocked,x:14,y:5,z:0,strength:.93/(1+.13*Math.hypot(dx,dy))},
           {x:14+dx,y:5+dy,z:0,aim:me.aim},acousticMap??=yard(0));
       }
     }else {
@@ -98,11 +115,20 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
   }
   function remote(a,report){
     if(report?.id!==a.lineId){
+      lanes.delete(a);
       if(a.shooting)pose(a,null);
       a.lineId=report?.id;a.seen=0;
     }
     if(!report)return;
     pose(a,report.kit,report.reload);
+    a.squadGun=report.locked==null ? null : {locked:report.locked};
+    if(!lanes.has(a)){
+      const actor={z:0,stance:2};
+      lanes.set(a,{actor,id:report.kit[0],shots:[],port(){
+        const offset=a.casePort;
+        return offset && {x:actor.x+offset.x,y:offset.y,z:actor.y+offset.z};
+      }});
+    }
     for(const fx of report.events)if(fx.n>a.seen){
       a.seen=fx.n;if(roaming())effect(a,fx);
     }
@@ -191,7 +217,8 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     }
     if(tally.textContent!==text)tally.textContent=text;
   }
-  function tick(available){
+  function tick(available,dt){
+    drawTeammates(dt);
     panel.hidden=!available;
     if(!available){stop();return;}
     if(!session){mag.hidden=timer.hidden=true;return;}
@@ -219,7 +246,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       if(s.inputs.length>=interval)flush(s);
     }
     brass.update(elapsed,sim.world.map,sim.actor,rangeRig);
-    drawCases(sim);
+    drawCases(brass,sprites,me.x-sim.actor.x,me.y-sim.actor.y);
     me.gesture=reloadPose(sim.actor);
     score();
   }

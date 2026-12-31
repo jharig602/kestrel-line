@@ -24,20 +24,25 @@ export function brassBatch(scene,mobile){
     m.frustumCulled=false;m.count=0;scene.add(m);return m;
   }
   const body=batch(false),hulls=batch(true);
-  let listener,rig;
+  let listener,rig,impact;
   return {
-    reset(){pool.reset();body.count=hulls.count=0;listener=rig=null;},
+    reset(){pool.reset();body.count=hulls.count=0;listener=rig=impact=null;},
     observe(a,map,climate,contact,person){
-      listener=a;rig=person;
+      listener=a;rig=person;impact=contact;
       pool.observe(a,map,climate);
       for(let i=pool.cases.length-1;i>=0&&!pool.cases[i].contact;i--)pool.cases[i].contact=contact;
     },
-    update(dt,map,z){
-      if(!pool.cases.length)return;
+    teammate(person,a,map,climate){
+      const {shots}=a.squadGun,id=person.look?.[2];
+      if(!id)return;
+      if(shots?.length)person.fire(id,shots.at(-1).locked);
+      pool.teammate(person,a,id,shots,map,climate,impact);
+    },
+    update(dt,map,z,visible){
       pool.update(dt,map,listener,rig);
       body.count=hulls.count=0;
       for(const c of pool.cases){
-        if(c.z!==z || c.delay>0)continue;
+        if(c.z!==z || c.delay>0 || (c.remote && visible && !visible(c.x,c.y)))continue;
         const m=c.shell?hulls:body;
         transform.position.set(c.x,c.h,c.y);
         transform.rotation.set(c.tilt,c.yaw,0,'YXZ');

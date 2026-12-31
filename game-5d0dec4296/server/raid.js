@@ -2204,7 +2204,7 @@ function broadcastSnapshots(raid) {
     const side = raid.squads.get(v.actor.id), perception = perceivedBy(raid.world, v.actor, side ? (id) => raid.squads.get(id) === side : null); if (v === p && !p.over) noticed(raid, p, perception, looksOf);
     // Somebody at your shoulder is a shape in the dark, unless they are yours: you know very well who that is.
     const mates = partyOf(raid, v); for (const q of mates) if (perception.get(q.actor.id) === SEEN.AWARE) perception.set(q.actor.id, SEEN.SEEN);
-    const snap = makeSnapshot(raid.world, v.actor, perception, v.heard, v.seen);
+    const snap = makeSnapshot(raid.world, v.actor, perception, v.heard, v.seen, mates);
     deviceSnapshot(raid, p, v, snap);
     for (const row of snap.e) {
       if (row[7] !== 2 && row[0] !== v.actor.id) continue;
@@ -2383,7 +2383,12 @@ export function tickRaid(raid) {
       for (const s of soundsFor(raid.map, p.actor, sounds)) {
         if (p.heard.length >= SOUND.MARKER_MAX) break;
         if (s.kind === NOISE.GUNSHOT) {
-          const direction = shotDirection(byId.get(s.id), p.actor);
+          const source=byId.get(s.id);
+          // Kept on the server. Only a visible squadmate's last shot can
+          // suppress the slide return sound in that viewer's packet.
+          const w=world.actors.get(source.sourceId)?.weapon;
+          if(w?.id.startsWith('pistol-') && w.mag===0)s.slideSource=source.sourceId;
+          const direction = shotDirection(source, p.actor);
           if (direction != null) s.direction = direction;
         }
         p.heard.push(s);

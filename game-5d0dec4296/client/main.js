@@ -72,7 +72,7 @@ import { makeLead } from './ui/lootLead.js';
 import { label as keyOf } from './padmap.js';
 import { strengths } from './aimAssist.js';
 import { padPage } from './ui/padPage.js';
-import { makePredictor, adoptSelf, holdWeapon, predictTick, applySnapshot, sampleRemote, renderTickFor, pruneRemotes } from './predict.js';
+import { makePredictor, adoptSelf, holdWeapon, predictTick, applySnapshot, visibleRemote, renderTickFor, pruneRemotes } from './predict.js';
 import { makePace } from './pace.js';
 import { shelterRenderer } from './render/shelter.js';
 import { makeView } from './render/view.js';
@@ -1213,7 +1213,7 @@ function renderOnce(now) {
   const tick = renderTickFor(pred, now);
   pruneRemotes(pred, tick);
   others = [];
-  for (const r of pred.remotes.values()) { const s = sampleRemote(r, tick); if (s) others.push(s); }
+  for (const r of pred.remotes.values()) { const s = visibleRemote(r, tick); if (s) others.push(s); }
 
   // The sim moves you thirty times a second and the screen refreshes faster than that, so
   // you are drawn between your last two positions. Aim is not delayed: it follows the hand.
@@ -1243,7 +1243,7 @@ function renderOnce(now) {
   for (const e of pred.freshEvents) {
     if(e.kind===EVENT.HIT)view.physical.hit(e,me);
     view.fx.event(e, now, me); if (e.kind === EVENT.SHOT) pace.note('shooting');
-    if (e.kind === EVENT.SHOT && e.first && !e.mine) {
+    if (e.kind === EVENT.SHOT && e.first && !e.mine && !e.squadShot) {
       // Shot snapshots contain a muzzle position. Choose one visible
       // shooter instead of cycling every weapon in a tight squad.
       let shooter, best=1.45;
@@ -1252,7 +1252,7 @@ function renderOnce(now) {
         const muzzle=q.muzzle(), d=Math.hypot(muzzle.x-e.x,muzzle.z-e.y);
         if(d<best){best=d;shooter=q;}
       }
-      if(shooter)shooter.fire(shooter.look[2]);
+      if(shooter && !shooter.squadGun)shooter.fire(shooter.look[2]);
     }
   }
   if (pred.freshEvents.length) {

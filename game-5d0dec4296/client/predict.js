@@ -141,6 +141,15 @@ export function applySnapshot(pred, snap, map, nowMs) {
     }
   }
 
+  // The position buffer can briefly hold the last known pose. A queued
+  // extraction must not start during that hold after the shooter vanished.
+  if(pred.remotes)for(const r of pred.remotes.values()){
+    if(r.latest?.squadGun && r.samples.at(-1)?.tick!==snap.tick){
+      r.gunShots=null;
+      r.latest={...r.latest,squadGun:null};
+    }
+  }
+
   if (snap.health) { pred.health = snap.health; pred.me.health = { parts: snap.health }; }
   pred.extract = snap.extract;
   if (snap.weapon) {
@@ -250,6 +259,14 @@ function recordRemote(pred, a, tick) {
     r = { id: a.id, samples: [], latest: a };
     pred.remotes.set(a.id, r);
   }
+  // A slow render can receive several snapshots at once. Queue only
+  // recent visible triggers. Never replay them after losing sight.
+  if(!a.squadGun)r.gunShots=null;
+  else if(a.squadGun.fired && tick>(r.lastShot??-1)){
+    r.lastShot=tick;
+    (r.gunShots??=[]).push({tick,locked:a.squadGun.locked});
+    if(r.gunShots.length>4)r.gunShots.shift();
+  }
   r.latest = a;
   r.samples.push({ tick, ...a });
   // Two seconds of history is far more than the interpolation delay needs and leaves room
@@ -267,6 +284,16 @@ function recordRemote(pred, a, tick) {
  * instead of extrapolating, because a wrong extrapolated position is worse than a
  * slightly stale true one.
  */
+export function visibleRemote(r, renderTick) {
+  const a=sampleRemote(r,renderTick);
+  const state=r.latest?.squadGun;
+  if(!a || !a.alive || a.perception!==2)return a;
+  if(!state)return a.squadGun ? {...a,squadGun:null} : a;
+  const shots=r.gunShots?.filter(s=>renderTick-s.tick<SIM.HZ*.25);
+  r.gunShots=null;
+  return {...a,squadGun:{locked:state.locked,shots}};
+}
+
 export function sampleRemote(r, renderTick) {
   const s = r.samples;
   if (s.length === 0) return null;

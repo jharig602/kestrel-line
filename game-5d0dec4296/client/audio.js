@@ -299,7 +299,7 @@ function gunshot(tag, map, at, ear, pan, near, behind = 1) {
   if (manualCycles[id]) play('cycle '+id, air, {
     at:space.delay, g:.135*spec.act[0]*near/(quiet?1.3:1), wobble:0
   });
-  else if(near>.06)fireContacts(id,w?.mag===0,(kind,when)=>{
+  else if(near>.06)fireContacts(id,w?.mag===0 || at.slideLocked,(kind,when)=>{
     const [gain,size]=spec.act;
     const back=kind==='extract', wheel=kind==='index';
     const level=(wheel?.095:back?.165:.13)*gain*near/(quiet?1.3:1);

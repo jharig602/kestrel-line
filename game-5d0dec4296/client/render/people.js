@@ -1231,6 +1231,15 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
 
     if (a.alive === false) poseFall(p,a,dt,body,bones);
     else p.fall=0;
+    // A held slide is visible state. A teammate first seen after firing
+    // needs the open pose without a second recoil, report or ejection.
+    const id=p.look?.[2];
+    if(p.remoteLock && !a.squadGun && p.cycling?.empty)p.cycling=null;
+    p.remoteLock=!!a.squadGun?.locked;
+    if(a.squadGun && id?.startsWith('pistol-')){
+      if(a.squadGun.locked && !p.cycling?.empty)p.cycling={id,time:1,empty:true};
+      else if(!a.squadGun.locked && p.cycling?.empty)p.cycling=null;
+    }
     if(p.cycling){
       const refilled=p.cycling.empty && a.weapon?.id===p.cycling.id && a.weapon.mag>0;
       if(refilled || a.alive===false || a.fallen || sensed || p.cycling.id!==p.look?.[2] ||

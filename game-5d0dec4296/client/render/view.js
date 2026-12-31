@@ -610,6 +610,9 @@ export function makeView(canvas) {
       o=view.physical.pose(map,p,o.alive===false?{...o}:o);
       p.drawnAlive=o.alive!==false&&o.perception===2;
       if (o.perception === 2) p.dress(view.looks.get(o.id) || p.look);
+      p.squadGun=o.squadGun;
+      if(o.squadGun && p.drawnAlive && o.z===me.z && !me.dazzled && !obscured(me,o,me.clouds))
+        view.fx.teammateBrass(p,o,map,view.climate);
       const steps=stairPose(map,o);
       p.update({ ...o, climb:steps }, dt); p.root.position.y+=heightAt(map,o.x,o.y);
       if(o.perception===2&&o.z===me.z&&!me.dazzled&&!obscured(me,o,me.clouds))
