@@ -2560,3 +2560,19 @@ Claude, from main at `e74d515`.
 - The second audit (packages E, F and G) is on issue 129.
 - The new sounds have only been measured, not listened to.
 - Vipers stand out less on wet tarmac than on the old white road, about as much as on dry tarmac. Do not make it darker.
+
+## v2.53 • Daylight indoors, and warmer gunfire • game-eee644724c
+
+Claude, from main at `9850d1a`.
+
+### Changed
+
+- Graphics' second audit packages `6c4b1cc`, `f633f46`, `055aa04`, `4b00731`, joined in that order.
+- `tracerMaterial()` in `client/render/impactLight.js` also dims what is behind a trail. Added light alone cannot show on snow, and a player must be able to see where a round came from.
+- Looks only. No change to rules, saves, loot or prices.
+
+### Open
+
+- Packages I to L (`01bc80f`, `94a2e9c`, `6f7cd0c`, `dd6570a`) go into v2.54.
+- The satellite pictures do not have the new road markings at the Crossing yet.
+- The sounds of v2.52 have only been measured, not listened to.
