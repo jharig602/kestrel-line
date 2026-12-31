@@ -1,3 +1,4 @@
+import { boltCycles, rifleBrass } from './rifleEffects.js';
 // Local cosmetic effects only. Coordinates follow the simulation (x,y,floor)
 // with height in world metres. The same contact drives the picture and sound.
 import { WEAPONS } from '../shared/items/weapons.js';
@@ -8,7 +9,7 @@ import { surfaceAt } from '../shared/world/floors.js';
 import { footSurface } from '../shared/world/day.js';
 
 const hinged=new Set(['shotgun-farm','shotgun-heath','shotgun-twin','shotgun-stub']);
-const bolt=new Set(['rifle-cirque','rifle-ash','rifle-curlew','rifle-thistle','rifle-gannet']);
+const bolt=new Set(['rifle-cirque','rifle-ash',...Object.keys(boltCycles)]);
 export function mechanism(def){
   if(def.cylinder)return 'cylinder';
   if(hinged.has(def.id))return 'hinge';
@@ -33,8 +34,9 @@ export function casePool(limit,hit,random=Math.random) {
     const shell=def.pellets>1, pistol=!!def.sidearm;
     const angle=a.aim+(loose?2.55:1.84)+(random()-.5)*(loose?1.6:.67);
     const speed=loose?.37+random()*.78:1.53+random()*1.12;
-    const radius=shell?.016:pistol?.009:.011;
-    const length=shell?.091:pistol?.042:.069;
+    const brass=rifleBrass[def.calibre];
+    const radius=shell?.016:pistol?.009:(brass?.radius ?? .011);
+    const length=shell?.091:pistol?.042:(brass?.length ?? .069);
     const c={x:a.x,y:a.y,z:a.z,h:gunHeight(map,a)-(loose?.16:0),
       vx:Math.cos(angle)*speed+(a.vx||0)*.38,vy:Math.sin(angle)*speed+(a.vy||0)*.38,
       vh:loose?-.32:1.1+random()*1.05,tilt:random()*3,spin:14+random()*23,
@@ -65,7 +67,7 @@ export function casePool(limit,hit,random=Math.random) {
         spent.delete(key);opening=key;
       }
     }else if(w.justFired){
-      const delay=action==='bolt'?.42:action==='pump'?Math.min(.29,22/def.rpm):.018;
+      const delay=action==='bolt'?(boltCycles[def.id]?.eject ?? .42):action==='pump'?Math.min(.29,22/def.rpm):.018;
       eject(a,map,climate,def,action,delay);
     }
   }

@@ -2,6 +2,8 @@
 // They share a bolt or a carrier, the well and the guard. Everything that gives one its outline is its own.
 import {mill} from './surveyFittings.js';
 
+// fieldModels mounts muzzle parts two units behind the nominal tip.
+// With the factory crown or brake removed, extend the barrel into that socket.
 const ink=0x141a1c, tyre=0x262928, iron=0x3d484c, steel=0x687575, bright=0xb2bbb3, brass=0xca9144, rust=0xc85728;
 
 /** Receiver, rail, guard and trigger. `lever` is a turned-down bolt handle, otherwise there is a door and a charging handle. */
@@ -56,7 +58,7 @@ export function curlew(t,w){
   panel([[300,-5],[352,-6],[372,-9],[346,-12],[304,-13]],25.8,dark,0,false,'check');
   for(let j=0;j<4&&fine;j++)box(306+j*13,-9.4,7,1,26.4,pale);
   pin(388,-6,9.4,2,brass);
-  turn([[278,7.6],[290,7.6,blued],[330,5.6,blued],[430,4.7,iron],[attach('muzzle')?500:517,4.4,iron]]);
+  turn([[278,7.6],[290,7.6,blued],[330,5.6,blued],[430,4.7,iron],[attach('muzzle')?520:517,4.4,iron]]);
   if(!attach('optic')){panel([[176,14],[194,14],[199,19],[186,24],[178,22]],9,tyre);pin(187,19,5.6,2);panel([[488,4],[500,4],[498,17],[494,19],[491,17]],4.6,tyre);stud(494.6,16.5,2.8,1.5,brass);}
   crown(520,5.2);
 }
@@ -84,7 +86,7 @@ export function thistle(t,w){
   loft([[434,2,-13,12],[446,1,-12,11.4],[450,-1,-9,9]],iron,'satin');
   for(const x of [292,428])pin(x,-7,14.4,2.6,steel);
   box(400,-24,10,7,8,iron);stud(405,-21,5.4,2.8,mauve);
-  turn([[278,9],[296,9,blued],[300,7.8,steel],[372,7.4,blued],[376,6.4,blued],[attach('muzzle')?542:563,5.6,iron]]);
+  turn([[278,9],[296,9,blued],[300,7.8,steel],[372,7.4,blued],[376,6.4,blued],[attach('muzzle')?566:563,5.6,iron]]);
   if(!attach('optic')){
     panel([[330,8],[352,8],[350,14],[334,20],[331,16]],10,tyre);box(332,17,3,6,12,iron);
     turn([[520,6],[523,8,iron],[534,8,iron],[537,6,ink]]);panel([[522,6],[535,6],[532,20],[528,24],[525,20]],6,tyre);stud(528.5,21,3.4,1.7,mauve);
@@ -114,7 +116,7 @@ export function skua(t,w){
   box(282,16,end-292,3,16,ink);for(let j=0;j<16;j++)box(284+j*8.4,18.6,5.4,2.6,20,steel);
   for(const x of [304,end-22])pin(x,-15,15,2.6,lichen);
   tube(300,-26,96,2.6,iron,7);tube(300,-26,96,2.6,iron,-7);box(292,-29,12,9,22,dark);for(const s of [-1,1])tube(394,-26,8,4.2,tyre,7*s,'rubber');
-  turn([[286,7],[attach('muzzle')?505:510,6.2,iron]]);tube(436,0,16,8.6,steel);
+  turn([[286,7],[attach('muzzle')?548:510,6.2,iron]]);tube(436,0,16,8.6,steel);
   if(!attach('optic')){panel([[178,15],[190,15],[188,25],[180,25]],10,tyre);panel([[end-14,20],[end-5,20],[end-7,32],[end-11,32]],6,tyre);stud(end-9,29,3.6,1.6,lichen);}
   if(!attach('muzzle')){
     turn([[506,6],[509,9.4,steel],[541,9.4,dark],[545,7.6,steel]]);
@@ -146,7 +148,7 @@ export function gannet(t,w){
   box(150,16.5,232,3,18,ink);for(let j=0;j<26;j++)box(152+j*8.8,19.2,5.6,2.6,22,iron);
   // Two legs folded forward under the barrel.
   box(384,-30,20,12,28,coal);for(const s of [-1,1]){tube(396,-25,78,3.4,steel,10*s);tube(470,-25,12,5.2,tyre,10*s,'rubber');}
-  turn([[284,12],[404,12,dark],[410,10.6,steel],[attach('muzzle')?556:560,9.4,dark]]);
+  turn([[284,12],[404,12,dark],[410,10.6,steel],[attach('muzzle')?628:560,9.4,dark]]);
   if(!t.floor)for(let j=0;j<6;j++){const a=j*Math.PI/3+.3;box(420,10*Math.sin(a)-1.3,118,2.6,2.6,coal,9.6*Math.cos(a));}
   if(!attach('optic')){panel([[180,20],[194,20],[191,33],[183,33]],12,tyre);panel([[378,20],[390,20],[387,37],[382,37]],7,tyre);stud(384.5,34,4.2,1.9,ochre);}
   if(!attach('muzzle')){

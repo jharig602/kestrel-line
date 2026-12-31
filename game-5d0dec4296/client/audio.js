@@ -1,3 +1,4 @@
+import { boltCycles } from './rifleEffects.js';
 import { fieldAudio } from './fieldAudio.js';
 import { createFoley } from './foley.js';
 import { bootContact } from './bootAudio.js';
@@ -140,6 +141,7 @@ const GUN_LIST = Object.keys(WEAPONS), rooms = {};
 /** What each sound is: which function in synth.js, and what to tell it. */
 const RECIPES = new Map([
   ...GUN_LIST.map((id) => [id, ['shot', id]]), ...GUN_LIST.map((id) => [`quiet ${id}`, ['hushed', id]]), ['radio', ['squelch', 2]],
+  ...Object.keys(boltCycles).map(id => ['cycle '+id, ['boltCycle', id]]),
   ['blast', ['blast']], ['crack', ['crack']], ['hard', ['impact', true]], ['soft', ['impact', false]], ['thud', ['thud']], ['deep', ['thud', 1.9]],
   ['mag', ['clack', { size: 1.5, body: 0.9 }]], ['bolt', ['clack', { size: 1, ring: 0.026 }]], ['tick', ['clack', { size: 0.7, ring: 0.007, body: 0.1 }]],
 ]);
@@ -292,6 +294,11 @@ function gunshot(tag, map, at, ear, pan, near, behind = 1) {
   // Keep the muzzle onset immediate. The delayed mechanical return stays
   // on the same bus so a distant or obstructed action can't sound close.
   play(quiet ? `quiet ${id}` : id, air, { at:space.delay, g: (quiet || !reports ? .95 : .78)*color.gain, rate:color.rate, wobble:.019 });
+  // Keep the mechanical cue on the same spatial path, at fixed speed.
+  // A suppressor attenuates gas, not the bolt. Reduce distant action detail.
+  if (boltCycles[id]) play('cycle '+id, air, {
+    at:space.delay, g:.135*spec.act[0]*near/(quiet?1.3:1), wobble:0
+  });
   if (!quiet && reports) {
     const take = reportTakes.get(id) || 0;
     reportTakes.set(id,take^1);
@@ -304,7 +311,6 @@ function gunshot(tag, map, at, ear, pan, near, behind = 1) {
     play('deep', air, { at:space.delay, g:.15*spec.push, rate:1.27-.18*spec.burn, wobble:.05 });
     hiss(t, .105+.064*spec.burn, {type:'bandpass',f:1130,f2:330,q:.8,g:.16,a:.006}, air);
   }
-  // The procedural voice already includes its weapon-specific action.
   if (!quiet && !space.delay) field.heard(t);
   if (!quiet && !space.delay) { const dip = 1 - 0.75 * near; soft.gain.cancelAndHoldAtTime ? soft.gain.cancelAndHoldAtTime(t) : soft.gain.cancelScheduledValues(t); soft.gain.setTargetAtTime(dip, t, 0.004); soft.gain.setTargetAtTime(1, t + 0.12, 0.35); }   // the ear shuts, then opens
 }

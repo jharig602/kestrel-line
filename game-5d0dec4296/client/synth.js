@@ -1,3 +1,4 @@
+import { boltCycles } from './rifleEffects.js';
 /**
  * Recordings that were never recorded: every sound with any weight to it, worked out sample by
  * sample. Pure arithmetic with no audio API in it, so it can be measured without a browser.
@@ -64,10 +65,10 @@ export const GUNS = {
   'pistol-needle': {mix:[.16,.24,1.24,.41,1.71],bore:[2720,3510,1.22],burn:.52,snap:.41,push:.24,grit:.44,drive:1.2,level:.76,act:[.6,.86,.031]},
   'smg-stoker': {mix:[.88,.24,.31,.42,1.66],bore:[2620,3310,1.48],burn:.58,snap:.36,push:.4,grit:.69,drive:1.49,level:.86,act:[.79,1.02,.04]},
   'carbine-bearing': {mix:[1.11,.92,.58,1.05,.94],bore:[512,744,1.44],burn:1.06,snap:.6,push:.9,grit:.59,drive:1.4,level:.95,act:[.89,1.16,.058]},
-  'rifle-curlew': {mix:[.52,1.31,.18,.95,1.12],bore:[770,1010,1.34],burn:1.16,snap:.71,push:.88,grit:.44,drive:1.3,level:.94,act:[.71,1.41,.19]},
-  'rifle-thistle': {mix:[1.42,.71,.33,.28,1.05],bore:[301,402,1.42],burn:1.58,snap:.84,push:1.17,grit:.57,drive:1.33,level:.99,act:[.83,1.58,.21]},
+  'rifle-curlew': {mix:[.52,1.31,.18,.95,1.12],bore:[770,1010,1.34],burn:1.16,snap:.71,push:.88,grit:.44,drive:1.3,level:.94,act:[.71,1.41,boltCycles['rifle-curlew'].eject]},
+  'rifle-thistle': {mix:[1.42,.71,.33,.28,1.05],bore:[301,402,1.42],burn:1.58,snap:.84,push:1.17,grit:.57,drive:1.33,level:.99,act:[.83,1.58,boltCycles['rifle-thistle'].eject]},
   'rifle-skua': {mix:[.94,1.52,.26,.61,.72],bore:[430,583,1.31],burn:1.42,snap:.67,push:1.11,grit:.66,drive:1.35,level:.99,act:[.88,1.49,.081]},
-  'rifle-gannet': {mix:[2.62,.18,.41,.33,.92],bore:[71,98,1.76],burn:2.21,snap:1.12,push:1.55,grit:.82,drive:1.34,level:1,act:[.95,1.78,.24]},
+  'rifle-gannet': {mix:[2.62,.18,.41,.33,.92],bore:[71,98,1.76],burn:2.21,snap:1.12,push:1.55,grit:.82,drive:1.34,level:1,act:[.95,1.78,boltCycles['rifle-gannet'].eject]},
   'rifle-lantern': {mix:[.38,1.83,.31,.4,1.66],bore:[910,1190,1.27],burn:1.11,snap:.56,push:.86,grit:.48,drive:1.31,level:.95,act:[.86,1.3,.066]},
   'carbine-rook': {mix:[.92,.33,1.5,.43,1.6],bore:[880,1330,1.5],burn:.79,snap:.42,push:.79,grit:.55,drive:1.4,level:.92,act:[.81,1.02,.049]},
   'carbine-basin': {mix:[1.46,.73,.44,1.6,.15],bore:[245,342,1.34],burn:1.19,snap:.71,push:.92,grit:.63,drive:1.42,level:.97,act:[.94,1.28,.067]},
@@ -151,7 +152,7 @@ export function shot(R, rng, id) {
   // Too loud for the ear, and for any microphone. Pushing and pulling do not clip the same.
   for (let i = 0; i < n; i++) { const q = out[i] * s.drive * 0.5; out[i] = q > 0 ? Math.tanh(q) : Math.tanh(q * 0.82) * 1.06; }
   const [g, size, at] = s.act;
-  if (g) { mixIn(out, clack(R, rng, { size, ring: 0.02 }), at * R, 0.11 * g); mixIn(out, clack(R, rng, { size: size * 1.2, ring: 0.014, body: 0.8 }), (at + 0.034) * R, 0.08 * g); }
+  if (g && !boltCycles[id]) { mixIn(out, clack(R, rng, { size, ring: 0.02 }), at * R, 0.11 * g); mixIn(out, clack(R, rng, { size: size * 1.2, ring: 0.014, body: 0.8 }), (at + 0.034) * R, 0.08 * g); }
   highpass(out, R, 30);
   // Keep the initial pressure front above the slower gas and action, even
   // when a random resonance lands unusually hard late in the shot.
@@ -187,7 +188,7 @@ export function hushed(R, rng, id) {
   }
   for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * 1.6 + wave(i / R, .0015 + .0013*s.burn) * .49 * s.push);
   const [g, size, at] = s.act;
-  if (g) { mixIn(out, clack(R, rng, { size }), (at || 0.02) * R, 0.24 + 0.2 * g); mixIn(out, clack(R, rng, { size: size * 1.2 }), ((at || 0.02) + 0.036) * R, 0.2); }
+  if (g && !boltCycles[id]) { mixIn(out, clack(R, rng, { size }), (at || 0.02) * R, 0.24 + 0.2 * g); mixIn(out, clack(R, rng, { size: size * 1.2 }), ((at || 0.02) + 0.036) * R, 0.2); }
   return finish(out, R, 0.19);
 }
 
@@ -365,6 +366,38 @@ export function skip(R, rng) {
   contact(out, R, rng, 0, 1, 7200, .012, [1950,3260,4970]);
   contact(out, R, rng, rng.range(.035,.065), .47, 5300, .009, [1580,2940]);
   return finish(highpass(out,R,1200), R);
+}
+
+// Render one mechanism voice per cycle. Keep the two sliding strokes
+// quieter than the extractor stop and the final lock.
+export function boltCycle(R, rng, id) {
+  const {lift, eject, close} = boltCycles[id];
+  const [,size] = GUNS[id].act;
+  const out = new Float32Array(Math.ceil((close + .22)*R));
+  function strike(at,gain,scale,body) {
+    // Short, damped receiver knocks. Leave the longer ring to falling brass.
+    const x=clack(R,rng,{size:size*scale,ring:.009,body});
+    mixIn(out,x,at*R,gain);
+    contact(out,R,rng,at+.006,gain*.31,4200/size,.005,[]);
+  }
+  function slide(start,end) {
+    const n = Math.round((end-start)*R);
+    const scrape = new Float32Array(n);
+    let grit=1;
+    for(let i=0;i<n;i++){
+      if(i%Math.round(.003*R)===0)grit=rng.range(.35,1.25);
+      scrape[i]=rng.range(-1,1)*grit*Math.sin(Math.PI*i/n);
+    }
+    mixIn(out,band(scrape,R,650/size,4800/size),start*R,.17);
+  }
+  strike(lift,.62,.86,.58);
+  slide(lift+.009,eject);
+  strike(eject,1,1,1.02);
+  contact(out,R,rng,eject+.011,.22,7200,.004,[3390,5850]);
+  slide(eject+(close-eject)*.48,close);
+  strike(close,.82,1.15,1.24);
+  strike(close+.046,.65,.91,.65);
+  return finish(highpass(out,R,90),R,.90);
 }
 
 export function casing(R, rng, kind, single=false) {

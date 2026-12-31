@@ -8,6 +8,12 @@ const profiles = {
   smg:      [.73, .88, 1.14, .132],
   carbine:  [.93, 1.38, 1.43, .151],
   rifle:    [1.05, 1.61, 1.68, .167],
+  // The Skua vents through a short brake. The Gannet throws a broad,
+  // slower clearing cloud without consuming extra particle slots.
+  'rifle-curlew':   [.96, 1.52, 1.48, .148],
+  'rifle-skua':     [1.11, 1.43, 1.54, .153],
+  'rifle-thistle':  [1.17, 1.83, 1.78, .166],
+  'rifle-gannet':   [1.62, 2.23, 2.32, .202],
   heavy:    [1.21, 1.91, 1.86, .172],
   shotgun:  [1.45, 1.34, 1.97, .201],
   belt:     [1.02, 1.52, 1.85, .136],
@@ -15,7 +21,9 @@ const profiles = {
 };
 export function powderType(def) {
   if (def?.family === 'LMG') return 'belt';
-  if (def?.family === 'sniper rifle') return 'heavy';
+  if (def?.family === 'sniper rifle') {
+    return Object.hasOwn(profiles,def.id) ? def.id : 'heavy';
+  }
   if (def?.pellets > 1) return 'shotgun';
   const key = def?.id?.split('-')[0];
   return Object.hasOwn(profiles,key) ? key : 'distant';
