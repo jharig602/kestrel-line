@@ -2,6 +2,7 @@ import {exposedMaterials} from './exposedMaterials.js';
 import {fillBasins,puddleReflection,soakHollows} from './puddles.js';
 import {MOST_SHOWN,showing, over} from './apertures.js';
 import {stormAir,windSway} from './stormAir.js';
+import {cloudLight,cloudShade} from './cloudVolume.js';
 import {skyWeight,skyReturn,groundShadows} from './daylight.js';
 import {groundWeather} from './wetWeather.js';
 import {groundFinish} from './groundFinish.js';
@@ -70,6 +71,7 @@ export const U = {
   uIn: { value: 0 },
   uDetail: { value: null },
   uCloud: { value: null },
+  uCloudMap:{value:null},uCloudLight:{value:new THREE.Vector3()},
   /** Colour and height of every surface, close up. */
   uMat: { value: null },
   /** The middle of the picture, and the colour and thickness of the air. */
@@ -105,6 +107,7 @@ const float ROUGH[11] = float[11](${list(ROUGH)}); const float RELIEF[11] = floa
 vec3 kN = vec3(0., 1., 0.); vec2 kSlope = vec2(0.); float kRough = .8; float kWater=0.; float kPool = 0.; float kLip = 0.; float kGlaze=0.; float kCoat=0.; float kTrim=0.; vec3 kFace;
 ${fieldShader}
 ${skyWeight}
+${cloudLight}
 ${soilColour}
 // What you can see of a place. Past the edge of the map, whatever you can see of the edge.
 vec2 sight(vec2 p) { return texture2D(uVis, (clamp(p, vec2(2.6), uSize - 2.6)-uWindow.xy)/uWindow.zw).rg; }
@@ -1076,8 +1079,7 @@ const LIGHT = /* glsl */`
   #endif
   float sky = step(.001, uHaze.w - .5), open = (1. - lamp.a) * sky;   // 1 under the sky, 0 under a roof
   ${skyReturn}
-  // Cloud going over, and a roof keeping the day out.
-  outgoingLight *= (1. - open * (.105+.26*uSky.x) * smoothstep(.44, .62, drift(vW.xz, .009))) * mix(1., .72, lamp.a * sky);
+  ${cloudShade}
   // Water collecting on exposed faces darkens porous surfaces.
   float filmWet=open*uStorm.x*(.27+.73*max(0.,kN.y));
   #if defined(GRIME) || defined(WALL) || defined(RIM) || defined(BANK)
@@ -1184,8 +1186,7 @@ const LIGHT = /* glsl */`
   #if defined(GRIME) || defined(WALL) || defined(ROOF) || defined(GROUND) || COUNTRY == 2
   {
     vec3 reflectedRay=reflect(-eye,kN);
-    vec2 cloudUV=(vW.xz+reflectedRay.xz*11.)*.031-vec2(.003,.001)*uTime;
-    float cloudBand=texture2D(uCloud,cloudUV).r;
+    float cloudBand=cloudImage(reflectedRay);
     float skyView=smoothstep(-.14,.26,reflectedRay.y+.19*(cloudBand-.5));
     float skyLum=(.31+.69*skyView)*(.42+.78*cloudBand);
     vec3 env=mix(vec3(.14,.22,.32),vec3(.34,.39,.43),uSky.x)*skyLum*open*(1.-.95*uNight);
@@ -1244,7 +1245,7 @@ const LIGHT = /* glsl */`
   float streakGlint=pow(max(0.,dot(kN,normalize(toLamp+eye))),11.);
   outgoingLight+=fire*(filmWet*filmWet*shiny)*(.11+(.72+.49*lean)*streakGlint)*smoothstep(.25,.91,kN.y);
   // Reflected skylight breaks into ripples at the shallow edges.
-  float reflectedSky=texture2D(uCloud,vW.xz*.09+kSlope*.5).r;
+  float reflectedSky=cloudImage(reflect(-eye,kN));
   vec3 skyColour=mix(vec3(.008,.022,.034),vec3(.092,.141,.185),smoothstep(.33,.7,reflectedSky));
   // Standing water has its own reflected ray. Only use this inexpensive
   // sky term on other glossy surfaces, including rivers and indoor tiles.

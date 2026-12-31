@@ -1,3 +1,4 @@
+import {cloudVolume} from './cloudVolume.js';
 import {fogDiffusion} from './impactLight.js';
 import {groundReturn} from './wallLight.js';
 import {surfaceClimate} from '../accumulation.js';
@@ -81,6 +82,7 @@ export function makeView(canvas) {
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 26, bottom: -26, near: 1, far: 70 });
 
   // --- what you can see, as a picture from directly above ---------------------------
+  const clouds=cloudVolume(touchLayout);
   const maskSize = touchLayout ? 768 : 1536;
   const mask = new THREE.WebGLRenderTarget(maskSize, maskSize, { depthBuffer: false });
   U.uVis.value = mask.texture;
@@ -484,6 +486,7 @@ export function makeView(canvas) {
 
   /** Put the camera over a point, and the shadows with it. */
   function aimCamera(x, z, D) {
+    clouds(gl,U,view.climate,view.minute,direction);
     cam.position.set(x, view.target.y + Math.sin(LOOK.tilt) * D, z + Math.cos(LOOK.tilt) * D);
     cam.lookAt(x, view.target.y, z);
     cam.updateMatrixWorld();
