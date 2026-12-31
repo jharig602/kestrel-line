@@ -1,3 +1,4 @@
+import { brassBatch } from './brass.js';
 import {particleVertex,stain,tracerMaterial} from './impactLight.js';
 import { makePowder } from './powder.js';
 import {actorFlames} from './actorFlames.js';
@@ -24,6 +25,7 @@ const DUST = {
 
 export function makeFx(scene,mobile=false) {
   let terrain,levelFloors;
+  const brass=brassBatch(scene,mobile);
   const clock={value:0},uLamp={value:null};
   // --- particles --------------------------------------------------------------------
   const pos = new Float32Array(MAX_P * 3), col = new Float32Array(MAX_P * 4), siz = new Float32Array(MAX_P);
@@ -123,7 +125,7 @@ export function makeFx(scene,mobile=false) {
         .map(m=>[m.x+m.w*.5+.96,m.y+m.h*.5]);
       vents = level.mood.snow > 0 ? level.vents : [];
     },
-    setMap(level) { clock.value=line.count=0;geo.setDrawRange(0,0);powder.reset(level); burning.clear();fx.weather(level); blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
+    setMap(level) { brass.reset();clock.value=line.count=0;geo.setDrawRange(0,0);powder.reset(level); burning.clear();fx.weather(level); blood.count = scorch.count = prints.count = 0; blood.userData.next = scorch.userData.next = prints.userData.next = 0; parts.length = tracers.length = 0; fx.hurt = fx.shake = fx.hitMark = 0; fx.hurtDirs = [];
       flashes.forEach((f, i) => { f.t = f.s.material.opacity = U.uFlash.value[i].z = 0; f.fresh = false; });
     },
 
@@ -133,7 +135,7 @@ export function makeFx(scene,mobile=false) {
       if (dir !== null) powder.emit(p,dir,z,def,quiet,remote);
       if (dir !== null) for (let i = 0; i < 4 * power; i++) { const a = dir + r(0.35, -0.35), s = r(11, 5); spark(p.x, p.y, p.z, Math.cos(a) * s, r(1.4, -0.6), Math.sin(a) * s, r(0.12, 0.05), 0.035, [1, 0.8, 0.42], 2, { g: 4, hot:true }); }
     },
-    brass(p, dir, shell) { const a = dir + Math.PI / 2 + r(0.4, -0.4), s = r(2.6, 1.5); spark(p.x, p.y, p.z, Math.cos(a) * s, r(2.6, 1.6), Math.sin(a) * s, 1.6, shell ? 0.075 : 0.05, shell ? [0.75, 0.2, 0.14] : [0.9, 0.7, 0.3], 2, { g: 11, floor: fx.base }); },
+    brass:brass.observe,
     base: 0, storey: 0,
 
     event(e, now, me) {
@@ -186,6 +188,7 @@ export function makeFx(scene,mobile=false) {
 
     update(dt, focus, viewH, below=false,visible) {
       clock.value+=dt;
+      brass.update(dt,terrain,fx.storey);
       uLamp.value=levelFloors?.[fx.storey]?.lamp?.value??null;
       uScale.value = viewH * 1.62; shower.update(dt,focus,below);
       fx.shake = Math.max(0, fx.shake - dt * 2.6); fx.hurt = Math.max(0, fx.hurt - dt * 0.8);

@@ -5,6 +5,7 @@ import { NOISE, WOUND } from '../shared/sim/sound.js';
 // [simultaneous starts, seconds to replenish one start].
 const limits = {
   [NOISE.FOOTSTEP]: [3, .04], [NOISE.GUNSHOT]: [3, .025], [NOISE.IMPACT]: [2, .045],
+  [NOISE.DOOR]: [2, .14], [NOISE.POWER]: [1, .36],
   [NOISE.RELOAD]: [2, .22], [NOISE.HANDLING]: [1, .12], [NOISE.VOICE]: [1, .65],
   [NOISE.WOUND]: [2, .45], [NOISE.CRACK]: [2, .04], [NOISE.BLAST]: [2, .15],
 };

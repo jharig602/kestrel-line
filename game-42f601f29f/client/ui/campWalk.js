@@ -1,5 +1,7 @@
 import { h } from './dom.js';
 import { STATIONS } from '../../shared/data/traders.js';
+import { campStride } from '../actionAudio.js';
+import { footstep } from '../audio.js';
 import { firingLine } from './firingLine.js';
 import { spawn, stops, rangeSpot, onMat, moveCamp, walkable } from '../../shared/camp.js';
 import { rosterLook } from '../render/rosterLook.js';
@@ -201,7 +203,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     if(sent)ask('campWalk',{code:sq.code,out:true});
     sent=false;
   }
-  function position(dt){
+  function position(dt,audible){
     const center=project(me.x,me.y,height(me.x,me.y)+.92);
     const atLine=onMat(me.x,me.y)&&!route.length;
     focus+=((atLine?1:0)-focus)*(1-Math.exp(-dt*9));
@@ -217,6 +219,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
         a.vx=snap?0:(u-a.x)/dt;a.vy=snap?0:(v-a.y)/dt;
         a.x=snap?x:u;a.y=snap?y:v;a.aim=aim;
       }
+      campStride(a,me,audible,footstep);
       const foot=project(a.x,a.y);
       a.el.style.transform='translate3d('+foot[0]*scale+'px,'+foot[1]*scale+'px,0)';
       a.el.style.zIndex=String(100+Math.round(foot[1]));
@@ -260,11 +263,12 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     const dt=clamp((now-previous)/1000,.001,.1);previous=now;
     if(document.hidden){leave();release();}
     else {
-      if(roaming())move(dt);else if(keys.size||stick||route.length)release();
+      const walking=roaming();
+      if(walking)move(dt);else if(keys.size||stick||route.length)release();
       if(!root.isConnected||!root.getClientRects().length){dispose();return;}
       sync(now);
       if(active){
-        position(dt);
+        position(dt,walking);
         const moving=[...crew.values()].some(a=>a.shooting||Math.hypot(a.vx,a.vy)>.025);
         if(now-lastPose>=(moving?30:160)){
           const elapsed=Math.min(.18,(now-lastPose)/1000);lastPose=now;

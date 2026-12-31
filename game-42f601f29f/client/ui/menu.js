@@ -72,7 +72,7 @@ import { notices } from "./notices.js";
 import { SQUAD } from '../../shared/tuning.js';
 import { QUESTS, STORY, NIGHT_LINE, MAREN, questsFor, goalText } from '../../shared/data/quests.js';
 import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
-import { ui, audio, setVolume, inShelter } from '../audio.js';
+import { ui, handling, audio, setVolume, inShelter } from '../audio.js';
 import { going, seats, crewFor } from '../../shared/data/crew.js';
 import { KIND_NAME } from '../kinds.js';
 import { readReport, reportDates } from './reportArchive.js';
@@ -116,10 +116,22 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
 
   /** Ask, and say what went wrong. A successful ask redraws by itself: the server pushes. */
   let crafts=[],rewards=[];
+  const gearSounds = {
+    craft:'tool', upgrade:'tool', repair:'tool', addParts:'tool', cleanGun:'brush',
+    unmake:'bolt', patch:'wrap', heal:'tear', wear:'gear', clothes:'sling',
+    load:'round', topUp:'round', unload:'eject', applyKit:'gear', sort:'shuffle',
+    teamMail:'packet', fitMail:'take', reclaim:'take', lockItem:'latch'
+  };
   const want = async (op, args, sound = 'move') => {
     const token=p?.token;
     const r = await ask(op, args);
-    if (r.err) { ui('bad'); note(r.err, 'bad'); draw(); } else if (sound) ui(sound);
+    if (r.err) { ui('bad'); note(r.err, 'bad'); draw(); } else if (sound) {
+      if (op==='fit'||op==='strip') { /* The bench plays the fitted part. */ }
+      else if (sound==='cash') ui(sound);
+      else if (Object.hasOwn(gearSounds,op)) handling(gearSounds[op]);
+      else if (op==='eat') handling(sound);
+      else ui(sound);
+    }
     if (!r.err && op==='craft' && token===p?.token){
       crafts=[args.id,...crafts].slice(0,8);
       note(itemDef(args.id).name+' started','good');
@@ -311,7 +323,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       if(d.exchange && at?.root==='stash')rows.push(['Exchange for '+itemDef(d.exchange).name+' · loses raid stamp',
         ()=>want('reclaim',{uid:item.uid},'good')]);
       if (d.type === 'med' && !d.buff && !d.revive) rows.push(['Use now', () => want('heal', { uid: item.uid }, 'good')]);
-      if (d.eat) rows.push([d.eat.food > 0 ? 'Eat now' : 'Drink now', () => want('eat', { uid: item.uid }, 'good')]);
+      if (d.eat) rows.push([d.eat.food > 0 ? 'Eat now' : 'Drink now', () => want('eat', { uid: item.uid }, d.eat.food > 0 ? 'bite':'sip')]);
       if(d.type==='weapon')rows.push(['Weapon care',()=>maintenance(ops(),[item]),true]);
       if (item.maxDurability && item.durability < item.maxDurability - 0.5) rows.push(['Repair...', () => repairBox(item), true]);
       if (CURRENCIES.includes(item.id)) rows.push([`Change all your ${d.name} to marks`, () => want('exchange', { id: item.id }, 'cash')]);

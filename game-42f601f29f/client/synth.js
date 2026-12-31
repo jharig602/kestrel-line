@@ -363,12 +363,13 @@ export function skip(R, rng) {
   return finish(highpass(out,R,1200), R);
 }
 
-export function casing(R, rng, kind) {
+export function casing(R, rng, kind, single=false) {
   const out = new Float32Array(Math.round(.26*R));
   const hard = kind === 'steel' || kind === 'stone';
   const bed = kind === 'steel' ? [740,1280,2870] : kind === 'wood' ? [330,810] : [];
   const bounce = rng.range(.068,.116);
   for (const [at,scale] of [[0,1],[bounce,.42],[bounce*1.56,.19]]) {
+    if (at && single) break;
     if (at && !hard && (kind === 'earth' || scale < .4)) break;
     contact(out, R, rng, at, scale, hard ? 5400 : 1100, kind === 'steel' ? .019 : .009, bed);
     if (kind !== 'earth') contact(out, R, rng, at+.001, scale*.87, 7100, hard ? .014 : .006, [2670,4190,6380]);

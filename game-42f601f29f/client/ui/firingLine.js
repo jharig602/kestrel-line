@@ -3,14 +3,34 @@ import { practice, rangeGuns, drillInput, yard } from '../../shared/sim/practice
 import { lineKit, lineEffects } from '../../shared/sim/lineEffects.js';
 import { reloadPose } from '../../shared/sim/gestures.js';
 import { NOISE } from '../../shared/sim/sound.js';
-import { HUSHED } from '../../shared/items/weapons.js';
+import { HUSHED, weapon } from '../../shared/items/weapons.js';
 import { BTN } from '../../shared/sim/commands.js';
 import { SIM } from '../../shared/tuning.js';
-import { own, hearWorld } from '../audio.js';
+import { casePool } from '../ejection.js';
+import { gunCues } from '../actionAudio.js';
+import { own, caseContact, hearWorld, rangeImpact, handling, around } from '../audio.js';
 
 // The cutaway compresses distance, but the simulation still fires at the
 // full 10/25/50 m. Only presentation crosses between practice worlds.
 export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
+  const brass=casePool(24,caseContact), sprites=[];
+  function drawCases(sim){
+    let count=0;
+    for(const c of brass.cases){
+      if(c.delay>0)continue;
+      let el=sprites[count++];
+      if(!el){
+        el=h('i');sprites.push(el);
+        el.style.cssText='position:absolute;width:4px;height:1.5px;pointer-events:none;z-index:55;border-radius:1px';
+        map.append(el);
+      }
+      el.style.background=c.shell?'linear-gradient(to right,#efbd67 25%,#ae432c 26%)':'#d5ab65';
+      el.style.transform='rotate('+c.tilt+'rad)';
+      place(el,project(me.x+c.x-sim.actor.x,me.y+c.y-sim.actor.y,c.h-.39));
+    }
+    while(sprites.length>count)sprites.pop().remove();
+  }
+  const trackGun=gunCues(own,handling);
   let session,held=null,reload=false,pending=false,selected,acousticMap;
   const toggle=h('button.line-start',{onclick:start},'Start practice');
   const tally=h('span.line-score',{'aria-live':'polite'});
@@ -19,6 +39,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     if(!session||session.drill)return;
     const {score,world}=session.sim;
     session.drill={shots:score.shots,hits:score.hits,end:world.tick+20*SIM.HZ};
+    handling('beep');
     timer.disabled=true;
   }},'Start drill');
   const panel=h('div.line-panel',{hidden:true},tally,mag,timer,toggle);
@@ -44,10 +65,16 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       if(a===me)own.shot(fx.tag,session.sim.world.map,session.sim.actor);
       else{
         const dx=me.x-a.x,dy=me.y-a.y;
-        hearWorld({kind:NOISE.GUNSHOT,tag:fx.tag,x:14,y:5,z:0,strength:.93/(1+.13*Math.hypot(dx,dy))},
+        hearWorld({kind:NOISE.GUNSHOT,tag:fx.tag,tone:fx.tone,x:14,y:5,z:0,strength:.93/(1+.13*Math.hypot(dx,dy))},
           {x:14+dx,y:5+dy,z:0,aim:me.aim},acousticMap??=yard(0));
       }
-    }else place(mark,project(...face(fx.distance,fx.offset)));
+    }else {
+      place(mark,project(...face(fx.distance,fx.offset)));
+      const local=a===me;
+      const dx=a.x-me.x+fx.distance,dy=a.y-me.y+fx.offset;
+      rangeImpact(Math.hypot(dx,dy),dx/Math.max(6,Math.hypot(dx,dy)),
+        local ? session.sim.steel : undefined,local ? 1 : .47);
+    }
     map.append(mark);mark.onanimationend=()=>mark.remove();
     setTimeout(()=>mark.remove(),550);
   }
@@ -59,7 +86,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     if(!report)return;
     pose(a,report.kit,report.reload);
     for(const fx of report.events)if(fx.n>a.seen){
-      a.seen=fx.n;effect(a,fx);
+      a.seen=fx.n;if(roaming())effect(a,fx);
     }
   }
   function send(s,op,args){
@@ -88,6 +115,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     const gun=guns[index],seed=Date.now(),mode=p.stations.range?'Steel':'Paper';
     const sim=practice(p,gun,mode,seed);
     session={sim,seed,seq:0,inputs:[],clock:0,last:performance.now(),plates:new Map()};
+    around(sim.world.map,sim.actor);
     pose(me,lineKit(sim));
     send(session,'rangeStart',{uid:gun.uid,mode,camp:true,code:sq?.code});
     for(const [i,t] of sim.targets.entries()){
@@ -116,6 +144,8 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     if(!session)return;
     if(end)flush(session,true);
     for(const b of session.plates.values())b.remove();
+    trackGun(null);brass.reset();
+    while(sprites.length)sprites.pop().remove();
     session=null;held=null;pending=reload=false;
     pose(me,null);toggle.textContent='Start practice';tally.textContent='';
     mag.hidden=timer.hidden=true;
@@ -132,6 +162,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       const left=Math.ceil((drill.end-world.tick)/SIM.HZ);
       text=(left>0?left+'s':'Final')+'  ·  '+(score.hits-drill.hits)+'/'+(score.shots-drill.shots)+' hits';
       if(left<=0){
+        handling('radio');
         session.result=text;session.drill=null;
         timer.disabled=false;timer.textContent='Retry drill';
       }
@@ -154,6 +185,10 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       const row=[0,0,Math.atan2(selected.base-sim.actor.y,selected.distance),buttons];
       s.inputs.push(row);pending=reload=false;
       drillInput(sim,row);
+      brass.observe(sim.actor,sim.world.map);
+      brass.update(SIM.DT,sim.world.map,sim.actor);
+      const w=sim.actor.weapon;
+      trackGun(w,!!(buttons&BTN.FIRE),!!weapon(w.id).shellTime);
       lineEffects(sim,fx=>effect(me,fx));
       // Share immediately on a trigger or reload, with cheap idle batches.
       const trigger=sim.actor.weapon.justFired || (buttons&BTN.RELOAD);
@@ -161,6 +196,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
       const interval=sq?.members.length>1 && (trigger||motion) ? (trigger?1:3) : SIM.HZ;
       if(s.inputs.length>=interval)flush(s);
     }
+    drawCases(sim);
     me.gesture=reloadPose(sim.actor);
     score();
   }

@@ -1,3 +1,4 @@
+import { handling } from '../audio.js';
 import { insuranceMark } from './insurance.js';
 import { hardwareKg } from '../../shared/sim/weapon.js';
 import { ACTION } from '../../shared/tuning.js';
@@ -52,7 +53,9 @@ export function openBench(host, uid) {
   async function act(op, args = {}) {
     if (waiting || !active || active.root !== root) return;
     waiting = true;
+    const part = (op==='fit'||op==='strip') && locate(host.ctx(),args.part)?.item;
     const r = await host.service(op, { uid, ...args });
+    if(!r.err && part) handling(op,itemDef(part.id));
     waiting = false;
     if (active?.root !== root) return;
     message = r.err || ({ buy:'Added to stash', saveBuild:'Build saved', applyBuild:'Build applied' }[op] || '');

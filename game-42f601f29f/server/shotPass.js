@@ -31,5 +31,5 @@ export function hearPass(map, player, e) {
   if(d>.0001 && castRay(map.floors[e.z].walls,me.x,me.y,a/d,b/d,d,blocks).hit)return;
   // A burst of pellets shares one fly-by across ticks.
   volley.add(me.id);
-  player.heard.push({kind:NOISE.CRACK,x,y,z:e.z,strength:.16+.80*(1-distance/SOUND.CRACK_RADIUS),tag:0});
+  player.heard.push({kind:NOISE.CRACK,x,y,z:e.z,strength:.16+.80*(1-distance/SOUND.CRACK_RADIUS),tag:e.slow?1:0});
 }

@@ -1,3 +1,4 @@
+import { signature } from './reportTone.js';
 import { gunHeight } from './anatomy.js';
 import { shoulderOf } from './actor.js';
 // Ballistics shared by the local practice yard and the raid. Only the
@@ -25,7 +26,8 @@ export function onFire(raid, actor, cmd, other = null, advance = null) {
   const loud = modEffects(w, itemDef).loud * (round.loud || 1);
   world.sounds.push(Object.assign(
     makeSound(NOISE.GUNSHOT, mx, my, actor.z, gunshotLoudness(def.calibre) * loud, actor.id, world.tick),
-    { tag: gunTag(def.id, loud < 0.6), aim: actor.aim },
+    { tag: gunTag(def.id, loud < 0.6), aim: actor.aim,
+      tone:signature(def,round,w.mods?.muzzle && itemDef(w.mods.muzzle.id)) },
   ));
 
   actor.firedAt = world.tick;
@@ -75,7 +77,7 @@ export function onSegment(raid, passing = null) {
   return (p) => {
     const event = {
       kind: EVENT.SHOT, x: p.fromX, y: p.fromY, z: p.fromZ, x2: p.x, y2: p.y,
-      tracer: ammo(p.ammoId).tracer, shooterId: p.ownerId, first: !p.drawn,
+      slow:p.speed<=343, tracer: ammo(p.ammoId).tracer, shooterId: p.ownerId, first: !p.drawn,
     };
     raid.events.push(event);
     p.drawn = true;

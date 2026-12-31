@@ -16,12 +16,16 @@ export function impactKind(mat) {
 // the report recipe. A cylinder holds onto its cases until reloading.
 export function landing(gun, surface, delay, random) {
   if (!gun || gun.cylinder) return;
+  return {...contactSound(gun,surface),at:delay+.36+random*.095};
+}
+
+export function contactSound(gun,surface){
   const kind = surface === 'metal' ? 'steel' : surface === 'wood' ? 'wood' :
     ['grass','gravel','snow'].includes(surface) ? 'earth' : 'stone';
   const shell = gun.pellets > 1;
   const gain = { snow:.009, grass:.018, gravel:.026, wood:.041, metal:.056, road:.044 }[surface] || .05;
   return {
-    key: 'case ' + kind, at: delay + .36 + random * .095,
+    key: 'case ' + kind,
     rate: shell ? .71 : gun.sidearm ? 1.1 : .97, g: gain * (shell ? .76 : 1),
   };
 }

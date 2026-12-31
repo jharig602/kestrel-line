@@ -30,6 +30,6 @@ export function reloadCues(play) {
     const progress = 1 - w.reloading / active.time;
     if (active.next >= phases.length || progress < phases[active.next]) return;
     while (progress >= phases[active.next + 1]) active.next++;
-    play(w.id, active.next++, shells);
+    play(w.id, active.next++, shells, w);
   };
 }

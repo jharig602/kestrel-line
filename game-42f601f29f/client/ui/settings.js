@@ -6,7 +6,7 @@ import { canLock, wantsLock, setLock } from '../mouseLock.js';
 import { audio, setVolume, setBus } from '../audio.js';
 
 const channels=[
-  ['volume','Game volume',.7],['soundtrack','All music',1],
+  ['volume','Game volume',.7],['handling','Gear / actions',.85],['soundtrack','All music',1],
   ['music','Lobby / Hideout',.35],['shelter','Bivouac',.35],
   ['deploy','Loading into raid',.35],['results','Raid results',.35],
   ['landscape','In raid',.12],['boss','Bosses / Events',.17]

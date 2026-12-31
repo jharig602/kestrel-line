@@ -47,7 +47,8 @@ import { AMMO } from '../shared/items/ammo.js';
 import { playerWeapon, weapon, gunTag, modEffects } from '../shared/items/weapons.js';
 import { itemDef } from '../shared/items/registry.js';
 import { locate, everyItem, cashOn, WEAPON_SLOTS } from '../shared/items/inventory.js';
-import { confirmations, reloadCues } from './combatCues.js';
+import { fieldCues, workCues, gunCues, travelCues } from './actionAudio.js';
+import { confirmations } from './combatCues.js';
 import { S2C, EVENT } from '../shared/net/protocol.js';
 import { whose } from '../shared/data/sides.js';
 import { wanted } from '../shared/data/wanted.js';
@@ -142,7 +143,7 @@ const throws = throwControls(touch?.throwButton,game,input,pred,view,
   args => {
     if (!training) return doing('throw',args);
     const err=rangeInput(['throw',args.kind,args.angle,args.distance]);
-    if (err) hud.say(err,'bad');
+    if (err) hud.say(err,'bad'); else sound.handling('throw');
   }, msg=>hud.say(msg));
 input.cancelThrow = throws.cancel;
 /** How much help aiming gets, on a phone and on a controller alike. */
@@ -177,7 +178,10 @@ for (const e of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener
 
 /** Whatever was over everything lets go of its pictures first. */
 const showOver = (...page) => { over.firstChild?.dispose?.(); over.replaceChildren(...page); };
+let cameraOffline=false;
 function setMode(mode) {
+  cameraOffline=false;
+  trackWork(null); trackField(null); trackGun(null); travel(null);
   sound.dull(0);
   if (mode==='menu') sound.musicScene('menu');
   else if (training) sound.musicScene(null);
@@ -407,6 +411,7 @@ const net = connect({
       if (m.a?.kind==='switch' || game.action?.kind==='switch') pred.me.busy=!!m.a;
       if(m.a?.kind==='craft')recipesOpen=false;
       game.action = m.a ? { ...m.a, until: performance.now() + m.a.left * 1000 } : null;
+      if (!m.a) trackWork(null);
       touch?.near(shownTarget(nearest,game.buttons&BTN.ADS)); if (game.bagOpen) drawBag();
     },
     [S2C.RESULT]: (m) => {
@@ -564,7 +569,7 @@ function startPractice(index,mode) {
   adoptSelf(pred,sim.actor.id,sim.actor.x,sim.actor.y);
   pred.me=sim.actor; pred.health=sim.actor.health.parts;
   pred.awaitingFirstFix=false; pred.ticksLeft=0;
-  trackReload(null); wasTrigger=false; others=[]; nearest=null;targets.reset();
+  trackGun(null); others=[]; nearest=null;targets.reset();
   // A change of target or gun doesn't require rebuilding the terrain.
   if(view.level?.map.id==='practice') view.fx.setMap(view.level);
   else view.load(game.map,[]);
@@ -577,7 +582,7 @@ function startPractice(index,mode) {
   gamepad.face(0);
   input.cursorX=innerWidth*.8; input.cursorY=innerHeight*.46;
   hud.say(sim.challenge?.rule || (sim.score.left!==null?'First shot starts the clock':'Targets to the right · Free reloads'));
-  sound.ambience(.16); last=performance.now(); accum=0;
+  sound.ambience(.16); sound.around(sim.world.map,sim.actor); last=performance.now(); accum=0;
 }
 
 function leavePractice() {
@@ -585,7 +590,7 @@ function leavePractice() {
   training.targets.dispose(); training=null;
   game.inv=null; game.map=null; game.buttons=0; game.action=null;
   document.body.classList.remove('training');
-  trackReload(null); setMode('menu');
+  trackGun(null); setMode('menu');
 }
 
 function resumePractice() {
@@ -630,7 +635,7 @@ function enterRaid(m) {
   game.incident=null; game.stay=[]; game.crewTold=false; game.tools=null;game.vitals=null; game.dead = false; game.result = null; game.mates = []; game.marks = []; game.down = null; game.watching = null; game.reached = m.reached || []; game.post=m.post; game.box = null; game.action = null; game.searched.clear();
   adoptSelf(pred, m.you, 0, 0); pred.me.training=m.training;
   pred.me.sector=sectorFor(game.map,m.role);
-  trackReload(null); wasTrigger = false;
+  trackGun(null);
   if (loading?.prepared!==base) view.load(base, game.extracts);
   view.level.map=game.map;
   for(const [id,piece] of view.level.personal||[])piece.visible=!m.removed?.includes(id);
@@ -651,6 +656,9 @@ function enterRaid(m) {
 
 function onSnapshot(snap) {
   if (game.mode !== 'raid') return;
+  if (!game.watching && !game.result && snap.camera && cameraOffline!==!!snap.camera.offline)
+    sound.handling(snap.camera.offline?'loss':'device');
+  cameraOffline=!!snap.camera?.offline;
   devices=snap.devices; remote.update(snap.camera,game.map);
   game.tools=snap.tools;game.vitals=snap.vitals; grenades=snap.grenades; game.down = snap.down; game.mates = snap.mates || []; for (const c of snap.hires || []) { const m = game.mates.find((q) => q.id === c.id); if (m) m.hired = c; } if (snap.hires?.length && !game.crewTold) { game.crewTold = true; if (!touchLayout) hud.say(keyOf('mark') ? `${keyOf('mark')}: your crew stays or follows. More in your bag` : 'T: your crew stays or follows. Y: they hold fire'); } view.mates = new Set(game.mates.map((m) => m.id));
   const first = pred.awaitingFirstFix, w = game.watching; if (w) w.from = first ? null : w.now;
@@ -675,7 +683,17 @@ function onSnapshot(snap) {
 
 // --- keys -----------------------------------------------------------------------------------
 
-async function doing(op, args) { const r = await net.ask(op, args); if (r.err) { sound.ui('bad'); hud.say(r.err, 'bad'); } return r; }
+const instantSounds = {throw:'throw', drop:'drop', eject:'mag',
+  passSupply:'take', deployTool:'device', tow:'pull', lootPing:'radio'};
+async function doing(op, args) {
+  const map=game.map, r=await net.ask(op,args);
+  if (r.err) { sound.ui('bad'); hud.say(r.err,'bad'); }
+  else if (game.mode==='raid' && map===game.map && !game.result && !game.watching) {
+    if(op==='drone') sound.handling(args.do==='launch'?'device':'tick');
+    else if(Object.hasOwn(instantSounds,op)) sound.handling(instantSounds[op]);
+  }
+  return r;
+}
 
 function tap(what, down) {
   if (what === 'escape' && down && lock.echo()) return;
@@ -736,7 +754,8 @@ function tap(what, down) {
 /** Goggles down or up, or what shines on the gun on or off. Nothing said where there is nothing to switch. */
 function flick(what) {
   const me = pred.me, has = what === 'nvg' ? nightSight(game.inv?.equip) : hasBeam(me.weapon); if (!has) return;
-  sound.ui('tick');
+  if(what==='nvg') sound.handling('lever');
+  else sound.handling('switchBeam',me.weapon.mods);
   if (!training) { net.ask(what); return; }
   if (what === 'nvg') me.nvg = !me.nvg; else me.weapon.dark = !me.weapon.dark;
 }
@@ -767,7 +786,7 @@ function watching(m) {
   if (m.id === null) { toast('Nobody is left out there'); leave(); return; }
   sound.musicScene(game.map.id);
   game.watching = { id: m.id, name: m.name, from: null, to: null, now: null, at: 0 }; game.result = null; game.box = null;
-  adoptSelf(pred, m.id, 0, 0); trackReload(null); nearest = null; targets.reset(); hud.show(true); touch?.sync();
+  adoptSelf(pred, m.id, 0, 0); trackGun(null); nearest = null; targets.reset(); hud.show(true); touch?.sync();
   showOver(watchBar(m, { next: () => net.ask('watch'), leave }));
 }
 
@@ -856,9 +875,10 @@ function takeAll() {
 }
 
 let recipesOpen=false;
-function openBag() { recipesOpen=false; game.bagOpen = true; document.body.classList.add('field-open'); bag.style.display = ''; document.body.classList.remove('raid'); paper.replaceChildren(); input.mouseLeft = input.mouseRight = false; setHost(bagHost, drawBag); sound.ui('move'); drawBag(); touch?.sync(); }
+function openBag() { recipesOpen=false; game.bagOpen = true; document.body.classList.add('field-open'); bag.style.display = ''; document.body.classList.remove('raid'); paper.replaceChildren(); input.mouseLeft = input.mouseRight = false; setHost(bagHost, drawBag); sound.handling('open'); drawBag(); touch?.sync(); }
 function closeBag(quiet = false) {
   if (!game.bagOpen) return;
+  if (!quiet) sound.handling('close');
   closeBench(); game.bagOpen = false; document.body.classList.remove('field-open'); bag.style.display = 'none'; closeMenu(); hideTip(); setHost(null, null);
   if (game.mode === 'raid') document.body.classList.add('raid');
   touch?.sync();
@@ -1035,8 +1055,9 @@ function openChart(section){
 
 // --- the command clock -----------------------------------------------------------------------------
 
-const trackReload = reloadCues(sound.own.reload);
-let accum = 0, last = performance.now(), wasTrigger = false, heldBefore = 0;
+const trackWork=workCues(sound.handling), trackField=fieldCues(sound.handling);
+const trackGun=gunCues(sound.own,sound.handling);
+let accum = 0, last = performance.now(), heldBefore = 0;
 const prev = { x: 0, y: 0 };
 let others = [];
 
@@ -1071,6 +1092,7 @@ function commandTick() {
     }
     hands(me,cmd);
     if(training.sim.score.ended) {
+      sound.handling('radio');
       const {score,challenge}=training.sim;
       if(challenge) {
         const prior=menu.p.pastimes?.[challenge.id]?.best || 0;
@@ -1093,20 +1115,18 @@ function commandTick() {
 /** Your own gun, which cannot wait for the round trip. Flash now; the server owns the bullet. */
 function hands(me, cmd) {
   const w = me.weapon;
-  if (!w) { trackReload(null); wasTrigger = false; return; }
+  view.fx.brass(me,game.map,view.climate,sound.caseContact);
+  if (!w) { trackGun(null); return; }
   if (w.justFired && view.me) {
     const def = playerWeapon(w.id), quiet = modEffects(w, itemDef).loud < .6, p = view.me.muzzle();
-    view.fx.flash(p, quiet ? 0.35 : w.mods?.muzzle ? itemDef(w.mods.muzzle.id).flare || 1 : 1, me.aim, def, quiet, me.z); view.fx.brass(p.clone().lerp(view.me.root.position, 0.55).setY(p.y), me.aim, def.pellets > 1);
+    view.fx.flash(p, quiet ? 0.35 : w.mods?.muzzle ? itemDef(w.mods.muzzle.id).flare || 1 : 1, me.aim, def, quiet, me.z);
     view.fx.shake = Math.min(1, view.fx.shake + (0.16 + def.recoilPerShot * 4) * (touch?.shakeScale() ?? 1)); view.me.kick = 1;
     gamepad.rumble(Math.min(1, 0.12 + def.recoilPerShot * 9), 0.35, 60);
     const load = AMMO[w.firedAmmo || w.ammoId]?.loud || 1;
     const hushed = load === 1 ? quiet : modEffects(w, itemDef).loud * load < .6;
     pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, hushed), game.map, pred.me, view.climate));
   }
-  const trigger = !!(cmd.buttons & BTN.FIRE), re = w.reloading > 0, def = weapon(w.id);
-  if (trigger && !wasTrigger && w.mag === 0 && !re && !w.justFired) sound.own.dry();
-  trackReload(w, def.pellets > 1);
-  wasTrigger = trigger;
+  trackGun(w, !!(cmd.buttons & BTN.FIRE), !!weapon(w.id).shellTime,!!(cmd.buttons & BTN.ADS));
 }
 
 function pumpCommands(now = performance.now()) { return pace.run('hands', () => pump(now)); }
@@ -1126,7 +1146,7 @@ setInterval(() => pumpCommands(), Math.max(1, Math.floor(1000 / SIM.HZ / 2)));
 
 // --- the render clock --------------------------------------------------------------------------------
 
-let lastFrame = performance.now(), fpsT = 0, fpsN = 0, stride = 0, breath = 2, drip = 0, heart = 0;
+let lastFrame = performance.now(), fpsT = 0, fpsN = 0, breath = 2, drip = 0, heart = 0;
 
 function resize() { const w = Math.max(1, canvas.clientWidth), q = Math.max(1, canvas.clientHeight); if (w !== view.w || q !== view.h) view.resize(w, q); }
 
@@ -1178,12 +1198,22 @@ function renderOnce(now) {
   }
   if (pred.freshEvents.length) {
     const { marker, hurt, impact } = confirmations(pred.freshEvents);
-    if (marker) { view.fx.confirm(marker); sound.own.hit(marker); }
+    if (!eyes && !game.result) for(const e of pred.freshEvents) if(e.kind===EVENT.BURN) sound.fireContact(e,me);
+    const target = training && pred.freshEvents.find(e=>e.practice && e.kind===EVENT.HIT);
+    if (marker) { view.fx.confirm(marker); if(!target) sound.own.hit(marker); }
+    if (target) {
+      const dx=target.x-me.x, dy=target.y-me.y;
+      sound.rangeImpact(Math.hypot(dx,dy),dx/Math.max(6,Math.hypot(dx,dy)),target.blocked);
+    }
     if (hurt) { game.hitAt = now; sound.own.hurt(); gamepad.rumble(0.9, 0.5, 170); }
-    if (impact) sound.own.impact(impact, me);
+    if (impact && !(target && target.x===impact.x && target.y===impact.y)) sound.own.impact(impact, me);
   }
   pred.freshEvents.length = 0;
-  if (!me.dead) body(me, dt);
+  if (!me.dead && !eyes && !game.result) {
+    trackWork(game.action,now);
+    trackField(me,!!game.down,pred.extract);
+    body(me,dt);
+  }
 
   const cursor = { x: input.cursorX, y: input.cursorY };
   if (bearing != null) {
@@ -1239,21 +1269,16 @@ function renderOnce(now) {
   pace.run('screen', () => { hud.draw(state); hud.progress(state); });
 }
 
-/** Footfalls, breath and blood: what your own body does without being asked. */
+const travel=travelCues((me,level,crawl)=>{
+  const under=footSurface(game.map.id,surfaceAt(game.map,me.x,me.y,me.z),view.climate);
+  sound.footstep(under,level,null,{
+    exposed:!view.inside && me.z!==game.map.basement, running:me.sprinting, crawl
+  });
+  if (under==='snow') view.fx.puff(me.x,me.y,me.z);
+});
+
 function body(me, dt) {
-  const speed = Math.hypot(me.vx, me.vy), under = footSurface(game.map.id, surfaceAt(game.map, me.x, me.y, me.z),view.climate);
-  if (speed > 0.4) {
-    stride += speed * dt;
-    const step = me.sprinting ? 1.5 : 0.95;
-    if (stride > step) {
-      stride = 0;
-      const level = me.sprinting ? 0.7 : me.stance > 0 || game.buttons & BTN.WALK ? 0.12 : 0.32;
-      sound.footstep(under, level, null, {
-        exposed: !view.inside && me.z !== game.map.basement, running: me.sprinting
-      });
-      if (under === 'snow') view.fx.puff(me.x, me.y, me.z);
-    }
-  }
+  travel(me,game.buttons,!!game.down);
   if ((breath -= dt * (me.winded ? 2.4 : me.sprinting ? 1.7 : 1)) < 0) { breath = 2.6; if (!view.level.bare && game.map.light !== 'dark') view.fx.breath(view.me ? view.me.root.position.clone().setY(view.me.root.position.y + 1.65) : view.target, me.aim); }
   const parts = Object.values(pred.health || {}), bleed = Math.max(0, ...parts.map((q) => q.bleed || 0));
   if (bleed && (drip -= dt) < 0) { drip = bleed === 2 ? 0.4 : 1.1; view.fx.drip(me.x, me.y, me.z, bleed === 2); }

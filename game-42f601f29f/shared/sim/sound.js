@@ -186,6 +186,7 @@ export function heardAs(ev, listenerId, strength, ears = 0) {
     z: ev.z,
     // Which gun, which surface, which shout: what the ear can actually tell.
     tag: ev.tag || 0,
+    ...(ev.kind===NOISE.GUNSHOT && ev.tone!=null ? {tone:ev.tone} : {}),
     strength,
   };
 }

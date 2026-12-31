@@ -1,4 +1,5 @@
 import { fieldAudio } from './fieldAudio.js';
+import { createFoley } from './foley.js';
 import { bootContact } from './bootAudio.js';
 import { soundtrack } from './score.js';
 import { weatherAudio } from './weatherAudio.js';
@@ -17,8 +18,11 @@ import { angleDelta } from '../shared/core/mathx.js';
 import { surfaceAt, indoors } from '../shared/world/floors.js';
 import { makeRng } from '../shared/core/rng.js';
 import { EARS } from '../shared/tuning.js';
+import { signature, timbre } from '../shared/sim/reportTone.js';
+import { AMMO } from '../shared/items/ammo.js';
+import { itemDef, magShape } from '../shared/items/registry.js';
 import { HUSHED, WEAPONS } from '../shared/items/weapons.js';
-import { impactKind, landing } from './shotDebris.js';
+import { impactKind, contactSound } from './shotDebris.js';
 import * as synth from './synth.js';
 import { acoustics } from './acoustics.js';
 
@@ -35,12 +39,22 @@ function savedLevel(key,fallback) {
 export const audio = {
   volume: savedLevel('kestrel.vol',0.7),
   music: savedLevel('kestrel.music',0.35),
+  handling: savedLevel('kestrel.handling',.85),
   soundtrack: savedLevel('kestrel.soundtrack',1),
   ...Object.fromEntries(['shelter','deploy','results'].map(k=>[k,savedLevel('kestrel.'+k,savedLevel('kestrel.music',.35))])),
   landscape: savedLevel('kestrel.landscape',.12), boss: savedLevel('kestrel.boss',.17)
 };
 
-let weather, field, wetGround = 0;
+let weather, field, foley, wetGround = 0, snowCover = 0;
+export const handling=(kind,part)=>foley?.handling(kind,part);
+// Burn pulses are already visibility-filtered on the server. Keep the
+// crackle within the same floor and only within arm's reach.
+export function fireContact(e,me){
+  if(e.z!==me.z)return;
+  const dx=e.x-me.x,d=Math.hypot(dx,e.y-me.y);
+  if(d<2)foley?.burn(dx/3,1-d/2);
+}
+export const rangeImpact=(...args)=>foley?.target(...args);
 let score, cue='lobby', shelter=false, theme=null, close=1;
 export function syncMusic() { score?.select(cue);score?.lair(theme,close); }
 /** A boss's own music, a live event's, or null. */
@@ -58,6 +72,7 @@ function volumeFor(key,value) {
   if (!Number.isFinite(value)) return;
   audio[key]=Math.max(0,Math.min(1,value));
   localStorage.setItem('kestrel.'+key,audio[key]);
+  if(key==='handling'){foley?.level(audio.handling);return;}
   score?.levelsChanged();
   syncMusic();
 }
@@ -104,6 +119,7 @@ export function wake(touch = false) {
   wet = ac.createGain(); wet.gain.value = 0.8;
   for (const name of Object.keys(rooms)) { const g = ac.createGain(); g.gain.value = name === 'valley' ? 0.6 : 0; wet.connect(g); g.connect(rooms[name].into); rooms[name].mine = g; }
   soft = ac.createGain(); soft.connect(out);
+  foley=createFoley(ac,soft,place,hiss,tone,play,audio.handling);
   weather=weatherAudio(ac,soft,noiseBuf,mobile);
   field=fieldAudio(ac,soft,mobile);
   score=soundtrack(ac,out,audio);
@@ -132,7 +148,7 @@ const RECIPES = new Map([
 ]);
 const fragments = new Map([
   ...['wood','earth','steel','brick'].map(k => ['hit ' + k, ['debris', k]]),
-  ...['wood','earth','steel','stone'].map(k => ['case ' + k, ['casing', k]]),
+  ...['wood','earth','steel','stone'].map(k => ['case ' + k, ['casing', k, true]]),
   ['skip', ['skip']],
 ]);
 const put = (key, fn, x) => {
@@ -183,16 +199,16 @@ export function dull(ears) {
 export function setVolume(v) { if (!Number.isFinite(v) || v<0 || v>1) return; audio.volume = v; localStorage.setItem('kestrel.vol', v); if (out) out.gain.setTargetAtTime(v, ac.currentTime, 0.05); syncMusic(); }
 export function ambience(level) {
   // A last shot on the way out must not land in the next scene.
-  for (const source of cases) source.stop();
-  cases.clear();
   lastCase = -1;
   weather?.ambience(level);
   field?.reset();
-  wetGround = 0;
+  foley?.reset();
+  wetGround = snowCover = 0;
 }
 
 export function weatherSound(sky,inside,below,map,me){
   weather?.update(sky,inside,below);
+  snowCover = map?.light==='dark' ? 0 : sky.deposits?.powder || 0;
   wetGround = map?.light === 'dark' ? 0 : Math.min(1, Math.max(
     sky.wet || 0, sky.rain || 0, sky.deposits?.water || 0, sky.climate?.moisture || 0));
   if (map && me) field?.update(map,me,sky,inside,below);
@@ -212,11 +228,11 @@ function tone(t, dur, f, f2, g, dest, type = 'sine') {
 }
 
 /** A place for a sound to come from: pan, level, and how much air is in the way. */
-function place(pan, gain, muffle, echo = 0.2) {
+function place(pan, gain, muffle, echo = 0.2, bus = out) {
   const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.9, Math.min(0.9, pan));
   const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = muffle;
   const g = ac.createGain(); g.gain.value = gain;
-  lp.connect(g); g.connect(p); p.connect(out);
+  lp.connect(g); g.connect(p); p.connect(bus);
   if (echo > 0) { const w = ac.createGain(); w.gain.value = echo; p.connect(w); w.connect(wet); }
   return lp;
 }
@@ -252,12 +268,19 @@ function share(t) { ringing = ringing * Math.exp((rangAt - t) / 0.6) + 1; rangAt
  * fired in takes everything but the thump.
  */
 function gunshot(tag, map, at, ear, pan, near, behind = 1) {
-  const id = GUN_LIST[tag % HUSHED] || 'carbine-line', quiet = tag >= HUSHED, spot = map ? acoustics(map, at.x, at.y, at.z, ear) : { yard:.85, valley:.44 }, mine = at === ear ? spot : acoustics(map, ear.x, ear.y, ear.z);
+  const id = GUN_LIST[tag % HUSHED] || 'carbine-line', def=WEAPONS[id];
+  const w=at===ear && ear.weapon?.id===id ? ear.weapon : null;
+  const ammo=w && AMMO[w.firedAmmo || w.ammoId];
+  const code=ammo ? signature(def,ammo,w.mods?.muzzle && itemDef(w.mods.muzzle.id)) : at.tone;
+  const color=timbre(code,at!==ear && at.direction===0);
+  // Quiet loads can lower the old audibility tag without a can fitted.
+  const quiet=code==null ? tag>=HUSHED : (code&7)===1;
+  const spot = map ? acoustics(map, at.x, at.y, at.z, ear) : { yard:.85, valley:.44 }, mine = at === ear ? spot : acoustics(map, ear.x, ear.y, ear.z);
   const space = reportSpace(at,ear,spot,mine,near,behind,mobile);
   const shutIn = space.blocked, t = ac.currentTime + space.delay, overlap = share(ac.currentTime);
   const p = ac.createStereoPanner(), air = ac.createBiquadFilter(), dry = ac.createGain(), send = ac.createGain();
   p.pan.value = Math.max(-0.9, Math.min(0.9, pan));
-  air.type = 'lowpass'; air.Q.value = 0.3; air.frequency.value = space.cutoff;
+  air.type = 'lowpass'; air.Q.value = 0.3; air.frequency.value = Math.min(20000,space.cutoff*color.cut);
   dry.gain.value = (0.03 + 0.97 * near ** 1.5) * (quiet ? 1.3 : 1) * space.direct;
   send.gain.value = (0.05 + 0.8 * near ** 1.1) * (quiet ? 0.3 : 1) * overlap * space.wet;
   // Your own next round cuts the last one short.
@@ -271,13 +294,14 @@ function gunshot(tag, map, at, ear, pan, near, behind = 1) {
   const spec = synth.GUNS[id];
   // Keep the muzzle onset immediate. The delayed mechanical return stays
   // on the same bus so a distant or obstructed action can't sound close.
-  play(quiet ? `quiet ${id}` : id, air, { at:space.delay, g: quiet || !reports ? .95 : .78, wobble: .029 });
+  play(quiet ? `quiet ${id}` : id, air, { at:space.delay, g: (quiet || !reports ? .95 : .78)*color.gain, rate:color.rate, wobble:.019 });
   if (!quiet && reports) {
     const take = reportTakes.get(id) || 0;
     reportTakes.set(id,take^1);
     const mix = reportMix(WEAPONS[id], spec.burn, take, near, spot.inside);
-    layer(air, mix.start, .65, mix.rate * (.96 + Math.random()*.08), mix.gain, mix.fade, space.delay);
+    layer(air, mix.start, .65, mix.rate * color.rate * (.975 + Math.random()*.05), mix.gain*color.gain, mix.fade, space.delay);
   }
+  if (color.edge>0) hiss(t,.067,{type:'bandpass',f:4400,f2:1350,q:.78,g:color.edge*1.45},air);
   if (quiet) {
     // A soft pressure pulse behind the escaping gas, with no full-power crack.
     play('deep', air, { at:space.delay, g:.15*spec.push, rate:1.27-.18*spec.burn, wobble:.05 });
@@ -288,10 +312,14 @@ function gunshot(tag, map, at, ear, pan, near, behind = 1) {
   if (!quiet && !space.delay) { const dip = 1 - 0.75 * near; soft.gain.cancelAndHoldAtTime ? soft.gain.cancelAndHoldAtTime(t) : soft.gain.cancelScheduledValues(t); soft.gain.setTargetAtTime(dip, t, 0.004); soft.gain.setTargetAtTime(1, t + 0.12, 0.35); }   // the ear shuts, then opens
 }
 
-export function footstep(surface, k, dest = null, {exposed=false, running=false} = {}) {
+export function footstep(surface, k, dest = null, {exposed=false, running=false, pan, crawl=false} = {}) {
   if (!ac) return;
-  const to = dest || place((Math.random() - .5)*.15, .5, 8000, .03);
-  bootContact(surface,k,ac.currentTime,to,exposed ? wetGround : 0,!dest && running,hiss,play);
+  const to = dest || place(pan ?? (Math.random() - .5)*.15, .5, 8000, .03);
+  const snow = exposed && (surface==='snow' ? 1 : snowCover);
+  if(crawl) handling('crawl');
+  const crunch = snow>.12 && foley.snow(k*snow,to);
+  bootContact(surface,k*(crawl?.58:1)*(crunch?1-.34*snow:1),ac.currentTime,to,
+    exposed ? wetGround*(1-snow) : 0,!dest && running,hiss,play);
 }
 
 /**
@@ -390,6 +418,10 @@ export function hearWorld(ev, me, map, climate) {
       // point is local, so keep this separate from the delayed muzzle sound.
       const k = Math.min(1, Math.max(0, s ?? .9));
       const pass = place(Math.max(-.88,Math.min(.88,dx*.64)), .18+.58*k, 6600+11400*k, .06);
+      if(ev.tag===1){
+        hiss(t,.153,{type:'bandpass',f:1770,f2:440,q:2.5,g:.42*k,a:.023},pass);
+        break;
+      }
       play('crack', pass, {g:.57+.43*k, rate:.90+.15*k});
       hiss(t+.003,.084+.05*(1-k),{type:'bandpass',f:4200+1300*k,f2:790,q:2.4,g:.34,a:.007},pass);
       break;
@@ -398,43 +430,48 @@ export function hearWorld(ev, me, map, climate) {
   }
 }
 
-const cases = new Set();
 let lastCase = -1;
+export function caseContact(c,surface,energy,ear) {
+  if(!ac || ac.currentTime-lastCase<(mobile?.038:.014))return;
+  lastCase=ac.currentTime;
+  const d=Math.hypot(c.x-ear.x,c.y-ear.y);
+  const drop=contactSound(c.def,surface);
+  const p=place((c.x-ear.x)/Math.max(3,d),1/(1+d*.48),surface==='snow'?1500:10000,0,soft);
+  play(drop.key,p,{g:drop.g*energy*1.75,rate:drop.rate,wobble:.071});
+  if(c.shell)play('soft',p,{g:.049*energy,rate:1.48});
+}
 /** Your own hands and your own gun, which do not wait for the server. */
 export const own = {
-  shot(tag, map, me, climate) {
-    if (!ac) return;
-    gunshot(tag, map, me, me, 0, 1);
-    if (!map?.floors || ac.currentTime - lastCase < (mobile ? .14 : .052)) return;
-    const id = GUN_LIST[tag % HUSHED];
-    const under = footSurface(map.id, surfaceAt(map, me.x, me.y, me.z), climate);
-    const drop = landing(WEAPONS[id], under, synth.GUNS[id]?.act[2] || .035, Math.random());
-    if (drop) {
-      lastCase = ac.currentTime;
-      const source = play(drop.key, soft, drop);
-      cases.add(source);
-      source.onended = () => cases.delete(source);
-    }
+  shot(tag, map, me) {
+    if(ac)gunshot(tag, map, me, me, 0, 1);
   },
   dry() { if (ac) play('tick', place(0, 0.45, 9000, 0)); },
-  reload(id, phase, shells) {
+  reload(id, phase, shells, w) {
     if (!ac) return;
-    const rate = 1 / Math.sqrt(synth.GUNS[id]?.act[1] || 1);
+    const shape=magShape(w);
+    const mass=shape==='drum'?1.32:shape==='reserve'?1.22:shape==='extended'?1.11:1;
+    const rate = 1 / (mass*Math.sqrt(synth.GUNS[id]?.act[1] || 1));
     const p = place(phase === 1 ? -.13 : .04, .47, 10500, .035);
     const slide = () => hiss(ac.currentTime, shells ? .115 : .22,
       { type: 'bandpass', f: 1100 * rate, f2: 3400 * rate, g: .32, a: .024 }, p);
+    if(mass>1 && (phase===0 || phase===2)){
+      play('thud',p,{at:.017,g:mass-.9,rate:1/mass});
+      if(shape==='drum') for(let i=1;i<4;i++) play('tick',p,{at:i*.036,g:.14/i,rate:.81});
+    }
     if (shells) {
       if (phase === 0) slide();
       if (phase === 1) play('tick', p, { rate: 1.35 * rate, g: .56 });
       if (phase === 2) play('bolt', p, { rate: 1.52 * rate, g: .69 });
     } else if (phase === 0) {
-      play('tick', p, { rate }); play('mag', p, { rate, at: .065, g: .59 });
+      play('tick', p, { rate, g:.67 }); play('mag', p, { rate, at: .065, g: .59 });
+      hiss(ac.currentTime+.045,.145,{type:'bandpass',f:1750,f2:480,g:.28,a:.012},p);
     } else if (phase === 1) {
       slide(); play('tick', p, { rate, at: .08, g: .31 });
     } else if (phase === 2) {
-      play('mag', p, { rate }); play('thud', p, { g: .32, at: .018 });
+      play('mag', p, { rate, g:.83 }); play('thud', p, { g: .52, at: .018 });
     } else {
-      play('bolt', p, { rate }); play('bolt', p, { at: .085 / rate, rate: rate * 1.14, g: .75 });
+      hiss(ac.currentTime,.13,{type:'bandpass',f:820,f2:2730,g:.34,a:.016},p);
+      play('bolt', p, { rate, g:.79 }); play('bolt', p, { at: .085 / rate, rate: rate * 1.14, g: .69 });
     }
   },
   impact(e, me) {

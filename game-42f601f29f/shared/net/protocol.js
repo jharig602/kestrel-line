@@ -18,6 +18,7 @@ import { NOISE } from '../sim/sound.js';
 import { PARTS } from '../items/armour.js';
 
 // Optional seventh gunshot field. Older clients use the same six-field prefix.
+const reportTone = (kind,n)=>kind===NOISE.GUNSHOT && Number.isInteger(n) && n>=0 && n<=255;
 const directional = (kind, dir) => kind === NOISE.GUNSHOT && (dir === 1 || dir === 0 || dir === -1);
 
 /** Client to server. */
@@ -163,6 +164,7 @@ export function makeSnapshot(world, viewer, perception, sounds = [], events = []
     msg.n = sounds.map((s) => {
       const row = [qi(s.x, POS_SCALE), qi(s.y, POS_SCALE), s.kind, Math.round(s.strength * 255), s.z || 0, s.tag || 0];
       if (directional(s.kind, s.direction)) row.push(s.direction);
+      if (reportTone(s.kind,s.tone)) { if(row.length===6)row.push(null); row.push(s.tone); }
       return row;
     });
   }
@@ -260,6 +262,7 @@ export function readSnapshot(msg) {
       x: uq(s[0], POS_SCALE), y: uq(s[1], POS_SCALE), kind: s[2], strength: s[3] / 255,
       z: s[4] || 0, tag: s[5] || 0,
       ...(directional(s[2], s[6]) ? {direction: s[6]} : {}),
+      ...(reportTone(s[2],s[7]) ? {tone:s[7]} : {}),
     })),
     health: msg.h ? unpackHealth(msg.h) : null,
     weapon: msg.w ? unpackWeapon(msg.w) : null,

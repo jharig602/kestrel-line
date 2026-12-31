@@ -1,9 +1,13 @@
 import { makeRng } from '../shared/core/rng.js';
+import { dock } from '../shared/world/maps/harbor.js';
 import { MAT } from '../shared/sim/materials.js';
 
 // Use the same banks, bridge spans, trunks and machinery the player sees.
 // Never scan actors, movement, containers or the state of a mission.
 const machines = /^(generators|pumps|pump-hall|turbines|compressor|boiler|engine|batteries|outer-power-yard|outer-generator-yard)$/;
+// Rates and levels for still water. Use the same surface mask as the renderer,
+// subtracting the interior of Freight's drained graving dock.
+const basins = { freight:[.73,.00055], quarry:[.54,.00022], tunnels:[.46,.00032] };
 const streams = new Set(['checkpoint', 'mill', 'blackpine']);
 const unit = x => Math.max(0, Math.min(1, x));
 
@@ -18,18 +22,20 @@ export function fieldLevels(map, me, sky, inside, below) {
     group.weight += weight;
     group.dx += weight * dx;
   }
-  if (!below) {
+  const mine = map.id === 'tunnels', basin = basins[map.id];
+  if (!below || (mine && me.z===0)) {
     const river = streams.has(map.id);
     // The one-cell VOID perimeter is the map edge, never water.
     for (let j = Math.max(1, Math.floor(y)-20); j <= Math.min(h-2, y+20); j++) {
       for (let i = Math.max(1, Math.floor(x)-20); i <= Math.min(w-2, x+20); i++) {
         const n = i + j*w;
-        if (cells[n] === MAT.TREE) add(trees, i+.5, j+.5, 16);
-        if (river && (cells[n] === MAT.VOID || land?.overWater?.[n])) add(water, i+.5, j+.5, 20);
+        if (!below && cells[n] === MAT.TREE) add(trees, i+.5, j+.5, 16);
+        if (!(river || basin) || !(cells[n]===MAT.VOID || land?.overWater?.[n])) continue;
+        if (map.id==='freight' && i>=dock.left && i<dock.right && j>=dock.gate && j<dock.end) continue;
+        add(water, i+.5, j+.5, 20);
       }
     }
   }
-  const mine = map.id === 'tunnels';
   if (!below || mine) {
     for (const p of land?.props || []) if (p.type === 'transformer') add(motor,p.x,p.y,15);
     for (const q of map.zones || []) {
@@ -46,7 +52,8 @@ export function fieldLevels(map, me, sky, inside, below) {
   const grove = 1 - Math.exp(-trees.weight/6);
   const layer = (group, gain) => ({ gain, pan: .72*Math.tanh(group.dx/(6*group.weight || 1)) });
   return {
-    river: layer(water, .00050 * air * (1-Math.exp(-water.weight/80))),
+    river: layer(water, basin ? 0 : .00050 * air * (1-Math.exp(-water.weight/80))),
+    lap: layer(water, basin ? basin[1] * (mine && me.z===0 ? 1 : air) * (1-Math.exp(-water.weight/80)) : 0),
     pine: layer(trees, .00037 * air * grove * (.32 + .24*green + .44*unit((sky.wind||0)/8))),
     fan: layer(motor, .00038 * unit(motor.weight)),
     insects: layer(trees, season === 'Summer' ? .00016 * calm * grove * (1-day) * unit((degrees-8)/8) : 0),
@@ -58,7 +65,7 @@ export function fieldLevels(map, me, sky, inside, below) {
 // Original mono textures. Fixed resonances, no pitch sweeps. Render at most
 // once per texture; a short overlap folds the noise tails into the loop.
 const rate = 12000;
-const lengths = { river:4, pine:5, fan:3, insects:6, crow:.40, drip:.23 };
+const lengths = { river:4, pine:5, fan:3, insects:4, crow:.40, drip:.23, lap:3.5 };
 function resonance(hz, width) {
   const d = Math.exp(-Math.PI*width/rate);
   const c = 2*d*Math.cos(2*Math.PI*hz/rate);
@@ -86,6 +93,11 @@ export function fieldTexture(kind, rng) {
       case 'river':
         v = (.36*low(noise) + high(noise)) * (.83+.12*Math.sin(1.25*p)+.07*Math.sin(3*p));
         break;
+      case 'lap': {
+        const swell = .5-.5*Math.cos(p/3.5);
+        v = low(noise)*(.44+.56*swell) + high(noise)*(.05+.38*swell**4+.09*Math.sin(3*p));
+        break;
+      }
       case 'pine':
         v = (high(noise) + .55*wings(noise)) * (.60+.27*Math.sin(.2*p)+.14*Math.sin(.6*p));
         break;
@@ -165,7 +177,7 @@ export function fieldAudio(ac, dest, mobile) {
     if (t < next) return;
     next = t+(mobile ? .48 : .28);
     const levels = fieldLevels(map,me,sky,inside,below);
-    for (const kind of ['river','pine','fan','insects']) {
+    for (const kind of ['river','lap','pine','fan','insects']) {
       const level = levels[kind], active = voices.get(kind);
       if (level.gain < .000005) {
         if (active) fade(kind,active,t);
@@ -173,6 +185,11 @@ export function fieldAudio(ac, dest, mobile) {
       }
       const v = active || start(kind, level, true);
       if (!v) continue;
+      if (kind==='lap') {
+        const chop = Math.min(1,(sky.wind||0)/12);
+        v.s.playbackRate.setTargetAtTime(basins[map.id][0]+.1*chop,t,.48);
+        level.gain *= .84+.28*chop+.16*Math.sin(.72*t);
+      }
       v.volume.gain.setTargetAtTime(trim*level.gain,t,.35);
       v.side?.pan.setTargetAtTime(level.pan,t,.4);
     }

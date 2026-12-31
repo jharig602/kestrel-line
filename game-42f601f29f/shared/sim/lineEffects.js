@@ -9,7 +9,7 @@ export function lineKit({actor:{weapon:w}}){
 }
 export function lineEffects(sim,emit){
   const shot=sim.world.sounds.find(s=>s.kind===NOISE.GUNSHOT);
-  if(shot)emit({tag:shot.tag,aim:shot.aim});
+  if(shot)emit({tag:shot.tag,aim:shot.aim,tone:shot.tone});
   for(const t of sim.targets)if(t.flash===sim.world.tick+5)
     emit({distance:t.distance,offset:t.base-14.5});
 }
