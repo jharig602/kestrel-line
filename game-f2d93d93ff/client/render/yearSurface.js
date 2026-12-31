@@ -107,6 +107,15 @@ if(uClimate.w>.5) {
         leaf=mix(summer,vec3(.127,.192,.047),uYear.w*.69);
         leaf=mix(leaf,fall,uYear.y);
       #else
+      // Preserve each tree's pigment through the summer recolour. The ratio
+      // survives the tint ramp across each spray. Pale new growth gathers on
+      // the exposed ends, with a cooler cast inside the crown. Both ends of
+      // the palette match the linear luminance of the original summer green.
+      float pigment=vColor.r/max(.001,vColor.r+vColor.g);
+      float tip=clamp(vColor.g*2.4+.32*(scatter-.5),0.,1.);
+      float warmth=smoothstep(.385,.705,pigment+.17*(tip-.42));
+      vec3 summer=mix(vec3(.039,.124,.075),vec3(.113,.107,.029),warmth);
+      leaf=mix(leaf,summer,uYear.x*(1.-uYear.z));
       vec3 spring=mix(vec3(.058,.148,.028),vec3(.156,.266,.037),smoothstep(.33,.72,grove+.34*(scatter-.5)));
       leaf=mix(leaf,spring,uYear.w);
       #ifdef LINDEN
@@ -124,6 +133,13 @@ if(uClimate.w>.5) {
       float growth=clamp(1.65*vColor.r/max(.001,vColor.r+vColor.b)-.19,0.,1.);
       leaf=mix(vec3(.016,.053,.042),vec3(.058,.084,.026),growth)
           +uYear.w*vec3(.049,.079,.003);
+      #ifndef UNDERSTORY
+        // Cool blue-grey needles near the trunk, dull brass on older exposed
+        // tips. Avoid the snow side of the atlas and retain winter colours.
+        float needles=1.-step(.5,vFaceUV.x);
+        float summer=needles*uYear.x*(1.-uYear.z)*(1.-uYear.w);
+        leaf+=mix(vec3(.001,-.001,.007),vec3(.016,-.005,.002),growth)*summer;
+      #endif
       coating*=smoothstep(.17,.59,scatter);
     #endif
     float lum=.34+min(2.2,lightness*4.9);
