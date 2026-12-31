@@ -580,17 +580,17 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/resort-2.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `81b9ca97ae605787` |
 | `client/recon/resort.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `43e6d317b9621a33` |
 | `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
-| `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `e864c2a0fe3ff439` |
-| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `cfb14948285c61ba` |
-| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `190c919d97e3ae99` |
-| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `383fa8d345923ede` |
+| `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `b0f00a3187ce9e12` |
+| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `f5b9b4c5f2ce489c` |
+| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `af4059f25044a3e7` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `22b3ee1a3cf4cf1f` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
-| `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `8877ebb4b43b0ea6` |
+| `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `1434bbdf2d621785` |
 | `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `c4cf4cf4204dd0b6` |
-| `shared/*.js` | Game rules and common helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `135a2fff42c1ad2a` |
+| `shared/*.js` | Game rules and common helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d6f4d857157f4868` |
 | `shared/core/*.js` | Math and random number helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d124a27f39829469` |
-| `shared/data/*.js` | Stories, contacts, lore, gameplay data and rewards. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `29a707f3f941dfa3` |
-| `shared/items/*.js` | Item, weapon and inventory libraries, gift credits. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `9149b6336a3166cd` |
+| `shared/data/*.js` | Stories, contacts, lore, gameplay data and rewards. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `59319c128682de73` |
+| `shared/items/*.js` | Item, weapon and inventory libraries, gift credits. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `1f2c8e5f37f621fe` |
 | `shared/net/*.js` | Game network protocol. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `a70ba1830c961280` |
 | `shared/rules/*.js` | Damage rules. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `74fa884f540ec0c2` |
 | `shared/sim/*.js` | Simulation and audio event data. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `639bb2764362313f` |
@@ -598,9 +598,9 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `shared/world/maps/*.js` | Map geometry, locations, routes and district definitions. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `c9bbce7decd1e114` |
 | `shared/world/maps/rooms/*.js` | Map geometry, locations, routes and district definitions. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `b566983d2bf93101` |
 | `shared/world/maps/art/*.js` | Floor plans for the crossing, hotel and tunnels. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `03499fbb1184cf1e` |
-| `test/*.mjs` | Tests, fixture data and test utilities. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `39215201f4026207` |
+| `test/*.mjs` | Tests, fixture data and test utilities. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `e0cc72cd63b6d2ab` |
 | `tools/*.js` | Scene capture tool for recon imagery. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `1a8bab4afe82ba49` |
-| `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `79b80a91355599d1` |
+| `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `ca2ac6cd042993a1` |
 | `root/*.mjs` | New inventory checker | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `5baeafdd091812a5` |
 | `tools/*.mjs` | Quest audits, offline loot and weapon tests | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `04d68c06c2991751` |
 | `root/QUESTS.md` | Route audit and endgame writing | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `fecc169c7826aa7e` |

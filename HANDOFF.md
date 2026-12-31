@@ -2658,3 +2658,23 @@ Claude, from main at `4f986a0`.
 - The first raid after a new driver still takes about 25 seconds to compile. That comes before new looks.
 - Some start vehicles (ambulance, tram, shuttle) look plain next to the new parked cars.
 - Not measured on a phone or a Steam Deck, and nobody has listened to the new sounds.
+
+## v2.59 • Rivals and long rifles • game-5d0dec4296
+
+Claude, from main at `a440276`.
+
+### Changed
+
+- Rivals: `server/rivals.js`, `shared/data/rivals.js`, `RIVAL` in `shared/tuning.js`. A rival takes the seat of an ordinary follower, so there is no extra Viper.
+- Four sniper rifles: `client/render/longArms.js`, five new rounds, sounds, ammo boxes and prices. Sniper rifles are now in 4.0% of Viper kits (1.2% before) and 4.6% of guard kits (3.1% before).
+- `shared/data/gunStory.js` (a gun's history, no effect on the gun) and the class of every gun in its description.
+- `client/ui/firstSteps.js`, `client/faults.js`, `client/appSide.js` (save file and achievements for the Windows app 0.1.2).
+- `view.prepare` hands all of a map's programs to the driver at once.
+- From Graphics: Bivouac routes and timed sets `5ddda4f`, squad animations `7b818f95`. Tried with two connected players: lifts show on both screens.
+- Changes to play: rivals and their bounties, the new rifles in enemy hands.
+
+### Open
+
+- Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
+- Graphics: the ground program is 243,000 characters long and takes 5.3 s to compile. Shorter is the next gain.
+- Nobody has listened to the four new rifles yet, and nothing here is measured on a phone or a Steam Deck.
