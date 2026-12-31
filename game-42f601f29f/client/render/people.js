@@ -1,3 +1,4 @@
+import {carryMotion} from './carryMotion.js';
 import {commandDress,commandCoat,commandHead} from './fieldCommand.js';
 import {fieldCoat,fieldSleeve,fieldLeg} from './fieldClothing.js';
 import {fieldHead} from './fieldFaces.js';
@@ -912,6 +913,7 @@ function crawlStep(c, a, dt, enabled) {
 
 export function makePerson(scene, look, { me = false, studio = null } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bones = BIND.map(() => new THREE.Bone());
+  const carry=carryMotion();
   const turn = {feet:[0, 0], ready:false};
   const travel = {ready:false}, ankle = new THREE.Vector3(), pelvisInverse = new THREE.Quaternion();
   const soleAngles = new THREE.Euler(), soleRotation = new THREE.Quaternion(), ankleRotation = new THREE.Quaternion();
@@ -1027,12 +1029,21 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
       p.legYaw=yaw;
     }else p.legYaw = damp(p.legYaw, yaw * (go > 0 ? 1 : 0), 10, dt);
     const action=sensed || a.alive===false ? null : a.gesture;
-    const planted = !studio && !climb && !action && speed < .02 && a.alive !== false
-      && p.prone < .025 && dt < .25 && (turn.ready || Math.abs(p.legYaw) < .04);
+    const supported = walking && !action && p.prone < .025;
+    const planted = supported && speed <= .02 && dt < .25
+      && (turn.ready || Math.abs(p.legYaw) < .04);
     if (planted) p.legYaw = pivot(turn, a.aim, dt);
     else turn.ready = false;
     const stoop=bend(action)*(1-go)*(1-p.prone);
-    const low = Math.max(p.crouch * (1 - p.prone),stoop*.86), run = Math.min(1, Math.max(0, (speed - 2.6) / 2.4)), reach = 0.21 + run * 0.13 - low * 0.04;
+    // Begin and end a change of stance on soft knees. Gestures, stair
+    // contacts and the distance-driven prone rig keep their own timing.
+    const flex = supported ? damp(travel.flex ?? p.crouch,p.crouch,16,dt) : p.crouch;
+    travel.flex = flex;
+    // Keep the original upper-body timing and stride length. The delayed
+    // knee bend and sideways weight transfer must not move the muzzle.
+    const low = Math.max(p.crouch * (1 - p.prone),stoop*.86);
+    const kneeFlex = supported ? flex * (1 - p.prone) : low;
+    const run = Math.min(1, Math.max(0, (speed - 2.6) / 2.4)), reach = 0.21 + run * 0.13 - low * 0.04;
     // One stride covers the ground it appears to cover, so feet do not skate.
     // When movement stops between contacts, let the free boot settle
     // onto the nearer tread while the actor holds the exact same position.
@@ -1042,21 +1053,27 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     else p.walk += distance / (reach * SCALE * 1.32) * back;
     // Walk over an extended support leg. Running instead compresses it
     // on landing and lifts the body during the interval between steps.
-    const grounded = walking && !action && p.prone < .025 && speed > .02;
+    const grounded = supported && speed > .02;
     const bob = Math.cos(p.walk * 2) * 0.018 * go * (grounded ? -1 + 3 * run : 1 + run), hipY = HIP_Y - (climb?.098:.012) - low * 0.33 - go * 0.018 - run * 0.03 + bob;
     // Transfer weight onto the planted leg. The pelvis leads the shoulders
     // slightly and settles over the feet as the stride shortens.
     const shift = Math.sin(p.walk) * go * (1 - p.prone);
-    const weight = planted ? (turn.lead ? 1 : -1) * turn.lift * .023 : 0;
-    // Unlock the knees slightly under load. Keep this settling below the
-    // waist so it never steers the weapon or pulls the head down with it.
-    const settle = grounded ? .014 * go * (1 - low) : 0;
-    hips.position.set(0, hipY - settle, shift * .021 + weight);
+    // When slowing, sit back into the crouch and transfer weight between
+    // the two boots. A raised weapon damps this movement. Keep it off the
+    // aim axis, and shift onto the supporting leg before a pivot.
+    const brace = supported ? 1 - ease(.02,1.35,speed) : 0;
+    const restLoad = brace ? .034 * brace * (1 - .68 * (p.shoulder || 0))
+      * Math.sin(.94*p.age + .47*Math.sin(.63*p.age)) : 0;
+    const weight = planted && turn.lift
+      ? restLoad * (1-turn.lift) + (turn.lead ? 1 : -1) * turn.lift * .036
+      : restLoad;
+    const settle = (grounded ? .014 * go * (1 - kneeFlex) : 0) + .021*brace*(1-kneeFlex);
+    hips.position.set(-.114*brace*kneeFlex, hipY + (low-kneeFlex)*.33 - settle, shift * .021 + weight);
     // Once horizontal, pelvis yaw would turn a strafe into a vertical
     // scissor. A crawler keeps the hips behind the shoulders instead.
     const stride = Math.cos(p.walk);
     hips.rotation.set(-shift * .038, -(p.legYaw + stride * go * .045 * back) * (1 - p.prone), 0);
-    if (grounded) pelvisInverse.copy(hips.quaternion).invert();
+    if (supported) pelvisInverse.copy(hips.quaternion).invert();
     legs.forEach((leg, k) => {
       leg[1].rotation.x=0;
       if (leg[2].rotation.x || leg[2].rotation.y) leg[2].rotation.set(0, 0, 0);
@@ -1074,30 +1091,38 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
         leg[0].rotation.x=0;leg[0].rotation.y=0;
         return;
       }
-      const side = k ? -1 : 1, moving = Math.min(1, speed / (grounded ? .72 : 1.3)), still = 1 - moving;
-      const rest = (k ? .1 : -.09) * (1 + low * 1.3);
-      let bank = -side * (.025 + .024 * still + low * .055);
-      if (grounded) {
-        // Zero angle is mid-stance. Sweep linearly through the plant,
-        // then swing back on a cubic matching both endpoint velocities.
-        // Faster running needs a shorter time in contact with the ground.
-        const angle = Math.atan2(side * stride, side * Math.sin(p.walk));
-        const t = Math.abs(angle), limit = 1.12 - run * .42;
-        const span = Math.PI - limit, u = Math.max(0, (t - limit) / span);
-        const sweep = t - u*u*(3*limit + span - u*(2*limit));
-        const lift = ease(0, 1, u);
-        const roll = ease(.51 * limit, limit + .15, t);
-        const toe = ((angle > 0 ? .28 : -.47) * roll * (1-lift) - .31 * lift) * moving;
-        // Rotate about the heel on landing and the toe on push-off.
-        const end = toe > 0 ? -.078 : .172, sin = Math.sin(toe), cos = Math.cos(toe);
-        const x = Math.sign(angle) * sweep * reach * 1.32 * SCALE / root.scale.x * moving
-          + rest * still + end * (1 - cos) - .055 * sin;
-        const y = .055 * cos - end * sin + (.094 + .13 * run) * lift * moving;
-        const z = side * HIP_Z - bank * (HIP_Y - .055 - low * .33);
+      const side = k ? -1 : 1;
+      const moving = supported ? THREE.MathUtils.clamp((speed-.02)/.70,0,1) : Math.min(1,speed/1.3);
+      const still = 1 - moving;
+      const bank = -side * (.025 + .024 * still + low * .055);
+      if (supported) {
+        // Use the same planted ankle targets from standing through a deep
+        // crouch. During a turn each boot keeps its own world-space heading.
+        const stance = k ? .119 : -.102;
+        const heading = planted ? turn.feet[k] - a.aim : p.legYaw;
+        let x = stance, y = .055, z = side * .149, toe = 0;
+        if (grounded) {
+          // Zero angle is mid-stance. Sweep linearly through the plant,
+          // then swing back on a cubic matching both endpoint velocities.
+          // Faster running needs a shorter time in contact with the ground.
+          const angle = Math.atan2(side * stride, side * Math.sin(p.walk));
+          const t = Math.abs(angle), limit = 1.12 - run * .42;
+          const span = Math.PI - limit, u = Math.max(0, (t - limit) / span);
+          const sweep = t - u*u*(3*limit + span - u*(2*limit));
+          const lift = ease(0, 1, u);
+          const roll = ease(.51 * limit, limit + .15, t);
+          toe = ((angle > 0 ? .28 : -.47) * roll * (1-lift) - .31 * lift) * moving;
+          // Rotate about the heel on landing and the toe on push-off.
+          const end = toe > 0 ? -.078 : .172, sin = Math.sin(toe), cos = Math.cos(toe);
+          x = Math.sign(angle) * sweep * reach * 1.32 * SCALE / root.scale.x * moving
+            + stance * still + end * (1 - cos) - .055 * sin;
+          y = .055 * cos - end * sin + (.094 + .13 * run) * lift * moving;
+          z = z * still + (side * HIP_Z - bank * (HIP_Y - .055 - low * .33)) * moving;
+        } else if (planted && turn.lead===k) y += turn.lift*.057;
         // Undo the pelvic sway and twist before solving the leg. The
         // planted ankle stays over its mark while the hips pass over it.
-        const c = Math.cos(p.legYaw), s = Math.sin(p.legYaw);
-        ankle.set(c*x-s*z, y-hips.position.y, s*x+c*z-hips.position.z).applyQuaternion(pelvisInverse);
+        const c = Math.cos(heading), s = Math.sin(heading);
+        ankle.set(c*x-s*z-hips.position.x, y-hips.position.y, s*x+c*z-hips.position.z).applyQuaternion(pelvisInverse);
         ankle.z -= side * HIP_Z;
         const lateral = Math.atan2(-ankle.z, -ankle.y);
         // A long swing clears the ground rather than stretching the shin.
@@ -1107,7 +1132,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
         leg[0].rotation.y = 0;
         // The knee may open sideways, but the boot rolls around its
         // contact edge in the direction of travel, never with the knee.
-        soleAngles.set(0, -p.legYaw, toe);
+        soleAngles.set(0, -heading - side*.095*still, toe);
         soleRotation.setFromEuler(soleAngles);
         ankleRotation.multiplyQuaternions(leg[0].quaternion, leg[1].quaternion)
           .invert().multiply(pelvisInverse).multiply(soleRotation);
@@ -1120,19 +1145,9 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
       const roll = Math.max(0, (Math.abs(c) - .58) / .42);
       const toe = ((c > 0 ? .2 : -.30) * roll * (1 - lift) - lift * .42) * moving;
       const sole = .046 + (toe < 0 ? -.16 : .055) * toe;
-      let x = sweep * reach * moving + rest * still;
-      let y = hipY - sole - lift * (.085 + run * .13) * moving * (back > 0 ? 1 : .7);
-      if (planted && (turn.lift || turn.feet[0] !== turn.feet[1])) {
-        // Counter the pelvis rotation at the planted ankle. In the small
-        // pivot arc the thigh's outward tilt controls lateral reach.
-        const delta = turn.feet[k] - a.aim - p.legYaw;
-        const spread = side * HIP_Z - bank * y + side * .09 * x;
-        const c = Math.cos(delta), s = Math.sin(delta);
-        bank += (weight - s * x + (1 - c) * spread) / y;
-        x = c * x - s * spread;
-        if (turn.lead === k) y -= turn.lift * .057;
-        leg[2].rotation.y = -delta;
-      }
+      const rest = (k ? .1 : -.09) * (1 + low * 1.3);
+      const x = sweep * reach * moving + rest * still;
+      const y = hipY - sole - lift * (.085 + run * .13) * moving * (back > 0 ? 1 : .7);
       const tend=action?.part?.startsWith(k ? 'left' : 'right') ? stoop : 0;
       const liftBoot=action?.part?.endsWith('Foot') ? .23 : .08;
       step(leg, x+(.38-x)*tend, y-liftBoot*tend, toe);
@@ -1177,6 +1192,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
       gun.position.set(-.04, .23, .024);
     }
 
+    carry(p,a,dt,supported && !extra.reload && !p.fall && Math.abs(peek)<.01,vx,vy,chest,head,gun);
     body.rotation.set(0, 0, -p.prone * 1.42); body.position.set(-p.prone * 0.75, p.prone * 0.2, 0);
     if (p.prone > 0.02) {
       gun.rotation.z += p.prone * 1.36; gun.position.y += p.prone * 0.12; head.rotation.z += p.prone * 0.9;
