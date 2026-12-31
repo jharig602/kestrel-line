@@ -15,6 +15,7 @@ import { DECK } from '../../shared/sim/deck.js';
 import { MAT, isSolid } from '../../shared/sim/materials.js';
 import { surfaceAt } from '../../shared/world/floors.js';
 import { makeRng } from '../../shared/core/rng.js';
+import { windReach } from './stormAir.js';
 import { wildKind } from '../../shared/world/boughs.js';
 
 const PATCH = 48;                                   // metres of plants that are drawn, or not, together
@@ -412,7 +413,7 @@ export function fitPatch(mesh,wind=true){
   if(radius<patch.radius)patch.set(centre,radius);
   // Storm-air displacement is in local space, before the instance scale.
   const h=Math.max(0,shell.center.y+shell.radius);
-  if(wind)patch.radius+=scale*(.0095*h*h+.032*Math.min(h,1.2));
+  if(wind)patch.radius+=scale*windReach(h,mesh.material?.defines);
 }
 
 /** Collects where things stand, then builds them all at once. */
