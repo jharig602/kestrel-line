@@ -89,6 +89,7 @@ export function updateControls(level,dt,bakeLight) {
         }
         m.active=active;
       }
+      f.refreshDoors?.(changed);
       let spotsChanged=false;
       const tint=f.glowing.geometry.attributes.tint;
       for (const [i,l] of f.lanterns.entries()) {

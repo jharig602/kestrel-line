@@ -18,6 +18,7 @@ import { fieldCloth } from './fieldCloth.js';
  * THE FOG HERE IS A PICTURE. Who you can see was decided by the server. See shared/sim/vision.js.
  */
 
+import {roomProjection,roomFloor,roomSun} from './roomDay.js';
 import {fieldWear} from './fieldWear.js';
 import * as THREE from '../../node_modules/three/build/three.module.js';
 
@@ -87,6 +88,7 @@ varying vec3 vP; varying float vKind;                      // where on the body,
 varying vec2 kColour;                                     // metres from the eaves, and which way it runs
 #endif
 #ifdef GROUND
+${roomProjection}
 uniform sampler2D uReflection; uniform sampler2D uBase; uniform sampler2D uSnow; uniform sampler2D uMarks;
 uniform float uHasPool; uniform sampler2D uPool,uLines; uniform vec4 uRegion; uniform float uStorey;
 #endif
@@ -184,7 +186,10 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   ink.a*=.71+.29*smoothstep(.3,.56,pigment);
   float under=marks.a*(1.-ink.a);
   marks=vec4((marks.rgb*under+ink.rgb*ink.a)/max(.001,under+ink.a),under+ink.a);
-  float base = floor(texture2D(uBase, vW.xz / uSize).r * 255. + .5), cover = texture2D(uSnow, vW.xz / uSize).r;
+  vec4 tileData=floor(texture2D(uBase,vW.xz/uSize)*255.+.5);
+  roomCode=tileData.gba;
+  float base=tileData.r;
+  float cover = texture2D(uSnow, vW.xz / uSize).r;
   #endif
   float finishCode=base;
   if(base>=12.)base=3.;
@@ -549,6 +554,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
       }
     }
   #endif
+  ${roomFloor}
   diffuseColor.rgb *= a.rgb;
 }
 #elif defined(ROOF) && !defined(GRIME)
@@ -1085,6 +1091,7 @@ const LIGHT = /* glsl */`
   // Let unlit distance fall away before adding fire, lamps and muzzle flashes.
   float darkReach = smoothstep(3.3,16.,length(md.xz))*uNight;
   outgoingLight *= 1.-mix(.58,.28,open)*darkReach;
+  ${roomSun}
   // Self-shadowed buildings stay dark. Blue skylight lifts exposed edges.
   outgoingLight += diffuseColor.rgb * open * (.3+.7*max(0.,kN.y))
     * (vec3(.037,.070,.122)*uNight + vec3(.71,.84,1.)*uStorm.z*2.3);

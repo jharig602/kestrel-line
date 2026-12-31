@@ -124,6 +124,28 @@ function interiorLamp(light,room){
   light.power*=(.90+.17*unit)*(studio?.74:strip?.94:shade?1.04:1);
   light.spread=strip?.52:shade?1.36:fixture==='sconce'?.82:1;
   light.throw=strip?.57:shade?.38:fixture==='sconce'?.66:.22;
+  // Keep the actual brackets, circuit membership and working emergency
+  // lamps. Direct a workshop task light onto its bench, leave a softer
+  // secondary pool in the aisle. Sleeping rooms have low shaded bulbs.
+  if(!studio&&!bridge&&!gate){
+    const work=room.furnish==='machine', stock=room.furnish==='rack';
+    const rest=room.furnish==='bunk'||room.furnish==='meal';
+    const task=unit>.41;
+    if(work||stock){
+      const bulb=work?(task?[.8,.93,1]:[1,.695,.39]):[.95,.83,.63];
+      light.colour=light.colour.map((c,i)=>c*.31+bulb[i]*.69);
+      light.power*=task?1.09:.71;
+      light.throw=work&&task?1.04:.47;
+      light.spread=stock?.71:task?1.38:.83;
+    }else if(rest){
+      light.colour=[1,.49+.15*unit,.21+.1*unit];
+      light.power*=task?.93:.67;
+      light.spread=1.22+.58*unit;
+    }else if(strip){
+      light.spread=.41+.23*unit;
+      light.power*=.96;
+    }
+  }
   return light;
 }
 

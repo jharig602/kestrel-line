@@ -31,6 +31,7 @@ import {outerProps} from "./expedition.js";
 import { bandAt } from '../../shared/world/border.js';
 import { flights } from '../../shared/world/flights.js';
 import { stairFlight } from './steps.js';
+import { roomData, equipmentPaint } from './roomDay.js';
 import { finishCode } from './interiors.js';
 import { counter } from './trades.js';
 import { venue } from './venues.js';
@@ -62,7 +63,7 @@ import { Wild, undergrowth, drifts, banked } from './wild.js';
 import { MAT, isSolid, isOpaque } from '../../shared/sim/materials.js';
 import { DECK } from '../../shared/sim/deck.js';
 import { lineOfSight } from '../../shared/sim/grid.js';
-import { surfaceAt, SURFACES, zoneAt } from '../../shared/world/floors.js';
+import { indoors, surfaceAt, SURFACES, zoneAt } from '../../shared/world/floors.js';
 import { mapFixtures, buildFixture } from './mapFixtures.js';
 
 const WALLS = [MAT.CONCRETE, MAT.BRICK, MAT.ROCK, MAT.SHEET, MAT.PLYWOOD];
@@ -146,6 +147,10 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
 
       yield 'Laying floors';
       const tex = paintFloor(map, z, exits), ground = groundMaps(map, z);
+      const tile=ground.base.value, room=roomData(map,z,tile.image.data);
+      tile.format=THREE.RGBAFormat;
+      tile.image.data=room.data;
+      const refreshDoors=changed=>{ if(room.update(changed))tile.needsUpdate=true; };
       // One extra single-channel atlas on outdoor ground only. Every lamp
       // shares the sunset uniform, even in districts with dozens of fixtures.
       if(spots.length){
@@ -303,7 +308,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       const glowing = halos(lanterns.map(l=>({...l,up:(l.up||0)+heightAt(map,l.x,l.y)}))); group.add(glowing); disposables.push(glowing.geometry);
       if (z > 0 && !f.basement) { railings(map, z, rails); mesh(rails, skin({}, { grime: true }), { into: edge }); }
 
-      level.floors.push({ hardware:moving, animating:new Set(), mood:level.mood, glowing, lampGlass, chartPaint:tex.image, group, edge, dim, lamp, lanterns });
+      level.floors.push({ refreshDoors, hardware:moving, animating:new Set(), mood:level.mood, glowing, lampGlass, chartPaint:tex.image, group, edge, dim, lamp, lanterns });
       level.lanterns.push(...lanterns);
     }
 
@@ -899,6 +904,8 @@ function* furnish(map, z, { props, glass, fence, wild }) {
       industrial(props,begin,item.kind);
     if(map.id==='freight'&&!item.venue&&!item.motor&&!item.roadside)seatFreightStock(props,begin,item,map);
     refit(props,begin,props.profile);
+    if((item.kind==='rack'||item.kind==='machine')&&indoors(f,item.x,item.y,f.w))
+      equipmentPaint(props,begin);
     props.profile=null;
     for(let j=item.y;j<item.y+item.h;j++)for(let i=item.x;i<item.x+item.w;i++)taken.add(j*f.w+i);
   }
