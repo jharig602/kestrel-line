@@ -20,8 +20,8 @@ export function rooms({box,bar,lit,shine,round,tube,light},levels,rng){
   for(const s of pair)box((a+b)/2,.027,z+.057*s,b-a,.007,.017,'#ce9b56');
  }
  // West wing. Training is indoors, with a direct exit to the cedar bath.
- for(const [a,b] of [[-4.48,-1.96],[-.65,2.96],[4.31,5.26],[6.67,7.68]])side(-5.86,a,b);
- cross(-11.92,-7.59,-.19);strip(-7.59,-6.29,-.19);cross(-6.29,-5.86,-.19);
+ for(const [a,b] of [[-4.48,-1.96],[-.65,2.58],[4.31,5.26],[6.67,7.68]])side(-5.86,a,b);
+ cross(-11.92,-7.59,-.19);strip(-7.59,-5.86,-.19);
  side(-8.68,-.19,2.38,1.41,'#53665e');
  cross(-11.9,-10.92,4.23);cross(-9.62,-7.62,4.23);cross(-6.33,-5.86,4.23);
  strip(-10.92,-9.62,4.23);strip(-7.62,-6.33,4.23);
@@ -71,8 +71,12 @@ export function rooms({box,bar,lit,shine,round,tube,light},levels,rng){
   if(x>-6&&j>(levels.grounds?8:9))break;
   box(x,-.12,-13.91+j*.63,.107,1.49,.609,j%2?'#6d4d35':'#674631');
  }
- for(let j=0;j<19;j++)box(-11.81+j*.324,-.12,-14.133,.317,1.49,.134,j%2?'#6d4d35':'#674631');
- box(-8.91,1.37,-14.15,6.34,.083,.211,pale);
+ for(let j=0;j<13;j++)box(-11.81+j*.324,-.12,-14.133,.317,1.49,.134,j%2?'#6d4d35':'#674631');
+ // End the privacy screen before the passage to the firing line.
+ box(-9.865,1.37,-14.15,4.43,.083,.211,pale);
+ tube(-7.74,-.115,-14.13,.084,1.58,bark);
+ box(-6.86,-.39,-14.31,1.54,.14,.45,pine);
+ box(-6.86,-.25,-14.10,1.54,.14,.32,bark);
  for(const x of [-11.77,-5.99]){
   const d=x>-6?(levels.grounds?5.65:6.36):9.31;
   box(x,1.37,-14.18+d/2,.396,.071,d,pale);

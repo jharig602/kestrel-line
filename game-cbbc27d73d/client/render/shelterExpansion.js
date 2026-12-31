@@ -31,7 +31,7 @@ const bays={
  shelves:[8.82,0,6.944,bulk],
  infirmary:[-9.35,.025,2.54,monitor],stove:[-1.93,0,-1.28,oven],
  bench:[6.19,.03,-3.6,grinder],rack:[-11.22,0,6.99,outfitter],
- crew:[-6.36,0,1.5,mess],miner:[3.17,0,-1.19,cooling],
+ crew:[4.13,0,.75,mess],miner:[3.17,0,-1.19,cooling],
  radio:[2.72,0,-3.62,receiver]
 };
 export function expansion(tools,levels){

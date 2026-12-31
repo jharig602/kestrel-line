@@ -10,7 +10,7 @@ import { closest } from '../shared/data/closest.js';
 import { GUNS } from './strange.js';
 import { promise } from './errands.js';
 import { rangeRequest } from './training.js';
-import { workout, credit } from '../shared/data/training.js';
+import { workout, workoutError, validSet, soak, credit } from '../shared/data/training.js';
 import { dump } from '../shared/items/dump.js';
 import { assemble } from './assembly.js';
 import { tidy, tidyPack } from '../shared/items/tidy.js';
@@ -110,7 +110,7 @@ function push(conn, objective = false) {
     t: S2C.PROFILE, objective,
     p: {
       logistics:p.logistics, pastimes:p.pastimes, token: p.id, name: p.name, money: p.money, xp: p.xp, inv: p.inv, stash: p.stash, traders: p.traders, quests: p.quests,
-      bosses:p.bosses,postmaster:p.postmaster,loadouts:p.loadouts,lastKit:p.lastKit, builds: p.builds || {}, stations: p.stations, parts: p.parts, workouts:p.workouts, skills: p.skills, wardrobe: p.wardrobe, body: p.body, scav: p.scav, coat: coatShown(p), miner: p.miner, crew: p.crew, sides: p.sides, insured: p.insured, stats: p.stats, last: p.last || null, mail: p.mail || [], mailSeen: p.mailSeen || 0,
+      bosses:p.bosses,postmaster:p.postmaster,loadouts:p.loadouts,lastKit:p.lastKit, builds: p.builds || {}, stations: p.stations, parts: p.parts, workouts:p.workouts, needsSoak:p.needsSoak, skills: p.skills, wardrobe: p.wardrobe, body: p.body, scav: p.scav, coat: coatShown(p), miner: p.miner, crew: p.crew, sides: p.sides, insured: p.insured, stats: p.stats, last: p.last || null, mail: p.mail || [], mailSeen: p.mailSeen || 0,
       ration:p.ration,buybackCount:p.buyback.length, haul: p.haul, returns: p.returns, insureCost: eco.insuranceQuote(p),
     },
     now: Date.now(),
@@ -121,6 +121,7 @@ const OPS = {
   ...actions,
   saveKit, applyKit, cleanGun:cleanAtHome,
   workout: (p,m)=>workout(p,m),
+  soak: (p,m)=>soak(p,m),
   gameRecord,
   saveBuild: build, applyBuild: build,
   move: (p, m) => moveItem({ inv: p.inv, stash: p.stash }, m.uid, m.to, m.n),
@@ -292,6 +293,18 @@ export function ask(conn, m) {
   }
   if (m.op === 'teamMail') return answer(teamMail(conn, m));
   if (conn.raid) return answer(raidAsk(conn.raid, conn, m));
+  if(m.op==='workoutStart'){
+    const started=Date.now(), err=workoutError(p,m.id,started);
+    if(err)return answer(err);
+    const seed=Math.floor(Math.random()*13);
+    conn.gymSet={id:m.id,profile:p.id,started,seed};
+    return answer(null,{seed});
+  }
+  if(m.op==='workout'){
+    const set=conn.gymSet;
+    conn.gymSet=null;
+    if(!set||set.profile!==p.id||!validSet(set,m,Date.now()))return answer('Complete a fresh set at the gym');
+  }
   if (m.op==='rangeStart' || m.op==='rangeInputs') {
     // A full profile push rebuilds the lodge and interrupts both shooters.
     const line=m.op==='rangeInputs' && conn.drill?.line;
@@ -321,7 +334,7 @@ export function ask(conn, m) {
   if (!err) {
     rememberItems(p,everyItem(p));
     saveProfile(p);
-    if (Object.hasOwn(actions,m.op)||['saveKit','applyKit','workout','gameRecord','sort','dump','haul'].includes(m.op)) conn.flushSave?.();
+    if (Object.hasOwn(actions,m.op)||['saveKit','applyKit','workout','soak','gameRecord','sort','dump','haul'].includes(m.op)) conn.flushSave?.();
     if (m.op === 'fleaBuy' || m.op === 'fleaList') { conn.flushSave?.(); boardChanged(conn); }
     push(conn, objective);
     squads.changed(p.id);

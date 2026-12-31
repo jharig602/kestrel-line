@@ -2,7 +2,7 @@ import { campaign,chapter } from '../../shared/data/line.js';
 import { icon } from './icons.js';
 import { WEAPONS } from '../../shared/items/weapons.js';
 import { h, clock } from './dom.js';
-import { modelKey,modelLevel,skillName, SKILLS, skillLevel, classes, exercises, gymXP, restLeft, restMinutes, classOf } from '../../shared/data/training.js';
+import { modelKey,modelLevel,skillName, SKILLS, skillLevel, classes, exercises, needsSoak, repPeriod, repWindow, halfWindow, maxSweeps, setReps, gymXP, restLeft, restMinutes, classOf } from '../../shared/data/training.js';
 
 const badges={craft:'bench',maintenance:'bench',strength:'gym',endurance:'infirmary',speed:'skills',stealth:'rack',medic:'infirmary',scavenge:'shelves',marksman:'range',reload:'press'};
 function badge(p,id) {
@@ -41,18 +41,79 @@ export function dossier(p,state,select,art) {
       h('p',{},SKILLS[id].text+' per level.'),h('div.track-source',{},SKILLS[id].source))));
 }
 
+function playSet(panel,id,seed,want,exit){
+  const verb={strength:'Lift',endurance:'Pull',speed:'Turn'}[id];
+  const band=h('i.rep-band'), marker=h('i.rep-marker');
+  const score=h('strong',{},'0 / '+setReps);
+  const note=h('span',{role:'status'},'Hit the gold zone');
+  const hit=h('button.camp-enter',{onclick:press,onkeydown:e=>{
+    if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)press();}
+  }},verb+'  ·  Space / tap');
+  const cancel=h('button.recipe-link',{onclick:exit},'Cancel set');
+  panel.replaceChildren(h('article.gym-set',{},h('b',{},exercises[id]),score,
+    h('div.rep-track',{'aria-hidden':'true'},band,marker),note,hit,cancel));
+  hit.focus({preventScroll:true});
+  hit.scrollIntoView({block:'nearest'});
+  const start=performance.now(), taps=[];
+  let attempted=-1, done=false;
+  function press(){
+    if(done||!hit.isConnected)return;
+    const ms=performance.now()-start, rep=repWindow(id,seed,ms);
+    if(rep.sweep===attempted||rep.sweep>=maxSweeps)return;
+    attempted=rep.sweep;
+    if(!rep.hit){
+      note.textContent=rep.progress<rep.center?'Early · try the next pass':'Late · try the next pass';
+      return;
+    }
+    taps.push(ms);
+    score.textContent=taps.length+' / '+setReps;
+    note.textContent='Good rep';
+    if(taps.length===setReps){
+      done=true;
+      hit.disabled=cancel.disabled=true;
+      note.textContent='Set complete';
+      want('workout',{id,taps},'good').then(()=>{if(panel.isConnected)exit();});
+    }
+  }
+  function frame(){
+    if(done||!hit.isConnected)return;
+    if(!hit.getClientRects().length){exit();return;}
+    const rep=repWindow(id,seed,performance.now()-start);
+    if(rep.sweep>=maxSweeps){
+      done=true;
+      note.textContent='Set unfinished · no cooldown';
+      hit.remove();
+      cancel.textContent='Back to exercises';
+      return;
+    }
+    band.style.left=(rep.center-halfWindow)*100+'%';
+    band.style.width=halfWindow*200+'%';
+    marker.style.left=rep.progress*100+'%';
+    const label=attempted===rep.sweep?'Wait for next pass':verb+'  ·  Space / tap';
+    if(hit.textContent!==label)hit.textContent=label;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
 export function gym(p,want,now,select) {
+  const panel=h('section.training');
+  let starting=false;
   const gain=gymXP(p);
   const rows=Object.entries(exercises).map(([id,name])=>{
     const btn=h('button', {onclick:async()=>{
-      btn.disabled=true;
-      await want('workout',{id},'good');
-      if(btn.isConnected) update();
+      if(starting)return;
+      starting=btn.disabled=true;
+      const reply=await want('workoutStart',{id},null);
+      starting=false;
+      if(!btn.isConnected)return;
+      update();
+      if(reply?.data&&!reply.err)playSet(panel,id,reply.data.seed,want,()=>select('gym'));
     }});
     function update() {
       const left=restLeft(p,id,now()), max=SKILLS[id].per*100-p.skills[id];
-      btn.disabled=left>0 || max<=0;
-      btn.textContent=max<=0?'Mastered':left?'Recovering · '+clock(Math.ceil(left/1000)):name+' · +'+Math.min(gain,Math.ceil(max)).toLocaleString()+' XP';
+      btn.disabled=needsSoak(p,id) || left>0 || max<=0;
+      btn.textContent=max<=0?'Mastered':needsSoak(p,id)?'Use recovery tub':left?'Recovering · '+clock(Math.ceil(left/1000)):name+' · +'+Math.min(gain,Math.ceil(max)).toLocaleString()+' XP';
       return left>0;
     }
     update();
@@ -60,6 +121,7 @@ export function gym(p,want,now,select) {
     if (gain && restLeft(p,id,now())) setTimeout(countdown,1000);
     return h('article',{},meter(p,id),h('p',{},SKILLS[id].text+' per level.'),gain>0 && btn);
   });
-  return h('section.training',{},h('p',{},gain?'Each exercise recovers in '+restMinutes(p)+' minutes.':'Build the gym to unlock deadlifts, rowing and shuttle runs.'),
-    gain>0 && rows,h('button.recipe-link',{onclick:()=>select('tub')},'Recovery tub  ›'));
+  panel.append(h('p',{},gain?'Time three reps in the gold zone. Rest '+restMinutes(p)+' minutes per exercise.'+(p.stations.tub?' Soak once after training to recover all sets.':''):'Build the gym to unlock deadlifts, rowing and shuttle runs.'),
+    ...(gain>0?rows:[]),h('button.recipe-link',{onclick:()=>select('tub')},'Recovery tub  ›'));
+  return panel;
 }

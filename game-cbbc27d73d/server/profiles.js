@@ -53,7 +53,7 @@ const blank = () => ({
   xpCurve: XP_CURVE, pastimes: {}, logistics:logOf({}),
   inv: makeInventory(), stash: makeInvGrid(10, STASH_ROWS[0]),
   traders: Object.fromEntries(TRADERS.map((t) => [t.id, { rep: 0, spent: 0 }])),
-  quests: {}, stations: {}, parts: {}, workouts: {}, skills: Object.fromEntries(Object.keys(SKILLS).map((k) => [k, 0])),
+  quests: {}, stations: {}, parts: {}, workouts: {}, needsSoak: {}, skills: Object.fromEntries(Object.keys(SKILLS).map((k) => [k, 0])),
   insured: [], returns: [], mail: [], lost: [],
   /** What the scavenger brought home and has not said keep or sell about yet. shared/data/haul.js. */
   haul: [], buyback: [], fleaOffers: [], visitCreditFixed: true,
@@ -189,6 +189,7 @@ export function mend(p) {
   const obj = (x) => x && typeof x === 'object' && !Array.isArray(x);
   p.firsts = obj(p.firsts) ? Object.fromEntries(Object.entries(p.firsts).filter(([id, n]) => GUNS.includes(id) && Number.isFinite(n) && n > 0)) : alreadyKnown(p.skills);
   p.strange = Object.fromEntries(['gun', 'kind'].filter((k) => obj(p.strange?.[k]) && typeof p.strange[k].id === 'string').map((k) => [k, { turn: count(p.strange[k].turn, 0), id: p.strange[k].id }]));
+  p.needsSoak = Object.fromEntries(Object.keys(exercises).filter(id=>p.stations.tub && p.needsSoak?.[id]===true).map(id=>[id,true]));
   p.workouts = Object.fromEntries(Object.keys(exercises).map(id=>[id,Math.max(0,count(p.workouts?.[id],0))]));
   p.parts = mendParts(p);
   p.logistics=logOf(p);

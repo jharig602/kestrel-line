@@ -1,3 +1,4 @@
+import { pendingSoak } from '../../shared/data/training.js';
 import { h } from './dom.js';
 import { STATIONS } from '../../shared/data/traders.js';
 import { campStride } from '../actionAudio.js';
@@ -17,7 +18,7 @@ const height=(x,y)=>{
 };
 const distance=(p,[x,y])=>Math.hypot(x-p.x,y-p.y);
 
-export function campWalk({root,canvas,stage,projection,rigs,p,state,points,select,ask,sq,blocked}){
+export function campWalk({root,canvas,stage,projection,rigs,p,state,points,select,want,ask,sq,blocked}){
   const {origin,east,south,up,frame}=projection;
   const basic=mapRigs();
   rigs??=basic;
@@ -40,13 +41,12 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
   const back=h('button.walk-return',{onclick:()=>mode(true)},'‹ Walk around');
   const info=h('button.walk-info',{onclick:()=>mode(false)},'All stations');
   const wide=h('button.walk-wide',{onclick:()=>{state.wideCamp=!state.wideCamp;resize();}},'Map');
-  const range=h('button.walk-range',{onclick:()=>destination==='range'?cancel():go(...stops.range,'range')},'Walk to range');
   const action=h('button.walk-use',{hidden:true,onclick:()=>use(nearby)});
-  const wrap=h('div.walk-camp',{},map,guide,h('div.walk-controls',{},wide,info),hint,range,action);
+  const wrap=h('div.walk-camp',{},map,guide,h('div.walk-controls',{},wide,info),hint,action);
   root.append(wrap);root.querySelector('.camp-head').prepend(back);
   map.append(pathLayer);
   const keys=new Set(), crew=new Map(), pins=[];
-  let alive=true,active=false,inFlight=false,sent=false,lastSeen=0,nextSend=0;
+  let bathing=false,alive=true,active=false,inFlight=false,sent=false,lastSeen=0,nextSend=0;
   let route=[],destination,nearby,pathDots=[],scale=1,left=0,top=0,W=0,H=0,stick=null;
   let lastPose=-Infinity,previous=performance.now();
   function actor(id,look,name,at){
@@ -91,7 +91,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
   }
   function cancel(){
     route=[];destination=null;pathLayer.replaceChildren();pathDots=[];
-    home.textContent='Walk to lodge';range.textContent='Walk to range';range.classList.remove('en-route');
+    home.textContent='Walk to lodge';
   }
   function trail(){
     pathLayer.replaceChildren();pathDots=[];
@@ -106,13 +106,13 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     }
   }
   function go(x,y,id){
+    if(bathing)return;
     if(id==='range'){
       [x,y]=rangeSpot(self?.n??seat-1);
       if(state.wideCamp){state.wideCamp=false;resize();}
     }
     cancel();route=routeTo(me,x,y);destination=id;
     if(id==='home')home.textContent='Cancel walk';
-    if(id==='range'){range.textContent='Cancel walk';range.classList.add('en-route');}
     trail();
     if(!route.length){cancel();if(stops[id]&&distance(me,stops[id])<.2)use(id);}
   }
@@ -131,12 +131,29 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     if(walk){map.prepend(landscape);resize();}
     else if(!projection.grounds)stage.prepend(canvas);
   }
+  async function bathe(){
+    release();
+    bathing=true;
+    me.vx=me.vy=0;
+    me.el.classList.add('bathing');
+    try{
+      await new Promise(done=>setTimeout(done,1600));
+      if(alive&&active&&root.isConnected&&!document.hidden&&!blocked()){
+        await want('soak',{x:me.x,y:me.y},'good');
+      }
+    }finally{
+      bathing=false;
+      me.el.classList.remove('bathing');
+    }
+  }
   function use(id){
+    if(bathing)return;
+    if(id==='tub'&&pendingSoak(p)&&distance(me,stops.tub)<1.03)return bathe();
     if(!id||!active||id==='home')return;
     if(id==='range'){me.aim=0;return;}
     mode(false);select(id);
   }
-  const roaming=()=>active&&root.isConnected&&!document.hidden&&!!root.getClientRects().length&&!blocked();
+  const roaming=()=>active&&!bathing&&root.isConnected&&!document.hidden&&!!root.getClientRects().length&&!blocked();
   const directions=['ShiftLeft','ShiftRight','KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
   const down=ev=>{
     if(ev.altKey||ev.metaKey||ev.ctrlKey||ev.target?.closest?.('input,textarea,select,[contenteditable]')||!roaming())return;
@@ -241,12 +258,12 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
         a.x=snap?x:u;a.y=snap?y:v;a.aim=aim;
       }
       campStride(a,me,audible,footstep);
-      const foot=project(a.x,a.y);
+      const foot=bathing&&a===me?project(-8.8,-10.84,-.18):project(a.x,a.y);
       a.el.style.transform='translate3d('+foot[0]*scale+'px,'+foot[1]*scale+'px,0)';
       a.el.style.zIndex=String(100+Math.round(foot[1]));
       a.canvas.style.left=up[0]*scale*.92+'px';a.canvas.style.top=up[1]*scale*.92+'px';
     }
-    const area=me.x< -12||me.y>7.8?'Lodge trail':atLine?'Firing line':me.y< -14?'Range yard':me.y<-4.66?(me.x<-5.85?'Cedar deck':'Range approach'):me.x<-5.86?(me.y<-.2?'Gym':me.y<4.23?'Quarters':'Coat room'):me.x>5.86?'Workshop':me.y<.1?(me.x<-.2?'Kitchen':'Signals'):'Great room';
+    const area=bathing?'Recovering in tub':me.x< -12||me.y>7.8?'Lodge trail':atLine?'Firing line':me.y< -14?'Range yard':me.y<-4.66?(me.x<-5.85?'Cedar deck':'Range approach'):me.x<-5.86?(me.y<-.2?'Gym':me.y<4.23?'Quarters':'Coat room'):me.x>5.86?'Workshop':me.y<.1?(me.x<-.2?'Kitchen':'Signals'):'Great room';
     if(zone.textContent!==area)zone.textContent=area;
     const count=crew.size+' in camp';
     if(status.textContent!==count)status.textContent=count;
@@ -262,15 +279,14 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
       pin.classList.toggle('crowded',Math.abs(mark[0]-center[0])*scale<60 &&
         Math.abs((mark[1]-center[1])*scale-16)<canvas.width/frame*scale*.85+15);
     }
-    action.hidden=!nearby||!!route.length;
+    action.hidden=bathing||!nearby||!!route.length;
     const controller=pad?.until>performance.now();
-    const label=nearby?(controller?'X':navigator.maxTouchPoints?'Use':'F')+'  ·  '+names[nearby]:'';
+    const label=nearby?(controller?'X':navigator.maxTouchPoints?'Use':'F')+'  ·  '+(nearby==='tub'&&pendingSoak(p)?'Get in tub':names[nearby]):'';
     const help=controller?'Left stick to walk  ·  Right stick to point':navigator.maxTouchPoints?'Tap to walk  ·  Drag to steer':'WASD to move  ·  Tap to walk';
     if(hint.textContent!==help)hint.textContent=help;
     if(action.textContent!==label)action.textContent=label;
     home.hidden=!(me.y< -5 || me.y>8 || me.x< -12 || destination==='home') || !!destination&&destination!=='home';
-    range.hidden=atLine||destination==='home';
-    hint.hidden=atLine||!action.hidden||!!route.length;
+    hint.hidden=bathing||atLine||!action.hidden||!!route.length;
     line.tick(atLine&&roaming());
     if(line.practicing)pos.aim=me.aim;
   }
@@ -303,9 +319,9 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     requestAnimationFrame(tick);
   }
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;observer?.observe(wrap);
-  wrap.walkToRange=()=>{mode(true);state.wideCamp=false;resize();go(...stops.range,'range');};
+  wrap.walkToTub=()=>{mode(true);state.wideCamp=false;resize();go(...stops.tub,'tub');};
   mode(!state.campDesk);
-  if(state.walkRange){state.walkRange=false;wrap.walkToRange();}
+  if(state.walkTub){state.walkTub=false;wrap.walkToTub();}
   requestAnimationFrame(tick);
   return (basis,next)=>{
     if(!alive){next?.dispose();return;}

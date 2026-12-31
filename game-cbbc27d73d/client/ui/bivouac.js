@@ -1,7 +1,7 @@
 import { supplies } from './preflight.js';
 import { construction, shopping } from './supplies.js';
 import { dossier, gym } from './training.js';
-import { rangeBonus } from '../../shared/data/training.js';
+import { rangeBonus, pendingSoak } from '../../shared/data/training.js';
 import { buildable } from './notices.js';
 import { games, visiblePrize } from '../../shared/data/diversions.js';
 import { workshop } from './workshop.js';
@@ -197,17 +197,17 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
       h('header.lodge-title',{},illustration(id),h('div.camp-label',{},n?'Level '+ROMAN[n]:id==='range'?'Open for practice':'Not installed',bar),
       h('h2',{},k.name)),
       id==='gym' && gym(p,want,now,select),
+      (id==='gym'||id==='tub') && walk && pendingSoak(p) && h('button.camp-enter',{onclick:()=>{
+        const roam=root.querySelector('.walk-camp');
+        if(roam)roam.walkToTub();
+        else {state.campDesk=false;state.walkTub=true;}
+      }},'Get in the recovery tub  ›'),
       id==='tub' && h('button.recipe-link',{onclick:()=>select('gym')},'Train at the gym  ›'),
       id==='coach' && h('button.recipe-link',{onclick:()=>select('range')},'Shooting range  ›'),
       id==='range' && h('section.training',{},
         h('p',{},'Land hits to train Marksmanship. Finish reloads to train Reloading. Both improve the gun class you used. Practice ammo is free.'),
         h('button.recipe-link',{onclick:()=>{state.skillsTab='arms';select('skills');}},'Weapon skills  ›'),
         h('button.recipe-link',{onclick:()=>select('coach')},'Coaching · '+100*rangeBonus(p)+'% XP  ›')),
-      id==='range' && walk && h('button.camp-enter',{onclick:()=>{
-        const roam=root.querySelector('.walk-camp');
-        if(roam)roam.walkToRange();
-        else {state.campDesk=false;state.walkRange=true;}
-      }},'Walk to range  ›'),
       id==='range' && h('button.camp-enter',{onclick:()=>onRange()},'Solo drills  ›'),
       id==='range' && h('div.challenges',{},prize(games[0]),prize(games[1]),
         h('button.recipe-link',{onclick:()=>select('arcade')},'Arcade cabinet ›')),
@@ -300,7 +300,7 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
   const walking=walk && import('./campWalk.js').then(({campWalk})=>{
     if(!root.isConnected)return;
     const projection=cabin(document.createElement('canvas'),{...levels,grounds:true},null,p);
-    return campWalk({...walk,root,canvas,stage,projection,p,state,select});
+    return campWalk({...walk,root,canvas,stage,projection,p,state,select,want});
   });
   // The illustrated view stays usable while the 3D frame loads, or if it fails.
   if (shelter) {

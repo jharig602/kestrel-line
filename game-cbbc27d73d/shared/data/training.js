@@ -1,3 +1,4 @@
+import { walkable, stops } from '../camp.js';
 import { BIVOUAC, CRAFT, rung } from '../tuning.js';
 import { WEAPONS } from '../items/weapons.js';
 
@@ -42,12 +43,50 @@ export const gymXP=p=>rung(BIVOUAC.GYM,p.stations.gym);
 export const restMinutes=p=>rung(BIVOUAC.REST,p.stations.tub);
 export const restLeft=(p,id,now)=>Math.max(0,(p.workouts?.[id]||0)+restMinutes(p)*60000-now);
 export const rangeBonus=p=>rung(BIVOUAC.COACH,p.stations.coach);
-export function workout(p,{id},now=Date.now()) {
+export const needsSoak=(p,id)=>!!p.stations.tub && p.needsSoak?.[id]===true;
+export const pendingSoak=p=>Object.keys(exercises).some(id=>needsSoak(p,id));
+export function soak(p,{x,y}){
+  if(!pendingSoak(p))return 'No workout needs recovery';
+  if(!walkable(x,y)||Math.hypot(x-stops.tub[0],y-stops.tub[1])>1.03)return 'Stand by the recovery tub';
+  p.needsSoak={};
+  return null;
+}
+
+// Use the same timing windows on both ends. A missed sweep costs no XP.
+export const repPeriod={strength:1550,endurance:1350,speed:1150};
+export const setReps=3, maxSweeps=9, halfWindow=.13;
+export function repWindow(id,seed,ms){
+  const phase=ms/repPeriod[id], sweep=Math.floor(phase);
+  const center=.44+((seed+7*sweep)%13)*.02;
+  const progress=phase-sweep;
+  return {sweep,center,progress,hit:sweep<maxSweeps&&Math.abs(progress-center)<=halfWindow};
+}
+export function validSet(set,{id,taps},now){
+  if(!set||set.id!==id||!Array.isArray(taps)||taps.length!==setReps)return false;
+  const elapsed=now-set.started;
+  if(elapsed>maxSweeps*repPeriod[id]+5000)return false;
+  let last=-1;
+  for(const time of taps){
+    if(!Number.isFinite(time)||time<0||time>elapsed+50)return false;
+    const {sweep,hit}=repWindow(id,set.seed,time);
+    if(!hit||sweep<=last)return false;
+    last=sweep;
+  }
+  return true;
+}
+export function workoutError(p,id,now){
   if (!Object.hasOwn(exercises,id) || !gymXP(p)) return 'Build the gym first';
   if (restLeft(p,id,now)) return 'Recover before repeating this exercise';
+  if(needsSoak(p,id))return 'Use the recovery tub before repeating this exercise';
+  if(p.skills[id]>=SKILLS[id].per*100)return 'Already at level 10';
+  return null;
+}
+export function workout(p,{id},now=Date.now()) {
+  const error=workoutError(p,id,now);
+  if(error)return error;
   const gain=Math.min(gymXP(p),SKILLS[id].per*100-p.skills[id]);
-  if (gain<=0) return 'Already at level 10';
   (p.workouts ??= {})[id]=now;
+  if(p.stations.tub)(p.needsSoak??={})[id]=true;
   p.skills[id]+=gain;
   if(id==='endurance') p.stats.gymEndurance=(p.stats.gymEndurance||0)+gain;
   return null;

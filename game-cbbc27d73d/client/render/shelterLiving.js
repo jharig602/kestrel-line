@@ -9,7 +9,7 @@ export function livingKit(tools,levels){
  stores(offset(tools,15.586,0,7.36),shelves);
  hearth(offset(tools,0,0,-0.8),stove);
  clinic(offset(tools,-5.43,0,2.026),infirmary);
- quarters(offset(tools,-4.012,0,1.194),crew);
+ quarters(offset(tools,-4.58,0,1.194),crew);
  outfitter(offset(tools,-5.42,0,3.1),rack);
  corner(tools,levels);
 }

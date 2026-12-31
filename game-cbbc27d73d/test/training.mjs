@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { BTN, emptyCommand } from '../shared/sim/commands.js';
-import { classOf, classes, skillLevel, workout, restLeft } from '../shared/data/training.js';
+import { classOf, classes, skillLevel, workout, restLeft, repPeriod, repWindow, pendingSoak } from '../shared/data/training.js';
 import { practice, drillInput } from '../shared/sim/practice.js';
 import { reloadWork, spreadOf } from '../shared/sim/weapon.js';
 import { WEAPONS } from '../shared/items/weapons.js';
@@ -71,6 +71,38 @@ assert.equal(s.score.gains.shotgun,18);assert.equal(s.score.reloads,1);
 const conn={id:98,send(m){if(m.t===S2C.ANSWER)this.err=m.err;},close(){}};
 hello(conn,{name:'Snow'});
 const send=m=>{conn.err='unanswered';ask(conn,m);assert(!conn.err,conn.err);};
+// Only a completed timed set may change the profile. Persistence and tub
+// recovery do not reset XP or shorten the exercise's normal rest period.
+const trainee=conn.profile;
+trainee.stations.gym=trainee.stations.tub=1;
+ask(conn,{op:'workout',id:'strength'});
+assert(conn.err);
+for(const id of ['strength','endurance','speed']){
+  send({op:'workoutStart',id});
+  const {seed}=conn.gymSet;
+  const taps=[0,1,3].map(i=>(i+repWindow(id,seed,i*repPeriod[id]).center)*repPeriod[id]);
+  ask(conn,{op:'workout',id,taps});
+  assert(conn.err,'impossibly fast set');
+  send({op:'workoutStart',id});
+  conn.gymSet.started-=6000;
+  ask(conn,{op:'workout',id,taps:[100,100,100]});
+  assert(conn.err,'repeated misses');
+  assert.equal(trainee.skills[id],0);
+  send({op:'workoutStart',id});
+  conn.gymSet.started-=6000;
+  send({op:'workout',id,taps:[0,1,3].map(i=>(i+repWindow(id,conn.gymSet.seed,i*repPeriod[id]).center)*repPeriod[id])});
+  assert.equal(trainee.skills[id],900);
+  assert.equal(conn.gymSet,null);
+}
+assert(pendingSoak(mend(structuredClone(trainee))));
+assert.match(workout(trainee,{id:'strength'},Date.now()+3600000),/tub/);
+ask(conn,{op:'soak',x:0,y:5.25});
+assert(conn.err);
+assert(pendingSoak(trainee));
+send({op:'soak',x:-8.8,y:-9.16});
+assert(!pendingSoak(trainee));
+assert(restLeft(trainee,'strength',Date.now())>0);
+assert.equal(workout(structuredClone(trainee),{id:'strength'},Date.now()+3600000),null);
 send({op:'rangeStart',seed,uid:conn.profile.inv.equip.primary.uid,mode:'Paper'});
 send(batch);
 assert.equal(conn.profile.skills.marksman,16);

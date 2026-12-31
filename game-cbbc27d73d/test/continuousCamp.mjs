@@ -41,3 +41,16 @@ for(const level of [0,1,2,3,4,5]){
   }
 }
 console.log('Six starts, all stations, both approaches, return walks and physical target alignment at levels 0–5 passed.');
+
+// Reproduce manual steering through the west hall, then go straight through
+// both doorways and the new gate, without any pathfinding corrections.
+for(const aisle of [-7,-6.8,-6.55]){
+  const walker=spawn(1);
+  for(const [x,y] of [[0,3.72],[aisle,3.72],[aisle,-2],[aisle,-8],[aisle,lineY],[lineX,lineY],
+      [aisle,lineY],[aisle,-8],[-8.8,-8],stops.tub,[-8.8,-8],[aisle,-8],[aisle,3.72],[0,3.72],[0,5.25]]){
+    moveCamp(walker,x-walker.x,y-walker.y);
+    assert(Math.hypot(walker.x-x,walker.y-y)<.001,'obstruction at '+[x,y]);
+  }
+}
+assert(!walkable(-8.8,-14.1),'privacy fence remains solid');
+assert(!walkable(-5.84,-12),'side rail remains solid');
