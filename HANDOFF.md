@@ -2732,3 +2732,20 @@ Claude, from main at `01840b8`.
 
 - Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
 - Smart upscaling is measured on one graphics card (RX 7800 XT), not on a phone or a Steam Deck.
+
+## v2.63 • Squads of four • game-81b71195fc
+
+Claude, from main at `758bc63`.
+
+### Changed
+
+- `CREW.SEATS` and `CREW.WITH` in `shared/tuning.js`: companions make it four of you, whatever the number of players.
+- `crewPlan()` in `server/squads.js` fills the seats from everybody's Bunk Room, the leader's first. `going.crew` is now `{names, by:[{owner,names}]}`.
+- Texts in `client/ui/bivouac.js` and `client/ui/menu.js`, and the Bunk Room levels in `shared/data/traders.js`.
+- No more enemies for it.
+- `client/ui/bivouac.js` keeps its page: `root.refresh()` takes a newer save. The page, the picture and the walkers are not built again for every answer from the server. Interface: write new things on that page in `tally()`, `marks()` or `select()`.
+
+### Open
+
+- Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
+- Smart upscaling is measured on one graphics card (RX 7800 XT), not on a phone or a Steam Deck.
