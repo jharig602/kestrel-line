@@ -2678,3 +2678,24 @@ Claude, from main at `a440276`.
 - Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
 - Graphics: the ground program is 243,000 characters long and takes 5.3 s to compile. Shorter is the next gain.
 - Nobody has listened to the four new rifles yet, and nothing here is measured on a phone or a Steam Deck.
+
+## v2.60 • Bags in bags • game-5e0bc1a053
+
+Claude, from main at `8b6b3ad`.
+
+### Changed
+
+- Being worn down (thirst, hunger, a bleed) no longer interrupts looting, crafting, backpack swaps, relays, breakers, planting, stabilizing or carrying. `p.blows` in `tally()`, `server/raid.js`, counts only what strikes.
+- Keep kit in `shared/items/dump.js` keeps every worn slot.
+- Nested bags: `shared/items/inventory.js` (`nested`, `nestError`, `squeezed`, `NEST`), any number of open windows in `client/ui/inv.js`.
+- Tidy up order in `shared/items/tidy.js`. Item links, workshop and crafting count the backpack.
+- In a raid no loose rounds go into a seated magazine: `seatedShut` in `shared/items/magazines.js`, `shared/items/repack.js`, `server/ai/supplies.js` for enemies and hires.
+- Routes across floors: `client/ui/planner.js`, `client/ui/raidAtlas.js`, `client/ui/exfil.js`. A dot on each floor with a drawing.
+- From Graphics: `54e8bc35`, `bb035c95` and `f4a1888`.
+- Changes to play: the magazine rule makes raids a little harder without a spare magazine. Bags in bags carry somewhat more, held back by the squeeze and by weight. Crafting can use what is in the backpack.
+
+### Open
+
+- Smart upscaling is on `claude/upscale` and not in this version. It touches `client/render/glow.js`, `client/upscaling.js`, `client/ui/display.js` and the end of `view.draw`.
+- Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
+- A player reports that a squadmate's drawing did not show. It could not be repeated with two browsers, except on another floor.
