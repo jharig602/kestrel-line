@@ -102,3 +102,48 @@ export const snowFinish=/* glsl */`
 }
 #endif
 `;
+
+// The lower shoulder collects damp fines. Loose angular chips work their
+// way into both the cracked edge of the tar and the first tufts of grass.
+// Reuse the continuous survey edge where present. Tracks in Blackpine
+// have only the red channel, so follow the actual rock-to-field boundary.
+export const roadVerge=/* glsl */`
+#if defined(GROUND) && COUNTRY == 0
+{
+  bool rink=uRegionID==5.&&p.x>45.&&p.x<76.&&p.y>90.&&p.y<107.;
+  float pack=max(uYear.z,uSettled.y);
+  if(outside>.0 && (base==1.||base==5.) && pack<.12 && !rink){
+    float survey=texture2D(uSnow,vW.xz/uSize).g;
+    float level=survey>0.?mix(cover,survey,.68):cover;
+    // The constant 40/255 centre and 105/255 wall aprons must stay
+    // clean. Erosion widens only where the survey crosses open ground.
+    float margin=smoothstep(.414,.565,level)*(1.-smoothstep(.677,.987,level));
+    float paint=1.-smoothstep(.035,.38,marks.a);
+    float dryBed=1.-smoothstep(.0,.12,max(kPool,kWater));
+    float weight=outside*paint*margin*dryBed*(1.-smoothstep(.0,.12,pack));
+    if(weight>.001){
+      float scatter=.51*mid+.32*big+.17*dry;
+      float grit=.41*grass.a+.34*seed+.25*scuff;
+      float edge=level+.34*(scatter-.5)+.21*(grit-.5);
+      float torn=1.-smoothstep(.0,.16,abs(edge-.53));
+      float apron=smoothstep(.46,.81,edge);
+      float moss=apron*smoothstep(.29,.67,grain+.24*(scatter-.5));
+      float stone=smoothstep(.39,.64,grit+.17*(mid-.5));
+      float soak=clamp(.26*uClimate.x+.86*uStorm.x,0.,1.);
+      // Dry road dust, iron-rich quarry spoil and compressed forest loam.
+      vec3 loam=uRegionID==6.?vec3(.192,.102,.058):vec3(.122,.084,.051);
+      vec3 fines=loam*(.58+.81*scatter)*(1.-soak*vec3(.48,.52,.57));
+      vec3 chips=mix(vec3(.194,.182,.159),vec3(.291,.224,.15),float(uRegionID==6.));
+      chips*=(.73+.64*seed)*(1.-.23*soak);
+      vec3 bed=mix(fines,chips,stone*(.52+.36*torn)*fineView);
+      bed=mix(bed,field,moss*(uTerrain>1.5?.21:.72));
+      float wash=weight*(.38+.34*torn+.18*apron);
+      under=mix(under,bed,wash);
+      kSlope+=vec2(scuff-grass.a,seed-mid)*(.28*wash*fineView);
+      float rough=.87-.46*soak*(1.-stone);
+      kRough+=(rough-kRough)*wash;
+    }
+  }
+}
+#endif
+`;

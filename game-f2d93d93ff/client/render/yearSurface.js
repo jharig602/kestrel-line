@@ -1,5 +1,5 @@
 import {freshPowder} from './freshPowder.js';
-import {snowFinish} from './groundFinish.js';
+import {snowFinish,roadVerge} from './groundFinish.js';
 // Broad windward ridges and damp pockets, shared by blades and the soil
 // they grow on. Wavelengths of 5–20 metres, independent of texture repeats.
 export const soilColour=/* glsl */`
@@ -57,6 +57,7 @@ if(uClimate.w>.5 && (base==0.||base==1.||base==5.)){
   float bareRoad=summer*(1.-turf)*(1.-marks.a)*float(base==1.||base==5.);
   under*=mix(vec3(1.),mix(vec3(.73,.79,.84),vec3(1.31,1.19,1.08),dry),bareRoad);
   under*=1.-.19*uClimate.x;
+  ${roadVerge}
   float crusted=smoothstep(.33,.74,uYear.z*.97+.96*(grain-.5)+.15*turf);
   float lane=0.;
   if(uRegionID==1.&&p.x>=105.&&p.x<234.){
