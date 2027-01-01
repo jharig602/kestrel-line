@@ -16,6 +16,7 @@ import { STANCE } from '../../shared/sim/actor.js';
 import { angleDelta } from '../../shared/core/mathx.js';
 import { navFor, randomPoint, clearWalk, snap, pointOf } from './nav.js';
 import { openWay } from './tactics.js';
+import { inReach, lootSpot } from './reach.js';
 import { pickings } from './gearing.js';
 
 const now = (raid) => raid.world.tick * SIM.DT, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -190,7 +191,15 @@ function gearing(raid, bot, at, t, go) {
   if (!bot.picking) { if (t < (bot.pickAt || 0)) return null; bot.pickAt = t + 1; bot.picking = pickings(raid, bot, at); if (!bot.picking) return null; bot.picking.off = t + 12; }
   const q = bot.picking;
   if (t > q.off || gap(q, at) > G.REACH + 3) { bot.picking = null; bot.pickAt = t + 10; return null; }
-  if (gap(q, a) > 1.5) { if (!bot.path && !go(raid, bot, { x: q.x, y: q.y, z: q.z }, 'walk')) { bot.picking = null; bot.pickAt = t + 20; return null; } bot.softly = BTN.WALK; return 'go'; }
+  if (!inReach(raid,a,raid.containers.get(q.id) || raid.ground.get(q.id))) {
+    q.until = null;
+    if (!bot.path) {
+      const spot = lootSpot(raid,bot,q.id);
+      if (!spot || !go(raid,bot,spot,'walk')) { bot.picking = null; bot.pickAt = t+10; return null; }
+    }
+    bot.softly = BTN.WALK;
+    return 'go';
+  }
   still(bot, t); bot.crouch = true; bot.softly = BTN.CROUCH; bot.look = Math.atan2(q.y - a.y, q.x - a.x);
   if (!q.until) { q.until = t + G.TIME; q.off = t + G.TIME + 2; bot.looting = q.id; raid.rustle(bot); bot.looting = null; }
   else if (t >= q.until) { raid.gearUp(bot, q.id); bot.picking = null; bot.pickAt = t + 2; }

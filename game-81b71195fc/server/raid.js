@@ -99,6 +99,7 @@ import { joinRun, supplyRuns } from './ai/patrols.js';
 import { takeJob } from './ai/orders.js';
 import { makeBot, driveBot, hear, onHurt, witness } from './ai/brain.js';
 import { bleedOn } from './ai/pursuit.js';
+import { available } from './ai/reach.js';
 import { provision, takeStock, settleLoad, short, wants, canShoot } from './ai/supplies.js';
 import { pocketGrenades } from './ai/lobs.js';
 import { stepAid } from './ai/aid.js';
@@ -494,9 +495,13 @@ function rustle(raid, bot) {
 function botLoots(raid, bot) {
   const id = bot.looting, c = raid.containers.get(id) || raid.ground.get(id), a = bot.actor;
   bot.passed.add(id);
-  if (!c || c.locked || c.touched || a.z !== c.z || Math.hypot(a.x - c.x, a.y - c.y) > 3.2) return;
-  const keep = (it) => { const ok = stow({ inv: a.inv }, it, ['bag', 'pockets']); if (!ok) bot.full = true; return ok; };
-  if (c.item) { if (keep(c.item)) raid.ground.delete(id); } else {
+  if (!available(raid,bot)) return false;
+  const keep = (it) => {
+    if (!stow({ inv:a.inv }, it, ['bag', 'pockets'])) return false;
+    bot.haul = (bot.haul || 0) + valueOf(it);
+    return true;
+  };
+  if (c.item) { if (!keep(c.item)) return false; raid.ground.delete(id); } else {
     if (!c.corpse) openGrid(raid, c);
     c.touched = true;
     const piles = [...gridsIn({ loot: c.grid })].map(([, g]) => g);
@@ -511,6 +516,7 @@ function botLoots(raid, bot) {
     }
   }
   wearKit(a); takeStock(bot); a.looks = null;
+  return true;
 }
 
 /** On a body it goes in the `pockets` if not where it came from. Wide enough first: a narrow box can grow taller for ever and still not hold a wide thing. */
@@ -523,7 +529,7 @@ export function putBack(grid, it, pockets = grid) {
 
 /** Better armour or a much better gun than their own: they put it on and leave the old one. */
 function dressFrom(a, piles, pockets, holster, empty = false) {
-  const worth = { body: plate, primary: (it) => (it.durability < 40 ? 0 : itemDef(it.id).price / 1.4) };
+  const worth = { body: plate, primary: (it) => (it.durability < 40 || itemDef(it.id).sidearm || !(it.mag > 0) ? 0 : itemDef(it.id).price / 1.4) };
   worth.helmet = worth.body;
   for (const [slot, type] of [['body', 'body'], ['helmet', 'helmet'], ['primary', 'weapon']]) {
     const mine = a.inv.equip[slot], had = mine && !(empty && slot === 'primary') ? (slot === 'primary' ? itemDef(mine.id).price : worth[slot](mine)) : 0;
@@ -2190,7 +2196,9 @@ function gestures(raid) {
   for (const bot of raid.bots) {
     if (!bot.actor.alive) continue;
     const thrown=bot.gesture && (raid.world.tick-bot.gesture.start)*SIM.DT/.46;
-    const pose=thrown<1 ? {kind:'throw',t:thrown} : reloadPose(bot.actor) || (bot.job && actionPose(bot.job)) || (bot.looting && bot.handsIn && {kind:'search',t:.5});
+    const work = bot.work;
+    const fieldwork = work && !work.watch && bot.state === 'listen' && {kind:'search', t:(raid.world.tick*SIM.DT-work.start)/(work.end-work.start)};
+    const pose=thrown<1 ? {kind:'throw',t:thrown} : reloadPose(bot.actor) || fieldwork || (bot.job && actionPose(bot.job)) || (bot.state === 'loot' && bot.looting && bot.handsIn && {kind:'search',t:Math.max(0,Math.min(1,1-(bot.until-raid.world.tick*SIM.DT)/Math.max(.1,bot.rummage)))});
     if (pose) poses.set(bot.actor.id,encodePose(pose));
   }
   return poses;

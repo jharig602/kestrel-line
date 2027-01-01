@@ -12,7 +12,7 @@ import { AMMO } from '../../shared/items/ammo.js';
 import { weapon } from '../../shared/items/weapons.js';
 import { itemDef, makeItem, valueOf, capacityOf, fitsMag } from '../../shared/items/registry.js';
 import { legs } from './hires.js';
-import { carriedGrids, carriedWeight, consume, countCarried, everyItem, locate, stow, takeItem } from '../../shared/items/inventory.js';
+import { sizeOf, carriedGrids, carriedWeight, consume, countCarried, everyItem, locate, stow, takeItem } from '../../shared/items/inventory.js';
 import { cancelReload, retrofit, service, spareLocations, swap } from '../../shared/items/magazines.js';
 import { applyMed, holdsStill, usedUp, MED_FOR, URGENCY } from '../../shared/sim/medicine.js';
 import { breathOf, canSprint, injuries, swayOf, workOf } from '../../shared/sim/health.js';
@@ -60,6 +60,11 @@ export function takeStock(bot) {
   bot.meds = all.filter((it) => itemDef(it.id).fixes).length;
   bot.reviver = all.some((it) => itemDef(it.id).revive);
   bot.kg = carriedWeight(a.inv);
+  // One awkward item failing to fit says nothing about smaller supplies.
+  bot.full = [a.inv.bag, a.inv.pockets].every(g => !g || g.items.reduce((n,e) => {
+    const [w,h] = sizeOf(e.item,e.r);
+    return n + w*h;
+  },0) >= g.w*g.h);
 }
 /** The best thing they have for getting somebody else up, and one use of it gone. */
 export const reviver = (bot) => things(bot).filter((it) => itemDef(it.id).revive).sort((x, y) => itemDef(y.id).revive - itemDef(x.id).revive)[0] || null;

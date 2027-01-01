@@ -5,6 +5,8 @@
  * their back, and each has a side of his own to look at. When the last one is done, they move. Loud, slow and worth it: that
  * is when to hit them. The numbers are SWEEP in shared/tuning.js. Who carries what is decided in raid.js like for anybody.
  */
+import { lootSpot } from './reach.js';
+import { short } from './supplies.js';
 import { SWEEP } from '../../shared/tuning.js';
 import { navFor, randomPoint, clearWalk } from './nav.js';
 import { lootFor, openWay } from './tactics.js';
@@ -16,7 +18,7 @@ const busy = (b) => b.state === 'loot' && b.looting !== null;
 export function stopHere(raid, team, t, sent = false) {
   if (!sent && (team.role === 'sniper' || t < (team.sweepAt || 0)) || team.members.filter(up).length < 2) return false;
   const a = team.leader.actor; let near = 0;
-  for (const c of raid.containers.values()) if (!c.soft && !c.touched && !c.locked && c.z === a.z && gap(c, a) < SWEEP.REACH && !team.leader.passed.has(c.id)) near++;
+  for (const c of raid.containers.values()) if (!c.soft && !c.dispatch && !c.locked && c.z === a.z && gap(c, a) < SWEEP.REACH && !team.leader.passed.has(c.id)) near++;
   if (!near) return false;
   team.sweep = { began: t, until: t + SWEEP.MOST, x: a.x, y: a.y, z: a.z, left: Math.min(near, raid.rng.int(...SWEEP.BOXES)), n: (team.sweep?.n || 0) + 1 };
   team.sweepAt = t + SWEEP.MOST + raid.rng.range(...SWEEP.EVERY);
@@ -39,14 +41,19 @@ export function sweeping(team, t) {
 export function atHalt(raid, b, t, go, arrivals) {
   const team = b.section, s = team.sweep, a = b.actor, crew = team.members.filter(up);
   if (s.left > 0 && !b.full && a.z === s.z && crew.filter(busy).length < Math.max(1, Math.floor(crew.length / 2)) && b !== s.last) {
-    const c = lootFor(raid, b, SWEEP.REACH + 14), nav = navFor(raid.map), p = c && c.z === s.z && gap(c, s) < SWEEP.REACH + 4 && !arrivals(raid, b, c) && randomPoint(nav, raid.rng, { near: c, range: 1.8 });
+    const c = lootFor(raid, b, SWEEP.REACH + 14, short(b)), p = c && c.z === s.z && gap(c, s) < SWEEP.REACH + 4 && !arrivals(raid, b, c) && lootSpot(raid,b,c.id);
     if (p && go(raid, b, p, 'loot')) { Object.assign(b, { looting: c.id, rummage: c.time, handsIn: false }); s.left--; s.last = crew.length > 2 ? b : null; return true; }
     if (!c) s.left = 0;
+    else if (!p) b.passed.add(c.id);
   }
   const i = crew.indexOf(b);
   if (b.post?.n !== s.n) {
     b.post = { n: s.n, way: team.leader.actor.aim + (i + 0.5) * 2 * Math.PI / crew.length };
-    const at = overwatch(raid, b, s, b.post.way, crew);
+    // A late arrival can watch from here. Avoid crossing the room to post up
+    // only to double back as the leader steps off.
+    const settled = s.until - t < 3 && gap(a,s) <= SWEEP.RING + 1 &&
+      !crew.some(m => m !== b && m.actor.z === a.z && gap(m.actor,a) < 1.5);
+    const at = !settled && overwatch(raid, b, s, b.post.way, crew);
     if (at && gap(at, a) > 1 && go(raid, b, at, 'walk')) return true;
   }
   b.crouch = true; b.until = t + 0.7;

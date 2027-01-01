@@ -43,7 +43,8 @@ import { BLEED } from '../../shared/sim/health.js';
 import { angleDelta, wrapAngle, clamp } from '../../shared/core/mathx.js';
 import { mercyOn } from '../../shared/data/threat.js';
 import { followRoute, regroup, waitsForThem } from './sections.js';
-import { another, calledIt, nextStop, seenTo, setOff } from './orders.js';
+import { available, lootSpot } from './reach.js';
+import { another, calledIt, nextStop, startWork, checkWork, setOff } from './orders.js';
 import { throughDoor } from './rooms.js';
 import { inside, reach, moveOn, gather, chiefOf } from './haunts.js';
 import { navFor, findPath, clearWalk, randomPoint } from './nav.js';
@@ -991,6 +992,12 @@ function wantsOut(raid, bot, hurt) {
   if (lastOne(raid, bot)) return true;
   // A bag full of other people's things is what they came for.
   if (calledIt(raid, bot, raid.bots.filter((m) => m === bot || bot.squad && m.squad === bot.squad && m.actor.alive && !m.gone))) return true;
+  // A cautious looter banks a good haul sooner. A greedy one risks another stop.
+  const crew = bot.section?.members || [bot];
+  const risk = trait(bot.actor, 31);
+  const bank = bot.kind === 'scav' ? share > .16 : share > bot.leaveAt * RAID.LEAVE_EARLY;
+  if (crew.some(m => m.actor.alive && !m.gone && !m.actor.health.down &&
+      ((bank && m.haul > 20000 + risk*40000) || (!m.meds && hurtLevel(m.actor.health) > .65)))) return true;
   if (bot.kind === 'scav') return false;
   // Looked for rounds, and there are none to be had. That is the day over.
   if (bot.spentAt && now(raid) - bot.spentAt > BOT.SPENT) return true;
@@ -1193,9 +1200,15 @@ function decide(raid, bot) {
     case 'investigate': case 'hunt': case 'search': lookAround(raid, bot); return;
     case 'loot':
       // Going through somebody's pockets takes as long as it takes you, and sounds the same.
+      if (!available(raid,bot)) {
+        bot.passed.add(bot.looting);
+        bot.looting = null; bot.handsIn = false;
+        wait(raid,bot,.5);
+        return;
+      }
       if (!bot.handsIn) { bot.handsIn = true; wait(raid, bot, bot.rummage, 'loot'); raid.rustle(bot); return; }
       if (t < bot.until) return;
-      raid.botLoots(bot); bot.looting = null; wait(raid, bot, raid.rng.range(0.5, 1.5));
+      raid.botLoots(bot); bot.looting = null; bot.handsIn = false; wait(raid, bot, raid.rng.range(0.5, 1.5));
       return;
     case 'leave': {
       const e = bot.leaving, mate = raid.bots.find((b) => b !== bot && b.squad === bot.squad && b.actor.alive && !b.gone);
@@ -1205,7 +1218,7 @@ function decide(raid, bot) {
         bot.look = Math.atan2(raid.map.h / 2 - a.y, raid.map.w / 2 - a.x);
       }
       // They wait for each other, up to a point.
-      if (t >= bot.outAt && (!mate || gap(mate.actor, e) <= e.radius + 1 || t > bot.outAt + 25)) bot.gone = true;
+      if (t >= bot.outAt && e.z === a.z && gap(a,e) <= e.radius && (!mate || mate.actor.z === e.z && gap(mate.actor, e) <= e.radius + 1 || t > bot.outAt + 25)) bot.gone = true;
       return;
     }
     default:
@@ -1232,7 +1245,7 @@ function decide(raid, bot) {
   if (bot.spoils && lead) { lead.spoils ||= bot.spoils; bot.spoils = null; }
   if (bot.spoils) {
     const g = raid.ground.get(bot.spoils); bot.spoils = null;
-    const p = g && !g.touched && gap(g, a) < 40 && randomPoint(nav, raid.rng, { near: g, range: 1.6 });
+    const p = g && !g.touched && gap(g, a) < 40 && lootSpot(raid,bot,g.id);
     if (p && go(raid, bot, p, 'loot', quietRoute(raid, bot, p, g))) { bot.looting = g.id; bot.rummage = 3; bot.handsIn = false; return; }
   }
   if(bot.section){
@@ -1287,7 +1300,7 @@ function decide(raid, bot) {
   if (inNeed ? raid.rng.chance(BOT.IN_NEED) : !bot.full && raid.rng.chance(RAID.LOOTS[bot.kind] || 0)) {
     let c = lootFor(raid, bot, bot.kind === 'contractor' ? Infinity : inNeed ? BOT.NEED_REACH : RAID.LOCAL_REACH, need);
     if (c && (arrivals(raid, bot, c) || mobbed(raid, bot, c) || bot.spentAt && bot.trouble && gap(c, bot.trouble) < BOT.SPENT_ROOM)) c = null;
-    const p = c && (randomPoint(nav, raid.rng, { near: c, range: 1.8 }) || randomPoint(nav, raid.rng, { near: c, range: 2.4 }));
+    const p = c && lootSpot(raid,bot,c.id);
     if (p && go(raid, bot, p, 'loot')) { bot.looting = c.id; bot.rummage = c.time; bot.handsIn = false; return; }
     if (c) bot.passed.add(c.id);
   }
@@ -1302,9 +1315,9 @@ function decide(raid, bot) {
   bot.orders = another(raid, bot, bot.orders, bot.kind);
   const stop = nextStop(bot.orders, t);
   if (stop) {
-    if (gap(stop, a) < 2.5 && stop.z === a.z) { seenTo(bot.orders); wait(raid, bot, raid.rng.range(...ORDERS.HOLD), 'listen'); bot.crouch = bot.kind === 'contractor'; bot.look = openWay(raid, a); return; }
+    if (gap(stop, a) < 2.5 && stop.z === a.z) { startWork(raid,bot,bot.orders,t); return; }
     if (arrivals(raid, bot, stop) || mobbed(raid, bot, stop) || bot.trouble && t - bot.shotsAt < RAID.LAST_ONES && gap(stop, bot.trouble) < 20) bot.orders.later = t + 40;
-    else { setOff(bot.orders); if (go(raid, bot, stop, 'walk')) { bot.until = t + 1; return; } }
+    else if (setOff(bot.orders)) { if (go(raid, bot, stop, 'walk')) { bot.until = t + 1; return; } }
   }
   let at = bot.beat[bot.stop++ % bot.beat.length];
   // Not through the middle of what they have just been listening to.
@@ -1404,6 +1417,13 @@ function patrolDue(raid, bot, t) {
 /** One tick of one bot. Returns its command. */
 export function driveBot(raid, bot) {
   const a = bot.actor, t = now(raid), dt = SIM.DT;
+  // Timers are continuous even when this bot only thinks every few ticks.
+  if (a.alive && bot.work) checkWork(bot,t);
+  if (bot.outAt && (bot.state !== 'leave' || isDown(bot) || !bot.leaving ||
+      bot.leaving.z !== a.z || gap(bot.leaving,a) > bot.leaving.radius)) {
+    bot.outAt = 0;
+    if (bot.state === 'leave') wait(raid,bot,.5);
+  }
   const cmd = { seq: a.lastSeq + 1, mx: 0, my: 0, aim: a.aim, buttons: 0 };
   if (!a.alive) return cmd;
   if (isDown(bot)) return fromTheFloor(raid, bot, crawl(bot, cmd), (o) => atOdds(raid, a, o) && !(bot.truce.get(o.id) > t), (o) => mercy(raid, o, bot));
@@ -1490,7 +1510,8 @@ export function driveBot(raid, bot) {
     want = bot.look + Math.sin(t * 0.9 + bot.phase) * 0.16;
     if (bot.crouch) cmd.buttons |= BTN.CROUCH;
   } else if (bot.state === 'loot') {
-    want = bot.look; cmd.buttons |= BTN.CROUCH;
+    const glance = bot.rummage > 2 && t > bot.until - 1.2 && t < bot.until - .65;
+    want = bot.look + (glance ? (a.id % 2 ? .9 : -.9) : 0); cmd.buttons |= BTN.CROUCH;
   } else if (bot.state === 'leave') {
     want = bot.look + Math.sin(t * 0.7 + bot.phase) * 0.8;
   } else if (bot.state === 'hide' || bot.state === 'camp') {

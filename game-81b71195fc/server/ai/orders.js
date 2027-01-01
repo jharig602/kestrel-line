@@ -37,16 +37,43 @@ export function takeJob(raid, bot, side) {
 }
 
 /** Where the job wants them next, or null: nothing left of it, or not just now. */
-export function nextStop(job, t) { return job && !job.done && t >= job.later ? job.stops[job.n] : null; }
+export function nextStop(job, t) { return job && !job.done && !job.abandoned && t >= job.later ? job.stops[job.n] : null; }
 /** That one is finished. There may be another on the books for here, as there is for you. Null if they have done enough. */
 export function another(raid, bot, job, side) {
-  if (!job?.done || job.asked) return job;
+  if (!job || !(job.done || job.abandoned) || job.asked) return job;
   job.asked = true; return takeJob(raid, bot, side) || job;
 }
-/** Seen to, or given up on. */
-export function seenTo(job) { if (++job.n >= job.stops.length) job.done = true; }
-/** On the way there. After enough goes at it, it cannot be got to, and they leave it. */
-export function setOff(job) { if (++job.stops[job.n].tries > ORDERS.TRIES) seenTo(job); }
+// An unreachable stop ends this assignment without the successful-job exit bonus.
+export function setOff(job) {
+  if (++job.stops[job.n].tries <= ORDERS.TRIES) return true;
+  job.abandoned = true;
+  return false;
+}
+
+// Bot-only fieldwork. A search or a plant takes uninterrupted time on site.
+// It never opens a player's personal compartment or alters their quest progress.
+export function startWork(raid, b, job, t) {
+  const stop = job.stops[job.n];
+  const watch = ['visit','hold','ambush'].includes(stop.does);
+  const seconds = watch ? raid.rng.range(...ORDERS.HOLD) : stop.does === 'search' ? 4 : 6;
+  b.work = { job, stop, start:t, end:t+seconds, watch };
+  b.path = null; b.state = 'listen'; b.until = t+seconds;
+  b.look = Math.atan2(stop.y-b.actor.y,stop.x-b.actor.x);
+  b.crouch = !watch;
+  if (!watch) raid.rustle(b);
+  return seconds;
+}
+
+export function checkWork(b,t) {
+  const { job, stop, start, end } = b.work, a = b.actor;
+  const active = b.state === 'listen' && !b.path && !b.target && !a.health.down && b.hurtAt < start &&
+    a.z === stop.z && gap(a,stop) <= 2.5 && (!b.section || b.section.leader === b);
+  if (active && t < end) return;
+  b.work = null;
+  if (job.stops[job.n] !== stop || job.abandoned) return;
+  if (!active) { job.later = t + 12; return; }
+  job.done = ++job.n === job.stops.length;
+}
 
 /** As good as full: nothing more of any size would go in. */
 export function laden(bot) {

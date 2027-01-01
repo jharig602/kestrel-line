@@ -204,13 +204,16 @@ const likely = (kind, need) => need.rounds && (kind === 'ammobox' || kind === 'c
 export function lootFor(raid, bot, reach = Infinity, need = {}) {
   const a = bot.actor, busy = new Set();
   for (const o of raid.bots) if (o !== bot && o.state === 'loot' && o.looting) busy.add(o.looting);
-  for (const p of raid.players.values()) if (p.open !== null) busy.add(p.open);
+  for (const p of raid.players.values()) if (p.open !== null) {
+    const c = raid.containers.get(p.open) || raid.ground.get(p.open);
+    if (c && c.z === a.z && gap(a,c) < 8 && sees(raid,a,c)) busy.add(p.open);
+  }
   let best = null, score = Infinity;
   // A room with armed men in it is somebody else's room.
   const posts = raid.bots.filter((b) => b.home && b.actor.alive && b !== bot).map((b) => b.home);
   const guarded = (q) => posts.some((h) => h.z === q.z && gap(h, q) < 13);
   const offer = (q, d, time) => { if (d < score && d <= reach && !busy.has(q.id) && !bot.passed.has(q.id) && !guarded(q)) { score = d; best = { id: q.id, x: q.x, y: q.y, z: q.z, time }; } };
-  for (const c of raid.containers.values()) if (!c.touched && !c.locked) offer(c, Math.max(0, gap(c, a) + floorsApart(raid.map, c.z, a.z) * 14 + raid.rng.range(0, 14) + (c.soft ? FURNITURE.BOT_FAR : 0) - (likely(c.kind, need) || c.soft && (need.food && c.goods === 'food' || need.meds && c.goods === 'medical') ? 22 : 0)), c.time);
+  for (const c of raid.containers.values()) if (!c.dispatch && !c.locked && (!c.touched || c.z !== a.z || gap(c,a) > 8 || !sees(raid,a,c))) offer(c, Math.max(0, gap(c, a) + floorsApart(raid.map, c.z, a.z) * 14 + raid.rng.range(0, 14) + (c.soft ? FURNITURE.BOT_FAR : 0) - (likely(c.kind, need) || c.soft && (need.food && c.goods === 'food' || need.meds && c.goods === 'medical') ? 22 : 0)), c.time);
   for (const g of raid.ground.values()) {
     if (g.z !== a.z || g.touched || gap(g, a) > 16 || (g.corpse && raid.names.get(g.corpse)?.kind === 'player') || !sees(raid, a, g)) continue;
     offer(g, gap(g, a) * (g.corpse ? 0.6 : 1), g.corpse ? 3 : 0.6);

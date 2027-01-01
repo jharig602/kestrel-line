@@ -6,8 +6,7 @@ import { extraSections } from '../../shared/data/threat.js';
 import { SURFACES } from '../../shared/world/floors.js';
 import { navFor, indexOf, pointOf, randomPoint, clearWalk, snap } from './nav.js';
 import { lineOfSight } from '../../shared/sim/grid.js';
-import { another, nextStop, seenTo, setOff } from './orders.js';
-import { ORDERS } from '../../shared/tuning.js';
+import { another, nextStop, startWork, setOff } from './orders.js';
 import { atHalt, behind, holdHere, leaveTrail, stopHere, sweeping } from './halts.js';
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -263,14 +262,15 @@ export function followRoute(raid,b,t,go,arrivals){
   if(job&&arrivals(raid,b,job)){team.orders.later=t+40;job=null;}
   if(job){
     if(a.z!==job.z||gap(a,job)>1.8){
-      setOff(team.orders);
+      if (!setOff(team.orders)) return;
       if(go(raid,b,job,'walk'))return;
       if(!team.orders.done)team.orders.later=t+20;
     }else{
-      seenTo(team.orders);team.visits++;
-      if(job.does==='search'&&stopHere(raid,team,t,true))return void atHalt(raid,b,t,go,arrivals);
-      holdHere(raid,team,t,raid.rng.range(...ORDERS.HOLD));
-      return void atHalt(raid,b,t,go,arrivals);
+      team.visits++;
+      const seconds = startWork(raid,b,team.orders,t);
+      // The leader works. Others spread out or take turns searching nearby.
+      if(job.does!=='search' || !stopHere(raid,team,t,true)) holdHere(raid,team,t,seconds);
+      return;
     }
   }
   const dest=team.route[team.index];

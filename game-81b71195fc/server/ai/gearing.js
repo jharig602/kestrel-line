@@ -5,6 +5,7 @@
  * YOU COME FIRST. They go through what you have looked at and left, and only then: never what somebody has open, and nothing unopened until it has lain there a good while.
  * What the Bunk Room gave them (`bot.issued`) is not yours to sell, so it is gone once they change out of it. What they found is on them if they fall.
  */
+import { inReach } from './reach.js';
 import { HIRE, SIM } from '../../shared/tuning.js';
 import { fitsMag, itemDef } from '../../shared/items/registry.js';
 import { AMMO } from '../../shared/items/ammo.js';
@@ -55,7 +56,7 @@ export function pickings(raid, bot, at) {
 
 /** Has it in hand. `putBack(grid, item, pockets)` leaves something behind, `wear(actor)` is wearKit. */
 export function gearUp(raid, bot, id, putBack, wear) {
-  const c = raid.containers.get(id) || raid.ground.get(id), a = bot.actor, inv = a.inv; if (!c || c.z !== a.z || gap(a, c) > 3.2 || [...raid.players.values()].some((p) => p.open === id)) return [];
+  const c = raid.containers.get(id) || raid.ground.get(id), a = bot.actor, inv = a.inv; if (!c || c.dispatch || c.locked || !inReach(raid,a,c) || [...raid.players.values()].some((p) => p.open === id)) return [];
   const got = [], pockets = c.grid?.parts?.pockets || c.grid, take = (it) => (c.item ? (raid.ground.delete(id), it) : takeItem({ loot: c.grid }, it.uid));
   const leave = (it) => { if (!bot.issued?.has(it.uid) && c.grid) putBack(pockets, it, pockets); };
   for (const { slot, item } of gains(bot, c)) {
