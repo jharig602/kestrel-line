@@ -2792,3 +2792,9 @@ Claude, from main at `f8762c1`.
 
 - The third faction, Hawks, and their map `garrison` (see the hand-over on #129).
 - Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
+
+## v2.66 • Keys back • game-cc85b58b15
+
+Claude, from main at `713b319`.
+
+- `KeyE` is `food` and `KeyF` is `interact` in `client/input.js`, with the hints to match. Nothing else changed since v2.65.
