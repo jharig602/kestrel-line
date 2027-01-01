@@ -224,8 +224,9 @@ export function shape(look, me, portrait=false) {
   const kind = shownKind(look);
   const [, , gun, helm, rig, bag, boss, , mods = [], face = 0, wear = null] = look;
   const r = makeRng(face), local = kind === 'scav', soldier = kind === 'contractor' || kind === 'guard' || me;
-  const [dyed, dyedLegs, coatId, legId, bootId] = wear || [];
-  const shell = wear && materials(coatId), pockets = wear && materials(legId), sole = wear && materials(bootId);
+  const [dyed, dyedLegs, coatId, legId, selectedBoot] = wear || [];
+  const bootId=selectedBoot || ((wear || me) ? 'feet-issue' : null);
+  const shell = wear && materials(coatId), pockets = wear && materials(legId), sole = bootId && materials(bootId);
   const jacket = shell?.cut ? 'coat-'+shell.cut : coatId;
   const trousers = pockets?.cut ? 'legs-'+pockets.cut : legId;
   const fittedFoot=foot?.recovered||fieldEquipment(foot?.id);
@@ -247,11 +248,11 @@ export function shape(look, me, portrait=false) {
        ...(leader&&{leader:boss,uniform:[coat,legs,...leader.trim],cut:leader.cut})} : null;
   const fittedCoat = me && coatId === 'coat-issue';
   const fittedLegs = me && legId === 'legs-issue';
-  const fittedBoots = me && !foot && bootId === 'feet-issue';
+  const fittedBoots = !foot && bootId === 'feet-issue';
   // Keep the named panels, cuts and pockets. Fit the underlying sleeves,
   // trouser knees and leather uppers to the portrait skeleton.
   const tailored=portrait && me && !!wear;
-  const bootUpper=fittedBoots || (tailored && !foot && boots!=='feet-felt' && boots!=='feet-marsh');
+  const bootUpper=fittedBoots || (portrait && wear && !foot && boots!=='feet-felt' && boots!=='feet-marsh');
 
   // --- the trunk, and what is worn on it ---
   const deep = shade(coat, 0.72);
@@ -588,7 +589,7 @@ export function shape(look, me, portrait=false) {
     if(foot?.id==='wear-felt-patrol-boots')tuck(trouserStart,.248);
     if(foot?.id==='st-boots')tuck(trouserStart,.284);
     if (fittedFoot) wearPatrol(b,foot.id,B+2,false,z0+s*.005);
-    else if (!cast && bootUpper) issueBoot(b, B, z0, s, sole);
+    else if (!cast && bootUpper) issueBoot(b, B, z0, s, sole, boots);
     else if (!cast) {
     l.tube([-0.008, high ? 0.3 : 0.17, z0], [0, 0.07, z0], high ? 0.066 : 0.053, 0.05, boot, SEWN); l.slab(0.045, 0.06, z0 + s * 0.006, 0.25, 0.1, 0.092, 0.04, boot, STUFF); l.slab(0.045, 0.015, z0 + s * 0.006, 0.262, 0.034, 0.1, 0.014, '#15130f', { k: 0.004 });
     }
@@ -607,7 +608,7 @@ export function shape(look, me, portrait=false) {
         l.slab(.062,.48,z0,.065,.105+pockets.pattern*.009,.151,.018,pockets.panel,SEWN);
         l.slab(.095,.51,z0,.012,.019,.045+pockets.pattern*.011,.005,pockets.tab,SEWN);
       }
-      if(sole.pattern) {
+      if(!foot && !bootUpper && sole.pattern) {
         l.ring(.002,.175+sole.pattern*.009,z0,.074,.074,.024,sole.tab,SEWN);
         l.slab(.109,.113,z0,.104,.028,.116,.012,sole.panel,SEWN);
       }
@@ -644,16 +645,12 @@ export function shape(look, me, portrait=false) {
         l.slab(.078,kn,z0,.062,.173,.142,.027,pockets.panel,SEWN);
         for(const dy of [-.05,0,.05])l.slab(.11,kn+dy,z0,.012,.019,.111,.005,pockets.tab,SEWN);
       }
-      if(boots==='feet-ferry'){
+      if(!bootUpper && boots==='feet-ferry'){
         l.slab(.047,.03,z0,.269,.036,.136,.014,sole.tab,SEWN);
         l.slab(.067,.123,z0,.026,.024,.134,.008,sole.tab,SEWN);
-      }else if(boots==='feet-mill'){
+      }else if(!bootUpper && boots==='feet-mill'){
         l.slab(.143,.081,z0,.09,.088,.139,.027,sole.tab,HARD);
         l.ring(0,.18,z0,.078,.071,.028,boot,SEWN);
-      }
-      if(!fittedBoots && boots==='feet-issue') {
-        l.slab(.035,.036,z0,.269,.049,.128,.015,'#201e1c',HARD);
-        l.slab(.054,.115,z0,.06,.03,.086,.014,sole.tab,SEWN);
       }
       if(boots==='feet-marsh') {
         l.slab(0,.19,z0,.16,.27,.15,.032,boot,SEWN);
@@ -662,7 +659,7 @@ export function shape(look, me, portrait=false) {
         l.ball(.032,.095,z0,.128,.088,.078,boot,STUFF);
         l.ring(0,.25,z0,.063,.067,.027,sole.tab,SEWN);
         l.slab(.089,.15,z0,.055,.041,.147,.014,'#36383b',SEWN);
-      } else if (boots === 'feet-mountain') {
+      } else if (!bootUpper && boots === 'feet-mountain') {
         l.slab(.145,.078,z0,.074,.08,.121,.023,'#202323',SEWN);
         l.slab(.069,.137,z0,.097,.03,.069,.011,sole.tab,SEWN);
         l.slab(-.067,.154,z0,.045,.157,.074,.015,sole.tab,SEWN);

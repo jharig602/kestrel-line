@@ -257,69 +257,80 @@ export function issueTrousers(body,base,z,side,legs,pockets,custom=false) {
     ring(.271,0,z,.08,.078),ring(.274,0,z,.074,.073)],pockets.panel);
 }
 
-export function issueBoot(body,base,z,side,sole) {
+export function issueBoot(body,base,z,side,sole,cut='feet-issue') {
+  const mountain=cut==='feet-mountain', foundry=cut==='feet-mill', deck=cut==='feet-ferry';
   const {fabric,panel}=tailor(body,([,y])=>[base+2,base+1,smooth(.079,.17,y)]);
   // A wider ball and asymmetric toe, a drawn-in waist and a rounded
   // heel. The undercut arch lifts the midsole off the ground.
   function shoe(y,back,front,width,arch=0) {
     return span(24,t=>{
       const a=t*tau, q=Math.cos(a), s=Math.sin(a);
-      const x=(front+back+(front-back)*Math.sign(q)*Math.abs(q)**.78)/2;
-      const w=width*(1+.065*q-.14*Math.exp(-((x-.026)**2)/.0009));
+      const x=(front+back+(front-back)*Math.sign(q)*Math.abs(q)**.96)/2;
+      const w=width*(1+.075*q-.17*Math.exp(-((x-.022)**2)/.0008));
       const lift=arch*Math.exp(-((x-.024)**2)/.00072)+.006*Math.max(0,q)**6;
-      return [x,y+lift,z+w*Math.sign(s)*Math.abs(s)**.76-side*.005*Math.max(0,q)**3];
+      return [x,y+lift,z+w*Math.sign(s)*Math.abs(s)**.79-side*.007*Math.max(0,q)**3];
     });
   }
-  const tread=[shoe(.009,-.082,.182,.059,.01),shoe(.016,-.084,.185,.063,.008),
-    shoe(.03,-.084,.184,.063),shoe(.033,-.081,.182,.062)];
-  // Close the underside so the arch also reads when prone.
-  fabric([shoe(.01,.04,.041,.001),tread[0]],rubber,1);
-  fabric(tread,'#191b1a',1);
-  fabric([shoe(.031,-.085,.185,.064),shoe(.038,-.085,.185,.064),
-    shoe(.041,-.082,.181,.062)],'#49453a',1);
+  const tread=[shoe(.006,-.078,.176,.056,.014),shoe(.014,-.08,.18,.06,.011),
+    shoe(.023,-.08,.18,.061,.007),shoe(.027,-.079,.179,.06,.006)];
+  fabric([shoe(.009,.04,.041,.001),tread[0]],rubber,1);
+  fabric(tread,'#171918',1);
+  fabric([tread[3],shoe(.031,-.08,.18,.061,.006),shoe(.035,-.077,.178,.059,.005)],
+    deck ? sole.tab : '#393732',1);
   body.bone=base+2;
-  for(const [x,w] of [[-.061,.056],[-.041,.081],[-.02,.091],[.064,.095],
-    [.086,.105],[.108,.105],[.13,.091],[.15,.074],[.169,.044]])
-    body.box(x,.009,z,.016,.018,w,rubber);
-  const upper=[shoe(.039,-.082,.182,.061),shoe(.048,-.08,.181,.061),shoe(.061,-.079,.176,.06),
-    shoe(.073,-.077,.171,.059),shoe(.083,-.075,.155,.057),shoe(.093,-.072,.117,.056),
-    shoe(.105,-.07,.091,.055),shoe(.128,-.066,.073,.054),shoe(.155,-.063,.06,.055),
-    shoe(.181,-.067,.058,.061),shoe(.202,-.064,.056,.057)];
+  for(const [x,w] of [[-.062,.045],[-.044,.077],[-.026,.086],[.067,.087],
+    [.087,.098],[.107,.1],[.127,.088],[.147,.069],[.163,.042]])
+    body.box(x,.007,z,.014,.014,w,rubber);
+
+  // Follow the instep from the toe spring into a padded ankle. Each
+  // successive row also supplies the actual surface for the laces.
+  const upper=[shoe(.032,-.077,.177,.059,.005),shoe(.044,-.076,.175,.059),
+    shoe(.054,-.075,.169,.058),shoe(.064,-.074,.155,.058),shoe(.072,-.073,.138,.057),
+    shoe(.081,-.072,.117,.056),shoe(.092,-.07,.098,.055),shoe(.105,-.068,.084,.054),
+    shoe(.119,-.066,.075,.053),shoe(.134,-.064,.068,.054),shoe(.15,-.063,.062,.055),
+    shoe(.166,-.065,.059,.057),shoe(.194,-.064,.056,.058)];
   fabric(upper,sole.panel,.69);
-  // Rounded scuff guard covers the toe and wraps into the welt.
-  const scuff=[[.039,-.083,.186,.062],[.051,-.081,.184,.062],
-    [.068,-.078,.179,.061],[.076,-.077,.174,.06],[.079,-.077,.16,.059]]
-    .map(row=>shoe(...row));
-  const toe=scuff.map(row=>[...row.slice(20,24),...row.slice(0,5)]);
-  fabric(toe,rubber,.58,false);
-  fabric([toe[2],toe[3]].map(row=>row.map(([x,y,Z])=>[x+.0015,y,Z])),tone(sole.panel,1.46),.58,false);
-  panel(upper.slice(0,8),2.46,3.82,.005,rubber,1);
-  panel(upper.slice(4),-.75,.75,.007,tone(sole.panel,1.52),.42);
-  fabric([shoe(.15,-.069,.064,.06),shoe(.157,-.071,.065,.062),
-    shoe(.181,-.073,.063,.064),shoe(.187,-.067,.058,.06)],rubber,.56);
-  // The lace endpoints use the same ankle weighting as the leather.
-  const eyelets=[[.112,.094],[.092,.105],[.081,.117],[.072,.13],[.066,.144],[.065,.157]];
+  const guard=foundry ? sole.tab : mountain ? rubber : tone(sole.panel,.76);
+  // Curved cap, stitched heel counter and two quarters. Reuse the upper
+  // profile so trims cannot protrude as rectangular blocks on smaller cuts.
+  panel(upper.slice(0,foundry||mountain?6:5),-1.18,1.18,.0026,guard,.72);
+  panel(upper.slice(0,9),2.35,3.93,.0035,guard,.76);
+  for (const s of sides) {
+    const angle=s*1.83;
+    panel(upper.slice(1,10),angle-.71,angle+.71,.002,tone(sole.panel,1.21),.67);
+    panel(upper.slice(2,9),angle-.54,angle-.46,.0035,tone(sole.tab,.27),.5);
+  }
+  fabric([shoe(.151,-.064,.062,.056),shoe(.159,-.068,.064,.06),
+    shoe(.18,-.069,.062,.061),shoe(.19,-.065,.057,.059)],deck||sole.pattern ? sole.tab : rubber,.56);
+
+  const rows=upper.slice(5,11);
+  panel(rows,-.5,.5,.003,tone(sole.panel,.64),.54);
+  // Along the front of each ring the sign of the lateral offset
+  // selects the facing. Matching vertices keep the brass eyelets seated.
+  const at=(row,s)=>row[s>0?2:22];
   for(const s of sides) {
-    fabric(eyelets.map(([x,y])=>[-.014,0,.014].map(offset=>{
-      const w=.028+s*offset;
-      return [x-.007*Math.abs(offset)/.014-.003*s*offset/.014,y,s*w+z];
-    })),tone(sole.panel,1.32),.5,false);
-    // Metal hooks sit in the outer edge of the facing.
-    for(const [x,y] of eyelets) {
-      const loop=(r,d)=>span(6,t=>[x+d-.4*r*Math.cos(t*tau),y+r*Math.cos(t*tau),s*.028+z+r*Math.sin(t*tau)]);
-      fabric([loop(.006,-.001),loop(.005,.002),loop(.002,.002)],'#948468',1);
+    panel(rows,s*.54-.24,s*.54+.24,.004,tone(sole.panel,1.34),.58);
+    for(const row of rows) {
+      const [x,y,Z]=at(row,s);
+      const loop=(r,d)=>span(6,t=>[x+d-.52*r*Math.cos(t*tau),y+r*Math.cos(t*tau),Z+r*Math.sin(t*tau)]);
+      fabric([loop(.0048,.002),loop(.004,.005),loop(.002,.005)],'#706550',1);
     }
-    for(let i=1;i<eyelets.length;i++){
-      const [x,y]=eyelets[i-1],[x1,y1]=eyelets[i];
-      const sections=span(4,t=>span(5,j=>[
-        x+(x1-x)*t+.003*Math.cos(j*tau)+(.014+.002*s)*Math.sin(t*Math.PI),
-        y+(y1-y)*t-.003*s*Math.sin(j*tau),s*.027*(2*t-1)+z]));
-      fabric(sections,shadeTab(sole.tab),.45);
+    for(let i=1;i<rows.length;i++){
+      const a=at(rows[i-1],-s),b=at(rows[i],s);
+      const sections=span(6,t=>{
+        const zAt=a[2]+(b[2]-a[2])*t;
+        const bow=Math.sin(t*Math.PI);
+        // Interpolate the tongue height between eyelet rows.
+        const rise=(rows[i-1][0][0]-a[0])*(1-t)+(rows[i][0][0]-b[0])*t;
+        const x=a[0]+(b[0]-a[0])*t+.005+(rise+.002+s*.002)*bow;
+        return span(5,j=>[x+.0021*Math.cos(j*tau),
+          a[1]+(b[1]-a[1])*t-.0021*s*Math.sin(j*tau),zAt]);
+      });
+      fabric(sections,tone(sole.tab,.35),.45);
     }
   }
 }
 
-// The longer parka bridges both hips and overlaps the jacket at the belt.
 export function parkaSkirt(body,coat,shell){
   const {ring,fabric,panel}=tailor(body,([,y])=>[0,1,smooth(.9,1.1,y)]);
   const rows=[[.702,.142,.205],[.713,.15,.214],[.731,.149,.212],[.742,.15,.213],
