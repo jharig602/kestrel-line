@@ -6,7 +6,7 @@ import {clipRoads} from './roadLayout.js';
 // render targets, image downloads or per-frame geometry for mobile devices.
 export const districts = {
   checkpoint:['#35616b','#dbbc75','CP'], freight:['#894730','#f0bc54','FY'],
-  mill:['#33625e','#dcad68','ML'], blackpine:['#48543b','#d8c395','BP'],
+  garrison:['#5b2f35','#e2d3a8','HG'], mill:['#33625e','#dcad68','ML'], blackpine:['#48543b','#d8c395','BP'],
   resort:['#6b3437','#ddbc80','KH'], relay:['#465975','#b6d8d9','SR'],
   tunnels:['#45494c','#e39b46','TC'], quarry:['#7e4128','#e5bd7a','RQ']
 };

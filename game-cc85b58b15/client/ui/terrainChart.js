@@ -6,6 +6,7 @@ import { MAT } from '../../shared/sim/materials.js';
 import { makeRng } from '../../shared/core/rng.js';
 
 const land = {
+  garrison:['#918565','#655843'],
   checkpoint: ['#667151','#475747'], freight: ['#817665','#585853'],
   mill: ['#78845a','#4a6550'], blackpine: ['#728854','#395845'],
   resort: ['#c7d5d9','#849dac'], relay: ['#b8c7cc','#7a919c'],

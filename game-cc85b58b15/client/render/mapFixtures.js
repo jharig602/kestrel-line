@@ -24,6 +24,11 @@ function landmarks(map,add){
     add({x,y,up,colour,r,power,fixture,kind:'ambient',dx,dy,exterior:map.light!=='dark'},fixture==='pipe-lens'?8.26:2.3);
   };
   switch(map.id){
+    case 'garrison':
+      for(const m of map.marks)if(m.kind==='statue'){
+        for(const side of sides)lamp(m.x+m.w/2+side*2.51,m.y+m.h/2,.13,porcelain,5.4,.83,-side,0);
+      }
+      break;
     case 'practice':
       // Both Bivouac ranges have the same timber backboard. Mount the
       // work lights behind the firing line, clear of the target lanes.

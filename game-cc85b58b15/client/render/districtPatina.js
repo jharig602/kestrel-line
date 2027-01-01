@@ -2,6 +2,7 @@ import {clipRoads,roadLayout} from './roadLayout.js';
 // Baked once with the existing floor. Follow actual door cuts, long road
 // segments and room edges, including the upper and below-ground floors.
 const trim={
+  garrison:'#8e3b46',
   checkpoint:'#d49949',freight:'#ffb634',mill:'#c25a31',blackpine:'#588876',
   quarry:'#e4a53d',resort:'#b53c38',relay:'#d85335',tunnels:'#37a7ac'
 };

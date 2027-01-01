@@ -2,6 +2,7 @@
 // level is a real play space, with two stair cores and its own search points.
 // Further districts can use this builder before their furniture pass.
 export const upperRooms = {
+  garrison: { dorm:[['Second Landing','bunk'],['Top Bunks','bunk']], union:[['Map Room','desk'],['Gallery','bunk']], registry:[['Staff Floor','desk'],['Cipher Room','screen']], comms:[['Switch Floor','screen'],['Mast Room','screen']], bank:[['Ledger Floor','desk']], stores:[['Kit Loft','rack']], print:[['Drawing Office','desk']], tavern:[['Rooms','bunk']] },
   checkpoint: {
     print: [['Typesetting','desk'],['Bindery','machine'],['Print Archive','rack']],
     flats: [['Courtyard Apartments','bunk'],['Tenants’ Loft','bunk']],

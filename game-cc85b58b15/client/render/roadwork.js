@@ -207,6 +207,7 @@ function prepare(map){
 // caps on snowy roads. The open side faces the approach. Coordinates here
 // and in the survey are cell centres before the half-metre translation.
 const turningHeads={
+  garrison:[184,87,3.35,Math.PI/2],
   relay:[10,144,3.74,Math.PI],
   resort:[188,95,4.15,.128]
 };

@@ -5,6 +5,24 @@ import {customsPlan} from './cordon.js';
 export const plans={
  checkpoint:customsPlan,
  freight:portPlan,
+ garrison:{
+  roadside:[['pickup',63,61],['saloon',145,74],['wreck',113,55],['concrete',98,57],['concrete',103,79],
+    ['saloon',130,36],['concrete',120,71,true],['pickup',43,49,true],['pickup',155,91,true],
+    ['tyres',149,98],['saloon',16,72],['concrete',82,65,true],['saloon',55,98]],
+  rooms:[['dorm',50,41,24,17],['union',126,41,24,17],['garage',50,78,24,17],['registry',126,78,24,17],
+   ['bakehouse',50,21,18,10],['stores',73,21,18,10],['chemist',109,21,18,10],['print',132,21,18,10],
+   ['laundry',50,105,18,10],['mail',73,105,18,10],['watch-house',109,105,18,10],['tavern',132,105,18,10],
+   ['comms',80,38,14,10],['bank',106,38,14,10],['pumps',6,28,13,12],['boiler',181,92,13,13],
+   ['northpost',81,7,9,7],['eastpost',178,53,9,8],['southpost',110,122,9,7],['westpost',13,75,9,8]],
+  yards:[['square',78,50,44,36]],
+  lines:[['road',4,[2,68],[198,68]],['road',4,[100,2],[100,134]],['road',2,[44,35],[156,35]],['road',2,[44,101],[156,101]],['road',2,[44,35],[44,101]],['road',2,[156,35],[156,101]],['road',3,[80,54],[120,54]],['road',3,[80,82],[120,82]],['road',3,[80,54],[80,82]],['road',3,[120,54],[120,82]],
+   ['road',2,[19,68],[19,44],[13,44]],['road',2,[184,68],[184,88]],
+   ['trail',1,[144,8],[166,7],[184,24],[184,46]],['trail',1,[14,84],[10,104],[34,128],[58,128]]],
+  marks:{statue:[99,67],bus:[30,62],watertower:[12,46],ambulance:[110,74],shrine:[170,60],lorry:[165,75]},
+  props:[['truck',86,77],['car',92,59],['car',113,58],['tank',185,112],['timber',12,20]],
+  targets:'dorm union garage registry',cellar:'vaulted cold',under:[126,78],guard:'registry',haunts:'registry union',
+  gates:[[100,8],[100,128],[6,68],[193,68],[166,7],[34,128]],spawns:[[10,12],[188,12],[188,124],[10,124],[60,10],[140,128]]
+ },
  mill:{
   roadside:[['reels', 59, 57], ['forklift', 67, 51], ['cart', 47, 69], ['pulp', 60, 76]],
   rooms:[['depot',8,12,23,17],['mill',40,12,34,29],['boiler',9,36,20,13],['payroll',38,46,17,12],['sorting',11,58,18,13],

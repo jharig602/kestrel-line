@@ -1,6 +1,11 @@
 // Final coordinates in the expanded districts. Each point is a tile centre.
 // Keep the original exit IDs, prices and schedules for quests and raid history.
 const stops = {
+  garrison:{
+    'g-north':[100,8,'gate','North of Meridian Gatehouse'],'g-south':[100,128,'gate','South of Levy Gatehouse'],
+    'g-west':[6,68,'gate','West of Traverse Gatehouse'],'g-east':[193,68,'gate','Beyond Datum Gatehouse'],
+    'g-survey':[166,7,'trail','Survey trail north of the wall'],'g-toll':[34,128,'trail','Tally trail southwest of the wall']
+  },
   blackpine: {
     ford:[9,91,'trail','West end of the logging track'], firetrail:[63,14,'trail','North of Ranger House'],
     haul:[194,115,'gate','Beyond the eastern switchback'], trailhead:[105,193,'trail','South of Dry Tarn'],

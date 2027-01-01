@@ -129,7 +129,8 @@ import quarry from './rooms/quarry.js';
 import resort from './rooms/resort.js';
 import tunnels from './rooms/tunnels.js';
 import relay from './rooms/relay.js';
-const details={mill,blackpine,freight,checkpoint,quarry,resort,tunnels,relay};
+import garrison from './rooms/garrison.js';
+const details={garrison,mill,blackpine,freight,checkpoint,quarry,resort,tunnels,relay};
 export const hasRoomDetails=id=>Object.hasOwn(details,id);
 const high=new Set('pigeon bottles diagram drum'.split(' '));
 export function roomDetails(def,floors){

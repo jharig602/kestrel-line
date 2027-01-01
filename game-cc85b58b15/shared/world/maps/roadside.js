@@ -9,6 +9,7 @@ const dimensions={
  deadfall:[5,2],stone:[3,2],snowdrift:[4,2],pallet:[2,2],drums:[2,1],
 };
 const palettes={
+ garrison:'saloon concrete tyres pickup refuse wreck concrete',
  checkpoint:'saloon tow tyres concrete pickup wreck refuse saloon',
  freight:'forklift pallet skip spools hoist drums pallet',
  mill:'reels pulp cart deadfall forklift pickup reels',
@@ -48,12 +49,13 @@ export function roadside(id,p,land,a,safe,fittings,rand){
  }
  for(const [type,x,y,turn] of p.roadside||[])place(type,x,y,!!turn,rand()<.5);
  for(const {kind,r,points} of land.lines){
-  if(kind==='rail')continue;
+  if(kind==='rail'||(id==='garrison'&&kind==='trail'))continue;
   for(let k=1;k<points.length;k++){
    const [x,y]=points[k-1],[u,v]=points[k],dx=u-x,dy=v-y,n=Math.hypot(dx,dy);
    for(let j=3+rand()*5;j<n-1;j+=5.5+rand()*4.5){
     const side=rand()>.5?1:-1,off=r+.28+rand()*1.6;
     const ax=x+dx*j/n,ay=y+dy*j/n;
+    if(id==='garrison'&&(rand()<.6||Math.abs(ax-100)<23&&Math.abs(ay-68)<19))continue;
     if(id==='checkpoint'&&ay>50&&ay<93&&ax>107&&ax<226)continue;
     if(id==='quarry'&&Math.abs(ay-82)<6&&ax>54&&ax<152)continue;
     if(id==='freight'&&ax>166&&ax<213&&ay<62)continue;

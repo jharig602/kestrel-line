@@ -1,3 +1,4 @@
+import {garrisonHouse} from './garrisonHouses.js';
 import {resortSkiShop} from './resortSkiShop.js';
 import {resortKestrelhorn} from './resortKestrelhorn.js';
 import {resortWinterGarden} from './resortWinterGarden.js';
@@ -220,6 +221,7 @@ function roofDetails(b,map,q,x,z,w,d,h,pitch) {
   }
 }
 const finishes={
+ garrison:['#d9cfae','#b7b49d','#c4a789'],
  checkpoint:['#d5c6a7','#87473b','#ac7447'],freight:['#9a4d35','#94482f','#8a7055'],
  mill:['#a54b32','#87412e','#ad754c'],resort:['#69402b','#64341e','#91725a'],
  relay:['#a5a29a','#b0392f','#83817a'],blackpine:['#815536','#935531','#5a5e43'],
@@ -385,9 +387,9 @@ function facadeFor(map,section,source){
   const facade=new Builder(),panes=new Builder();
   const bits=source.bits;
   const palette=finishes[map.id],wall=palette[key?0:(x0+2*y0)%3];
-  const trim=radio?'#af3e31':lodge?'#452e29':works?'#743321':metals;
+  const trim=radio?'#af3e31':map.id==='garrison'?'#5b2f35':lodge?'#452e29':works?'#743321':metals;
   const eave=FLOOR_H*count,shift=eave-WALL_H;
-  const gable=full&&(lodge||works||id==='print'||id==='flats')&&d>=6&&id!=='glasshouse';
+  const gable=full&&(lodge||works||map.id==='garrison'||id==='print'||id==='flats')&&d>=6&&id!=='glasshouse';
   const pitch=gable?Math.min(3.35,d*(alpine?.245:.14)):0;
   const glass=id==='glasshouse'&&alpine;
   const upper=map.floors[0].walls.cells;
@@ -515,6 +517,7 @@ function facadeFor(map,section,source){
       }
     }
   }
+  if(full&&map.id==='garrison')return garrisonHouse({...source,facade,panes},q,x,z,w,d,eave,pitch);
   if(full)roofDetails(b,map,q,x,z,w,d,eave+pitch,pitch);
   return {...source,facade,panes};
 }

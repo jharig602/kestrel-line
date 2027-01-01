@@ -33,5 +33,5 @@ for(const id of mapIds()){
     seen.add(key);
   }
 }
-assert.deepEqual(counts,{blackpine:6,checkpoint:7,freight:6,mill:6,quarry:6,relay:6,resort:7,tunnels:7});
+assert.deepEqual(counts,{blackpine:6,checkpoint:7,freight:6,mill:6,quarry:6,relay:6,resort:7,tunnels:7,garrison:6});
 console.log(seen.size,'marked exits, grounded fixtures, clear walking lanes, unchanged conditions');

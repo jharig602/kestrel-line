@@ -10,13 +10,13 @@ export function daylight(minute) {
   const t = Math.max(0, Math.min(1, (Math.min(minute-300,1200-minute))/120));
   return t*t*(3-2*t);
 }
-export const thawed = map => map.id === 'quarry' || map.id === 'mill' || map.id === 'blackpine' || map.id === 'checkpoint' || map.id === 'freight';
+export const thawed = map => map.id === 'garrison' || map.id === 'quarry' || map.id === 'mill' || map.id === 'blackpine' || map.id === 'checkpoint' || map.id === 'freight';
 export function terrain(id) {
-  return id === 'quarry' ? 'Copper pit' : id === 'mill' ? 'Riverbanks' : id === 'blackpine' ? 'Woodland' : id === 'checkpoint' ? 'Foothills' : id === 'freight' ? 'Gravel' : id === 'tunnels' ? 'Underground' : 'Snow';
+  return id === 'garrison' ? 'Garrison town' : id === 'quarry' ? 'Copper pit' : id === 'mill' ? 'Riverbanks' : id === 'blackpine' ? 'Woodland' : id === 'checkpoint' ? 'Foothills' : id === 'freight' ? 'Gravel' : id === 'tunnels' ? 'Underground' : 'Snow';
 }
 // The legacy outdoor tile still drives collision, noise range and map generation.
 export function footSurface(id, surface, climate) {
   if (surface !== 'snow') return surface;
   if(climate)return climate.snow>.4?'snow':id==='quarry'||id==='freight'?'gravel':'grass';
-  return id === 'mill' || id === 'checkpoint' || id === 'blackpine' ? 'grass' : id === 'freight' ? 'gravel' : surface;
+  return id === 'garrison' || id === 'mill' || id === 'checkpoint' || id === 'blackpine' ? 'grass' : id === 'freight' ? 'gravel' : surface;
 }

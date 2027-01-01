@@ -429,6 +429,10 @@ export class Wild {
 
   /** A tree, mostly fir. `far` ones are outside the fence and may be as tall as they like. */
   tree(x, y, up, far = false) {
+    if(this.garrison&&hash(x,y)<.77){
+      const size=(.73+.42*hash(y,x))*(far?1.31:1);
+      return this.add(far?'grove':'linden',x,y,up,{size,tall:size*.96});
+    }
     if(this.valley){
       const span=x>85&&x<115&&[23,72,110].some(z=>Math.abs(y-z)<8);
       const v=(.72+.48*hash(y+3,x))*(x>=120&&x<129&&y>=49&&y<53?.81:1)*(span?.53:x>52&&x<79&&y>42&&y<52?.53:1);

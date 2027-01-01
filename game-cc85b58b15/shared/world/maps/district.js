@@ -1,3 +1,4 @@
+import {fortifications} from './fortifications.js';
 import {placeCover} from './arrivalCover.js';
 import {returnStairs} from './returnStairs.js';
 import {roomPlans,roomDetails} from './roomPlans.js';
@@ -85,6 +86,10 @@ export function buildDistrictGrid(meta){
   zone('exit-lane',126,86,91,6,0,'road',true,'Outbound Lane');
   rect(126,86,92,6,(i,j,t)=>safe[t]=1);
   rect(161,47,2,42,(i,j,t)=>safe[t]=1);
+ }
+ if(id==='garrison'){
+  rect(78,50,44,36,(_,__,i)=>surface[i]=1);
+  rect(179,84,10,7,(_,__,i)=>surface[i]=1);
  }
  for(const row of p.yards)zone(...row,0,undefined,true);
  const protect=(x,y,r)=>rect(x-r,y-r,2*r+1,2*r+1,(i,j,t)=>safe[t]=1);
@@ -267,6 +272,7 @@ export function buildDistrictGrid(meta){
    reserved.push([x+3*side,y+d]);a[y+d][x+3*side]=mine?'R':pine?'t':'s';
   }
  });
+ if(id==='garrison')fortifications(def,floors,rect,safe,zone);
  roadside(id,p,land,a,safe,fittings,rand);
  const noTrees=new Uint8Array(N);
  for(const b of buildings){

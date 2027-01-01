@@ -18,6 +18,7 @@ export function grades(def,rooms,plan){
   const hills=Math.sin(x*.073+y*.026)*Math.cos(y*.064);
   switch(id){
    case 'checkpoint':return (1-smooth((x-72)/24))*(.55+hills*.44+1.5*smooth((65-y)/28));
+   case 'garrison':return smooth((Math.abs(y-68)-56)/14)*(1.6+hills)+smooth((Math.abs(x-100)-80)/18)*(1.2+hills*.6);
    case 'freight':return smooth((y-91)/45)*(.97+.44*hills);
    case 'mill':return smooth((Math.abs(x-91)-23)/38)*(2.4+.77*hills);
    case 'blackpine':return 12*smooth((88-y)/68)+smooth((Math.abs(x-80)-18)/62)*smooth((113-y)/50)*(4+hills*2)+smooth((x-141)/58)*4;
@@ -34,7 +35,7 @@ export function grades(def,rooms,plan){
  if(def.basement)pads.push([plan.under[0],plan.under[1],plan.under[0]+16*plan.cellar.split(' ').length,plan.under[1]+18]);
  for(const a of def.marks)pads.push([a.x,a.y,a.x+a.w,a.y+a.h]);
  const shared={
-  checkpoint:[[94,0,240,144,0]],freight:[[0,0,256,92,0]],mill:[[56,0,120,138,0]],
+  garrison:[[22,16,178,120,0]],checkpoint:[[94,0,240,144,0]],freight:[[0,0,256,92,0]],mill:[[56,0,120,138,0]],
   blackpine:[[0,72,55,82,0],[54,88,147,160,0]],resort:[[43,88,77,109,0],[59,15,138,51,6]],
   quarry:[[53,48,151,115,0]],relay:[[74,37,145,68,12]]
  }[id];
