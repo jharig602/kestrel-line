@@ -1,3 +1,4 @@
+import { pageCue, receiptCue } from '../menuAudio.js';
 import { kitUp as dress } from './kitUp.js';
 import { directory } from './directory.js';
 import { itemUses, usesPanel, matchesNeed, questFinder, needName } from './itemLinks.js';
@@ -102,6 +103,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     const tasks=sq ? objectives(map,p,sq.role==='scav'?'scav':'contractor',goalLine)
       : ['contractor','scav'].flatMap(side=>objectives(map,p,side,goalLine).map(t=>({...t,name:(side==='scav'?'Weasel':'Viper')+' · '+t.name})));
     if(route?.map!==map.id) route={map:map.id,lines:[],stops:[]};
+    ui('map');
     preview=planner(map,tasks,{studio:shelter?.inspect,prepare:ask,close:closePreview,lines:route.lines,stops:route.stops,scav:sq?.role==='scav',shared:!!sq});
     if(sq)preview.showRoster(sq.members);
     dom.append(preview);
@@ -118,14 +120,17 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   /** Ask, and say what went wrong. A successful ask redraws by itself: the server pushes. */
   let crafts=[],rewards=[];
   const gearSounds = {
-    craft:'tool', upgrade:'tool', repair:'tool', addParts:'tool', cleanGun:'brush',
-    unmake:'bolt', patch:'wrap', heal:'tear', wear:'gear', clothes:'sling',
-    load:'round', topUp:'round', unload:'eject', applyKit:'gear', sort:'shuffle',
-    teamMail:'packet', fitMail:'take', reclaim:'take', lockItem:'latch'
+    addParts:'tool', cleanGun:'brush', unmake:'bolt', patch:'wrap', heal:'tear',
+    load:'round', topUp:'round', unload:'eject'
   };
   const want = async (op, args, sound = 'move') => {
     const token=p?.token;
+    // A stack can disappear into another stack before the reply arrives.
+    const item = sound && (op==='move'||op==='quick'||op==='lockItem') && args?.uid != null
+      ? locate({inv:p.inv,stash:p.stash},args.uid)?.item : null;
+    if (sound) sound = receiptCue(op,args,sound,item && itemDef(item.id),op==='lockItem' && locked(p,item)) ?? sound;
     const r = await ask(op, args);
+    if (token!==p?.token) return r;
     if (r.err) { ui('bad'); note(r.err, 'bad'); draw(); } else if (sound) {
       if (op==='fit'||op==='strip') { /* The bench plays the fitted part. */ }
       else if (sound==='cash') ui(sound);
@@ -209,7 +214,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     if(trail.length){trail=[];stashFilter={};closePack();}
     if(tab!==st.tab){stashFilter={};market=browse();}
     closeMenu();
-    st.panel=panel;st.tab=tab;ui('click');
+    ui(tab===st.tab ? 'click' : pageCue(tab));
+    st.panel=panel;st.tab=tab;
     if(tab==='flea')loadFlea();
     if(tab==='stats')loadStats();
     draw();
@@ -253,6 +259,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     (page.querySelector('.station-back') || top.querySelector('nav .on'))?.focus({preventScroll:true});
   }
   function findAction() {
+    ui('click');
     closeMenu();closePack();hideTip();
     const finder=directory(navigate,()=>{
       closeModal();
@@ -284,7 +291,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   const badge=(n,title)=>n>0 && h('i.notice-count',{title:n+' '+title,'aria-label':n+' '+title},n);
   const sidePick = () => h('div.picks.sidepick', {}, [['contractor', 'Viper'], ['scav', 'Weasel']].map(([id, name]) => h(`button.small${st.side === id ? '.on' : ''}`, { ariaPressed: String(st.side === id), onclick: () => { resetFilters(journal); st.side = id; st.task = null; ui('click'); draw(); } },
     name, h('em', {}, ` ${levelAs(p, id)}`), badge(alerts.sides[id],'jobs available or ready'))));
-  const care = makeCare(() => p, () => Date.now() + clockSkew, want), tend = () => modal(h('div.health-panel', {}, h('h3', {}, 'Health, food and water'), care.panel()));
+  const care = makeCare(() => p, () => Date.now() + clockSkew, want), tend = () => modal(h('div.health-panel', {}, h('h3', {}, 'Health, food and water'), care.panel()), 'cloth');
   const minutes = (n) => `${Number.isInteger(n) ? n : n.toFixed(1)} min`;
   /** What the scavenger button says: when the next coat is ready, or what is on the rack. */
   const coatWait = () => Math.ceil((p.scav.at - Date.now() - clockSkew) / 1000);
@@ -292,7 +299,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   const levelBar = (side) => { const x = whose(p, side).xp, l = levelAs(p, side), a = levelXp(l), b = levelXp(l + 1); return h('div.xp', { title: `${Math.round(x - a)} / ${b - a} xp` }, h('u', { style: `width:${(x - a) / (b - a) * 100}%` })); };
 
   let wants = () => [], supplyNeeds=[];
-  const desk=(tab,id)=>modal(dispatchDesk({studio:shelter?.inspect,profile:()=>p,team:()=>sq,map:()=>st.map,now:mailNow,want,goal:goalLine},tab,id));
+  const desk=(tab,id)=>modal(dispatchDesk({studio:shelter?.inspect,profile:()=>p,team:()=>sq,map:()=>st.map,now:mailNow,want,goal:goalLine},tab,id),'counter');
   const deskButton=(tab,title='Supply desk')=>h('button.small',{onclick:()=>desk(tab)},title);
   const base = {
     highlight:it=>st.tab==='stash'&&stashFilter.need&&matchesNeed(it,stashFilter.need),
@@ -329,7 +336,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       if(d.type==='weapon')rows.push(['Weapon care',()=>maintenance(ops(),[item]),true]);
       if (item.maxDurability && item.durability < item.maxDurability - 0.5) rows.push(['Repair...', () => repairBox(item), true]);
       if (CURRENCIES.includes(item.id)) rows.push([`Change all your ${d.name} to marks`, () => want('exchange', { id: item.id }, 'cash')]);
-      if (d.type === 'doc') rows.push(['Read', () => modal(h('div.paper', {}, h('h3', {}, d.name), h('p', {}, d.desc))), true]);
+      if (d.type === 'doc') rows.push(['Read', () => modal(h('div.paper', {}, h('h3', {}, d.name), h('p', {}, d.desc)), 'unfold'), true]);
       if (at?.root === 'stash' && at.entry && sq?.members.some(m=>!m.you && m.here && !m.raid))
         rows.push(['Mail to squadmate', () => compose(item), true]);
       const best = bestOffer(p, item,rotation(mailNow()));
@@ -376,15 +383,26 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     return h('div.col.scroll.stash-pane.'+name,{},tools,...context,grid);
   }
   /** Dress from the stash and its boxes: kitUp.js. */
-  const kitUp=async()=>{await dress(()=>p,ask,savedRules(),company());ui('good');};
+  const kitUp=async()=>{
+    const token=p.token;
+    let moved=false, failed=false;
+    await dress(()=>p,async (op,args)=>{
+      const r=await ask(op,args);
+      if(r.err)failed=true; else moved=true;
+      return r;
+    },savedRules(),company());
+    if(token===p?.token)ui(moved?'kit':failed?'bad':'click');
+  };
 
   /** Anybody to get up, or to be got up by: friends, or whoever you hired. */
   const company=()=>(sq?.members?.length||0)>1||going(p).length>0;
   /** How much Kit up packs and Unpack leaves, from wherever you are in the menu. */
   function openKitSettings() {
+    ui('toggle');
     modal(kitSettings({kit:()=>{closeModal();runStashAction(kitUp);},unpack:()=>{closeModal();openDump();}}));
   }
   function openDump() {
+    ui('cloth');
     modal(dumpPanel(p,company(),async (args,left)=>{
       const r=await want('dump',args);
       if(!r.err) {
@@ -443,6 +461,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       symbol('mail'),h('span',{},'Mail'),badge(count,'deliveries and unread messages'));
   };
   function notifications(){
+    ui('unfold');
     modal(updates(p,alerts,crafts,rewards,mailNow(),{
       mail:()=>{closeModal();openMail();},
       quest:(q,side,done=false)=>{closeModal();resetFilters(journal);st.finished=done;st.side=side;st.task=q.id;go('tasks');},
@@ -452,6 +471,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   }
   function closeMail() {
     const returnToMail=inbox?.contains(document.activeElement);
+    if(inbox?.isConnected)ui('fold');
     inbox?.remove(); inbox=null; state=null;
     if(returnToMail)top.querySelector('.mail-link')?.focus({preventScroll:true});
   }
@@ -510,6 +530,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   function openMail(history=false) {
     closeMenu(); hideTip();
     if (!inbox) {
+      ui('unfold');
       state={filter:null,uid:null,r:0};
       inbox=h('div.modal.post-office',{tabIndex:-1,onkeydown:e=>{
         if(box||!dismissKey(e))return;
@@ -579,7 +600,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     e.preventDefault();e.stopPropagation();
     return true;
   }
-  function modal(content) {
+  function modal(content, cue) {
+    if(cue)ui(cue);
     closeModal();
     box=h('div.modal',{tabIndex:-1,onclick:e=>{if(e.target===box)closeModal();},
       onkeydown:e=>{if(dismissKey(e))closeModal();}
@@ -599,6 +621,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   }
 
   function service(){
+    ui('drawer');
     const guns=WEAPON_SLOTS.map(k=>p.inv.equip[k]).filter(Boolean);
     maintenance(ops(),guns);
   }
@@ -806,7 +829,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const squadPanel = squadBox(sq, { befriend: befriend(friends, note), compose, link: sq?.members[0].you ? link : null, now: mailNow, solo, live: solo && sq?.members[0].you ? live : 'live', act: squadDo, modal, close: closeModal, late: (map) => onDeploy({ map, role: sq.lateRole || 'pmc', squad: true }) });
       function panel(name) {
         if(name==='kit'){go('stash',null,'kit');return;}
-        ui('click');
+        ui(name==='region'?'map':name==='jobs'?'unfold':'click');
         st.panel=name;
         draw();
         page.querySelector(name ? '.station-back' : '.choose-route')?.focus({preventScroll:true});
@@ -821,7 +844,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           :sq?.members.length>3?'Crew stays home with four or more players'
           :scavSquad&&p.scav.rep<0?'Weasel crew needs rep 0'
           :crewFor(p,scavSquad).some(q=>q.out)?'Your crew is recovering':'Your crew stays home';
-        return h('button.crew-line',{onclick:()=>{ui('click');st.station='crew';st.campDesk=true;go('bivouac');}},status);
+        return h('button.crew-line',{onclick:()=>{st.station='crew';st.campDesk=true;go('bivouac');}},status);
       };
       const seeCoat=()=>shelter?.inspect && p.coat && h('button.next-coat',{onclick:()=>modal(nextCoat(p,shelter.inspect,closeModal))},'See your next Weasel kit');
       const inspect=()=>shelter?.inspect && h('button.inspect-kit',{onclick:()=>modal(inspectKit(p,shelter.inspect,closeModal))},'Inspect');
@@ -1010,7 +1033,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const status=(job,stage)=>alerts.tasks.get(job.id)==='Hand in'?'delivery':stage;
       const label={new:'New',active:'In progress',delivery:'Hand in',ready:'Report back',done:'✓ Finished',shut:'Locked'};
       const card=([k,ks])=>h(`button.tk.${ks}${alerts.tasks.get(k.id)==='Hand in'?'.delivery':''}${k === q ? '.on' : ''}`,
-        {'data-job':status(k,ks),ariaPressed:String(k===q),onclick:()=>{st.task=k.id; ui('click'); draw();const pane=page.querySelector('.letter');if(pane)pane.scrollTop=0;}},
+        {'data-job':status(k,ks),ariaPressed:String(k===q),onclick:()=>{st.task=k.id; ui('paper'); draw();const pane=page.querySelector('.letter');if(pane)pane.scrollTop=0;}},
         h('b',{'data-track':questTone(k.side,storyQuest(k))},(journal.pins.has(k.id)?'⚑ ':'')+(storyQuest(k)?'★ ':'')+k.name),h('span',{},k.chapter
           ? 'Ch. '+k.chapter+' · '+mapDef(k.goals.find(g=>g.map).map).name
           : k.nightChapter ? 'Ch. '+k.nightChapter+' · '+mapDef(k.district).name
@@ -1159,7 +1182,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     top.replaceChildren(...menuBar({
       tab:st.tab,panel:st.panel,money:p.money,alerts,badge,mail:mailButton(),find:findAction,
       updates:h('button.updates-open',{onclick:notifications,title:'Notifications','aria-label':'Notifications','aria-haspopup':'dialog'},symbol('bell')),
-      settings:openSettings,wallet:()=>{ui('click');moneyBox();},
+      settings:openSettings,wallet:()=>{ui('unfold');moneyBox();},
       select:id=>{
         if(id==='bivouac')st.campDesk=false;
         if(id==='tasks'&&alerts.tasks.size&&st.tab!=='tasks'){

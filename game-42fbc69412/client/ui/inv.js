@@ -1,3 +1,4 @@
+import { lidCue } from '../menuAudio.js';
 import { isWear } from '../../shared/items/lineSupply.js';
 import { SLOT_NAME, emptyGear, equipmentGrid, scaleEquippedArt } from './equipmentGrid.js';
 import { treatmentBadges, treatmentText, treatmentNote } from './treatment.js';
@@ -186,7 +187,7 @@ const topLid = () => lids.at(-1) || null;
 const sortable = (item, at) => !!host?.sortPack && at?.root === 'stash' && opens(item, at) && item.pack?.items.length > 1;
 /** A button on the thing itself, so that nobody has to find it in a menu. */
 function lidOn(tile, item) {
-  const n = item.pack?.items.length, open = () => { hideTip(); ui('click'); openPack(item.uid); };
+  const n = item.pack?.items.length, open = () => { hideTip(); openPack(item.uid); };
   tile.querySelector('.n.in')?.remove();
   tile.append(h('button.lid', { onpointerdown: (e) => { if (e.button === 0) e.stopPropagation(); }, onclick: (e) => { e.stopPropagation(); open(); } }, n ? `Open ${n}` : 'Open'));
   tile.ondblclick = open;
@@ -209,7 +210,7 @@ export function closePack(uid = null) {
 /** With more than two open, one button for the lot. */
 function allLid() {
   shelf?.querySelector('.close-lids')?.remove();
-  if (lids.length > 2 && shelf?.isConnected) shelf.append(h('button.small.close-lids', { onclick: () => { ui('click'); closePack(); } }, `Close all ${lids.length}`));
+  if (lids.length > 2 && shelf?.isConnected) shelf.append(h('button.small.close-lids', { onclick: () => { dismissPack(); } }, `Close all ${lids.length}`));
 }
 const fit = (v, size, room) => Math.max(4, Math.min(v, room - size - 4));
 /** Somewhere for a new one: at the bottom in the middle (at the left where there is little room), or beside those already open, or else a step down from the last. */
@@ -237,8 +238,19 @@ window.addEventListener('pointermove', (e) => { if (moving?.id === e.pointerId) 
 for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, (e) => { if (moving?.id === e.pointerId) { const b = lids.find((q) => q.uid === moving.uid)?.el.getBoundingClientRect(); if (b) spots.set(moving.uid, { x: b.left, y: b.top }); moving = null; refreshPack(); } });
 window.addEventListener('resize', () => lids.forEach(placeLid));
 /** One more, on top. */
+function lidSound(uid, open) {
+  const at = host && locate(host.ctx(), uid);
+  if (at) ui(lidCue(itemDef(at.item.id), open));
+}
+function dismissPack(uid = null) {
+  lidSound(uid ?? topLid()?.uid, false);
+  closePack(uid);
+}
 function openPack(uid) {
-  if (!lids.some(q => q.uid === uid)) lids.push({ uid, el: null });
+  if (!lids.some(q => q.uid === uid)) {
+    lids.push({ uid, el: null });
+    lidSound(uid, true);
+  }
   refreshPack(); raise(uid); if (topLid()?.uid === uid) onOpen?.(topLid().el);
 }
 let onOpen = null;
@@ -253,13 +265,13 @@ function refreshPack() {
 }
 function drawLid(q) {
   const uid = q.uid, at = host && locate(host.ctx(), uid); if (!at || !opens(at.item, at)) { closePack(uid); return; }
-  const tight = squeezed(host.ctx(), uid), was = q.el, d = itemDef(at.item.id), top = was?.scrollTop || 0, lid = q.el = h('div.packwin', { style: `z-index:${45 + lids.indexOf(q)}` }, h('div.head', { onpointerdown: (e) => grabLid(e, uid), title: 'Drag to move' }, h('i.grip'), ...(d.lineSupply?[h('img',{src:icon(d.id),height:30,width:36,alt:'',draggable:false,style:'object-fit:contain'})]:[]), h('b', {}, d.name), ...(sortable(at.item, at) ? [h('button.small', { title: 'Biggest first, close together', onclick: () => { ui('click'); host.sortPack(uid); } }, 'Sort')] : []), h('button.small', { onclick: () => { ui('click'); closePack(uid); } }, 'Close')), gridEl(inside(at.item), `pack:${uid}`), h('p.hint', {}, (d.takes ? d.desc.split('.')[0]+'. ' : '')+(tight ? `Squeezed inside another bag: ${tight[0]} of ${tight[1]} slots used. ` : '')+'Outlined items fit here.'+(host.fills && !touchLayout ? ' Shift-click puts them in.' : '')));
+  const tight = squeezed(host.ctx(), uid), was = q.el, d = itemDef(at.item.id), top = was?.scrollTop || 0, lid = q.el = h('div.packwin', { style: `z-index:${45 + lids.indexOf(q)}` }, h('div.head', { onpointerdown: (e) => grabLid(e, uid), title: 'Drag to move' }, h('i.grip'), ...(d.lineSupply?[h('img',{src:icon(d.id),height:30,width:36,alt:'',draggable:false,style:'object-fit:contain'})]:[]), h('b', {}, d.name), ...(sortable(at.item, at) ? [h('button.small', { title: 'Biggest first, close together', onclick: () => { host.sortPack(uid); } }, 'Sort')] : []), h('button.small', { onclick: () => { dismissPack(uid); } }, 'Close')), gridEl(inside(at.item), `pack:${uid}`), h('p.hint', {}, (d.takes ? d.desc.split('.')[0]+'. ' : '')+(tight ? `Squeezed inside another bag: ${tight[0]} of ${tight[1]} slots used. ` : '')+'Outlined items fit here.'+(host.fills && !touchLayout ? ' Shift-click puts them in.' : '')));
   lid.addEventListener('pointerdown', () => raise(uid), true);
   if (was) was.replaceWith(lid); else { if (!shelf?.isConnected) document.body.append(shelf = h('div.lids')); shelf.append(lid); }
   lid.scrollTop = top; placeLid(q);
   queueMicrotask(showFits);
 }
-window.addEventListener('keydown', (e) => { if (lids.length && !menu && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); closePack(topLid().uid); } }, true);
+window.addEventListener('keydown', (e) => { if (lids.length && !menu && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); dismissPack(topLid().uid); } }, true);
 
 // ---------------------------------------------------------------------------
 // Dragging
@@ -281,7 +293,7 @@ function down(e, item, r, el) {
   if (drag || e.button !== 0 || !host) return;
   e.preventDefault(); closeMenu();
   if (e.shiftKey) {
-    hideTip(); ui('move');
+    hideTip();
     const into=openFor(item.uid);
     if (into) host.move(item.uid,{c:'pack:'+into.uid}); else host.quick(item.uid);
     return;
@@ -408,14 +420,13 @@ window.addEventListener('pointerup', e => {
   if (!d.live || (d.touch && !d.moved)) {
     if (d.touch && host) {
       const at = locate(host.ctx(), d.item.uid);
-      if (at?.root === 'loot' && !d.live) { ui('move'); host.quick(d.item.uid); }
+      if (at?.root === 'loot' && !d.live) { host.quick(d.item.uid); }
       else if (at) openMenu(e, d.item, true);
     }
     return;
   }
   const to = d.to;
   if (!to) { redraw?.(); return; }
-  ui('move');
   if ((to.load || to.insert) && locate(host.ctx(), d.item.uid)?.root === 'loot') { host.quick(d.item.uid); return; }
   if (to.insert) host.service('insert', { uid: to.insert, part: d.item.uid });
   else if (to.load) host.load(to.load, d.item.id);
@@ -439,6 +450,7 @@ window.addEventListener('pointerdown', (e) => { if (menu && !menu.contains(e.tar
 function openMenu(e, item, finger = false) {
   closeMenu(); hideTip();
   if (!host) return;
+  ui('click');
   showCompatibility(item);
   menuFor = { uid: item.uid, x: e.clientX, y: e.clientY, said: null };
   menu = h('div.menu'); const since = performance.now(); let same = finger;
@@ -553,7 +565,7 @@ export function refreshMenu() {
   if (said === menuFor.said) { menu.firstChild.replaceWith(head); return; }
   menuFor.said = said;
   menu.replaceChildren(head, ...rows.map(([t, f], i) => h('button', { disabled: !f, onclick: async () => {
-    const [, f, away] = menuFor.rows[i]; ui('click');
+    const [, f, away] = menuFor.rows[i];
     if (away) { closeMenu(); f(); } else { await f(); refreshMenu(); }
   } }, t)));
   if (touchLayout) menu.append(h('button', { onclick: closeMenu }, 'Close'));

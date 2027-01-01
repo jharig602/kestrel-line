@@ -4,7 +4,7 @@ import { displayPanel } from './display.js';
 import { h } from './dom.js';
 import { movementPanel } from './movement.js';
 import { canLock, wantsLock, setLock } from '../mouseLock.js';
-import { audio, setVolume, setBus } from '../audio.js';
+import { audio, setVolume, setBus, ui } from '../audio.js';
 import { stepsRow } from './firstSteps.js';
 import { faults } from '../faults.js';
 
@@ -44,7 +44,7 @@ function mixer() {
 }
 
 function mouseRow() {
-  const b=h('button',{type:'button',onclick:()=>{setLock(!wantsLock());draw();}});
+  const b=h('button',{type:'button',onclick:()=>{setLock(!wantsLock());ui('toggle');draw();}});
   function draw() {
     const on=wantsLock();
     b.textContent='Keep the mouse in the window · '+(on?'On':'Off');
@@ -98,7 +98,7 @@ export function settings({pads,editControls,onMovement,aimSetting,raids}) {
     page.replaceChildren(views[name]());
     page.scrollTop=0;
   }
-  for(const name of Object.keys(views))group.append(h('button',{value:name,onclick:()=>select(name)},name));
+  for(const name of Object.keys(views))group.append(h('button',{value:name,onclick:()=>{ui('click');select(name);}},name));
   select('Audio');
   return h('section.settings',{},h('h3',{},'Settings'),group,page);
 }

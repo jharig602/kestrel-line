@@ -1,3 +1,4 @@
+import { ui } from '../audio.js';
 import { scaleEquippedArt } from './equipmentGrid.js';
 import { insuranceMark } from './insurance.js';
 import { h } from './dom.js';
@@ -48,20 +49,20 @@ export function locker(inv, stash, grid, state, open, insured, actions) {
       if(e.key==='Escape' && !e.isComposing && !(state.text||state.group||state.fit||state.need))return;
       e.stopPropagation();
       if(e.isComposing)return;
-      if(e.key==='Escape'){e.preventDefault();reset();}
-      if(e.key==='Enter'){e.preventDefault();step(e.shiftKey?-1:1);}
+      if(e.key==='Escape'){e.preventDefault();ui('click');reset();}
+      if(e.key==='Enter'){e.preventDefault();ui('click');step(e.shiftKey?-1:1);}
     }});
   const fit=gun && h('button.small',{'aria-pressed':String(!!state.fit),title:'Matching magazines, rounds and attachments',
-    onclick:()=>{state.fit=!state.fit;update(true);}},'Fits gun');
+    onclick:()=>{ui('toggle');state.fit=!state.fit;update(true);}},'Fits gun');
   const pick=gun && h('select.locker-pick',{'aria-label':'Match to weapon',onchange:()=>{
-    state.uid=pick.value;state.fit=true;update(true);
+    ui('click');state.uid=pick.value;state.fit=true;update(true);
   }},guns.map(i=>h('option',{value:i.uid,selected:i.uid===gun.uid},itemDef(i.id).name)));
   const group=h('select.locker-group',{'aria-label':'Filter stash',onchange:()=>{
-    state.group=group.value;update(true);
+    ui('click');state.group=group.value;update(true);
   }},filters.map(([value,label])=>h('option',{value,selected:value===(state.group||'')},label)));
-  const arrow=(dir,label)=>h('button.locker-jump',{'aria-label':label,title:label,onclick:()=>step(dir)},dir<0?'‹':'›');
+  const arrow=(dir,label)=>h('button.locker-jump',{'aria-label':label,title:label,onclick:()=>{ui('click');step(dir);}},dir<0?'‹':'›');
   const prev=arrow(-1,'Previous match'), next=arrow(1,'Next match');
-  const clear=h('button.locker-clear',{onclick:reset,'aria-label':'Clear stash filters'},'Clear');
+  const clear=h('button.locker-clear',{onclick:()=>{ui('click');reset();},'aria-label':'Clear stash filters'},'Clear');
   const where=h('div.locker-where',{'aria-live':'polite'});
   const nav=h('div.locker-nav',{},prev,matches,next,clear);
   const guide=h('aside.load-guide');
@@ -75,7 +76,7 @@ export function locker(inv, stash, grid, state, open, insured, actions) {
     actions.rules&&h('button.small.kit-rules',{onclick:actions.rules,title:'How much Kit up packs and Unpack leaves on you'},'Kit settings'),
     h('button.small.tidy-stash',{disabled:actions.busy,onclick:actions.tidy,title:actions.sectionCount?'File gear in its own box, then its section, then Overflow':'File loose items in cases and sort the stash'},'Tidy up'));
   const toggle=h('button.small.stash-filter-toggle',{onclick:()=>{
-    state.expanded=!state.expanded;
+    ui('toggle');state.expanded=!state.expanded;
     disclosure();
   }});
   const tools=h('div.kit-tools.locker-tools',{},buttons,toggle,

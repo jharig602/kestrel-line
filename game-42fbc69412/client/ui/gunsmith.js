@@ -1,5 +1,5 @@
 import { seatedShut } from '../../shared/items/magazines.js';
-import { handling } from '../audio.js';
+import { handling, ui } from '../audio.js';
 import { insuranceMark } from './insurance.js';
 import { hardwareKg } from '../../shared/sim/weapon.js';
 import { ACTION } from '../../shared/tuning.js';
@@ -42,6 +42,7 @@ function compareReadings(base,trial=base) {
 // Keep only ids while the authoritative inventory can be replaced underneath us.
 export function openBench(host, uid) {
   closeBench();
+  ui('drawer');
   let tab = 'Ammo', waiting = false, message = '', parent = null;
   let partQuery='',slotFilter='',expanded=false,ownedOnly=false;
   let confirmSlot = -1, shown, model, live = null;

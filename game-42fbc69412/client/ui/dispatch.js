@@ -1,3 +1,4 @@
+import { ui } from '../audio.js';
 import { forecastPrice } from '../../shared/data/dispatch.js';
 import { rosterPanel } from './roster.js';
 import { h, mk } from './dom.js';
@@ -31,7 +32,7 @@ export function dispatchDesk({studio,profile,team,map,now,want,goal},tab,chosen)
   const body=h('div.dispatch-body'),tabs=h('div.dispatch-tabs'),balance=h('span'),status=h('div.dispatch-status',{'aria-live':'polite'});
   const root=h('div.dispatch',{},h('div.dispatch-header',{},'Supply desk',balance),tabs,status,body);
   let busy=false,query='',review=false;
-  function open(next){roster.close();tab=next;review=false;query='';chosen=null;status.textContent='';draw();}
+  function open(next){ui('click');roster.close();tab=next;review=false;query='';chosen=null;status.textContent='';draw();}
   async function act(op,args={},message='Updated'){
     if(busy)return;
     busy=true;
@@ -66,7 +67,7 @@ export function dispatchDesk({studio,profile,team,map,now,want,goal},tab,chosen)
       function refresh(limit=20){
         const q=query.trim().toLowerCase(),matches=items.filter(id=>(name(id)+' '+id).toLowerCase().includes(q));
         list.replaceChildren(...matches.slice(0,limit).map(render));
-        if(matches.length>limit)list.append(btn('More · '+(matches.length-limit),()=>refresh(limit+30)));
+        if(matches.length>limit)list.append(btn('More · '+(matches.length-limit),()=>{ui('paper');refresh(limit+30);}));
         if(!matches.length)list.append('No matches');
       }
       refresh();show(input,list);
@@ -217,7 +218,7 @@ export function dispatchDesk({studio,profile,team,map,now,want,goal},tab,chosen)
       search(catalog,id=>{
         const d=itemDef(id);
         return row((seen.has(id)?'✓ ':'')+name(id),d.type+' · '+d.w+'×'+d.h+' · '+mk(d.price)+' base · '+mk(d.price/(d.w*d.h))+' per slot',
-          btn('Wishlist',()=>{tab='Stash';review=false;query='';chosen=id;draw();}));
+          btn('Wishlist',()=>{ui('paper');tab='Stash';review=false;query='';chosen=id;draw();}));
       });
     }
     body.scrollTop=top;

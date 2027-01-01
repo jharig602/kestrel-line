@@ -1,3 +1,4 @@
+import { ui } from '../audio.js';
 import {h} from './dom.js';
 import {icon} from './icons.js';
 import {itemDef} from '../../shared/items/registry.js';
@@ -13,6 +14,7 @@ export function savedRules() {
 function rulesForm(rules,changed){
   const actions=h('div.dump-filters'),button=(label,onclick)=>h('button',{onclick},label);
   function change(k,v){
+    ui(k==='always' ? (v.length>rules.always.length?'lock':'unlock') : 'toggle');
     rules[k]=v;
     try {localStorage.setItem(key,JSON.stringify(dumpRules(rules)));}catch{}
     changed();

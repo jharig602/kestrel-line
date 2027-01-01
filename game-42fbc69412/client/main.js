@@ -1,3 +1,4 @@
+import { directMove } from './menuAudio.js';
 import { reloadInput } from './reloadInput.js';
 import { faults, watchFaults } from './faults.js';
 import { fieldRoute } from './ui/fieldRoute.js';
@@ -162,7 +163,7 @@ let quiet = false;
 const inBox = (uid) => game.mode === 'raid' && game.bagOpen && !!game.box && locate(bagHost.ctx(), uid)?.root === 'loot';
 const pointer = makePointer({
   back: () => { if (game.mode === 'raid' && !game.result) tap('escape', true); }, close: () => { if (game.mode === 'raid' && !game.result) tap('escape', true); }, cell: () => CELL,
-  take(el) { if (!el || !inBox(el._inventoryUid)) return false; if (!bagHost.queueNumber(el._inventoryUid)) { sound.ui('move'); bagHost.quick(el._inventoryUid); } lead.took(el); return true; },
+  take(el) { if (!el || !inBox(el._inventoryUid)) return false; if (!bagHost.queueNumber(el._inventoryUid)) { bagHost.quick(el._inventoryUid); } lead.took(el); return true; },
   start: (top, long) => (top.matches('.bagscreen') && game.box ? false : top.matches('.bagscreen') ? top.querySelector('[data-c="bag"] .item,[data-c="pockets"] .item,.item') : startOf(top, long)),
   all() { if (game.mode !== 'raid' || !game.bagOpen || !game.box) return false; takeAll(); return true; },
 });
@@ -726,10 +727,17 @@ function onSnapshot(snap) {
 const instantSounds = {eject:'mag',
   passSupply:'take', deployTool:'device', tow:'pull', lootPing:'radio'};
 async function doing(op, args) {
-  const map=game.map, r=await net.ask(op,args);
+  const map=game.map;
+  let moveCue;
+  if (op==='move' && game.inv) {
+    const ctx=bagHost.ctx(), at=locate(ctx,args.uid);
+    if (at) moveCue=directMove(at,args.to,itemDef(at.item.id),ctx);
+  }
+  const r=await net.ask(op,args);
   if (r.err) { sound.ui('bad'); hud.say(r.err,'bad'); }
   else if (game.mode==='raid' && map===game.map && !game.result && !game.watching) {
-    if(op==='drone') sound.handling(args.do==='launch'?'device':'tick');
+    if(moveCue && !['transfer','backpack','pack'].includes(game.action?.kind)) sound.ui(moveCue);
+    else if(op==='drone') sound.handling(args.do==='launch'?'device':'tick');
     else if(op==='throw') sound.throwRelease();
     else if(Object.hasOwn(instantSounds,op)) sound.handling(instantSounds[op]);
   }
@@ -920,7 +928,6 @@ const bagHost = {
 
 /** Everything in here there is room for. The server puts it in order and takes as long over it as it would by hand. */
 function takeAll() {
-  sound.ui('move');
   return doing('takeAll', { first: [...everyItem({ loot: game.box?.grid })].filter((it) => game.wants(it)?.length).map((it) => it.uid) });
 }
 

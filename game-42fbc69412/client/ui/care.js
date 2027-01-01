@@ -60,7 +60,7 @@ export function makeCare(get, now, want) {
       g.set(s.nums); body.update(healthOf(s.body).parts); line.textContent = words(s);
       bill.hidden = isWhole(s.body); bill.disabled = s.p.money < cost; bill.textContent = `Ridgeway sees to all of it: ${mk(cost)}`; bill.onclick = () => want('patch', {}, 'cash');
       if (key === shown) return; shown = key;
-      things.replaceChildren(...(list.length ? list.map(({ it, d, n }) => h('button.careuse', { onclick: (e) => { e.currentTarget.disabled = true; want(d.eat ? 'eat' : 'heal', { uid: it.uid }, 'good'); } }, h('img', { src: icon(it.id), alt: '' }), h('span', {}, d.name, n > 1 && ` x${n}`,treatmentBadges(d)), h('em', {}, d.eat ? (d.eat.food > 0 ? 'Eat' : 'Drink') : d.pool ? `${Math.ceil(it.left)} left` : 'Use')))
+      things.replaceChildren(...(list.length ? list.map(({ it, d, n }) => h('button.careuse', { onclick: (e) => { e.currentTarget.disabled = true; want(d.eat ? 'eat' : 'heal', { uid: it.uid }, d.eat ? (d.eat.food > 0 ? 'bite' : 'sip') : 'good'); } }, h('img', { src: icon(it.id), alt: '' }), h('span', {}, d.name, n > 1 && ` x${n}`,treatmentBadges(d)), h('em', {}, d.eat ? (d.eat.food > 0 ? 'Eat' : 'Drink') : d.pool ? `${Math.ceil(it.left)} left` : 'Use')))
         : [h('p.hint', {}, s.left ? 'Nothing. Ridgeway sells medicine, water and food, and time does the rest.' : 'You are fit and fed. Nothing to do.')]));
     };
     el.tick(); return el;

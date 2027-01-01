@@ -1,5 +1,6 @@
 import { manualCycles, fireContacts } from './rifleEffects.js';
 import { fieldAudio } from './fieldAudio.js';
+import { createMenuAudio } from './menuAudio.js';
 import { createFoley } from './foley.js';
 import { bootContact } from './bootAudio.js';
 import { soundtrack } from './score.js';
@@ -151,6 +152,8 @@ const fragments = new Map([
   ...['wood','earth','steel','stone'].map(k => ['case ' + k, ['casing', k, true]]),
   ['skip', ['skip']],
 ]);
+const menuCue = createMenuAudio({ place, play, hiss, tone });
+
 const put = (key, fn, x) => {
   if (fn === 'place') { const b = ac.createBuffer(2, x[0].length, ac.sampleRate); b.copyToChannel(x[0], 0); b.copyToChannel(x[1], 1); rooms[key].conv.buffer = b; return; }
   [x] = x; const b = ac.createBuffer(1, x.length, ac.sampleRate); b.copyToChannel(x, 0); if (!shelf.has(key)) shelf.set(key, []); shelf.get(key).push(b); };
@@ -567,7 +570,8 @@ export function objective() {
 
 /** Paper, cloth, and metal boxes. Nothing in a depot plays a tune. */
 export function ui(kind) {
-  if (!ac) return;
+  if (!ac || ac.state !== 'running') return;
+  if (!['dispatch','tick','cash','good','lost'].includes(kind)) return menuCue(ac, kind);
   const t = ac.currentTime, p = place(0, 0.24, 9000, 0);
   const paper = (at, g = 0.6) => hiss(t + at, 0.11, { type: 'bandpass', f: 2600, f2: 1300, q: 0.6, g, a: 0.02 }, p);
   if (kind === 'dispatch') {
@@ -575,9 +579,7 @@ export function ui(kind) {
     play('radio',p,{g:mobile?.62:.82,at:.045});
     return;
   }
-  if (kind === 'click' || kind === 'tick') play('tick', p, { g: 0.7 });
-  else if (kind === 'move') hiss(t, 0.08, { type: 'bandpass', f: 1200, f2: 600, q: 0.8, g: 0.8, a: 0.012 }, p);
-  else if (kind === 'bad') { play('thud', p, { g: 0.9 }); play('thud', p, { at: 0.1, g: 0.7 }); }
+  if (kind === 'tick') play('tick', p, { g: 0.7 });
   else if (kind === 'cash') { paper(0); paper(0.09, 0.45); play('mag', p, { at: 0.2, g: 0.5 }); }
   else if (kind === 'good') { paper(0, 0.4); play('deep', p, { at: 0.12, g: 1.3 }); play('mag', p, { at: 0.13, g: 0.4 }); }
   else if (kind === 'lost') { play('deep', p, { g: 1.8 }); tone(t + 0.05, 2.4, 58, 55, 0.7, p); hiss(t, 2, { f: 380, f2: 90, g: 0.5, a: 0.3 }, p); }
