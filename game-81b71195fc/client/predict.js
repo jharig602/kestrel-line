@@ -144,9 +144,9 @@ export function applySnapshot(pred, snap, map, nowMs) {
   // The position buffer can briefly hold the last known pose. A queued
   // extraction must not start during that hold after the shooter vanished.
   if(pred.remotes)for(const r of pred.remotes.values()){
-    if(r.latest?.squadGun && r.samples.at(-1)?.tick!==snap.tick){
+    if((r.latest?.squadGun || r.latest?.enemyGun) && r.samples.at(-1)?.tick!==snap.tick){
       r.gunShots=null;
-      r.latest={...r.latest,squadGun:null};
+      r.latest={...r.latest,squadGun:null,enemyGun:null};
     }
   }
 
@@ -261,10 +261,11 @@ function recordRemote(pred, a, tick) {
   }
   // A slow render can receive several snapshots at once. Queue only
   // recent visible triggers. Never replay them after losing sight.
-  if(!a.squadGun)r.gunShots=null;
-  else if(a.squadGun.fired && tick>(r.lastShot??-1)){
+  const gun=a.squadGun || a.enemyGun;
+  if(!gun)r.gunShots=null;
+  else if(gun.fired && tick>(r.lastShot??-1)){
     r.lastShot=tick;
-    (r.gunShots??=[]).push({tick,locked:a.squadGun.locked});
+    (r.gunShots??=[]).push({tick,locked:gun.locked});
     if(r.gunShots.length>4)r.gunShots.shift();
   }
   r.latest = a;
@@ -286,12 +287,13 @@ function recordRemote(pred, a, tick) {
  */
 export function visibleRemote(r, renderTick) {
   const a=sampleRemote(r,renderTick);
-  const state=r.latest?.squadGun;
+  const state=r.latest?.enemyGun || r.latest?.squadGun;
   if(!a || !a.alive || a.perception!==2)return a;
-  if(!state)return a.squadGun ? {...a,squadGun:null} : a;
+  if(!state)return a.squadGun || a.enemyGun ? {...a,squadGun:null,enemyGun:null} : a;
   const shots=r.gunShots?.filter(s=>renderTick-s.tick<SIM.HZ*.25);
   r.gunShots=null;
-  return {...a,squadGun:{locked:state.locked,shots}};
+  const pose={locked:state.locked,shots};
+  return r.latest.enemyGun ? {...a,enemyGun:pose} : {...a,squadGun:pose};
 }
 
 export function sampleRemote(r, renderTick) {

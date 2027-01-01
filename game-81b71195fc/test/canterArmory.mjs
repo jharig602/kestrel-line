@@ -104,7 +104,7 @@ for(const d of itemsWhere(o=>o.type==='weapon')){
     stows++;
   }
 }
-assert.equal(mounts,517);assert.equal(stows,142);
+assert.equal(mounts,618);assert.equal(stows,168);
 for(const [key,value] of originals)assert.deepEqual(partModel(key),value,key+' cache changed');
 // The lower clamp clears the projecting belt boxes. Its upper lip retains
 // the exact factory hardpoint and the outside dimensions of the loose rail.

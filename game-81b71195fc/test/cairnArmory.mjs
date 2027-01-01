@@ -125,7 +125,7 @@ for(const d of guns){
 }
 assert.deepEqual([...reach].sort((a,b)=>a-b),[80,134,163]);
 assert.deepEqual(partModel(railway,true),stock);
-assert.equal(mounts,392);assert.equal(axes,213);
+assert.equal(mounts,468);assert.equal(axes,252);
 for(const floor of [false,true])for(const studio of [false,true]){
   const body=fieldModel(appearance(cairn),false,floor,studio);
   const half=studio?17:floor?16:16.55;

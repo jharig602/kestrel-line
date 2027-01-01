@@ -30,6 +30,11 @@ export const RARITY = ['Common', 'Uncommon', 'Rare', 'Exotic', 'Unique'];
 
 const W = (w, h, price, rarity) => ({ w, h, price, rarity });
 const WEAPON_META = {
+  'carbine-nightmail':W(4,2,148000,4), 'smg-lowtide':W(3,2,132000,4), 'shotgun-highwater':W(5,1,126000,4),
+  'rifle-oldgrowth':W(5,2,154000,4), 'rifle-foolsgold':W(4,2,162000,4), 'carbine-callsign':W(4,2,151000,4),
+  'smg-roomservice':W(3,2,139000,4), 'rifle-lockdown':W(5,2,158000,4),
+  'carbine-tern':W(4,2,37200,1), 'pistol-hornet':W(2,1,18400,1), 'carbine-moth':W(4,2,49800,2),
+  'rifle-saddler':W(5,1,21600,1), 'rifle-boulder':W(5,2,112000,3),
   'carbine-rook':W(4,2,35400,1), 'carbine-basin':W(5,2,54200,2),
   'smg-spur':W(3,2,21800,1), 'smg-kite':W(3,2,37200,2),
   'shotgun-boar':W(5,2,29400,2), 'rifle-rampart':W(5,2,58400,2),
@@ -99,7 +104,7 @@ const D = {};
 const put = (id, o) => { if (D[id]) throw new Error(`Two items are called ${id}`); D[id] = { id, w: 1, h: 1, rarity: 0, kg: 0.2, stack: 1, ...o }; };
 
 for (const [id, d] of Object.entries(WEAPONS)) {
-  const magId = d.pellets > 1 && !d.boxed || d.cylinder ? null : 'mag-' + id;
+  const magId = d.shellTime || d.pellets > 1 && !d.boxed || d.cylinder ? null : 'mag-' + id;
   if (magId) put(magId, { type: 'magazine', name: d.name + ' · ' + d.magSize + ' rd', gunId: id,
     capacity: d.magSize, price: 300 + d.magSize * 20, kg: .07 + .004 * d.magSize,
     desc: 'Detachable magazine for the ' + d.name + '. Load matching ' + d.calibre + ' rounds.' });

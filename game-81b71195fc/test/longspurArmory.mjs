@@ -97,8 +97,8 @@ for(const d of itemsWhere(o=>o.type==='weapon')){
   assert(size.x<weaponLengths[d.id]+.25&&size.y<.25&&size.z<.49,d.id);
   stows++;
 }
-assert.equal(mounts,71);
-assert.equal(stows,71);
+assert.equal(mounts,84);
+assert.equal(stows,84);
 for(const [key,value] of originals)assert.deepEqual(partModel(key),value,key+' cache changed');
 
 // Every level of detail must retain the original envelope and reload seat.

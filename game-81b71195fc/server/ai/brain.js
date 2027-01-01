@@ -856,7 +856,7 @@ function sense(raid, bot) {
     const incoming = t < bot.alertUntil && Math.abs(angleDelta(bearing,bot.incoming)) < .48;
     const muzzle = o.weapon?.mods?.muzzle;
     const flash = muzzle && itemDef(muzzle.id);
-    const firing = o.weapon?.sinceShot < .36 && (flash?.flare ?? flash?.loud ?? 1) > .4;
+    const firing = o.weapon?.sinceShot < .36 && (flash?.flare ?? flash?.loud ?? weapon(o.weapon.id).hush ?? 1) > .4;
     // How forgiving the map is ends where the shooting starts: whoever is firing at them is looked for in earnest.
     const firedOn = you && t - bot.alarmAt < BOT.STUNG && Math.abs(angleDelta(bearing, bot.incoming)) < BOT.STUNG_CONE;
     // Whoever has a light on is behind it.
@@ -1476,14 +1476,14 @@ export function driveBot(raid, bot) {
     if (w.justFired && o.kind === 'player') shotAt(raid, o);
     if (bot.rest > 0) bot.rest -= dt;
     else if (fresh && onIt && w.mag > 0 && !w.reloading && !squadInTheWay(raid, bot, a.aim, d)) {
-      const auto = w.mode === FIRE_MODE.AUTO;
-      if (bot.burst <= 0) bot.burst = auto ? raid.rng.int(...bot.skill.burst) + (d < 8 && o.kind !== 'player' ? 3 : 0) : 1;
+      const auto = w.mode === FIRE_MODE.AUTO, threes = w.mode === FIRE_MODE.BURST;
+      if (bot.burst <= 0) bot.burst = auto ? raid.rng.int(...bot.skill.burst) + (d < 8 && o.kind !== 'player' ? 3 : 0) : threes ? def.burst : 1;
       if (auto && bot.burst > 3 && lowOnRounds(bot)) bot.burst = 2;
       // Feet still, gun still, then the trigger.
       if (bot.state === 'fight' && !bot.path && d > AIMING.POINT_BLANK) { cmd.mx *= AIMING.PLANT; cmd.my *= AIMING.PLANT; }
       if (tooWild(bot, cmd, d, alert || t - Math.max(bot.alarmAt, bot.hurtAt) < 3)) bot.pull = false; else { if (auto || !bot.pull) cmd.buttons |= BTN.FIRE; bot.pull = !bot.pull; }
       if (w.justFired && --bot.burst <= 0) {
-        bot.rest = raid.rng.range(...bot.skill.rest) * (1 + (mercy(raid, o, bot) - 1) * BOT.PAUSE) * (auto ? 1 : 0.55) * (0.6 + d / 40 + upClose(o, d) * 0.7);
+        bot.rest = raid.rng.range(...bot.skill.rest) * (1 + (mercy(raid, o, bot) - 1) * BOT.PAUSE) * (auto ? 1 : threes ? 0.8 : 0.55) * (0.6 + d / 40 + upClose(o, d) * 0.7);
       }
     }
   }

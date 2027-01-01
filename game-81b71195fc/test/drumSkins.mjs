@@ -29,6 +29,6 @@ for(const d of itemsWhere(d=>d.drum&&d.gunId!=='carbine-line')){
     n++;
   }
 }
-assert.equal(n,100);
+assert.equal(n,124);
 console.log(n,'drum silhouettes, 25 loose models and matching seated lower profiles verified');
 

@@ -17,7 +17,7 @@ assert(weaponIds().length < HUSHED, 'a gun with a can on must not sound like ano
 assert.equal(new Set(weaponIds().flatMap((id) => [gunTag(id, false), gunTag(id, true)])).size, weaponIds().length * 2);
 for (const [id, d] of Object.entries(WEAPONS)) {
   assert(GUNS[id] && weaponLengths[id] && finishes[id], `${id} has a sound, a length and a look`);
-  const box = !(d.pellets > 1 && !d.boxed) && !d.cylinder; assert.equal(!!ITEMS[id].magId, box, `${id} has magazines if it takes them`);
+  const box = !(d.pellets > 1 && !d.boxed) && !d.cylinder && !d.shellTime; assert.equal(!!ITEMS[id].magId, box, `${id} has magazines if it takes them`);
   if (d.boxed) assert(!d.shellTime && ITEMS[ITEMS[id].reserveId].capacity === d.magSize * 2, `${id} fills up at once`);
   assert(AMMO[defaultAmmo(id)], id);
 }

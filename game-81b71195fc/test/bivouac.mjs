@@ -59,16 +59,18 @@ for (const [id,spec] of Object.entries(WEAPONS)) {
   const before=structuredClone(ctx), sim=practice(ctx,gun,'Paper',2);
   const aim=emptyCommand(1,0);
   sim.tick({...aim,buttons:BTN.FIRE|BTN.ADS});
-  assert.equal(sim.score.shots,1);
-  assert.equal(sim.actor.weapon.mag,gun.mag-1);
+  const pull=gun.mode==='burst'?spec.burst:1;   // some send three to a pull
+  for(let t=1;t<pull*6;t++)sim.tick(aim);
+  assert.equal(sim.score.shots,pull);
+  assert.equal(sim.actor.weapon.mag,gun.mag-pull);
   sim.tick({...aim,buttons:BTN.RELOAD});
   for(let t=0;t<180;t++) sim.tick(aim);
   assert.equal(sim.actor.weapon.mag,gun.mag);
-  assert.equal(sim.score.hits,1,id);
+  assert.equal(sim.score.hits,pull,id);
   assert([10,25].includes(sim.score.metres));
   assert.deepEqual(ctx,before);
 }
-assert.equal(xl,56);
+assert.equal(xl,67);
 // Practice uses real movement, cover and projectile flight on its own clock.
 const trainee=newProfile('Range');
 const primary=trainee.inv.equip.primary;

@@ -1,7 +1,7 @@
 import {series,scales} from './series.js';
 // Visual treatments for the Kestrel catalogue. Keep colour identity at pack
 // scale, but distinguish wood, coated furniture, rubber and exposed metal.
-const wood=new Set(('mk3 union fjord zarya volna crane marshal wren bison torch stub twin line basin drift registrar rattle larch pike spruce kestrel signal ash heath farm drover bell alder').split(' '));
+const wood=new Set(('mk3 union fjord zarya volna crane marshal wren bison torch stub twin line basin drift oldgrowth saddler highwater registrar rattle larch pike spruce kestrel signal ash heath farm drover bell alder').split(' '));
 const satin=new Set('gilt registrar bell marshal bison crane brno breakwater ash heath'.split(' '));
 const graphite=0x192025,steel=0x59636a,light=0x99a4a4,bronze=0xbd9051;
 export function treatment(id){
@@ -14,7 +14,7 @@ export function treatment(id){
 const slides={
  mk3:[6,4,14,0], union:[8,5,25,1], fjord:[11,7,11,2], gilt:[15,6,33,3],
  zarya:[8,6,13,1], volna:[5,4,20,2], jade:[9,5,25,3], crane:[7,7,31,0],
- brno:[5,6,28,2], adler:[10,8,19,3], needle:[7,9,22,1]
+ brno:[5,6,28,2], adler:[10,8,19,3], needle:[7,9,22,1], hornet:[9,8,16,2]
 };
 export function sidearm(key,end,metal,{panel,box,stud,tube}){
  const [shoulder,n,beak,style]=slides[key];

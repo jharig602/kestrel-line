@@ -6,9 +6,9 @@ import {equipmentTools} from './equipment.js';
 const paper=0xffedc8, ink=0x0a1017, brass=0xd69949, nickel=0xcbd5d2;
 const designs={
   '12g-magnum':    ['shell','12','buck', 0x8d2924,0xffc548,0xd64829],
-  '12g-flechette': ['shell','12','dart', 0x135948,0x85ffae,0x218755],
+  '12g-flechette': ['shell','12','dart', 0x135948,0x85ffae,0x1f9a4f],
   '12g-ripper':    ['shell','12','claw', 0x47253d,0xff90ac,0xb4365b],
-  '12g-ap':        ['shell','12','pierce',0x26335d,0xa3c2ff,0x3343a3],
+  '12g-ap':        ['shell','12','pierce',0x26335d,0xa3c2ff,0x3b46c9],
   '12g-fire':      ['shell','12','flame',0x48272a,0xff9147,0xf24819],
   '20g-magnum':    ['shell','20','buck', 0x885222,0xffe880,0xe0b132],
   '20g-ap':        ['shell','20','pierce',0x234947,0xe8e765,0xdac23e],

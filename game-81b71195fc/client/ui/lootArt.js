@@ -15,6 +15,7 @@ const atlases = [
 ];
 import { EVIDENCE, BOSS_FILES } from '../../shared/data/evidence.js';
 import { KEYS } from '../../shared/data/fieldwork.js';
+import { ITEMS } from '../../shared/items/registry.js';
 export const artwork = new Map();
 const loaded = new Map();
 for (const [file, items] of atlases) {
@@ -47,7 +48,7 @@ for(const [key,art] of Object.entries({trailmix:'rusks',pinetea:'coffee',chowder
 // Share the four magazine shells. Each gets a weapon-specific band and
 // the extended version gets a second stripe when the icon is rendered.
 export const magazineBands = {
-  'shotgun-sluice':'#4d6470','shotgun-thresher':'#a07a3e','shotgun-plover':'#9a7448','pistol-needle':'#3d5a63','smg-stoker':'#6d4a35','carbine-bearing':'#5c6b52','rifle-lantern':'#a9986b','rifle-curlew':'#b98a4e','rifle-thistle':'#5a3626','rifle-skua':'#67756a','rifle-gannet':'#cfc5ab',
+  'shotgun-sluice':'#4d6470','shotgun-thresher':'#a07a3e','shotgun-plover':'#9a7448','pistol-needle':'#3d5a63','smg-stoker':'#6d4a35','carbine-bearing':'#5c6b52','rifle-lantern':'#a9986b','rifle-curlew':'#b98a4e','rifle-thistle':'#5a3626','rifle-skua':'#67756a','rifle-gannet':'#cfc5ab','carbine-nightmail':'#6f2f2a','smg-lowtide':'#3f6d63','shotgun-highwater':'#3b2a22','rifle-oldgrowth':'#4a3323','rifle-foolsgold':'#3d3a36','carbine-callsign':'#69726f','smg-roomservice':'#5c1f24','rifle-lockdown':'#3c536b','carbine-tern':'#9aa4a4','pistol-hornet':'#8a6a2c','carbine-moth':'#7a6a55','rifle-saddler':'#7a4528','rifle-boulder':'#7c7f7a',
   'carbine-rook':'#2d566b',
   'carbine-basin':'#b9623e',
   'smg-spur':'#a08253',
@@ -82,7 +83,7 @@ export const magazineBands = {
 for (const gun of Object.keys(magazineBands)) {
   const family=gun.split('-')[0];
   const base={pistol:'pistol-mk3',smg:'smg-pipit',carbine:'carbine-line',rifle:'rifle-drift',shotgun:'rifle-drift'}[family];
-  for (const prefix of ['mag-','long-','reserve-']) artwork.set(prefix+gun,artwork.get('mag-'+base));
+  for (const prefix of ['mag-','long-','reserve-']) if (ITEMS[prefix+gun]) artwork.set(prefix+gun,artwork.get('mag-'+base)); // a tube has none
 }
 let onPaint;
 export function whenPainted(fn) { onPaint=fn; }

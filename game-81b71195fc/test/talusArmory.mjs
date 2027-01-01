@@ -135,5 +135,5 @@ for(const def of itemsWhere(d=>d.type==='weapon')){
 }
 assert.equal(origins.size,5);
 assert.equal(lengths.size,3);
-assert.equal(count,162);
+assert.equal(count,198);
 console.log('Talus, Bell, Signal, four magazines, 25 equipment states, ten pickups and',count,'Trail, Wire and Ridge mounts with stowed scale passed');

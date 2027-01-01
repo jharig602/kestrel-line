@@ -1,6 +1,19 @@
 // Cosmetic profiles shared by the field, armory and floor. Item data owns availability.
 export const profiles = {
   // Stand-ins until these have models of their own.
+  'carbine-nightmail': [398,0x6f2f2a,0x4e565c,70,'rail'],
+  'smg-lowtide': [372,0x3f6d63,0x6b7a78,74,'compact'],
+  'shotgun-highwater': [548,0x3b2a22,0x59666a,0,'pump'],
+  'rifle-oldgrowth': [506,0x4a3323,0x55614c,40,'hunter'],
+  'rifle-foolsgold': [432,0x3d3a36,0xa6a79f,52,'hunter'],
+  'carbine-callsign': [440,0x69726f,0x4b555b,56,'rail'],
+  'smg-roomservice': [286,0x5c1f24,0x3d4f66,62,'wire'],
+  'rifle-lockdown': [486,0x3c536b,0x6d767b,64,'rail'],
+  'carbine-tern': [448,0x9aa4a4,0x3a4247,60,'rail'],
+  'pistol-hornet': [188,0x8a6a2c,0x3b4045,26,'pistol'],
+  'carbine-moth': [452,0x7a6a55,0x5d5a52,56,'rail'],
+  'rifle-saddler': [496,0x7a4528,0x4a5258,0,'pump'],
+  'rifle-boulder': [556,0x7c7f7a,0x50575a,86,'rail'],
   'shotgun-sluice': [488,0x4d6470,0x7d878b,66,'rail'],
   'shotgun-thresher': [512,0x3f4247,0xa07a3e,78,'rail'],
   'shotgun-plover': [452,0x9a7448,0x6b7478,58,'rail'],
@@ -46,6 +59,19 @@ const colors={
   'shotgun-sluice':0x8fb9c9, 'shotgun-thresher':0xe2a94e, 'shotgun-plover':0xdcbc86, 'pistol-needle':0x86c5cf,
   'smg-stoker':0xe08a4b, 'carbine-bearing':0xbcd094, 'rifle-lantern':0xf0dc9a,
   'rifle-curlew':0xf2c98a, 'rifle-thistle':0xb99ad6, 'rifle-skua':0xa9c9b4, 'rifle-gannet':0xefe7cf,
+  'carbine-nightmail':0xe06a4e,
+  'smg-lowtide':0x8fd6c4,
+  'shotgun-highwater':0x86b9b0,
+  'rifle-oldgrowth':0xa9bf7c,
+  'rifle-foolsgold':0xe2c65a,
+  'carbine-callsign':0xd8dcc8,
+  'smg-roomservice':0xe0b964,
+  'rifle-lockdown':0x9db7cf,
+  'carbine-tern':0xe3ecec,
+  'pistol-hornet':0xf0c04a,
+  'carbine-moth':0xcdb994,
+  'rifle-saddler':0xd9a065,
+  'rifle-boulder':0xc9ccc2,
 };
 
 // Model the signature parts as convex castings. The bench builds both sides,
@@ -73,13 +99,22 @@ export function detailing(item, {box, panel, tube, stud}, {x,front,end,kind,meta
     if(long)tube(end-30,-6,28,5,steel);
     return;
   }
-  const stock=!mods?.stock, machine=id==='rifle-hail'||id==='rifle-sleet'||id==='rifle-anvil';
+  // A silencer that is part of the gun: a sleeve over the barrel, ringed where it unscrews.
+  const sleeve={'smg-lowtide':0x2f5149,'rifle-oldgrowth':0x46523a,'carbine-moth':0x5f5444}[id];
+  if(sleeve){
+    const long=Math.max(70,end-front-118);
+    tube(end-long-4,0,long,10.6,sleeve);tube(end-long-7,0,5,11.6,ink);tube(end-8,0,5,11.4,steel);
+    for(let i=0;i<3;i++)tube(end-long+14+i*9,0,2.4,11.1,ink);
+  }
+  // What moves when it fires.
+  const bolt=(draw)=>{const from=faces.length;draw();for(let i=from;i<faces.length;i++)faces[i].stroke=true;};
+  const stock=!mods?.stock, machine=id==='rifle-hail'||id==='rifle-sleet'||id==='rifle-anvil'||id==='rifle-boulder';
   if(machine){
-    const heavy=id==='rifle-anvil';
+    const heavy=id==='rifle-anvil'||id==='rifle-boulder';
     // Large articulated feed cover and rear latch, with a stamped belt box.
     rib(x+3,-18,112,27,30,heavy?0x535a49:0x406274);
     rib(x+11,-11,86,15,32,ink);
-    box(x+15,-7,46,7,33,metal);
+    bolt(()=>box(x+15,-7,46,7,33,metal));
     for(let i=0;i<4;i++)vent(x+68+6*i,-8,3,9,34,accent);
     box(x+6,9,108,7,25,oxide);
     const span=heavy?163:130;
@@ -109,11 +144,11 @@ export function detailing(item, {box, panel, tube, stud}, {x,front,end,kind,meta
     panel([[x+24,-23],[x+30,-28],[x+41,-24],[x+39,-17],[x+28,-15]],12,ink,20);
     for(let i=0;i<3;i++)tube(front+span+i*6,0,3,9,i===1?accent:oxide);
     tube(end-59,0,31,6,steel);tube(end-53,0,3,7,accent);
-  } else if(id==='shotgun-alder'||id==='shotgun-weir'||id==='shotgun-boar'){
+  } else if(id==='shotgun-alder'||id==='shotgun-weir'||id==='shotgun-boar'||id==='shotgun-highwater'||id==='rifle-saddler'){
     const alder=id==='shotgun-alder';
     rib(x+3,-22,93,30,28,alder?0x875132:0x35433d);
     rib(x+44,-7,49,13,29,ink);
-    box(x+49,-4,30,6,30,metal);
+    bolt(()=>box(x+49,-4,30,6,30,metal));
     box(x+78,-3,6,5,31,copper);
     for(const offset of [14,29])pin(x+offset,-11);
     tube(end-69,-16,10,10,steel);tube(end-34,-16,12,9,oxide);
@@ -131,7 +166,7 @@ export function detailing(item, {box, panel, tube, stud}, {x,front,end,kind,meta
     const small=kind==='wire'||kind==='compact', summit=id==='carbine-summit';
 
     rib(x+1,-19,117,29,28.6,small?wood:metal);
-    rib(x+57,-8,52,14,29,ink);box(x+65,-4,31,7,30,steel);
+    rib(x+57,-8,52,14,29,ink);bolt(()=>box(x+65,-4,31,7,30,steel));
     box(x+64,-4,4,7,31,accent);
     for(let i=0;i<3;i++)vent(x+9+7*i,-13,4,16,30,ink);
     if(summit)tube(end-64,0,8,10,accent);

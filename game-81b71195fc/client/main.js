@@ -1252,7 +1252,7 @@ function renderOnce(now) {
         const muzzle=q.muzzle(), d=Math.hypot(muzzle.x-e.x,muzzle.z-e.y);
         if(d<best){best=d;shooter=q;}
       }
-      if(shooter && !shooter.squadGun)shooter.fire(shooter.look[2]);
+      if(shooter && !shooter.remoteGun)shooter.fire(shooter.look[2]);
     }
   }
   if (pred.freshEvents.length) {

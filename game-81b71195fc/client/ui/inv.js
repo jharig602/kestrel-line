@@ -689,7 +689,7 @@ export function describe(item) {
     const story = storyOf(item); if (story) out.push(h('div.gun-story', {}, story.kills > 0 && notches(story), h('small', {}, inWords(item).join(' · '))));
     if(fitted.length) out.push(h('div.kit-fit.yes',{},fitted.map(m=>itemDef(m.id).name).join(' · ')));
     if (item.layers) out.push(h('div.sub', {}, 'Fires first · '+feedText(item)));
-    out.push(h('div.sub', {}, `${d.sidearm ? 'Sidearm · ' : ''}${w.calibre} · ${w.modes.map((m) => (m === 'auto' ? 'automatic' : 'single')).join(' / ')} · ${item.magazine === null ? 'No magazine' : item.mag ? itemDef(item.ammoId).name : 'Empty'}`),
+    out.push(h('div.sub', {}, `${d.sidearm ? 'Sidearm · ' : ''}${w.calibre} · ${w.modes.map((m) => (m === 'auto' ? 'automatic' : m === 'burst' ? `${w.burst}-round burst` : 'single')).join(' / ')} · ${item.magazine === null ? 'No magazine' : item.mag ? itemDef(item.ammoId).name : 'Empty'}`), w.hush && h('div.sub', {}, 'Built-in silencer'),
       bar('Accuracy', 1 - w.spread * fx.spread * fx.ads / 0.075, `${(w.spread * fx.spread * fx.ads * 57.3).toFixed(1)}°`), bar('Fire rate', w.rpm / 900, `${w.rpm} rpm`),
       bar('Recoil', w.recoilPerShot * fx.recoil / 0.09, w.recoilPerShot * fx.recoil < 0.018 ? 'low' : w.recoilPerShot * fx.recoil < 0.032 ? 'medium' : 'high'), bar('Handling', w.ergonomics, ''),
       bar('Condition', item.durability / 100, `${Math.round(item.durability)}/${Math.round(item.maxDurability)}`));

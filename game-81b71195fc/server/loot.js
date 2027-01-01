@@ -320,17 +320,17 @@ export function looseItem(rng, danger = 1) {
  */
 const KITS = {
   scav: {
-    weapon: [['smg-stoker',3], ['shotgun-plover',3], ['smg-spur',4], ['shotgun-boar',3], ['shotgun-alder',7], ['smg-shrew',3], ['carbine-talus',1], ['smg-pipit', 7], ['carbine-rime', 4], ['smg-rattle', 18], ['shotgun-farm', 22], ['pistol-mk3', 18], ['carbine-line', 20], ['shotgun-drover', 9], ['smg-cutter', 4], ['carbine-marker', 2.5], ['rifle-kestrel', 2]],
+    weapon: [['rifle-saddler',4], ['smg-stoker',3], ['shotgun-plover',3], ['smg-spur',4], ['shotgun-boar',3], ['shotgun-alder',7], ['smg-shrew',3], ['carbine-talus',1], ['smg-pipit', 7], ['carbine-rime', 4], ['smg-rattle', 18], ['shotgun-farm', 22], ['pistol-mk3', 18], ['carbine-line', 20], ['shotgun-drover', 9], ['smg-cutter', 4], ['carbine-marker', 2.5], ['rifle-kestrel', 2]],
     body: [[null, 48], ['rig-canvas', 38], ['rig-scout', 11], ['rig-linesman', 1.5]], helmet: [[null, 56], ['helm-liner', 36], ['helm-signals', 7], ['helm-breaker', 1]],
     bag: [[null, 38], ['bag-sling', 42], ['bag-day', 16], ['bag-line', 3], ['bag-freight', 0.8]], cond: [0.25, 0.8], extra: [1, 4], hot: 0.06, odd: 0.25, optic: 0.06, muzzle: 0.07, side: 0.1,
   },
   contractor: {
-    weapon: [['rifle-curlew',2], ['rifle-thistle',2], ['shotgun-sluice',4], ['carbine-bearing',4], ['rifle-lantern',4], ['carbine-rook',5], ['rifle-rampart',3], ['smg-kite',4], ['shotgun-weir',3], ['carbine-summit',5], ['smg-swift',5], ['rifle-cirque',2], ['rifle-sleet',2], ['shotgun-bell', 6], ['rifle-signal', 4], ['carbine-switch', 8], ['carbine-marker', 21], ['smg-cutter', 20], ['rifle-kestrel', 12], ['rifle-drift', 14], ['shotgun-drover', 13], ['carbine-line', 10]],
+    weapon: [['carbine-tern',5], ['carbine-moth',3], ['rifle-saddler',2], ['rifle-curlew',2], ['rifle-thistle',2], ['shotgun-sluice',4], ['carbine-bearing',4], ['rifle-lantern',4], ['carbine-rook',5], ['rifle-rampart',3], ['smg-kite',4], ['shotgun-weir',3], ['carbine-summit',5], ['smg-swift',5], ['rifle-cirque',2], ['rifle-sleet',2], ['shotgun-bell', 6], ['rifle-signal', 4], ['carbine-switch', 8], ['carbine-marker', 21], ['smg-cutter', 20], ['rifle-kestrel', 12], ['rifle-drift', 14], ['shotgun-drover', 13], ['carbine-line', 10]],
     body: [['rig-scout', 42], ['rig-linesman', 34], ['rig-quartermaster', 11], ['rig-canvas', 11], ['rig-revetment', 1.5]], helmet: [['helm-signals', 50], ['helm-breaker', 28], [null, 22]],
     bag: [['bag-day', 44], ['bag-line', 28], ['bag-sling', 18], ['bag-freight', 4], [null, 6]], cond: [0.5, 0.98], extra: [2, 5], hot: 0.28, odd: 0.4, optic: 0.45, muzzle: 0.35, side: 0.35,
   },
   guard: {
-    weapon: [['rifle-skua',2], ['shotgun-thresher',2], ['carbine-bearing',3], ['carbine-basin',5], ['rifle-ash',2], ['rifle-hail',3], ['rifle-anvil',3], ['rifle-spire',2], ['carbine-talus',5], ['carbine-marker', 34], ['smg-cutter', 28], ['shotgun-drover', 20], ['rifle-drift', 16], ['rifle-kestrel', 6]],
+    weapon: [['rifle-boulder',2], ['carbine-tern',4], ['carbine-moth',2], ['rifle-skua',2], ['shotgun-thresher',2], ['carbine-bearing',3], ['carbine-basin',5], ['rifle-ash',2], ['rifle-hail',3], ['rifle-anvil',3], ['rifle-spire',2], ['carbine-talus',5], ['carbine-marker', 34], ['smg-cutter', 28], ['shotgun-drover', 20], ['rifle-drift', 16], ['rifle-kestrel', 6]],
     body: [['rig-scout', 40], ['rig-linesman', 55], ['rig-quartermaster', 5]], helmet: [['helm-signals', 56], ['helm-breaker', 32], [null, 12]],
     bag: [['bag-day', 60], ['bag-line', 26], ['bag-sling', 14]], cond: [0.55, 0.92], extra: [1, 4], hot: 0.25, odd: 0.3, optic: 0.35, muzzle: 0.25, side: 0.25,
   },
@@ -364,15 +364,15 @@ function alternate(id,kind,boss,rng){
   return rng.pick(substitutes[id]);
 }
 const BOSS = {
-  switcher:{weapon:'carbine-marker',body:'rig-linesman',helmet:'helm-patrol',bag:'bag-day',ammo:'545-ap',carry:[['l-railclock',1],['key-bond',.45]]},
-  reed:{weapon:'smg-tug',body:'rig-quay',helmet:null,bag:'bag-courier',ammo:'9mm-steel',carry:[['l-watch',1],['med-case',.5]]},
-  flint:{weapon:'shotgun-bell',body:'rig-quay',helmet:null,bag:'bag-courier',ammo:'12g-slug',carry:[['l-chain',1],['mod-port',.6]]},
-  forester:{weapon:'carbine-larch',body:'rig-linesman',helmet:null,bag:'bag-line',ammo:'545-ap',carry:[['l-crest',1],['mod-scope',.5]]},
-  assay:{weapon:'rifle-pike',body:'rig-quartermaster',helmet:'helm-breaker',bag:'bag-freight',ammo:'762-ap',carry:[['l-geode',1],['l-goldbar',.45]]},
-  echo:{weapon:'rifle-signal',body:'rig-revetment',helmet:'helm-patrol',bag:'bag-day',ammo:'762-ap',carry:[['l-radio',1],['l-crypto',.5]]},
+  switcher:{weapon:'carbine-nightmail',body:'rig-linesman',helmet:'helm-patrol',bag:'bag-day',ammo:'545-ap',carry:[['l-railclock',1],['key-bond',.45]]},
+  reed:{weapon:'smg-lowtide',body:'rig-quay',helmet:null,bag:'bag-courier',ammo:'9mm-steel',carry:[['l-watch',1],['med-case',.5]]},
+  flint:{weapon:'shotgun-highwater',body:'rig-quay',helmet:null,bag:'bag-courier',ammo:'12g-slug',carry:[['l-chain',1],['mod-port',.6]]},
+  forester:{weapon:'rifle-oldgrowth',body:'rig-linesman',helmet:null,bag:'bag-line',ammo:'300-core',carry:[['l-crest',1],['mod-scope',.5]]},
+  assay:{weapon:'rifle-foolsgold',body:'rig-quartermaster',helmet:'helm-breaker',bag:'bag-freight',ammo:'50-ball',carry:[['l-geode',1],['l-goldbar',.45]]},
+  echo:{weapon:'carbine-callsign',body:'rig-revetment',helmet:'helm-patrol',bag:'bag-day',ammo:'556-tip',carry:[['l-radio',1],['l-crypto',.5]]},
   registrar: { weapon: 'rifle-registrar', body: 'rig-quartermaster', helmet: null, bag: 'bag-line', ammo: '762-ap', carry: [['key-registry', 0.5], ['doc-ledger', 0.6], ['l-goldbar', 0.6], ['mod-scope', 0.5]] },
-  concierge: { weapon: 'smg-cutter', body: 'rig-quartermaster', helmet: null, bag: 'bag-line', ammo: '9mm-steel', carry: [['key-suite', 0.5], ['doc-photo', 0.6], ['l-goldbar', 0.7], ['mod-can', 0.6], ['l-brandy', 1]] },
-  warden: { weapon: 'rifle-drift', body: 'rig-revetment', helmet: 'helm-breaker', bag: 'bag-freight', ammo: '762-ap', carry: [['key-pump', 0.5], ['doc-roll', 0.6], ['l-warhead', 0.4], ['l-crypto', 0.4]] },
+  concierge: { weapon: 'smg-roomservice', body: 'rig-quartermaster', helmet: null, bag: 'bag-line', ammo: '45-core', carry: [['key-suite', 0.5], ['doc-photo', 0.6], ['l-goldbar', 0.7], ['mod-can', 0.6], ['l-brandy', 1]] },
+  warden: { weapon: 'rifle-lockdown', body: 'rig-revetment', helmet: 'helm-breaker', bag: 'bag-freight', ammo: '762-ap', carry: [['key-pump', 0.5], ['doc-roll', 0.6], ['l-warhead', 0.4], ['l-crypto', 0.4]] },
 };
 const HOT = { '7.62×25':'762x25-steel', '.300':'300-core', '10mm':'10mm-core', '.45 ACP':'45-hp', '5.56':'556-tip', '5.7':'57-core', '20g':'20g-slug', '.338':'338-ap', '.300 Win Mag':'300wm-ap', '.50 BMG':'50bmg-ap', '6.8':'68-trace', '9mm': '9mm-steel', '5.45': '545-ap', '7.62': '762-ap', '12g': '12g-slug' };
 

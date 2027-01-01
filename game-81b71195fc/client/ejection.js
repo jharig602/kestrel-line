@@ -44,7 +44,7 @@ export function casePool(limit,hit,random=Math.random) {
       def,shell,radius,length,climate};
     position(c,a,map,loose);
     if(peer){
-      c.remote=true;c.source=peer;c.contact=peer.contact;
+      c.remote=true;c.enemy=!!peer.a.enemyGun;c.source=peer;c.contact=peer.contact;
     }else c.key=a.weapon.uid||def.id;
     c.loose=loose;
     cases.push(c);
@@ -150,7 +150,8 @@ export function casePool(limit,hit,random=Math.random) {
       const c=cases[i];
       if((c.life-=dt)<=0 || !map?.floors?.[c.z]){cases.splice(i,1);continue;}
       // Stop queued extractions when the rig disappears or changes gun.
-      // Cases already in flight continue on their own.
+      // Enemy cases also expire with sight so they cannot keep drawing
+      // or generating contacts once the shooter has left the view.
       const peer=c.source;
       if(peer && (peer.frame!==current || peers.get(peer.rig)!==peer || peer.a.z!==c.z)){
         cases.splice(i,1);continue;
@@ -174,7 +175,7 @@ export function casePool(limit,hit,random=Math.random) {
             const w=listener?.weapon;
             if(peer){
               position(c,peer.a,map,c.loose,peer.rig.port?.(peer.id));
-              c.source=null;
+              if(!c.enemy)c.source=null;
             }else if(w && (w.uid||w.id)===c.key && map.floors[listener.z])
               position(c,listener,map,c.loose,rig?.port?.(w.id));
           }

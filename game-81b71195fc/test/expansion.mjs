@@ -55,9 +55,10 @@ for(const [id,w] of Object.entries(WEAPONS)){
  assert.equal(stepWeapon(a,cmd,1/30),1,id);
  assert.equal(a.weapon.mag,w.magSize-1);
  a.reserve=itemDef(id).magId ? w.magSize : 1;cmd.buttons=BTN.RELOAD;
- for(let i=0;i<Math.ceil(w.reloadTime*30)+2;i++)stepWeapon(a,cmd,1/30);
+ for(let i=0;i<Math.ceil(w.reloadTime*30)+2+(w.burst?8:0);i++) // a burst finishes first
+  stepWeapon(a,cmd,1/30);
  assert.equal(a.weapon.mag,w.magSize,id);
- if(id!=='rifle-registrar'){
+ if(itemDef(id).rarity<4){ // what a boss carries is not for sale
    const p=newProfile('shop');p.money=200000;p.traders.vessel={rep:10,spent:1e6};
    assert.equal(buy(p,'vessel',id,1),null,id);
  }

@@ -85,7 +85,7 @@ for(const gun of itemsWhere(d=>d.type==='weapon')){
     assert(size.x<weaponLengths[id]+.25&&size.y<.25&&size.z<.46,id);
   }
 }
-assert.equal(mounts,713);
+assert.equal(mounts,852);
 for(const [id,original] of known)assert.deepEqual(partModel(id),original,id+' transformed cached faces');
 const boar='shotgun-boar',breaker='rifle-breakwater',mag=ITEMS[breaker].magId;
 assert.equal(WEAPONS[boar].magSize,9);

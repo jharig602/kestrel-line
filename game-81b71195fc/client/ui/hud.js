@@ -285,7 +285,7 @@ export function makeHud(root, fieldKit) {
         const source = {rig:'RIG',pockets:'POCKET',bag:'BAG',secure:'SAFE'}[me.magSource] || 'NEXT';
         el.res.textContent = me.reserve === null ? ' / ∞' : w.magazine !== undefined ? ` · ${source} ${me.reserve}` : ` / ${me.reserve}`;
         const automatic=def.modes.length>1?w.mode==='auto':def.modes[0]==='auto';
-        const fireMode=automatic?'Auto':'Single';
+        const fireMode=(w.mode||def.modes.at(-1))==='burst'?'Burst':automatic?'Auto':'Single';
         const load=w.mag>0?itemDef(w.ammoId).name:'';
         const cycling=w.reloading>0;
         const dry=!w.mag && me.reserve===0;

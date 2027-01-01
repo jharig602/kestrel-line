@@ -27,7 +27,7 @@ export function onFire(raid, actor, cmd, other = null, advance = null) {
   world.sounds.push(Object.assign(
     makeSound(NOISE.GUNSHOT, mx, my, actor.z, gunshotLoudness(def.calibre) * loud, actor.id, world.tick),
     { tag: gunTag(def.id, loud < 0.6), aim: actor.aim,
-      tone:signature(def,round,w.mods?.muzzle && itemDef(w.mods.muzzle.id)) },
+      tone:signature(def,round,w.mods?.muzzle ? itemDef(w.mods.muzzle.id) : def.hush ? { loud: def.hush } : null) },
   ));
 
   actor.firedAt = world.tick;
@@ -65,7 +65,7 @@ export function onFire(raid, actor, cmd, other = null, advance = null) {
       p.slope = Math.tan(Math.max(-1.5, Math.min(1.5,(cmd.pitch || 0)+vertical)));
       p.height = gunHeight(world.map,actor) + p.slope*Math.hypot(mx-shoulder.x,my-shoulder.y);
     }
-    p.weaponId = w.id; p.volley = volley;
+    p.weaponId = w.id; p.volley = volley; if (def.pierce) p.pen *= def.pierce;
     p.shotX = mx; p.shotY = my;
     advance?.(p);
     if (p.alive) world.projectiles.push(p);

@@ -16,7 +16,7 @@ import { joinRaid, createRaid, raidAsk, tickRaid, acceptCommands } from '../serv
 import { practice } from '../client/practice.js';
 
 const sides=itemsWhere(d=>d.sidearm);
-assert.equal(sides.length,17);
+assert.equal(sides.length,18);
 const stock=TRADERS.find(t=>t.id==='vessel').stock.flat();
 for(const d of itemsWhere(d=>d.type==='weapon')) {
   const it=makeItem(d.id);

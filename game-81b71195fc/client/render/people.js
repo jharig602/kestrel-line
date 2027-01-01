@@ -5,7 +5,7 @@ import {commandDress,commandCoat,commandHead} from './fieldCommand.js';
 import {fieldCoat,fieldSleeve,fieldLeg} from './fieldClothing.js';
 import {fieldHead} from './fieldFaces.js';
 import { wearPatrol, fieldEquipment, wearParcelGlove } from './patrolKit.js';
-import {issueJacket, issueSleeve, issueTrousers, issueBoot} from './operatorClothing.js';
+import {parkaSkirt, issueJacket, issueSleeve, issueTrousers, issueBoot} from './operatorClothing.js';
 import {opticPivot} from './bastionOptics.js';
 import {operatorHead} from './operatorHead.js';
 import {wearFinish,headwear} from './wearFinish.js';
@@ -55,11 +55,11 @@ const sealedHelmet=helm=>helm==='helm-lock'||helm==='helm-switchyard'||helm==='h
 const ownsFaceKit=helm=>sealedHelmet(helm)||(hasEquipment(helm)&&!fieldEquipment(helm));
 const HELM = { 'helm-patrol':'#846449', 'helm-liner': '#6e6655', 'helm-signals': '#56624a', 'helm-breaker': '#2f353c' };
 const BAG = { 'bag-courier':[.2,.49,.31,'#76504a'], 'bag-sling': [0.14, 0.26, 0.28, '#75654a'], 'bag-day': [0.18, 0.38, 0.31, '#4d5a49'], 'bag-line': [0.23, 0.48, 0.35, '#44505c'] };
-/** Hips, chest, head, gun, both legs, both arms, then the magazine and firing mechanism. */
+/** Hips, chest, head, gun, both legs, both arms, magazine, firing mechanism, palms and trigger finger. */
 const HIPS = 0, CHEST = 1, HEAD = 2, GUNS = 3, LEG = [4, 7];
 const HIP_Y = 0.865, THIGH = 0.41, SHIN = 0.4, HIP_Z = 0.095;
 const BIND = [[0, HIP_Y, 0], [0, 1, 0], [0.01, 1.45, 0], [0, 1.2, 0], ...[HIP_Z, -HIP_Z].flatMap((z) => [[0, HIP_Y, z], [0.012, HIP_Y - THIGH, z], [0, HIP_Y - THIGH - SHIN, z]]),
-  ...Array(4).fill([0,1,0]), [0,1.2,0], [0,1.2,0]];
+  ...Array(4).fill([0,1,0]), [0,1.2,0], [0,1.2,0], [0,1,0], [0,1,0], [.368,1.174,.083]];
 export const BONE_COUNT = BIND.length;
 
 /** Hard parts, and what every point of the body hangs from. */
@@ -113,6 +113,7 @@ const lengths = {
   'carbine-marker':0.82, 'rifle-kestrel':1.0, 'rifle-drift':0.88,
   'shotgun-sluice':0.93, 'shotgun-thresher':0.98, 'shotgun-plover':0.86, 'pistol-needle':0.27, 'smg-stoker':0.54, 'carbine-bearing':0.86, 'rifle-lantern':0.98,
   'rifle-curlew':1.01, 'rifle-thistle':1.10, 'rifle-skua':1.06, 'rifle-gannet':1.22,
+  'carbine-nightmail':0.74, 'smg-lowtide':0.69, 'shotgun-highwater':1.05, 'rifle-oldgrowth':0.98, 'rifle-foolsgold':0.84, 'carbine-callsign':0.84, 'smg-roomservice':0.54, 'rifle-lockdown':0.95, 'carbine-tern':0.86, 'pistol-hornet':0.28, 'carbine-moth':0.86, 'rifle-saddler':0.95, 'rifle-boulder':1.08,
   'rifle-registrar':1.06, 'shotgun-farm':0.86, 'shotgun-drover':0.92,
 };
 
@@ -126,9 +127,13 @@ const foreEndCenters={
   'smg-cutter':[223,98,1.137], 'smg-rattle':[221,98,1.137], 'smg-pipit':[213,98,1.137],
   'smg-kite':[220,98,1.133], 'smg-dart':[206,98,1.136], 'carbine-rook':[282,152,1.140]
 };
-export function fittedArmLayout(id,len=lengths[id]){
+export function fittedArmLayout(id,len=lengths[id],hold){
   const layout=armLayout(id,len);
-  if(foreEndCenters[id]){
+  if(hold?.style==='cup'){
+    layout[1][2]=[.344,1.131,.009];
+  }else if(hold && (hold.style!=='rail'||!foreEndCenters[id])){
+    layout[1][2]=[hold.x,1.2+hold.y,hold.style==='post'?.026:.038];
+  }else if(foreEndCenters[id]){
     const hand=layout[1][2];
     // Match heldWeapon's local grip and the palm's 20 mm wrist offset.
     const [center,trigger,height]=foreEndCenters[id];
@@ -140,9 +145,9 @@ export function fittedArmLayout(id,len=lengths[id]){
 
 // Curl the support fingers under the short handguard. Sculpt just this
 // patch at a finer spacing than the sleeve so the fingertips stay distinct.
-// All vertices stay on the support forearm during reloads and item use.
-function shortGrip(b,H,glove,held){
-  const palm=new Clay(.006);
+// The cuff stays on the forearm while the palm turns at the wrist.
+function shortGrip(b,H,glove,held,portrait){
+  const palm=new Clay(portrait ? .0045 : .008);
   const at=(x,y,z)=>[H[0]+x,H[1]+y,H[2]+z];
   const seam={...held,k:.0025};
   palm.slab(...at(.019,-.003,.001),.086,.049,.061,.021,glove,held);
@@ -154,7 +159,50 @@ function shortGrip(b,H,glove,held){
     palm.tube(root,knuckle,.012,.0107,glove,seam);
     palm.tube(knuckle,tip,.0107,.009,shade(glove,1.17),seam);
   }
-  palm.into(b,()=>[13]);
+  palm.into(b,()=>[17]);
+}
+
+// On a sidearm the support hand cups the shooting hand, below the
+// slide. On a front post the same fingers curl around a narrower stem.
+function wrapGrip(b,H,glove,held,portrait,cup){
+  const palm=new Clay(portrait ? .004 : .008);
+  const at=(x,y,z)=>[H[0]+x,H[1]+y,H[2]+z];
+  const seam={...held,k:.002},pad=shade(glove,.74);
+  palm.slab(...at(.013,0,-.005),.061,.077,.046,.02,glove,seam);
+  palm.tube(at(-.01,.005,-.004),at(.019,.035,-.004),.018,.015,glove,seam);
+  palm.tube(at(.019,.035,-.004),at(.066,.04,.005),.015,.01,glove,seam);
+  for(let j=0;j<4;j++){
+    const y=.026-.018*j,x=(cup?.064:.059)-[.003,0,.003,.011][j];
+    const knuckle=at(x,y-.003,.005);
+    const curl=at(x+.004,y-.005,cup?.039:.028);
+    palm.tube(at(.012,y,-.016),knuckle,.011,.0105,glove,seam);
+    palm.tube(knuckle,curl,.0105,.0095,shade(glove,1.17),seam);
+    palm.tube(curl,at(x-.016,y-.006,cup?.065:.052),.0095,.008,pad,seam);
+  }
+  palm.into(b,()=>[17]);
+}
+
+// Index the trigger finger at low ready. Wrap the lower fingers
+// around the grip and lay the index finger along the frame.
+function triggerGrip(b,H,colour,held,portrait){
+  const hand=new Clay(portrait ? .004 : .008);
+  const at=(x,y,z)=>[H[0]+x,H[1]+y,H[2]+z];
+  const patch={...held,k:.002},cuff=shade(colour,.73);
+  hand.slab(...at(.011,.003,.005),.065,.074,.058,.024,colour,patch);
+  hand.tube(at(.001,.008,-.01),at(.022,.036,-.023),.018,.014,colour,patch);
+  hand.tube(at(.022,.036,-.023),at(.051,.041,-.018),.014,.009,colour,patch);
+  for(let j=0;j<4;j++){
+    const y=.029-.019*j,x=[.057,.057,.053,.046][j];
+    const start=at(.015,y,.021),knuckle=at(x-.016,y,.028);
+    hand.tube(start,knuckle,.011,.0102,colour,patch);
+    hand.tube(knuckle,at(x,y-.002,.019),.0102,.009,shade(colour,1.21),patch);
+    if(!j)hand.tube(at(x,y,.019),at(x+.035,y+.008,.015),.009,.0075,colour,patch);
+    else hand.tube(at(x,y-.002,.019),at(x+.001,y,-.013),.009,.008,cuff,patch);
+    if(held!==SKINNED)hand.slab(...at(.022,y,.032),.02,.012,.006,.003,cuff,patch);
+  }
+  // Skin the index separately past its first joint. Keep the palm
+  // and the three fingers below it seated while the index curls.
+  hand.into(b,(x,y,z)=>[16,18,ease(.359,.38,x)*ease(1.161,1.171,y)*ease(.052,.067,z)]);
 }
 
 const tone = new THREE.Color();
@@ -171,7 +219,7 @@ const SOFT = { k: 0.07 }, SEWN = { k: 0.012 }, SKINNED = { k: 0.02, kind: 2 }, S
  * look = [id, kind, weapon, helmet, body, bag, bossId, team, mods, face, wear] as sent by the server.
  * Everything that is not gear is rolled from `face`, so everybody sees the same stranger.
  */
-export function shape(look, me) {
+export function shape(look, me, portrait=false) {
   const [ear,mask,eye,hand,foot]=(look[12]||[]).map(wearFinish);
   const kind = shownKind(look);
   const [, , gun, helm, rig, bag, boss, , mods = [], face = 0, wear = null] = look;
@@ -200,6 +248,10 @@ export function shape(look, me) {
   const fittedCoat = me && coatId === 'coat-issue';
   const fittedLegs = me && legId === 'legs-issue';
   const fittedBoots = me && !foot && bootId === 'feet-issue';
+  // Keep the named panels, cuts and pockets. Fit the underlying sleeves,
+  // trouser knees and leather uppers to the portrait skeleton.
+  const tailored=portrait && me && !!wear;
+  const bootUpper=fittedBoots || (tailored && !foot && boots!=='feet-felt' && boots!=='feet-marsh');
 
   // --- the trunk, and what is worn on it ---
   const deep = shade(coat, 0.72);
@@ -207,8 +259,13 @@ export function shape(look, me) {
     fieldCoat(b,cast);
     if(leader)commandCoat(b,cast);
   }
-  else if (fittedCoat) {
-    issueJacket(b, coat, shell, legs, !!rig);
+  else if (fittedCoat || (tailored && jacket==='coat-parka')) {
+    issueJacket(b, coat, shell, legs, !!rig,portrait);
+    if(jacket==='coat-parka'){
+      parkaSkirt(b,coat,shell);
+      t.ball(-.105,1.36,0,.092,.088,.165,coat,STUFF);
+      t.ring(-.056,1.426,0,.116,.156,.039,shell.tab,SEWN);
+    }
   } else {
   t.ball(0, 0.9, 0, 0.13, 0.14, 0.172, legs, SOFT); t.ball(0, 1.04, 0, 0.122, 0.17, 0.158, coat, SOFT);
   t.ball(0.005, 1.2, 0, 0.138, 0.19, 0.192, coat, SOFT); t.tube([-0.01, 1.335, -0.135], [-0.01, 1.335, 0.135], 0.076, 0.076, coat, { k: 0.09 });
@@ -373,7 +430,7 @@ export function shape(look, me) {
     if (local && r.chance(0.4)) b.bar([x - d / 2 - 0.05, 1.06 - h / 4, 0.05], [x - d / 2 - 0.05, 1.17 - h / 4, 0.05], 0.09, '#c4bfae');
   }
 
-  headInto(t, b, { cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: !wear && cut === 'parka' && !helm && r.chance(0.5) });
+  headInto(t, b, { portrait,cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: !wear && cut === 'parka' && !helm && r.chance(0.5) });
   if (t.lumps.length) t.into(b, (x, y) => (y > 1.43 ? [CHEST, HEAD, ease(1.43, 1.49, y)] : [HIPS, CHEST, ease(0.9, 1.1, y)]));
 
   // --- arms, holding whatever they hold ---
@@ -381,25 +438,28 @@ export function shape(look, me) {
   b.bone = GUNS;
   const tip = gun ? heldWeapon(b,gun,mods,look[11],y,gz,lengths[gun],true) : 0;
   const sleeve = cut === 'overalls' ? trim : coat, bare = !cast && !wear && soldier && !me && r.chance(0.22), fat = cut === 'puffer' ? 0.02 : cut === 'parka' ? 0.01 : 0, glove = hand?.c || (me || soldier ? '#2a2d30' : cast ? (r.chance(.5)?'#4b4236':skin) : r.chance(0.5) ? r.pick(HATS) : skin), held = glove === skin ? SKINNED : STUFF;
-  for (const [S,E,H,s] of fittedArmLayout(gun)) {
+  for (const [S,E,H,s] of fittedArmLayout(gun,lengths[gun],b.mounts?.hold)) {
     const a = new Clay();
     const mid = [E[0] + (H[0] - E[0]) * 0.72, E[1] + (H[1] - E[1]) * 0.72, E[2] + (H[2] - E[2]) * 0.72];
     const base=s===1 ? 10 : 12;
     if(cast){
       fieldSleeve(b,base,S,E,H,s,cast);
       a.tube(mid,H,.04,.036,glove,held);
-    } else if (fittedCoat) {
-      issueSleeve(b, base, S, E, H, s, coat, shell);
+    } else if (fittedCoat || tailored) {
+      issueSleeve(b, base, S, E, H, s, coat, shell, portrait);
       a.tube(mid, H, .04, .036, glove, SEWN);
     } else {
     a.tube(S, E, 0.071 + fat, 0.054 + fat, sleeve, SOFT); a.tube(E, mid, 0.053 + fat, 0.041 + fat, bare ? skin : sleeve, bare ? SKINNED : { k: 0.03 });
     if (cut === 'puffer') for (const q of [0.25, 0.55, 0.85]) a.ball(S[0] + (E[0] - S[0]) * q, S[1] + (E[1] - S[1]) * q, S[2] + (E[2] - S[2]) * q, 0.092, 0.075, 0.092, sleeve, { k: 0.008 });
     a.ball(mid[0], mid[1], mid[2], 0.05 + fat, 0.05 + fat, 0.05 + fat, bare ? glove : shade(sleeve, 0.74), SEWN); a.tube(mid, H, 0.034, 0.036, glove, held);
     }
-    const cradled=s<0 && foreEndCenters[gun];
+    const style=b.mounts?.hold?.style;
     const fittedGlove=hand?.recovered||fieldEquipment(hand?.id);
-    if(cradled)shortGrip(b,H,glove,held);
-    else if(!fittedGlove){
+    if(gun){
+      if(s>0)triggerGrip(b,H,glove,held,portrait);
+      else if(style==='post'||style==='cup')wrapGrip(b,H,glove,held,portrait,style==='cup');
+      else shortGrip(b,H,glove,held,portrait);
+    }else if(!fittedGlove){
       a.slab(H[0] + 0.02, H[1] + 0.005, H[2], 0.09, 0.068, 0.062, 0.028, glove, held);
       a.tube([H[0], H[1] + 0.01, H[2]], [H[0] + 0.05, H[1] + 0.045, H[2] - s * 0.03], 0.015, 0.013, glove, SEWN);
     }
@@ -415,7 +475,7 @@ export function shape(look, me) {
     // Shoulder signals are on the arms, outside even a heavy plate carrier.
     if (wear && !fittedCoat) {
       const z = S[2] + s*.044, x = S[0];
-      a.ball(x,1.338,z,.093,.079,.076,shell.panel,SEWN);
+      if(!tailored)a.ball(x,1.338,z,.093,.079,.076,shell.panel,SEWN);
       if (coatId==='coat-nine') {
         // Split the nine gold bars across both crimson epaulettes.
         const count=s>0?5:4;
@@ -426,7 +486,7 @@ export function shape(look, me) {
         a.slab(x,1.413,z,.12+shell.pattern*.009,.042,.119,.012,shell.panel,SEWN);
         for(let n=0;n<1+shell.pattern%3;n++) a.slab(x-.034+n*.03,1.438,z,.015,.01,.093,.004,shell.tab,SEWN);
       }
-      if (jacket === 'coat-issue' || jacket === 'coat-parka') {
+      if (!tailored && (jacket === 'coat-issue' || jacket === 'coat-parka')) {
         const top=jacket==='coat-parka'?1.436:1.414;
         a.slab(x,top,z,.126,.022,.069,.009,shade(coat,.58),SEWN);
         a.slab(x-.028,top+.012,z,.039,.015,.066,.006,shell.tab,SEWN);
@@ -451,7 +511,7 @@ export function shape(look, me) {
         for (const dx of [-.044,.035]) a.slab(x+dx,1.396,z,.045,.045,.147,.012,shell.tab,SEWN);
         a.ball(...E,.08,.086,.079,shell.panel,SEWN);
       } else if (jacket === 'coat-parka') {
-        a.ball(x,1.347,z,.11,.091,.098,coat,STUFF);
+        if(!tailored)a.ball(x,1.347,z,.11,.091,.098,coat,STUFF);
         a.ball(...mid,.068,.061,.061,shell.tab,SEWN);
       }
     } else if (!cast && soldier && !fittedCoat) { a.ball(S[0], S[1] + 0.012, S[2] + s * 0.018, 0.088, 0.075, 0.072, uniform[2], { k: 0.008 }); if (!bare) a.ball(E[0] - 0.01, E[1] - 0.01, E[2] + s * 0.012, 0.062, 0.062, 0.05, shade(uniform[2], 0.75), SEWN); }
@@ -474,22 +534,22 @@ export function shape(look, me) {
         b.bone=bone;
         b.bar(at(q),at(q+width),diameter,col);
       };
-      if (!cast && !fittedCoat) {
+      if (!cast && !fittedCoat && !tailored) {
       band(base,S,E,.47,.105,.146+fat*2,shade(sleeve,.54));
       band(base,S,E,.49,.042,.15+fat*2,me?'#af9663':shade(sleeve,1.45));
       }
       band(base+1,E,H,.62,.12,.112+fat*2,'#292e2d');
       if(me) {
         b.box(mid[0],mid[1]+.051+fat,mid[2],.033,.012,.061,'#867d61');
-        if(!cradled&&!fittedGlove)for(let k=0;k<3;k++)b.box(H[0]+.006+.019*k,H[1]+.036,H[2]+s*.012,.014,.011,.036,'#56554a');
+        if(!portrait&&!gun&&!fittedGlove)for(let k=0;k<3;k++)b.box(H[0]+.006+.019*k,H[1]+.036,H[2]+s*.012,.014,.011,.036,'#56554a');
       }
     }
-    if(fittedGlove)wearParcelGlove(b,base+1,H,s,cradled,hand.id);
+    if(fittedGlove)wearParcelGlove(b,gun?(s>0?16:17):base+1,H,s,!!gun,hand.id);
     else if(hand){
       b.bone=base+1;
       b.bar(mid,mid.map((v,j)=>v+(H[j]-v)*.3),.095,hand.c);
       b.box(mid[0],mid[1]+.045,mid[2],.045,.019,.072,hand.a);
-      if(!cradled)for(let k=0;k<=hand.i;k++)b.box(H[0]+.016*k,H[1]+.034,H[2],.014,.014,.05,hand.a);
+      if(!gun)for(let k=0;k<=hand.i;k++)b.box(H[0]+.016*k,H[1]+.034,H[2],.014,.014,.05,hand.a);
     }
     const line=new THREE.Vector3(...H).sub(new THREE.Vector3(...S)).normalize();
     a.into(b,(x,y,z)=>{
@@ -508,7 +568,7 @@ export function shape(look, me) {
     const B = LEG[side];
     const trouserStart=b.p.length;
     if(cast)fieldLeg(b,B,z0,s,cast,foot,fittedFoot);
-    else if (fittedLegs) issueTrousers(b, B, z0, s, legs, pockets);
+    else if (fittedLegs || tailored) issueTrousers(b, B, z0, s, legs, pockets, tailored && !fittedLegs);
     else {
     l.tube([0, HIP_Y - 0.01, z0], [0.012, kn, z0], 0.09 + baggy, 0.064 + baggy, legs, SOFT); l.ball(-0.02, HIP_Y - 0.03, z0, 0.105, 0.1, 0.09, legs, SOFT); l.tube([0.012, kn, z0], [-0.008, 0.16, z0], 0.063 + baggy, 0.05 + baggy, legs, { k: 0.04 }); l.ball(-0.022, kn - 0.13, z0, 0.058, 0.11, 0.055, legs, SOFT);
     l.ball(0, 0.2, z0, 0.066 + baggy, 0.04, 0.064 + baggy, legs, STUFF);                                                                               // cloth bunched over the boot
@@ -528,7 +588,7 @@ export function shape(look, me) {
     if(foot?.id==='wear-felt-patrol-boots')tuck(trouserStart,.248);
     if(foot?.id==='st-boots')tuck(trouserStart,.284);
     if (fittedFoot) wearPatrol(b,foot.id,B+2,false,z0+s*.005);
-    else if (!cast && fittedBoots) issueBoot(b, B, z0, s, sole);
+    else if (!cast && bootUpper) issueBoot(b, B, z0, s, sole);
     else if (!cast) {
     l.tube([-0.008, high ? 0.3 : 0.17, z0], [0, 0.07, z0], high ? 0.066 : 0.053, 0.05, boot, SEWN); l.slab(0.045, 0.06, z0 + s * 0.006, 0.25, 0.1, 0.092, 0.04, boot, STUFF); l.slab(0.045, 0.015, z0 + s * 0.006, 0.262, 0.034, 0.1, 0.014, '#15130f', { k: 0.004 });
     }
@@ -621,13 +681,13 @@ export function shape(look, me) {
         for(const side of [-1,1])l.ball(.134,h+.015,z0+.047*side,.008,.008,.008,'#bb9a5f',HARD);
       }
     }
-    if (!cast && (me || pads) && !fittedLegs) {
+    if (!cast && (me || pads) && !fittedLegs && !tailored) {
       b.bone=B+1;
       b.bar([.008,.335,z0],[.009,.364,z0],.156+baggy*2,shade(legs,.5));
       b.box(.078,.397,z0,.041,.117,.097,shade(legs,.57));
       for(const dy of [.424,.461])b.box(.101,dy,z0,.008,.012,.075,shade(legs,1.26));
     }
-    if (!cast && (me || pads) && !fittedBoots && !fittedFoot) {
+    if (!cast && (me || pads) && !bootUpper && !fittedFoot) {
       b.bone=B+2;
       b.box(.048,.014,z0,.251,.026,.119,'#222424');
       for (const dx of [.029,.055,.081])b.box(dx,.111,z0,.012,.013,.065,shade(boot,1.75));
@@ -652,16 +712,16 @@ function fitEquipment(body,id,bone,armoured=false){
 }
 
 /** What is on somebody's neck, and what is on that. */
-function headInto(t, b, { cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded }) {
+function headInto(t, b, { portrait,cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded }) {
   const masked = me || (soldier && r.chance(0.45)), cloth = me ? '#2c3a36' : '#33372f', Y = 1.56, SKN = { k: 0.03, kind: 2 };
   const dome = (c, o = {}, g = 0.012) => t.ball(0.006, Y + 0.012, 0, 0.102 + g, 0.115 + g, 0.09 + g, c, { k: 0.006, over: Y + 0.012, ...o });
   if(cast){
     b.bone=HEAD;
-    fieldHead(b,cast);
+    fieldHead(b,portrait ? {...cast,inspection:true} : cast);
     if(cast.leader)commandHead(b,cast);
   }else if(me){
     b.bone=HEAD;
-    operatorHead(b,CHEST,{skin,ear,eye,mask,helm,custom:ownsFaceKit(helm)});
+    operatorHead(b,CHEST,{inspection:portrait,skin,ear,eye,mask,helm,custom:ownsFaceKit(helm)});
   }else{
     t.tube([-0.005, 1.38, 0], [0.012, 1.48, 0], 0.052, 0.05, masked ? cloth : skin, SKN);
     t.ball(0.008, Y, 0, 0.1, 0.116, 0.086, masked ? cloth : skin, { k: 0.03, kind: masked ? 0 : 2 }); t.ball(0.042, 1.497, 0, 0.062, 0.055, 0.058, masked ? cloth : skin, { k: 0.04, kind: masked ? 0 : 2 });
@@ -922,7 +982,9 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
   const soleAngles = new THREE.Euler(), soleRotation = new THREE.Quaternion(), ankleRotation = new THREE.Quaternion();
   const [hips, chest, head, gun] = bones, legs = LEG.map((k) => bones.slice(k, k + 3));
   const rig={bones,hips,chest,head,gun,legs};
-  root.add(body); body.add(hips, chest); chest.add(head, gun, ...bones.slice(10,14)); gun.add(bones[14],bones[15]);
+  root.add(body); body.add(hips, chest); chest.add(head, gun, ...bones.slice(10,14),bones[16],bones[17]); gun.add(bones[14],bones[15]);
+  bones[16].add(bones[18]);
+  bones[18].position.set(BIND[18][0],BIND[18][1]-1,BIND[18][2]);
   head.position.set(0.01, 0.45, 0); gun.position.set(0, 0.2, 0);
   legs.forEach(([thigh, shin, foot], k) => { thigh.position.z = k ? -HIP_Z : HIP_Z; hips.add(thigh); thigh.add(shin); shin.add(foot); shin.position.set(0, -THIGH, 0); foot.position.set(0, -SHIN, 0); });
   let visor, skeleton = new THREE.Skeleton(bones, BIND.map(([x, y, z]) => new THREE.Matrix4().makeTranslation(-x, -y, -z)));
@@ -937,6 +999,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
   }
   scene.add(root);
 
+  const butt=new THREE.Vector3();
   const p = {
     crawl:{ready:false,phase:0,amount:0},
     root, tools: [], look: null, tip: 0.8, walk: (look ? look[0] : 0) * 1.7, crouch: 0, prone: 0, fall: 0, kick: 0, legYaw: 0, lean: 0, z: -1, sensed: false, mesh: null, ghost: null, age: (look ? look[0] : 0) * 2.3,
@@ -953,14 +1016,14 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     if (p.look?.[2]!==l?.[2]) p.cycling=null;
     p.look = l;
     // Your own first body is made on the spot, before there is a picture. A change of clothes shows when it is ready.
-    let g = studio ? ready(shape(l, me)) : geometry(l || PLAIN, me, me && !p.mesh);
+    let g = studio ? ready(shape(l, me, true)) : geometry(l || PLAIN, me, me && !p.mesh);
     p.waiting = !g;
     if (!g) { if (p.mesh) return; g = standIn(l || PLAIN); }
     if (p.mesh) root.remove(p.mesh);
     if (p.ghost) root.remove(p.ghost);
     const id=(p.waiting ? STAND_IN[shownKind(l || PLAIN)] || STAND_IN.guard : l)?.[2];
     if(g.visor&&!visor)hinge();
-    p.armBind=fittedArmLayout(id);
+    p.armBind=fittedArmLayout(id,lengths[id],g.mounts?.hold);
     p.animate=makeHands(bones,p.armBind);
     p.tip = g.tip; p.mounts = g.mounts || {};
     root.scale.set(SCALE * g.wide, SCALE * g.tall, SCALE * g.wide);
@@ -1186,9 +1249,13 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     p.shoulder = damp(p.shoulder || 0, extra.ads && !action && !extra.reload && !a.sprinting ? 1 : 0, 16, dt);
 
     const sprint=p.carry, sway=Math.sin(p.walk*2)*.018*go*(1-p.shoulder*.8);
-    head.position.x+=p.shoulder*.047;
-    head.rotation.x-=p.shoulder*.14;
-    head.rotation.z-=p.shoulder*.075;
+    const hold=p.mounts.hold, pistol=hold?.style==='cup';
+    const aim=p.shoulder*(1-p.prone);
+    head.position.x+=aim*(pistol ? .034 : .057);
+    head.position.z=aim*(pistol ? .003 : .029);
+    head.position.y-=aim*(pistol ? .026 : hold?.scoped ? .048 : .067);
+    head.rotation.x+=aim*(pistol ? .06 : .24);
+    head.rotation.z-=aim*(pistol ? .057 : .124);
     chest.rotation.x+=sprint*Math.sin(p.walk)*.053;
 
     gun.rotation.set(0, sprint * (0.55 + Math.sin(p.walk) * 0.1) - chest.rotation.y, -(sprint * 0.5) + p.kick * 0.09 + p.lean + sway);
@@ -1197,9 +1264,33 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     // Let the stock settle with the shoulder between steps. Never
     // turn the barrel away from the aim heading or offset the camera.
     gun.rotation.x += shift * (.042 + run * .044) * (1 - p.shoulder);
-    if (studio && p.look[2] && !extra.ads) {
-      gun.rotation.set(.07, .32, -.58);
-      gun.position.set(-.04, .23, .024);
+    if(hold && studio && !extra.ads){
+      // Relaxed low ready. Keep the hands clear of chest pouches.
+      gun.rotation.set(.04,pistol ? .12 : .235,pistol ? -.39 : -.35);
+      if(pistol)gun.position.set(.113,.313,.013);
+      else gun.position.set(.13,.319,.127).sub(butt.set(hold.stock,-.04,.05).applyQuaternion(gun.quaternion));
+      // Drop the supporting shoulder and tip the head forward. The
+      // stock, arms and clothing follow this shared chest transform.
+      chest.rotation.z-=pistol ? .042 : .069;
+      chest.rotation.x+=.038;
+      chest.rotation.y+=.094;
+      head.position.x+=.021;
+      head.rotation.y-=.136;
+      head.rotation.z+=.022;
+    }else if(hold){
+      // Use the model's butt pad as the pivot. Short stocks pull the
+      // elbows back. A two-hand sidearm extends on the centre line.
+      const ready=(1-sprint)*(1-p.prone);
+      if(pistol){
+        gun.position.x+=ready*.079+aim*.148;
+        gun.position.y+=ready*.05+aim*.138;
+        gun.position.z+=aim*.011;
+      }else{
+        butt.set(hold.stock,-.04,.05).applyQuaternion(gun.quaternion);
+        gun.position.x+=ready*(.077-butt.x)+aim*.04;
+        gun.position.y+=ready*(.052-butt.y)+aim*.004;
+        gun.position.z+=ready*(.113-butt.z)+aim*.009;
+      }
     }
 
     carry(p,a,dt,supported && !extra.reload && !p.fall && Math.abs(peek)<.01,vx,vy,chest,head,gun);
@@ -1231,14 +1322,15 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
 
     if (a.alive === false) poseFall(p,a,dt,body,bones);
     else p.fall=0;
-    // A held slide is visible state. A teammate first seen after firing
-    // needs the open pose without a second recoil, report or ejection.
-    const id=p.look?.[2];
-    if(p.remoteLock && !a.squadGun && p.cycling?.empty)p.cycling=null;
-    p.remoteLock=!!a.squadGun?.locked;
-    if(a.squadGun && id?.startsWith('pistol-')){
-      if(a.squadGun.locked && !p.cycling?.empty)p.cycling={id,time:1,empty:true};
-      else if(!a.squadGun.locked && p.cycling?.empty)p.cycling=null;
+    // Seeing an already open slide restores the pose without a second shot.
+    const id=p.look?.[2],remote=a.enemyGun || a.squadGun;
+    if(p.enemyVisible && !a.enemyGun){p.cycling=null;p.kick=0;}
+    p.enemyVisible=!!a.enemyGun;
+    if(p.remoteLock && !remote && p.cycling?.empty)p.cycling=null;
+    p.remoteLock=!!remote?.locked;
+    if(remote && id?.startsWith('pistol-')){
+      if(remote.locked && !p.cycling?.empty)p.cycling={id,time:1,empty:true};
+      else if(!remote.locked && p.cycling?.empty)p.cycling=null;
     }
     if(p.cycling){
       const refilled=p.cycling.empty && a.weapon?.id===p.cycling.id && a.weapon.mag>0;

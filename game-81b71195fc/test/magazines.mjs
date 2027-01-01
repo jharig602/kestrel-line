@@ -15,7 +15,7 @@ putBack(narrow, makeItem('carbine-line'));
 assert(narrow.w >= 2 && narrow.items.length === 1);
 const pile = gridFor([makeItem('rig-canvas')], 1);
 assert(pile.w >= 3 && pile.items.length === 1);
-const p = newProfile('Test');
+const p = newProfile('Test'); p.money = 1e6; // one magazine for every gun there is
 const rounds = ctx => [...everyItem(ctx)].reduce((n, i) => n + (itemDef(i.id).type === 'ammo' ? i.n : i.mag || 0), 0);
 for (const [id, def] of Object.entries(WEAPONS)) {
   const inv = makeInventory(), ctx = { inv, stash: makeInvGrid(1,1) }, gun = inv.equip.primary = makeItem(id);
@@ -29,7 +29,7 @@ for (const [id, def] of Object.entries(WEAPONS)) {
   assert.equal(gun.mag, 1);
   assert.equal(doIt('load', { ammo: gun.ammoId }), n === 1 ? 'Already full' : null);
   assert.equal(gun.mag, n);
-  if (def.pellets > 1 && !def.boxed || def.cylinder) { assert.ok(doIt('eject')); continue; }
+  if (!itemDef(id).magId) { assert.ok(doIt('eject')); continue; }
   const magId = itemDef(id).magId, orig = gun.magazine.uid;
   assert.equal(buy(p, 'vessel', magId, 1), null);
   const kg = weightOf(gun), price = valueOf(gun);

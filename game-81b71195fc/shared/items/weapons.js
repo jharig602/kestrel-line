@@ -18,7 +18,7 @@
  *   ergonomics     0..1, how fast it comes up and how well it holds still (M12 skills)
  */
 
-export const FIRE_MODE = { SEMI: 'semi', AUTO: 'auto' };
+export const FIRE_MODE = { SEMI: 'semi', AUTO: 'auto', BURST: 'burst' };
 
 export const WEAPONS = {
   'pistol-mk3': {
@@ -248,6 +248,36 @@ variant('rifle-skua','rifle-kestrel','Skua S10','A semi-auto sniper rifle in 7.6
 variant('rifle-gannet','rifle-kestrel','Gannet .50','The heaviest rifle on the border, in .50 BMG. A brake like a letterbox, and it does not care what they are wearing.',
   {family:'sniper rifle',calibre:'.50 BMG',rpm:27,magSize:5,reloadTime:4.42,spread:.0021,moveSpread:.128,hipSpread:.081,recoilPerShot:.168,recoilMax:.31,recoilDecay:.24,ergonomics:.22,weight:11.6});
 
+// One for each boss, and nobody else has them. Made for how that one fights, so each gives something up for what it does.
+variant('carbine-nightmail','carbine-marker','Night Mail','The Switchman\u2019s own. Very fast, quick to shoulder, and only good for one end of a platform.',
+  {family:'assault rifle',rpm:820,magSize:34,reloadTime:2.62,spread:.0145,hipSpread:.024,moveSpread:.047,recoilPerShot:.025,recoilMax:.2,ergonomics:.85,weight:3.02});
+variant('smg-lowtide','smg-tug','Low Tide','Reed Vale\u2019s half of the pair. The whole barrel is a silencer. Slow and steady, and hard to place.',
+  {family:'SMG',rpm:480,magSize:32,reloadTime:2.74,velocityFactor:.94,ergonomics:.68,weight:3.34,hush:.34});
+variant('shotgun-highwater','shotgun-bell','High Water','Flint Vale\u2019s half of the pair. Four shells and a pattern that stays together. Count them.',
+  {family:'shotgun',rpm:66,magSize:4,shellTime:.6,reloadTime:3.1,spread:.031,hipSpread:.041,moveSpread:.096,recoilPerShot:.112,recoilMax:.28,velocityFactor:1.1,ergonomics:.49,weight:4.44});
+variant('rifle-oldgrowth','carbine-larch','Old Growth','The Forester cut the stock from one tree. Semi-automatic, and no louder than the wood it came out of.',
+  {family:'marksman rifle',calibre:'.300',rpm:205,magSize:12,reloadTime:2.78,spread:.0046,hipSpread:.051,moveSpread:.083,recoilPerShot:.034,velocityFactor:.9,ergonomics:.55,weight:4.12,hush:.34});
+variant('rifle-foolsgold','rifle-pike','Fool\u2019s Gold','The Assayer had a rifle built round a pistol round. It hits like a door. Good plate tells the difference.',
+  {family:'marksman rifle',calibre:'.50 AE',rpm:245,magSize:10,reloadTime:2.34,spread:.0082,hipSpread:.041,moveSpread:.064,recoilPerShot:.061,recoilMax:.27,recoilDecay:.4,velocityFactor:1.22,ergonomics:.61,weight:3.92});
+variant('carbine-callsign','carbine-marker','Call Sign','Echo sends three and waits. It has no other setting.',
+  {family:'assault rifle',calibre:'5.56',modes:[FIRE_MODE.BURST],burst:3,burstRest:.25,rpm:900,magSize:24,reloadTime:2.46,spread:.0072,hipSpread:.035,moveSpread:.061,recoilPerShot:.016,ergonomics:.7,weight:3.52});
+variant('smg-roomservice','smg-cutter','Room Service','It fits under a napkin. The Concierge keeps it polished and has never had to reload it twice.',
+  {family:'SMG',calibre:'.45 ACP',rpm:690,magSize:18,reloadTime:1.94,ergonomics:.95,weight:1.94,hipSpread:.015});
+variant('rifle-lockdown','rifle-drift','Lockdown','The Warden\u2019s rifle. Heavy enough that a long burst stays where it was put.',
+  {family:'assault rifle',rpm:500,magSize:22,reloadTime:3.24,spread:.0105,hipSpread:.043,moveSpread:.088,recoilPerShot:.025,recoilMax:.17,ergonomics:.43,weight:5.12});
+
+// Five with a way of working nothing else here has. `burst` rounds to one pull, then `burstRest` before the next. `hush` is a silencer that is part of the gun.
+variant('carbine-tern','carbine-marker','Tern Burst','A service rifle that fires three to a pull. Less spent, more of it where you meant.',
+  {family:'assault rifle',calibre:'5.56',modes:[FIRE_MODE.SEMI,FIRE_MODE.BURST],burst:3,burstRest:.21,rpm:870,reloadTime:2.68,spread:.0084,hipSpread:.031,recoilPerShot:.017,ergonomics:.72,weight:3.36});
+variant('pistol-hornet','pistol-mk3','Hornet Auto','A full-auto nine for the holster. Twenty rounds, gone in a second and a half if you let it.',
+  {modes:[FIRE_MODE.SEMI,FIRE_MODE.AUTO],rpm:920,magSize:20,reloadTime:2.06,spread:.021,hipSpread:.028,recoilPerShot:.027,recoilMax:.2,ergonomics:.84,weight:1.14});
+variant('carbine-moth','carbine-marker','Moth .300','Silenced from the inside, so the muzzle stays free. The rounds leave slowly, and plate stops them sooner.',
+  {family:'assault rifle',calibre:'.300',rpm:600,magSize:20,reloadTime:2.52,spread:.0112,hipSpread:.029,moveSpread:.056,recoilPerShot:.02,velocityFactor:.8,ergonomics:.76,weight:3.46,hush:.33,pierce:.78});
+variant('rifle-saddler','rifle-kestrel','Saddler .357','A lever-action ranch rifle that eats revolver rounds. Loads one at a time, so top it up whenever it is quiet.',
+  {family:'marksman rifle',calibre:'.357',rpm:92,magSize:8,shellTime:.46,reloadTime:3.9,spread:.0054,hipSpread:.033,moveSpread:.056,recoilPerShot:.05,recoilDecay:.5,velocityFactor:1.24,ergonomics:.75,weight:2.98});
+variant('rifle-boulder','rifle-drift','Boulder LMG','Fifty rounds of 7.62 on a slow, heavy beat. Put it down on something and nobody crosses that street.',
+  {family:'LMG',modes:[FIRE_MODE.AUTO],rpm:430,magSize:50,reloadTime:5.1,spread:.0112,moveSpread:.116,hipSpread:.061,recoilPerShot:.019,recoilMax:.16,ergonomics:.27,weight:9.3});
+
 export function weapon(id) {
   const w = WEAPONS[id];
   if (!w) throw new Error(`unknown weapon: ${id}`);
@@ -269,6 +299,8 @@ handling('smg-swift', .015,  .0105, .135, .039);
 handling('smg-spur',  .018,  .0175, .150, .034);
 handling('smg-kite',  .0145, .019,  .160, .046);
 handling('smg-stoker',.0165, .015,  .150, .050);
+handling('smg-lowtide',.0135,.0095, .125, .052);
+handling('smg-roomservice',.019,.018,.150, .030);
 // Compatibility export for earlier inspection and range clients.
 export const playerWeapon = weapon;
 
@@ -345,5 +377,8 @@ export function modEffects(w, lookup, idle = null) {
       for (const k of Object.keys(e)) if (d[k]) e[k] *= d[k];
     }
   }
+  // A silencer that is part of the gun. Another one in front of it does not add up: the better of the two counts.
+  const hush = w && WEAPONS[w.id]?.hush;
+  if (hush) e.loud = Math.min(hush, e.loud) * Math.max(1, e.loud);
   return e;
 }

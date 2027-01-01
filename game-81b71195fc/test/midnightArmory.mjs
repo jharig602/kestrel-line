@@ -112,5 +112,5 @@ for(const d of itemsWhere(d=>d.type==='weapon')){
   assert(size.x<weaponLengths[id]+.25&&size.y<.17&&size.z<.46,id);
   mounts+=2;
 }
-assert.equal(mounts,142);
+assert.equal(mounts,168);
 console.log('Midnight, six guns and six magazines,',states,'states, 14 drops and',mounts,'mounted and stowed fitting checks passed');

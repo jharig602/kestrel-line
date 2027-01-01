@@ -108,9 +108,9 @@ for(const d of itemsWhere(g=>g.type==='weapon')){
     }
   }
 }
-assert.equal(mounts,342);
-assert.equal(held,144);
-assert.equal(glass,142);
+assert.equal(mounts,406);
+assert.equal(held,170);
+assert.equal(glass,168);
 
 const ashKit=['mod-fern','fit-vantage-variable','mod-bark','fit-reed-adjustable','mod-reed'];
 for(const [floor,studio] of [[false,false],[true,false],[false,true],[true,true]]){

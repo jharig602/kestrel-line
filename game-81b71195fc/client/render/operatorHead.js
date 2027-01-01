@@ -69,9 +69,23 @@ function knit([h,back,front,w,nose],a){
   const seam=Math.sin(7*a+118*h)*.0014*cheek;
   return [centre+(front-centre+seam)*q+nose*Math.max(0,q)**28,h,(w+seam+.003*q*cheek)*r];
 }
-function hood({loft,sew,ball},skin,eye,mask){
+function hood({loft,sew,ball},skin,eye,mask,inspection){
   const around=(r,n=40)=>span(n,u=>knit(r,tau*u));
-  loft(form.map(r=>around(r)),'#262e2b',0,true,true);
+  const intermediate=(i,t)=>form[i].map((v,k)=>v+(form[i+1][k]-v)*t);
+  const rows=inspection?form.flatMap((r,i)=>i===form.length-1?[r]:[r,intermediate(i,.5)]):form;
+  loft(rows.map(r=>around(r,inspection?72:40)),'#262e2b',inspection ? .12 : 0,true,true);
+  if(inspection){
+    // Short, overlapping gathers form under the jaw as the head turns.
+    for(const side of sides)for(const i of [2,3,4]){
+      const fold=span(5,t=>span(26,j=>{
+        const u=side>0?j:1-j,a=side*(.45+1.79*u);
+        const [x,y,z]=knit(intermediate(i,t),a);
+        const d=.004*Math.sin(t*Math.PI)*Math.sin(u*Math.PI)-.0018;
+        return [x+d*Math.cos(a),y+.002*Math.sin(4*u+i),z+d*Math.sin(a)];
+      }));
+      loft(fold,'#333b38',.12);
+    }
+  }
   for(const s of sides){
     const path=form.slice(6,-1).map(row=>knit(row,s*1.01));
     sew(path,.0024,'#515951',0);
@@ -84,12 +98,26 @@ function hood({loft,sew,ball},skin,eye,mask){
       return [x+.0025,y,z];
     };
     const face=form.slice(5,11).map((_,j)=>span(18,t=>edgeAt(j+5,t*2-1)));
-    loft(face,'#252d2a',0);
+    loft(face,inspection?'#373e3c':'#252d2a',inspection ? .12 : 0);
+    if(inspection){
+      for(const s of sides){
+        const seam=face.map(r=>r[s<0?1:17]);
+        sew(seam,.00165,'#707260',0);
+        for(let i=0;i<seam.length-1;i++)for(let j=0;j<3;j++){
+          const point=t=>seam[i].map((x,k)=>x+(seam[i+1][k]-x)*t+(k===0 ? .0009 : 0));
+          sew([point(j/3),point((j+.5)/3)],.00087,'#a3a18e',0);
+        }
+      }
+    }
     for(const s of sides)sew(face.map(r=>r[s<0?0:18]),.0031,'#141d1c',0);
     sew(face[0],.0031,'#171c1b',0);
     for(let row=0;row<3;row++)for(let j=-3;j<=3;j++){
       const [x,y,z]=edgeAt(row+6,j*.14);
-      ball(x+.0002,y,z,.0038,.0039,.0039,black);
+      if(inspection){
+        const rim=(r,d)=>span(12,t=>[x+d,y+r*Math.cos(t*tau),z-r*Math.sin(t*tau)]);
+        loft([rim(.0034,-.001),rim(.00275,.001),rim(.002,.0012)],'#505756',1,true);
+        loft([rim(.002,.0012),rim(.0018,.00045),rim(.0001,.00036)],'#0a0b0c',0,true);
+      }else ball(x+.0002,y,z,.0038,.0039,.0039,black);
     }
     // Flatlock seam follows the actual chin curve and joins at centre.
     sew(span(18,u=>{
@@ -105,7 +133,7 @@ function hood({loft,sew,ball},skin,eye,mask){
   }
 }
 
-function visor({loft,sew,ball},helm){
+function visor({loft,sew,ball},helm,inspection){
   // One double-curved amber lens. The lower edge rises over the bridge
   // and the temple ends wrap back to meet the elastic.
   const at=(v,t,offset=0)=>{
@@ -115,9 +143,19 @@ function visor({loft,sew,ball},helm){
     const reach=helm&&helm!=='helm-liner'?.011:0;
     return [.143+reach-.052*v*v-.023*u+.006*Math.sin(Math.PI*t)+offset,lo+(hi-lo)*t-.57*reach,v*.094];
   };
-  const strip=(lo,hi,x,c,kind)=>loft(span(5,t=>span(32,j=>at(2*j-1,lo+(hi-lo)*t,x))),c,kind);
+  const strip=(lo,hi,x,c,kind)=>loft(span(inspection?14:5,t=>span(inspection?72:32,j=>at(2*j-1,lo+(hi-lo)*t,x))),c,kind);
   strip(-.11,1.135,-.011,black,1);
   strip(.025,.953,0,'#925023',3);
+  if(inspection){
+    // The clearcoat ends inside the rubber seal. A narrow polished
+    // chamfer returns light around the bottom of the lens.
+    strip(.018,.041,.00025,'#836442',1);
+    strip(.939,.966,.00025,'#5e4635',1);
+    for(const s of sides)for(const j of [.5,.63,.76,.89]){
+      const [x,y,z]=at(s*j,1,.005);
+      sew([[x,y,z],[x-.003,y+.004,z]],.0023,black);
+    }
+  }
   for(const t of [0,1]){
     const lip=span(36,j=>at(2*j-1,t,.001));
     sew(lip,.009,black);sew(span(34,j=>at(2*j-1,t,.005)),.0026,edge);
@@ -143,7 +181,7 @@ function visor({loft,sew,ball},helm){
     const a=1.012+4.259*i;return [.006+.109*Math.cos(a),1.585+t*.024,.088*Math.sin(a)];
   })),rubber);
 }
-function comms({loft,sew,ball},helmet,mask){
+function comms({loft,sew,ball},helmet,mask,inspection){
   if(!helmet){
     // Sprung band follows the skull down to two independent yokes.
     const band=(u,d,x)=>[x-.013,1.567+(.119+d)*Math.cos(u),(.093+d)*Math.sin(u)];
@@ -155,7 +193,12 @@ function comms({loft,sew,ball},helmet,mask){
     loft(span(28,i=>cushion.map(([d,x])=>band((i-.5)*2.51,d,x))),rubber,1,true);
     loft(arc(.006,.02),'#484d3d',0);
     for(const s of sides)sew(span(24,i=>band((i-.5)*2.51,.006,.019*s)),.0035,black);
-    for(let i=-1;i<=1;i++)sew([
+    if(inspection){
+      for(let i=-1;i<=1;i++){
+        const theta=i*.315;
+        loft(span(4,t=>span(6,u=>band(theta+.063*(t-.5),.0068+.0015*Math.sin(u*Math.PI),.043*(u-.5)))),'#252b27',0);
+      }
+    }else for(let i=-1;i<=1;i++)sew([
       band(i*.315,-.002,-.024),band(i*.315,.008,-.021),band(i*.315,.009,0),
       band(i*.315,.008,.021),band(i*.315,-.002,.024)],.0045,black);
   }
@@ -166,6 +209,7 @@ function comms({loft,sew,ball},helmet,mask){
     loft([pad(.077,.035,.046),pad(.092,.048,.061),pad(.1,.048,.061),pad(.105,.044,.058)],black,1,true);
     loft([pad(.103,.046,.059),pad(.119,.043,.054),pad(.127,.033,.047),pad(.133,.022,.027),pad(.134,.001,.001)],'#505646',1,true);
     sew(pad(.12,.042,.054),.0025,edge);
+    if(inspection)sew(pad(.095,.0485,.0615),.0027,'#474947');
     const mount=helmet?1.631:1.61;
     ball(-.013,mount,s*.104,.05,.024,.027,edge);
     for(const d of sides){
@@ -175,7 +219,22 @@ function comms({loft,sew,ball},helmet,mask){
       ball(x,1.555,s*.125,.006,.006,.003,'#878476');
     }
     for(let j=-1;j<=1;j++)sew([[-.031,1.568+j*.006,s*.133],[-.005,1.568+j*.006,s*.133]],.0024,black);
-    ball(-.01,1.537,s*.133,.022,.016,.006,black);
+    if(!inspection)ball(-.01,1.537,s*.133,.022,.016,.006,black);
+    if(inspection){
+      sew(pad(.104,.046,.058),.0031,'#303334');
+      sew(pad(.122,.041,.052),.0028,'#292c26');
+      // Recessed yoke fasteners and knurled volume wheel.
+      for(const d of sides){
+        const x=-.014+d*.04;
+        sew([[x-.002,1.554,s*.1264],[x+.002,1.556,s*.1264]],.0012,black);
+      }
+      const dial=(z,r)=>span(36,t=>{
+        const a=tau*t*-s,radius=r+.00055*Math.cos(17*a);
+        return [-.013+radius*Math.cos(a),1.537+radius*Math.sin(a),z*s];
+      });
+      loft([dial(.13,.011),dial(.136,.011),dial(.138,.009),dial(.138,.0008)],edge,1,true);
+      sew([[-.012,1.541,s*.1387],[-.009,1.544,s*.1387]],.0016,'#bbb699');
+    }
   }
   ball(.004,1.536,.135,.023,.023,.01,edge);
   // Swing the boom around the outside of an equipped filter canister.
@@ -183,12 +242,16 @@ function comms({loft,sew,ball},helmet,mask){
     1.536-.037*Math.sin(t*1.75),.136-(mask ? .055 : .111)*t*t]);
   sew(arm,.0057,black);
   sew(arm.slice(1,4),.009,edge);
-  ball(mask ? .185 : .151,1.499,mask ? .08 : .024,.021,.022,.038,'#232424',0);
+  if(inspection){
+    const foam=(z,d)=>span(28,t=>[(mask ? .185 : .151)+d*Math.cos(-tau*t),1.499+d*Math.sin(-tau*t),(mask ? .08 : .024)+z]);
+    loft([foam(-.019,.0001),foam(-.018,.007),foam(-.013,.011),foam(.01,.0115),foam(.016,.009),foam(.017,.002)],'#272929',.12,true);
+    sew(foam(.011,.011),.0016,black);
+  }else ball(mask ? .185 : .151,1.499,mask ? .08 : .024,.021,.022,.038,'#232424',0);
 }
-export function operatorHead(body,neck,{skin,ear,eye,mask,helm,custom}){
+export function operatorHead(body,neck,{skin,ear,eye,mask,helm,custom,inspection}){
   const k=tools(body,neck),old=body.kind;
-  hood(k,skin,eye||helm==='helm-breaker'||custom,mask);
-  if(!custom&&!eye&&helm!=='helm-breaker')visor(k,helm);
-  if(!custom&&!ear&&helm!=='helm-breaker')comms(k,helm,mask);
+  hood(k,skin,eye||helm==='helm-breaker'||custom,mask,inspection);
+  if(!custom&&!eye&&helm!=='helm-breaker')visor(k,helm,inspection);
+  if(!custom&&!ear&&helm!=='helm-breaker')comms(k,helm,mask,inspection);
   body.kind=old;
 }

@@ -60,7 +60,19 @@ export const series={
   curlew:    ['slope',  8,'port', 131,0xb98a4e,0x4b565f,0xf2c98a],
   thistle:   ['slope',  12,'port', 158,0x5a3626,0x555b60,0xb99ad6],
   skua:      ['brace',  17,'port', 142,0x67756a,0x434b4f,0xa9c9b4],
-  gannet:    ['brace',  20,'port', 166,0xcfc5ab,0x575f63,0xefe7cf]
+  gannet:    ['brace',  20,'port', 166,0xcfc5ab,0x575f63,0xefe7cf],
+  nightmail: ['wing', 10,'port', 88,0x6f2f2a,0x4e565c,0xe06a4e],
+  lowtide: ['rod', 9,'cove', 96,0x3f6d63,0x6b7a78,0x8fd6c4],
+  highwater: ['saddle', 12,'rib', 128,0x3b2a22,0x59666a,0x86b9b0],
+  oldgrowth: ['slope', 14,'reed', 142,0x4a3323,0x55614c,0xa9bf7c],
+  foolsgold: ['frame', 9,'port', 104,0x3d3a36,0xa6a79f,0xe2c65a],
+  callsign: ['brace', 13,'port', 116,0x69726f,0x4b555b,0xd8dcc8],
+  roomservice: ['loop', 6,'cove', 52,0x5c1f24,0x3d4f66,0xe0b964],
+  lockdown: ['frame', 16,'fin', 138,0x3c536b,0x6d767b,0x9db7cf],
+  tern: ['brace', 11,'port', 121,0x9aa4a4,0x3a4247,0xe3ecec],
+  moth: ['wing', 7,'cove', 134,0x7a6a55,0x5d5a52,0xcdb994],
+  saddler: ['saddle', 4,'reed', 120,0x7a4528,0x4a5258,0xd9a065],
+  boulder: ['frame', 12,'fin', 174,0x7c7f7a,0x50575a,0xc9ccc2]
 };
 
 // Sidearms have their own grip outlines, upper profiles and inlaid scales.
@@ -81,7 +93,8 @@ export const sideSeries={
   bison:   ['flare', 17,0x54403c,0xbab6a9,0xe7c17d],
   stub:    ['bell',   8,0x914321,0x536269,0xe8a653],
   twin:    ['spur',  13,0xb64030,0xa69985,0xffc77a],
-  needle:  ['bell',  15,0x3d5a63,0x59636b,0x86c5cf]
+  needle:  ['bell',  15,0x3d5a63,0x59636b,0x86c5cf],
+  hornet:  ['round', 12,0x8a6a2c,0x3b4045,0xf0c04a]
 };
 const rubber=0x151b21,gunmetal=0x303d48,silver=0xa3afb4;
 export function butt(key,x,{panel,box,stud,tube},timber){

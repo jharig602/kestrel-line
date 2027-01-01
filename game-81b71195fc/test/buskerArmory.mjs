@@ -85,7 +85,7 @@ for(const gun of itemsWhere(d=>d.type==='weapon')){
     stowed++;
   }
 }
-assert.equal(count,463);assert.equal(stowed,142);
+assert.equal(count,552);assert.equal(stowed,168);
 for(const [key,known] of originals)assert.deepEqual(partModel(key),known,'changed cached '+key);
 
 const extended='long-carbine-larch',mag=magazineModel(ITEMS[extended]);

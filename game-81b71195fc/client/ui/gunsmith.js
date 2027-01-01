@@ -144,7 +144,7 @@ export function openBench(host, uid) {
         row.dataset.search=[def.name,def.slot,def.desc].join(' ').toLowerCase();
         const origin=fitted?'Mounted':part.uid?location(part):'Vessel';
         row.dataset.origin=fitted?'mounted':part.uid?'owned':'shop';
-        const change=partChanges(modEffects(item,itemDef),modEffects({mods:{...item.mods,[def.slot]:part}},itemDef));
+        const change=partChanges(modEffects(item,itemDef),modEffects({id:item.id,mods:{...item.mods,[def.slot]:part}},itemDef));
         const desc=row.querySelector('.gs-desc');
         desc.title=def.desc;
         desc.querySelector('small').textContent=origin+' · '+Math.round(def.kg*1000)+' g';
@@ -287,7 +287,7 @@ export function openBench(host, uid) {
         if (fitted) list.append(partRow(fitted, name(fitted), 'Fitted · '+Math.round(itemDef(fitted.id).kg*1000)+' g', button('Remove', () => act('strip', { part: fitted.uid }))));
         const options = owned.filter(i => itemDef(i.id).slot === slot && fitsPart(item,i));
         for (const m of options) {
-          const after = modEffects({ mods: { ...item.mods, [slot]: m } }, itemDef);
+          const after = modEffects({ id: item.id, mods: { ...item.mods, [slot]: m } }, itemDef);
           const diff = [['recoil','Kick'],['loud','Noise'],['zoom','Zoom'],['ads','Aim spread'],['spread','Spread'],['moving','Move spread'],['hip','Hip spread']]
             .filter(([k]) => fx[k] !== after[k]).map(([k,label]) => label + ' ' + Math.round(fx[k]*100) + '→' + Math.round(after[k]*100) + '%');
           list.append(partRow(m, name(m), ['Swap weight '+Math.round(itemDef(m.id).kg*1000)+' g',...diff].join(' · '), button(fitted ? 'Replace' : 'Fit', () => act('fit', { part: m.uid }))));

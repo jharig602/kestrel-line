@@ -83,7 +83,7 @@ export function installTouch(root, input, tap, game, paper, pause) {
   // Holding the trigger of a single-shot gun lets go of it now and then, so it goes on firing.
   let single = false, pulled = 0;
   function equipment(gun, reserve) {
-    single = gun?.mode === FIRE_MODE.SEMI;
+    single = !!gun && gun.mode !== FIRE_MODE.AUTO;
     const def = gun && weapon(gun.id);
     const other = nextWeapon(game);
     const canLoad = !!def && (gun.jam>=9 || (reserve !== 0 && !gun.reloading && gun.mag < capacityOf(gun)));

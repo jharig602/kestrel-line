@@ -12,7 +12,7 @@ import { practice } from '../client/practice.js';
 const files=new Map();
 useStore({read:k=>files.get(k),write:(k,v)=>files.set(k,v)});
 const deals=itemsWhere(d=>d.modeled||d.reserve);
-assert.equal(deals.filter(d=>d.type!=='drone').length,143);
+assert.equal(deals.filter(d=>d.type!=='drone').length,154);
 assert.equal(deals.filter(d=>d.type==='drone').length,6);
 for (const d of deals) {
   const p=newProfile('Tester');

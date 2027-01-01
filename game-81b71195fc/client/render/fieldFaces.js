@@ -3,6 +3,7 @@
 import {THREE as T} from './surface.js';
 import {tailor} from './operatorClothing.js';
 import {operatorHead} from './operatorHead.js';
+import {crop,beardDensity,beardStrands} from './portraitHair.js';
 import {districtFace} from './districtFaces.js';
 
 const sides=[-1,1],tau=Math.PI*2, smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
@@ -28,32 +29,105 @@ const head=[
  [1.638,-.088,.093,.075,0,0],[1.658,-.072,.076,.064,0,0],
  [1.672,-.049,.057,.048,0,0],[1.681,-.027,.032,.028,0,0],
  [1.684,-.001,.005,.003,0,0]];
-function portrait(b,{skin,hair,face,helm,eye,ear,mask,cut,kind,leader}) {
+function portrait(b,{skin,hair,face=0,helm,eye,ear,mask,cut,kind,leader,inspection}) {
+  const fine=inspection && !leader;
   const {fabric}=tailor(b,([,y])=>[1,2,smooth(1.395,1.459,y)]);
   const exposed=!!leader&&!helm;
   // Individual jaw width and cheek profile for uncovered faces.
   const breadth=leader==='flint'?1.054:leader==='concierge'?.951:leader==='reed'?.976:1;
   const chin=leader==='forester'?1.09:leader==='registrar'?1.06:leader==='reed'?.914:1;
   const width=breadth*(.963+((face>>>5)%9)*.009);
-  const jaw=chin*(.92+((face>>>11)%6)*.026);
+  const jaw=chin*(fine ? .89+((face>>>11)%6)*.032 : .92+((face>>>11)%6)*.026);
+  // Evaluate the same curved surface for the skin and the edges of
+  // the eyelids, brows and lips. Interpolate across the original head
+  // sections so headgear keeps its original fit.
+  const section=y=>{
+    let j=0;
+    while(j<head.length-2 && head[j+1][0]<y)j++;
+    const l=head[Math.max(j-1,0)],a=head[j],b=head[j+1],r=head[Math.min(j+2,head.length-1)];
+    const span=b[0]-a[0],u=(y-a[0])/span;
+    return a.map((v,k)=>v+(b[k]-v)*u*u*(3-2*u)+span*u*(1-u)*(
+      (1-u)*(b[k]-l[k])/(b[0]-l[0])-u*(r[k]-a[k])/(r[0]-a[0])));
+  };
+  const bell=(x,r)=>Math.exp(-x*x/(r*r));
+  const half=(y,r)=>r*width*(1+(jaw-1)*(1-smooth(1.462,1.532,y)))
+    +.0012*bell(y-1.482,.025)-.0012*bell(y-1.572,.017);
+  const bridgeSize=.825+.022*((face>>>13)%7);
+  const noseWidth=.94+.034*((face>>>9)%6);
+  const maturity=.32+.12*((face>>>23)%6);
+  const structure=(y,z,front)=>{
+    const d=Math.abs(z),cheek=d-.043;
+    const crease=d-.018-(1.524-y)*.37;
+    const bottom=1.556+.0026*Math.sin(91*d)+.003*smooth(.034,.054,d);
+    const crows=1.569+.002*Math.sin(180*d+face%7);
+    const ridge=1.582+.004*Math.sin(75*d+.1*(face%30));
+    return front*(
+      .010*bell(cheek,.032)*bell(y-1.542,.028)
+      -.002*bell(d-.043,.014)*bell(y-1.509,.018)
+      +.0028*bell(d-.032,.017)*bell(y-1.559,.005)
+      -.0011*maturity*bell(y-bottom,.0023)*bell(d-.032,.018)
+      +.0027*bell(d-.023,.021)*bell(y-ridge,.009)
+      -.00085*bell(y-crows,.002)*bell(d-.052,.009)
+      -.001*bell(d-.006,.0028)*bell(y-1.59,.011)
+      +.0036*bell(d-.049,.017)*bell(y-1.552,.018)
+      +.001*bell(d-.032,.021)*bell(y-1.555,.011)
+      -.0004*bell(d-.031,.02)*bell(y-1.564,.006)
+      -.0019*bell(d-.039,.015)*bell(y-1.506,.013)
+      +.007*bell(d-.038,.032)*bell(y-1.589,.016)
+      +.0065*bell(d-.053,.03)*bell(y-1.566,.025)
+      -.0025*bell(d-.033,.016)*bell(y-1.571,.009)
+      +.0087*bell(d-.014*noseWidth,.006)*bell(y-1.524,.0068)
+      +.0027*bell(d-.01,.006)*bell(y-1.532,.006)
+      -.004*bell(d-.010,.004)*bell(y-1.521,.0034)
+      +.0077*bell(z,.005)*bell(y-1.521,.0068)
+      +.003*bell(d-.007,.006)*bell(y-1.516,.009)
+      -.0018*bell(d-.018,.003)*bell(y-1.523,.005)
+      -.0025*maturity*bell(crease,.0038)*bell(y-1.51,.017)
+      +.0017*bell(crease-.008,.007)*bell(y-1.514,.021)
+      -.0027*bell(d-.026,.005)*bell(y-1.49,.005)
+      -.0021*bell(z,.018)*bell(y-1.481,.0037)
+      +.0023*bell(z,.024)*bell(y-1.464,.013)
+      +.003*bell(d-.014,.018)*bell(y-1.494,.019)
+      -.0016*bell(z,.003)*bell(y-1.508,.009)
+      +.0015*bell(z,.021)*bell(y-1.466,.008)
+      +.0013*Math.sin(53*z)*bell(y-1.531,.06));
+  };
   const feature=(row,a)=>{
     const [y,x0,x1,r,nose,relief]=row,cos=Math.cos(a),q=Math.sin(a);
-    const z=r*q*width*(1+(jaw-1)*(1-smooth(1.462,1.532,y)));
+    const z=fine ? q*half(y,r) : r*q*width*(1+(jaw-1)*(1-smooth(1.462,1.532,y)));
     const front=Math.max(0,cos);
     const orbit=Math.exp(-(((Math.abs(z)-.034)/.021)**2));
     const lift=.0007*Math.sin(a*2)*smooth(1.553,1.571,y)*(1-smooth(1.59,1.608,y));
-    const bridge=nose*front**(y<1.54?48:75);
-    const ala=.011*Math.exp(-(((Math.abs(z)-.013)/.006)**2)-((y-1.527)/.006)**2)*front;
-    const x=(x0+x1)*.5+(x1-x0)*.5*cos+bridge+ala+relief*orbit*front;
-    return [x,y+lift,z];
+    const bridge=fine ? bridgeSize*(
+      .014*bell(y-1.549,.031)*front**(78/noseWidth)
+      +.020*bell(y-1.532,.0128)*front**(34/noseWidth)
+      +.003*bell(y-1.53,.007)*front**(50/noseWidth))
+      : nose*front**(y<1.54?48:75);
+    const ala=(fine ? .003 : .011)*Math.exp(-(((Math.abs(z)-.013)/.006)**2)-((y-1.527)/.006)**2)*front;
+    // The base of the nose needs its own local relief. A change to
+    // the radius of an entire ring would put a ridge across the cheek.
+    if(!fine)return [(x0+x1)*.5+(x1-x0)*.5*cos+bridge+ala+relief*orbit*front,y+lift,z];
+    const middle=1-smooth(.016,.042,Math.abs(y-1.521));
+    const chin=1-smooth(.006,.021,Math.abs(y-1.479));
+    const base=x1+(.102-x1)*middle+(.106-x1)*.58*chin;
+    const x=(x0+base)*.5+(base-x0)*.5*cos+bridge+ala+relief*orbit*front*(1-middle);
+    // Keep the corners of the jaw and the plane beside each eye
+    // broader than a circular cross-section.
+    const plane=q*q*front*(.014*bell(y-1.478,.04)+.014*bell(y-1.563,.038));
+    return [x+plane+structure(y,z,front),y,z];
   };
-  const rows=head.map(r=>span(36,u=>feature(r,tau*u-.685*Math.sin(tau*u))));
+  const dense=fine ? head.slice(0,-1).flatMap((r,i)=>{
+    const n=i<21 ? 4 : 2;
+    return Array.from({length:n},(_,k)=>section(r[0]+(head[i+1][0]-r[0])*k/n));
+  }).concat([head.at(-1)]) : head;
+  const rows=dense.map(r=>span(fine?112:36,u=>feature(r,tau*u-.685*Math.sin(tau*u))));
   const start=b.p.length;
   fabric(rows,skin,2);
   // A beard follows the contour of the jaw, thinning to stubble along
   // the cheeks. Skin remains visible on the central lips and philtrum.
   const beard=leader==='forester'||leader==='flint'?1:leader==='concierge'?.18:leader==='reed'?.39:kind==='contractor'?.98:cut==='overalls'?.88:[.18,.83,.47,.96][face%4];
   const h=leader==='forester'?new T.Color('#44372d'):leader==='flint'?new T.Color('#713e28'):leader==='registrar'?new T.Color('#44362c'):cut==='overalls'?blend(hair,'#625548',.47):new T.Color(hair);
+  const density=beard*(kind==='scav' ? .26+.19*((face>>>10)%4) : 1);
   for(let n=start;n<b.p.length;n+=3){
     const x=b.p[n],y=b.p[n+1],z=Math.abs(b.p[n+2]);
     const beardLine=1.509+.014*Math.cos(z*82)+.017*smooth(.05,.074,z);
@@ -62,11 +136,29 @@ function portrait(b,{skin,hair,face,helm,eye,ear,mask,cut,kind,leader}) {
     const aroundMouth=1-(1-smooth(.016,.028,z))*(1-smooth(.005,.011,Math.abs(y-1.493)));
     const temple=(1-smooth(.02,.055,x))*smooth(1.529,1.57,y);
     const hairline=smooth(1.59+.046*smooth(.016,.1,x),1.61+.044*smooth(.016,.1,x),y);
-    const amount=Math.max(temple*.9,hairline,beard*Math.max(whiskers*aroundMouth,mustache))*(.95+.05*Math.sin(y*797+z*641));
+    const whiskerTint=fine ? density*beardDensity(y,b.p[n+2],face)*smooth(-.012,.032,x)
+      : beard*Math.max(whiskers*aroundMouth,mustache);
+    const coverage=Math.max(temple*.9,hairline,whiskerTint);
+    const amount=coverage*(fine ? .83 : .95+.05*Math.sin(y*797+z*641));
+    // Second UV component is the fibre density for the portrait shader.
+    if(fine)b.uv[n/3*2+1]=coverage;
     const flush=.135*Math.exp(-(((y-1.542)/.019)**2+((z-.042)/.019)**2))*smooth(.04,.06,x);
     b.c[n+1]*=1-flush;
     b.c[n+2]*=1-flush*.44;
     b.c[n]+=(h.r-b.c[n])*amount;b.c[n+1]+=(h.g-b.c[n+1])*amount;b.c[n+2]+=(h.b-b.c[n+2])*amount;
+  }
+  if(fine){
+    const surface=(y,z,relief=0)=>{
+      const row=section(y);
+      const x=feature(row,Math.asin(T.MathUtils.clamp(z/half(y,row[3]),-1,1)))[0];
+      return [x+relief,y,z];
+    };
+    const scalp=(y,a)=>feature(section(y),a);
+    if(!helm && mask?.id!=='wear-drift-hood' && kind==='scav' && cut==='jumper')
+      crop(fabric,scalp,hair,face);
+    if(!mask && kind!=='guard' && cut!=='parka')beardStrands(fabric,scalp,h,face,density);
+    inspectionFeatures(fabric,surface,{skin,hair:h,face,ear,eye,mask,helm,cut});
+    return;
   }
   if(exposed){
     // Closely cut sideburns join the upper ear to the hat. The occipital
@@ -170,20 +262,122 @@ function portrait(b,{skin,hair,face,helm,eye,ear,mask,cut,kind,leader}) {
   }
 }
 
+// Continuous lid rims wrap onto the cheek at both corners. The iris
+// and pupil are clipped by the lid opening, including at the upper lash.
+function inspectionFeatures(fabric,surface,{skin,hair,face,ear,eye,mask,helm,cut}){
+  const strip=(rows,c,kind=2)=>fabric(rows,c,kind,false);
+
+  for(const s of sides){
+    const ordered=(n,fn)=>span(n,u=>fn(s===1?u:1-u));
+    if(!ear&&!helm&&cut!=='long'){
+      const rim=(d,r)=>span(26,t=>{
+        const a=tau*t*-s;
+        const x=(.013+.003*Math.sin(a))*Math.cos(a)-.005*Math.sin(a);
+        const arc=r*Math.sin(a);
+        return [.004+r*x+(d-.07)*.26,1.544+.025*arc,(d-x*.42*r+.003*arc)*s];
+      });
+      fabric([rim(.061,.8),rim(.074,1),rim(.081,.97),rim(.084,.84),rim(.082,.73)],skin,2);
+      fabric([rim(.082,.73),rim(.077,.5),rim(.076,.08)],tone(skin,.48),2);
+      // The inner ridge ends above the lobe and forks at the top.
+      const helix=(d,r)=>rim(d,r).slice(1,18).map(([x,y,z],i)=>
+        [x-.002, y+.003, z-s*.004*(Math.abs(i-8)/8)**3]);
+      strip([helix(.077,.62),helix(.081,.46),helix(.076,.31)],tone(skin,.82));
+    }
+    if(eye||helm==='helm-breaker')continue;
+    // The brow casts a short shadow over the upper lid. Span the orbit
+    // with a convex eye rather than projecting its centre onto the nose.
+    const iris=['#523b28','#413426','#405653','#5b3928'][face%4];
+    const reach=.0143+.00038*((face>>>14)%5);
+    const tilt=.00015+.00035*((face>>>5)%5),lift=.00055*s;
+    const openness=.84+.046*((face>>>7)%5)+s*.025;
+    const lid=(t,v,d=0)=>{
+      const a=t*2-1,z=.0321+reach*a;
+      const rise=(1.006-a*a)**.70;
+      const y=1.568+lift+tilt*a+v*rise*openness*(1-.14*a);
+      const skinPoint=surface(y,s*z);
+      const globe=.1019-.0035*a-.0098*a*a-.0016*(v/.006)**2;
+      const wrap=(1-smooth(.004,.011,Math.abs(v)))*rise;
+      skinPoint[0]+=d+Math.max(.001,globe-skinPoint[0])*wrap;
+      return skinPoint;
+    };
+    const line=(v,d)=>ordered(30,t=>lid(t,v,d));
+    strip([line(-.0038,.0003),line(0,.0004),line(.0046,.0004)],'#8b8074',2.2);
+    const disk=(w,dy,d,center=.49,offset=.0005)=>ordered(18,t=>{
+      const u=2*t-1;
+      return lid(center+u*w,T.MathUtils.clamp(offset+dy*Math.sqrt(1.002-u*u),-.00365,.00455),d);
+    });
+    for(const [w,r,d,c] of [[.203,.006,.0006,'#211d1a'],[.172,.0052,.00094,iris],[.094,.0029,.00128,'#0d1010']])
+      strip([disk(w,-r,d),disk(w,0,d),disk(w,r,d)],c,2.2);
+    const light=v=>disk(.026,v,.0016,.49-.065*s,.0019);
+    strip([light(-.0009),light(.0009)],'#f5f0e6',3);
+    // Tear line, lower lid roll, upper lashes and the recessed fold.
+    strip([line(-.011,-.0016),line(-.007,.001),line(-.0041,.00115)],tone(skin,.81));
+    strip([line(-.0041,.00118),line(-.00354,.0011)],blend(skin,'#b76d59',.48));
+    strip([line(.0035,.00165),line(.0051,.00175)],tone(hair,.16));
+    strip([line(.005,.00168),line(.0067,.00135),line(.0105,-.0004)],tone(skin,.72));
+    strip([line(.0089,.00075),line(.0103,.00075)],tone(skin,.31));
+    // Thicker towards the inner corner, breaking into small hairs at
+    // the outer arch. Both layers have the same brow line.
+    const ridge=t=>1.5798+.0009*s+.0058*Math.sin(t*3.1)+.0014*t+.0007*Math.sin(t*8+face%7);
+    const brow=(r,d)=>ordered(30,t=>{
+      const taper=(.1+Math.sin(t*Math.PI))**.4*(1.24-.67*t);
+      return surface(ridge(t)+r*taper,s*(.011+.047*t),d);
+    });
+    strip([brow(-.005,-.0006),brow(-.003,.00055),brow(.0005,.00073),brow(.003,.0006),brow(.005,-.0005)],blend(hair,skin,.21),2.4);
+    for(let j=0;j<46;j++){
+      const phase=Math.sin(j*36.12+face%83),a=(j+.45*phase)/46;
+      const stroke=(w,d)=>span(3,t=>{
+        const u=a+t*(.032+.1*a+.016*phase);
+        const y=ridge(u)+(.0068*t-.0032)*(1.14-.62*a)+.00125*phase;
+        return surface(y,s*(.011+.047*u)+w,d+.00065*Math.sin(Math.PI*t));
+      });
+      strip([stroke(-.00031*s,.00048),stroke(0,.0009),stroke(.00031*s,.00048)],tone(hair,.87+.43*phase),2.4);
+    }
+  }
+  if(mask)return;
+  const lip=(h,d)=>span(32,t=>{
+    const v=2*t-1,z=.024*v;
+    const bow=h>0 ? .00072*Math.exp(-((Math.abs(v)-.27)**2)/.023) : 0;
+    const corner=.0011-.00055*((face>>>11)%6);
+    const y=1.492+corner*v*v+.00052*v-.00033*Math.cos(v*7)+(h+bow)*(1.01-v*v);
+    return surface(y,z,d*(1-v*v)+.00027);
+  });
+  const rose=blend(skin,'#833f3b',.31);
+  strip([lip(-.0075,-.0004),lip(-.005,.0018),lip(-.003,.0025),lip(-.0005,.0027)],tone(rose,.97));
+  strip([lip(-.0005,.0027),lip(.00036,.0029)],tone(rose,.23));
+  strip([lip(.00036,.0029),lip(.002,.0033),lip(.004,.0022),lip(.0058,-.0002)],tone(rose,.66));
+  for(const s of sides){
+    const nostril=d=>span(14,t=>{
+      const u=2*t-1;
+      return surface(1.521+.0019*s*u+d*Math.sqrt(1.006-u*u),.01*s+.0044*u,.0024);
+    });
+    strip([nostril(-.0014),nostril(0),nostril(.0019)],tone(skin,.09));
+  }
+}
+
 // Raised crown, band, and a cloth bill that curves across the brow.
-function cap({ring,fabric,panel},dye,edging,brim){
+function cap({ring,fabric,panel},dye,edging,brim,inspection){
   const rows=[[1.594,.116,.091],[1.598,.121,.096],[1.617,.119,.096],
     [1.636,.115,.096],[1.658,.103,.091],[1.675,.089,.081],
     [1.69,.062,.061],[1.696,.035,.038],[1.698,.002,.002]]
-    .map(([y,x,w],i)=>ring(y,.001,0,x,w,.0021,i*.32,20));
+    .map(([y,x,w],i)=>ring(y,.001,0,x,w,inspection ? .0011 : .0021,i*.32,inspection?56:20));
   fabric(rows.slice(2),dye);
+  if(inspection){
+    fabric([[1.694,.009],[1.697,.0095],[1.700,.007],[1.701,.0002]].map(([y,r])=>ring(y,0,0,r,r,0,0,20)),edging);
+  }
   fabric(rows.slice(0,3),edging);
   for(const a of [-.91,.91,2.17,4.11])panel(rows.slice(2,-1),a-.018,a+.018,.0028,tone(dye,.68));
   if(brim){
     const bill=(f,h)=>span(18,t=>{
       const v=t*2-1;
-      return [.086+.088*f-(.045+.011*f)*v*v,1.608+h-.014*v*v-.009*f,v*.082];
+      return [.086+.088*f-(.045+.011*f)*v*v,1.608+h-.014*v*v+(inspection ? .002 : -.009)*f,v*.082];
     });
+    if(inspection){
+      for(const f of [.76,.83,.90,.97])
+        fabric([bill(f,.0016),bill(f+.012,.0016)],tone(dye,1.3),0,false);
+      for(const a of [-1.38,-.67,0,.67,1.38])
+        panel(rows.slice(2,-1),a-.012,a+.012,.0027,tone(dye,.59));
+    }
     fabric([bill(0,-.005),bill(.6,-.005),bill(1,-.005),bill(1,.001),bill(.63,.001),bill(0,.001)],edging,0,false);
   }else{
     const cuff=[[1.591,.111,.094],[1.594,.124,.105],[1.608,.125,.104],
@@ -202,10 +396,11 @@ function softCover(b,kit,look){
   const wool=adopt=>blend(hat,adopt,.5);
   if(!civilian||cut==='anorak'||cut==='overalls'){
     const dye=civilian?wool(coat):kind==='guard'?'#482629':coat;
-    cap(kit,dye,tone(dye,.51),!civilian||cut==='overalls');
+    cap(kit,dye,tone(dye,.51),!civilian||cut==='overalls',look.inspection);
     return;
   }
   if(cut==='jumper'){
+    if(look.inspection)return; // The crop is fitted to the inspection scalp.
     // Uneven hairline, swept to one side and shorter at the temple.
     const rows=[[1.6,.116,.089],[1.626,.114,.092],[1.648,.109,.089],
       [1.668,.097,.084],[1.688,.067,.071],[1.693,.044,.049],[1.695,.004,.004]].map(([y,x,z],i)=>
@@ -233,7 +428,7 @@ function softCover(b,kit,look){
       arch(.082,1.569,.079,.104),arch(.034,1.57,.071,.095)],'#928571');
     return;
   }
-  cap(kit,wool(coat),tone(coat,.51),false);
+  cap(kit,wool(coat),tone(coat,.51),false,look.inspection);
   if(cut==='long')for(const side of sides){
     const flap=(h,d,r)=>span(10,t=>{
       const v=(1-2*t)*side;

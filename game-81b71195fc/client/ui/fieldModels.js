@@ -181,7 +181,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
   const wire=attach('stock')==='mod-fold'||attach('stock')==='mod-wire'||(!attach('stock')&&kind==='wire');
   const synthetic=attach('stock')?['mod-cheek','mod-stock'].includes(attach('stock')):kind==='rail'||kind==='compact';
   const width=wheel?94:sawed?103:pistol?end:122;
-  const heavy=['anvil','sleet','hail'].includes(key);
+  const heavy=['anvil','sleet','hail','boulder'].includes(key);
   if(frontierGun(id)&&!partOnly){
     const kit={faces,...tools,studio,floor,attach};
     if(item.magazine!==null){
@@ -384,7 +384,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
     if(xl)for(let j=8;j<h;j+=6)stud(29,-gripH-j,12.3,1.25,black);
     markMag(m);
   }
-  if(kind==='pistol')sidearm(key,end,metal,tools);
+  if(kind==='pistol'){const from=faces.length;sidearm(key,end,metal,tools);for(let i=from;i<faces.length;i++)if(faces[i].pts.every(p=>p[1]>-9))faces[i].stroke=true;}
   else{
     panel([[x,-15],[x+8,-24],[x+width-8,-24],[x+width,-14],[x+width,7],[x,7]],24,blue);
     box(x,-8,width,18,26,metal);
@@ -665,7 +665,7 @@ export function fieldModel(item, partOnly=false, floor=false, studio=false) {
         tube(end+.95,0,1.2,shotgun?7.6:5,metal);
         tube(end+2,0,.27,shotgun?6.4:3.9,0x05080a);
       }
-      if(!standard && depth && item.magazine!==null&&!['rifle-sleet','rifle-anvil','rifle-hail'].includes(id)){
+      if(!standard && depth && item.magazine!==null&&!['rifle-sleet','rifle-anvil','rifle-hail','rifle-boulder'].includes(id)){
         const m=faces.length;
         const offset=compact?-1:depth>60?3:1;
         box(magX+offset+3,-29,compact?14:24,2.2,20.1,black);

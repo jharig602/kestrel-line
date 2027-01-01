@@ -29,6 +29,8 @@ export const boltCycles = {
   'rifle-gannet':  {lift:.32, eject:.550, close:.91},
   'rifle-cirque':  {lift:.23, eject:.400, close:.67},
   'rifle-ash':     {lift:.28, eject:.475, close:.77},
+  // A lever, down and up again. Drawn as a short bolt until it has a motion of its own.
+  'rifle-saddler': {lift:.17, eject:.292, close:.47},
 };
 export const pumpCycles = {
   'shotgun-bell':   {lift:.14, eject:.292, close:.477},
@@ -37,14 +39,17 @@ export const pumpCycles = {
   'shotgun-patrol': {lift:.11, eject:.217, close:.356},
   'shotgun-alder':  {lift:.16, eject:.325, close:.526},
   'shotgun-boar':   {lift:.08, eject:.167, close:.264},
+  'shotgun-highwater': {lift:.17, eject:.342, close:.56},
 };
 export const manualCycles = {...boltCycles,...pumpCycles};
 
 // The action runs at a fixed rate even when a different load or muzzle
 // changes the pitch of the report. Distances here are in the held rig's metres.
 const pistol={lift:0,eject:.026,close:.084,travel:.052};
+// A full-auto slide has to be home before the next round.
+const quick={lift:0,eject:.02,close:.06,travel:.052};
 const smg={lift:0,eject:.018,close:.056,travel:.042};
-const carbine={lift:0,eject:.022,close:.067,travel:.054};
+const carbine={lift:0,eject:.022,close:.065,travel:.054};
 const rifle={lift:0,eject:.018,close:.094,travel:.066};
 const autoloader={lift:0,eject:.034,close:.114,travel:.079};
 const wheel={lift:0,close:.079};
@@ -54,6 +59,7 @@ export function firingCycle(id) {
   if(manualCycles[id])return manualCycles[id];
   if(fixedBreech.has(id))return null;
   if(id.startsWith('revolver-'))return wheel;
+  if(id==='pistol-hornet')return quick;
   if(id.startsWith('pistol-'))return pistol;
   if(id.startsWith('smg-')||id==='rifle-hail')return smg;
   if(id.startsWith('shotgun-'))return autoloader;

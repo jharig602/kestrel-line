@@ -80,11 +80,12 @@ function model(id,bone,armoured=false,z=0,hand=null,side=1){
     assert.equal(found,1,id+' fitted once');
   }};
 }
-function mounted(id,look){
+// The palm is fitted to the gun it holds, and hangs from a wrist of its own.
+function mounted(id,look,hold){
   const slot=slotOf(id);
   if(slot==='feet')return [model(id,6,false,.1),model(id,9,false,-.1)];
-  if(slot==='hands')return fittedArmLayout(look[2]).map(([, ,hand,s])=>model(id,s===1?11:13,
-    s<0&&look[2]==='smg-cutter',0,hand,s));
+  if(slot==='hands')return fittedArmLayout(look[2],undefined,hold).map(([, ,hand,s])=>model(id,s===1?16:17,
+    true,0,hand,s));
   if(slot==='body'||slot==='backpack')return [model(id,1,slot==='backpack'&&!!look[4])];
   return [model(id,2,!!look[3])];
 }
@@ -105,7 +106,7 @@ function verify(ids,gun,helmet=false,full=false){
   }
   for(const id of ids){
     assert.equal(active(own,id),id);assert.equal(active(publicLook,id),id);
-    const parts=mounted(id,own);
+    const parts=mounted(id,own,list[0].mounts.hold);
     for(const p of parts)for(const a of list)p.check(a);
     if(ids.length===1)console.log(id,'worn vertices / triangles',parts[0].count,parts[0].triangles);
   }

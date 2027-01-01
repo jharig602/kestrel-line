@@ -148,5 +148,5 @@ for(const def of itemsWhere(d=>d.type==='weapon')){
   const size=meshSize(stowedGeometry({id,slot:sidearm?'sidearm':'secondary',mods,magazine:def.magId}));
   assert(size.x<weaponLengths[id]+.25&&size.y<.25&&size.z<.46,id);
 }
-assert.equal(fittings,267);
+assert.equal(fittings,318);
 console.log('Rime, six weapons, three magazines, four fittings,',states,'states, 13 drops,',mounts,'compatible attachment checks and',fittings,'new stowed and mounted examples passed');

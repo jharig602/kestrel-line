@@ -128,11 +128,13 @@ export function stepWeapon(actor, cmd, dt) {
   // A stoppage holds up everything below, so a reload under way would never end.
   if (w.jam > 0) w.reloading = 0;
   if(w.jam>=9){
+    w.burstLeft=0;
     if(!actor.busy&&held(cmd,BTN.RELOAD))w.jam=ACTION.JAM_TIME;
     w.triggerHeld=held(cmd,BTN.FIRE);
     return 0;
   }
   if(w.jam>0){
+    w.burstLeft=0;
     w.jam=Math.max(0,w.jam-dt);
     w.triggerHeld=held(cmd,BTN.FIRE);
     return 0;
@@ -150,6 +152,9 @@ export function stepWeapon(actor, cmd, dt) {
   if (w.recoil > 0 && w.sinceShot >= RECOIL.RECOVER_DELAY) {
     w.recoil = Math.max(0, w.recoil - def.recoilDecay * dt);
   }
+
+  // What is left of a burst goes by itself, but only straight after the round before it, and not out of a gun that is being seen to.
+  if (w.burstLeft > 0 && (w.sinceShot > .3 || w.reloading > 0 || actor.busy || actor.sprinting || w.mag <= 0)) w.burstLeft = 0;
 
   // --- reloading ---------------------------------------------------------------
   if (w.reloading > 0) {
@@ -179,7 +184,7 @@ export function stepWeapon(actor, cmd, dt) {
   }
   if (actor.busy) { w.triggerHeld = held(cmd, BTN.FIRE); return 0; }
 
-  const wantsReload = held(cmd, BTN.RELOAD) && !actor.handsWanted;
+  const going = w.burstLeft > 0, wantsReload = held(cmd, BTN.RELOAD) && !actor.handsWanted && !going;
   if (wantsReload && w.mag < capacityOf(w) && actor.reserve !== 0) {
     w.reloading = reloadWork(actor, w);
     w.triggerHeld = held(cmd, BTN.FIRE);
@@ -191,10 +196,10 @@ export function stepWeapon(actor, cmd, dt) {
   const wasHeld = w.triggerHeld;
   w.triggerHeld = trigger;
 
-  if (!trigger || !actor.alive) return 0;
+  if (!trigger && !going || !actor.alive) return 0;
   // Semi-automatic needs the trigger released between rounds; holding it must not empty
   // the magazine.
-  if (w.mode === FIRE_MODE.SEMI && wasHeld) return 0;
+  if (w.mode !== FIRE_MODE.AUTO && wasHeld && !going) return 0;
   if (w.mag <= 0) {
     if (!wasHeld && !actor.sprinting) {
       w.dryFire=true;
@@ -213,7 +218,10 @@ export function stepWeapon(actor, cmd, dt) {
   // pointed; the next one carries the bloom of those before it.
   w.preKick = w.recoil;
   // One pull for one round is the trigger finger's work, and so is a bolt or a pump. Holding it down is not.
-  w.cooldown = fireInterval(def) * (w.mode === FIRE_MODE.SEMI && actor.health ? triggerOf(actor.health) : 1) * (actor.fallen ? FLOOR.TRIGGER : 1);
+  const finger = (w.mode === FIRE_MODE.AUTO || !actor.health ? 1 : triggerOf(actor.health)) * (actor.fallen ? FLOOR.TRIGGER : 1);
+  if (w.mode === FIRE_MODE.BURST) w.burstLeft = Math.max(0, going ? w.burstLeft - 1 : (def.burst || 3) - 1);
+  // Inside a burst the gun keeps its own time, and the finger only comes into it again after the last one.
+  w.cooldown = w.burstLeft > 0 ? fireInterval(def) : w.mode === FIRE_MODE.BURST ? Math.max(fireInterval(def), def.burstRest || .2) * finger : fireInterval(def) * finger;
   w.recoil = Math.min(def.recoilMax, w.recoil + def.recoilPerShot * (1 - .02 * mastery(actor,w.id)) * modEffects(w, itemDef).recoil * (actor.health ? kickOf(actor.health, !!def.sidearm) : 1));
   w.sinceShot = 0;
   w.justFired = true;

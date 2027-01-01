@@ -118,7 +118,7 @@ for(const d of itemsWhere(g=>g.type==='weapon')){
 }
 assert.deepEqual(willows.sort(),['shotgun-alder','shotgun-weir']);
 assert.deepEqual([...reedLengths].sort((a,b)=>a-b),[80,134,163]);
-assert.equal(mounts,624);assert.equal(held,284);assert.equal(glass,426);
+assert.equal(mounts,740);assert.equal(held,336);assert.equal(glass,504);
 for(const [id,original] of cached)assert.deepEqual(partModel(id,true),original,id+' changed cache');
 
 for(const [floor,studio] of [[false,false],[true,false],[false,true],[true,true]]){

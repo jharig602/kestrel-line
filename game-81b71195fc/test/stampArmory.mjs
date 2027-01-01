@@ -103,8 +103,8 @@ for(const d of itemsWhere(o=>o.type==='weapon')){
   stows++;
  }
 }
-assert.equal(mounts,321);
-assert.equal(stows,142);
+assert.equal(mounts,384);
+assert.equal(stows,168);
 for(const [key,value] of originals)assert.deepEqual(partModel(key),value,key+' cache changed');
 
 // Every level of detail must retain the original envelope and reload seat.

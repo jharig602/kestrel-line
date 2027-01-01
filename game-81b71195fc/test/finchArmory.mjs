@@ -94,9 +94,9 @@ for(const d of itemsWhere(g=>g.type==='weapon')){
     mounts++;
   }
 }
-assert.equal(mounts,56); // six more on the guns of v2.44
+assert.equal(mounts,68); // six more on the guns of v2.44
 assert.equal(stowedPistols,5);
-assert.equal(held,59);
+assert.equal(held,71);
 for(const [floor,studio] of [[false,false],[true,false],[false,true],[true,true]]){
   for(const id of hosts){
     const model=(mods,shape)=>fieldModel(appearance(id,mods,shape),false,floor,studio);
