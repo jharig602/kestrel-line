@@ -1687,7 +1687,7 @@ function hitTaken(raid, target, projectile, record, dir) {
     f.seen = visibilityOf(raid.map, target, shooter) === SEEN.SEEN;
     if (!f.seen) f.unseen++;
     if (Math.hypot((shooter.x - target.x) * RAID.PICTURE, shooter.y - target.y) > RAID.PICTURE_REACH) f.off++;
-    f.blows = [...f.blows.filter((b) => b.id !== shooter.id && t - b.t < LATELY), { id: shooter.id, t }];
+    f.blows = [...f.blows.filter((b) => b.id !== shooter.id && t - b.t < LATELY), { id: shooter.id, t, dir }];
     struck(raid, drv, shooter, projectile, record, f.seen);
   }
   // Locals look after each other. Shoot one and every one of them knows about it.
@@ -1760,7 +1760,7 @@ function bury(raid, a) {
   });
   a.buriedAt = raid.world.tick;
   raid.names.set(a.id, { name: a.name, kind: a.kind, bossId: a.bossId || null });
-  if (a.killer) witness(raid, a, raid.world.actors.get(a.killer.id));
+  if (a.killer) witness(raid, a);
   const bot = raid.bots.find((b) => b.actor === a);
   a.chief = !!bot && (a.kind === 'boss' || a.kind === 'contractor' && !bot.leader && raid.bots.some((b) => b.leader === bot));
   raid.squads.delete(a.id);

@@ -804,7 +804,7 @@ export const RAID = {
    */
   BREAK_OFF: [2.5, 6],
   LEFT_ALONE: [40, 90],
-  /** Except while a player is within this many metres of it: that stays a fight between three. 0 turns it off. */
+  /** Suspend briefly after detecting a player or hire within this many metres. 0 turns it off. */
   THREE_WAY: 30,
   /** How wild bots are against each other. It is meant to be a long, loud, wasteful affair. */
   BOT_WILD: 5.4,
@@ -867,7 +867,7 @@ export const RAID = {
   SPOTS_STUNG: 1.35,
   /**
    * The first rounds of a fight go past you. For WARNING seconds after somebody opens up they miss by up to
-   * WARNING_MISS metres, closing in, and half that if you can see them. A new fight is one after
+   * WARNING_MISS metres, closing in, and half that when returning incoming fire. A new fight is one after
    * WARNING_QUIET seconds of nobody shooting at you. Being killed before you knew is not a fight.
    */
   WARNING: 1.2,

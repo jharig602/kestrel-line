@@ -124,7 +124,7 @@ export function makeBot(actor, { kind, squad, home = null, leader = null, rng })
     aim: actor.aim, look: actor.aim, wander: rng.next() * 6.28,
     burst: 0, rest: 0, pull: false, strafe: 0, strafeUntil: 0, crouch: false,
     stuck: 0, lastX: actor.x, lastY: actor.y, shoutAt: -999, hurtAt: -999,
-    alertUntil: -999, incoming: 0, shotsAt: -999, errand: null, deafUntil: 0,
+    thirdUntil: -999, alertUntil: -999, incoming: 0, shotsAt: -999, errand: null, deafUntil: 0,
     beat: null, stop: 0, unease: 0, uneaseAt: 0, listenedAt: -999, nook: null, duckAt: 0, spots: null, volley: 0, anchor: 0, trouble: null, watch: null, lieLow: 0,
     looting: null, rummage: 0, handsIn: false, passed: new Set(), full: false, glanceAt: 0, since: 0, rattled: 0, rattledAt: -999, falls: 0, down: null, helper: null, saving: null, reviver: false, wasTeam: false, fledAt: -999, spentAt: 0, handsAt: -999, leaveAt: Infinity, leaving: null, outAt: 0, gone: false, truce: new Map(), fightEnds: 0, bodies: new Set(), wary: false, dressAt: -999,
   };
@@ -144,13 +144,14 @@ function atOdds(raid, a, b) {
   return true;
 }
 
-/**
- * Enemies who meet each other let it go after a few seconds, or a raid would empty itself. Not with a player there as well:
- * once they had made peace, both of them shot at nobody but the player (the user: "just got swarmed", and "ganged up on from
- * viper and roughnecks even though they were fighting each other"). `near` is asked for once a thought, it is the same for everybody they look at.
- */
-const playerBy = (raid, a) => { for (const o of raid.world.actors.values()) if ((o.kind === 'player' || o.hired) && o.alive && o.z === a.z && gap(o, a) < RAID.THREE_WAY) return true; return false; };
-const quarrel = (raid, bot, o, near = playerBy(raid, bot.actor)) => near && !bot.employer && !o.employer;
+// A temporary truce keeps the raid populated. Suspend it briefly when a third party
+// is actually involved, so both sides don't turn on the player together. No position
+// or target lock is granted by hearing someone nearby.
+function thirdParty(raid, bot, who, at) {
+  if ((who?.kind === 'player' || who?.hired) && gap(bot.actor, at) < RAID.THREE_WAY)
+    bot.thirdUntil = now(raid) + 4;
+}
+const quarrel = (raid, bot, o, third = now(raid) < bot.thirdUntil) => third && !bot.employer && !o.employer;
 
 /** When there was last any business with anybody: shot at, or somebody in view. */
 const contact = (bot) => Math.max(bot.alarmAt, bot.foe ? bot.foe.at : -999);
@@ -567,9 +568,11 @@ function keepTrack(raid, bot, s, source) {
 
 /** Called for every sound this bot can actually hear. */
 export function hear(raid, bot, s, source) {
-  if (now(raid) < bot.deafUntil || bot.target || !bot.actor.alive || isDown(bot) || bot.state === 'rescue' || bot.job?.kind === 'lift' || running(bot) || bot.state === 'huddle' || bot.job?.kind === 'heal' && !bot.job.still) return;
+  if (now(raid) < bot.deafUntil || !bot.actor.alive || isDown(bot) || bot.state === 'rescue' || bot.job?.kind === 'lift' || running(bot) || bot.state === 'huddle' || bot.job?.kind === 'heal' && !bot.job.still) return;
   if (source && !hostile(raid, bot.actor, source)) return;
   if (s.kind === NOISE.VOICE || s.kind === NOISE.WOUND) return;
+  thirdParty(raid, bot, source, s);
+  if (bot.target) return;
   if (source) keepTrack(raid, bot, s, source);
   const loud = s.kind === NOISE.GUNSHOT || s.kind === NOISE.BLAST;
   // Lunch can wait. Rounds for an empty gun cannot, and nor does anybody start again for every shot of a fight they
@@ -716,21 +719,31 @@ function findBody(raid, bot) {
   return false;
 }
 
+// The impact suggests a sector. Project a short distance on the victim's floor.
+// An inferred direction is not a fresh sighting for aimed or suppressive fire.
+const sector = (dir) => Math.round(dir / (Math.PI / 12)) * (Math.PI / 12);
+function impactClue(at, dir, bot) {
+  const angle = sector(dir), distance = 10 + 4 * trait(bot.actor, 24);
+  return { x: at.x + Math.cos(angle) * distance, y: at.y + Math.sin(angle) * distance,
+    z: at.z, at: -999, vx: 0, vy: 0 };
+}
+
 /** Somebody they were with went down in front of them. They know which way it came from. */
-export function witness(raid, dead, from) {
-  for (const b of raid.bots) if (b.actor.z === dead.z && gap(b.actor, dead) < 18) b.bodies.add(dead.id);
-  if (!from) return;
+export function witness(raid, dead) {
+  const dir = dead.killer?.dir;
   let n = 0;
   for (const bot of raid.bots) {
     const a = bot.actor;
-    if (a === dead || !a.alive || isDown(bot) || running(bot) || bot.job?.kind === 'heal' || hostile(raid, a, dead) || gap(a, dead) > 18 || a.z !== dead.z) continue;
+    if (a === dead || !a.alive || a.z !== dead.z || gap(a, dead) > 18) continue;
     if (visibilityOf(raid.map, a, { id: -1, x: dead.x, y: dead.y, z: dead.z, stance: STANCE.STAND }) === SEEN.NONE) continue;
-    if (bot.target) { frighten(raid, bot, BOT.FRIEND_DOWN); continue; }
-    bot.seen = { x: from.x + raid.rng.range(-5, 5), y: from.y + raid.rng.range(-5, 5), z: from.z, at: now(raid), vx: 0, vy: 0 };
-    bot.look = Math.atan2(from.y - a.y, from.x - a.x); bot.errand = null; dropJob(bot);
-    if (frighten(raid, bot, BOT.FRIEND_DOWN) && bolt(raid, bot, bot.seen)) { if (++n >= 2) return; continue; }
+    bot.bodies.add(dead.id);
+    if (n >= 2 || isDown(bot) || running(bot) || bot.job?.kind === 'heal' || hostile(raid, a, dead)) continue;
+    if (bot.target || !Number.isFinite(dir) || dead.killer.bled) { frighten(raid, bot, BOT.FRIEND_DOWN); continue; }
+    bot.seen = impactClue(dead, dir, bot);
+    bot.look = Math.atan2(bot.seen.y - a.y, bot.seen.x - a.x); bot.errand = null; dropJob(bot);
+    n++;
+    if (frighten(raid, bot, BOT.FRIEND_DOWN) && bolt(raid, bot, bot.seen)) continue;
     if (!takeCover(raid, bot, bot.seen, 10)) pin(raid, bot, raid.rng.range(4, 8));
-    if (++n >= 2) return;
   }
 }
 
@@ -752,6 +765,7 @@ function reactToFire(bot, t, bearing, hit) {
 export function onHurt(raid, bot, dir, shooter) {
   if (!bot.actor.alive || isDown(bot)) return;
   bot.hurtAt = now(raid);
+  dir = sector(dir);
   bot.look = dir;
   if (shooter && hostile(raid,bot.actor,shooter)) reactToFire(bot,bot.hurtAt,dir,true);
   if (raid.rng.chance(0.3)) shout(raid, bot, SHOUT.HURT);
@@ -768,7 +782,7 @@ export function onHurt(raid, bot, dir, shooter) {
   if (bot.state === 'fight' && !bot.nook && tooExposed(raid, bot) && bot.seen && takeCover(raid, bot, bot.seen, BOT.COVER_FAR)) return;
   if (!bot.target && shooter) {
     dropJob(bot);
-    bot.seen = { x: shooter.x + raid.rng.range(-4, 4), y: shooter.y + raid.rng.range(-4, 4), z: shooter.z, at: now(raid), vx: 0, vy: 0 };
+    bot.seen = impactClue(bot.actor, dir, bot);
     bot.errand = null; underFire(raid, bot, shooter);
     if (takeCover(raid, bot, bot.seen, 9, { run: flatOut(raid, bot) }) || !posted(bot) && takeCover(raid, bot, bot.seen, 16, { run: flatOut(raid, bot) }) || bot.path) return;
     // Nowhere to go. They used to carry on as if nothing had happened, and could be shot again and again like that.
@@ -865,10 +879,10 @@ function sense(raid, bot) {
   // Eyes on the ground in front of them. Only somebody they all but run into gets their attention.
   const blind = running(bot) || bot.state === 'huddle' ? (t - bot.boltedAt < 1.2 ? 0 : BOT.POINT_BLANK) : Infinity;
 
-  const near = bot.truce.size > 0 && playerBy(raid, a);
+  const third = t < bot.thirdUntil; // Keep this scan independent of actor order.
   for (const o of raid.world.actors.values()) {
     if (o === a || !o.alive || !hostile(raid, a, o)) continue;
-    if (o.kind !== 'player' && bot.truce.get(o.id) > t && !(near && quarrel(raid, bot, raid.drivers.get(o.id) || {}, near))) continue;
+    if (o.kind !== 'player' && bot.truce.get(o.id) > t && !quarrel(raid, bot, raid.drivers.get(o.id) || {}, third)) continue;
     // Those who work for a player are seen from as far off as one, and see as far.
     const you = o.kind === 'player' || !!(o.hired || a.hired), d = you ? across(a, o) : gap(a, o);
     // They are warier of you than of each other, or the map empties itself before you have crossed the
@@ -914,6 +928,7 @@ function sense(raid, bot) {
       if (n>.4 && !bot.target) investigate(bot,t,bearing);
       continue;
     }
+    thirdParty(raid, bot, o, o);
     const score = d * (o.id === bot.target ? 0.6 : 1) * (incoming ? .5 : 1);
     if (score < bestScore) { bestScore = score; best = o; }
   }
@@ -1333,11 +1348,14 @@ function decide(raid, bot) {
 }
 
 /** How far past a player this bot shoots, in metres: the start of a fight is a warning. See RAID.WARNING. */
-function warning(raid, a, o) {
+function warning(raid, bot, o) {
   const f = o.kind === 'player' && raid.drivers.get(o.id)?.fight, t = now(raid);
   if (!f) return 0;
   const left = t - f.shotAt > RAID.WARNING_QUIET ? 1 : 1 - (t - f.openAt) / RAID.WARNING;
-  return left <= 0 ? 0 : left * RAID.WARNING_MISS * (visibilityOf(raid.map, o, a) === SEEN.SEEN ? 0.5 : 1);
+  if (left <= 0) return 0;
+  const a = bot.actor;
+  const returning = t - bot.alarmAt < 1.25 && Math.abs(angleDelta(Math.atan2(o.y-a.y, o.x-a.x), bot.incoming)) < .48;
+  return left * RAID.WARNING_MISS * (returning ? .5 : 1);
 }
 /** Somebody has just fired at a player. */
 function shotAt(raid, o) {
@@ -1365,7 +1383,7 @@ function aimAt(raid, bot, o, dt, cmd) {
   const drift = Math.min(mag*.35, .15/Math.max(1,gap(a,o)));
   const vertical = (Math.sin(bot.wander*1.61)+Math.sin(bot.wander*2.19+2))*.62*drift;
   cmd.pitch = incline(raid.map,a,x,y,h)+vertical;
-  const miss = warning(raid, a, o);
+  const miss = warning(raid, bot, o);
   return aimFromShoulder(a, x, y) + err + (miss ? Math.atan2(miss, gap(o, a)) * (a.id % 2 ? 1 : -1) : 0);
 }
 
@@ -1406,7 +1424,7 @@ export function driveBot(raid, bot) {
   const a = bot.actor, t = now(raid), dt = SIM.DT;
   const cmd = { seq: a.lastSeq + 1, mx: 0, my: 0, aim: a.aim, buttons: 0 };
   if (!a.alive) return cmd;
-  if (isDown(bot)) return fromTheFloor(raid, bot, crawl(bot, cmd), (o) => atOdds(raid, a, o) && !(bot.truce.get(o.id) > t), (o) => mercy(raid, o, bot));
+  if (isDown(bot)) return fromTheFloor(raid, bot, crawl(bot, cmd), (o) => atOdds(raid, a, o) && !(bot.truce.get(o.id) > t), (o) => mercy(raid, o, bot), perception);
   if(bot.section)regroup(bot.section);
   stepKit(raid, bot);
   if (bot.job && bot.state !== 'fix') dropJob(bot);

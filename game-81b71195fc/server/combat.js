@@ -143,7 +143,7 @@ export function recordHit(raid, target, projectile, x, y, wasAlive, record) {
 
   if (wasAlive && !target.health.alive) {
     target.alive = false;
-    target.killer = shot;
+    target.killer = { ...shot, dir }; // The fatal impact gives witnesses a bearing even if the shooter moves.
     raid.events.push({
       kind: EVENT.DEATH,
       x: target.x, y: target.y, z: target.z,

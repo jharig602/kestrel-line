@@ -156,9 +156,9 @@ export function accompany(raid, bot, go) {
   const inFront = l.z === a.z && d < HIRE.LINE && (p.last.buttons & BTN.ADS || l.weapon?.sinceShot < 1.5) && Math.abs(Math.sin(angleDelta(l.aim, Math.atan2(a.y - l.y, a.x - l.x)))) * d < 1 && Math.cos(angleDelta(l.aim, Math.atan2(a.y - l.y, a.x - l.x))) > 0;
   if (!inFront && a.z===l.z && dist<stopAt && (!chained || d<6.4) && (!close || moving)) {
     still(bot, t);
-    const blow = t - p.fight.lastTick * SIM.DT < 3 && raid.world.actors.get(p.fight.blows.at(-1)?.id);
+    const blow = t - p.fight.lastTick * SIM.DT < 3 && p.fight.blows.at(-1);
     // Where they were shot at from, which is what the red arc tells you; what you are shooting at; or else behind you.
-    if (blow) bot.look = Math.atan2(blow.y - a.y, blow.x - a.x);
+    if (Number.isFinite(blow?.dir)) bot.look = Math.round(blow.dir / .3) * .3;
     else if (l.weapon?.sinceShot < 3 && p.stats.shots) bot.look = l.aim;
     else if (t >= bot.glanceAt) { bot.look = openWay(raid, a, l.aim + (n % 2 ? -1.6 : Math.PI)); bot.glanceAt = t + raid.rng.range(1.6, 3.2); }
     return 'stand';
