@@ -229,6 +229,12 @@ export function fieldSleeve(b,base,S,E,H,s,{cut,coat,kind,uniform,trim,leader,ri
   }else if(padded){
     for(const j of [4,7,10,13,16,19])strips.push([j,j+1,tone(coat,.68)]);
   }
+  if(local&&!leader){
+    // Replace any quilt seam beneath the braid before stitching in order.
+    for(let j=strips.length-1;j>=0;j--)if(strips[j][0]<12&&strips[j][1]>8)strips.splice(j,1);
+    strips.push([8,11,'#8a492f'],[11,12,'#dbba85']);
+    strips.sort((a,b)=>a[0]-b[0]);
+  }
   bands(fabric,rings,dye,strips);
   if(leader==='switcher'){
     // Two bands turn around the actual arm, including the cloth folds.

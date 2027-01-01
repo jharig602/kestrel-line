@@ -63,6 +63,16 @@ export function issueJacket(body,coat,shell,legs,rig,inspection=false) {
     [1.406,.078,.119],[1.416,.065,.072]
   ].map(([y,x,z],i)=>ring(y,y>1.31?-.009:0,0,x,z,i>7&&i<14 ? .008 : .003,i*.74,32));
   fabric(rows,coat);
+  if(shell.hawk){
+    // Storm flap with a sloped seam across the centre, and twin cuffed
+    // shoulder panels. Clear the space taken by the carrier.
+    if(!rig)for(let j=6;j<19;j++){
+      const a=.055+(j-6)*.024;
+      panel(rows.slice(j,j+2),a-.18,a+.014,.012,shell.panel);
+      panel(rows.slice(j,j+2),a-.04,a+.01,.014,'#939790');
+    }
+    for(const s of sides)panel(rows.slice(18,23),s*1.5-.34,s*1.5+.34,.009,shell.panel);
+  }
   // Reinforced yoke and two upper-panel seams.
   panel(rows.slice(19),.015,tau-.015,.004,panelDye);
   panel(rows.slice(1,4),.01,tau-.01,.003,panelDye);
@@ -97,8 +107,9 @@ export function issueJacket(body,coat,shell,legs,rig,inspection=false) {
     [1.438,.105,.11],[1.444,.104,.109],[1.449,.096,.105],[1.449,.083,.086],[1.413,.077,.078]]
     .map(([y,x,z])=>span(inspection?64:28,t=>{
       const a=.035+t*(tau-.07);
+      const height=y+(shell.hawk?.021*smooth(1.39,1.44,y):0);
       const rumple=inspection ? .0023*Math.sin(5*a+63*y)+.0015*Math.cos(9*a+32*y) : 0;
-      return [(x+rumple)*Math.cos(a),y-.023*Math.max(0,Math.cos(a))**4+rumple,(z+rumple)*Math.sin(a)];
+      return [(x+rumple)*Math.cos(a),height-.023*Math.max(0,Math.cos(a))**4+rumple,(z+rumple)*Math.sin(a)];
     }));
   fabric(collar.slice(0,4),tone(coat,.55),0,false);
   fabric(collar.slice(3,6),'#4a463b',0,false);
@@ -198,17 +209,22 @@ export function issueSleeve(body,base,S,E,H,side,coat,shell,portrait=false) {
     }
   }
   const a=Math.atan2(side*cross.clone().cross(u).z,side*cross.z);
-  function badge(f0,f1,r,w,dye){
+  function badge(f0,f1,r,w,dye,wing=0){
     fabric(span(4,i=>span(6,j=>{
-      const f=f0+(f1-f0)*i,t=a+(j-.5)*w;
+      const f=f0+(f1-f0)*i+wing*(1-Math.abs(2*j-1)),t=a+(j-.5)*w;
       const d=r+.004*Math.sin(Math.PI*i)*Math.sin(Math.PI*j);
       return shoulder.clone().addScaledVector(upper,f).addScaledVector(cross,Math.cos(t)*d)
         .addScaledVector(cross.clone().cross(u),Math.sin(t)*d).toArray();
     })),dye,0,false);
   }
   badge(.19,.371,.084,1.015,tone(coat,.45));
-  badge(.231,.266,.088,.83,shadeTab(shell.tab));
-  badge(.269,.323,.088,.61,shell.panel);
+  if(shell.hawk){
+    badge(.212,.241,.089,.86,'#b1c4ca',.052);
+    badge(.273,.3,.089,.62,shell.tab,.043);
+  }else{
+    badge(.231,.266,.088,.83,shadeTab(shell.tab));
+    badge(.269,.323,.088,.61,shell.panel);
+  }
   fabric([row(.36,.076),row(.38,.08),row(.516,.077),row(.535,.071)],tone(coat,.48));
   fabric([row(.395,.081),row(.432,.081)],shell.tab);
   fabric([row(1.565,.052),row(1.578,.058),row(1.619,.058),row(1.645,.051)],shell.panel);

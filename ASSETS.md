@@ -15,6 +15,7 @@ The file register covers the game used by the root index, including currently en
 
 | File or folder | Source and content | Creator or AI | License | Sale | Action |
 | --- | --- | --- | --- | --- | --- |
+| `client/app/icon-{192,512}.png, client/render, client/ui, shared/data/clothing.js, server/tailor.js` | Three-animal emblem generated with OpenAI Image for Kestrel Line. Custom Canvas profiles, original uniform details, woven bands and patterns, faction wardrobe and character bindings. Existing gear meshes retained. | OpenAI ChatGPT (Codex) for changes | unknown | unknown | HOLD |
 | `client/ui/keepsakes.js` and `client/art/loot2.webp` cells 0–6 | Seven original Line radio gifts drawn in Canvas code for this branch and packed into the existing atlas. No outside portraits, logos or reference images. | OpenAI ChatGPT (Codex), Chromium rasterization | unknown | unknown | HOLD |
 | `client/ui/menu.js`, `client/ui/raidAtlas.js`, `client/ui/waybill.js`, `client/ui/hud.js`, `client/main.js`, `client/style.css`, `shared/data/quests.js`, `shared/items/streamers.js` | Line 217 field guidance, ticket treatment, dialogue and collectible copy. Existing material separately covered below. | OpenAI ChatGPT (Codex) for this change | unknown | unknown | HOLD |
 | `check-assets.mjs` and regression tests | Project-specific inventory checker and gameplay checks | OpenAI ChatGPT (Codex) for this change | unknown | unknown | HOLD |
@@ -488,8 +489,8 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/score/theme-hunted.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `1b5a3127939b7ddc` |
 | `client/score/theme-registrar.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `82852cbc5d7e696c` |
 | `client/wounds.mp3` | v1.83 voice bank, four pain and two breath clips. Original source unknown | unknown | unknown | unknown | HOLD | `4726512691091a27` |
-| `client/app/icon-512.png` | v2.61 app icon, drawn in SVG code by Claude for this project | unknown | unknown | unknown | HOLD | `9af947ccc5a43d6b` |
-| `client/app/icon-192.png` | v2.61 app icon, drawn in SVG code by Claude for this project | unknown | unknown | unknown | HOLD | `6a10353025e16dd7` |
+| `client/app/icon-512.png` | Three-faction emblem, generated for Kestrel Line | OpenAI Image | unknown | unknown | HOLD | `36ec02dc3c7d8b7e` |
+| `client/app/icon-192.png` | Three-faction emblem, generated for Kestrel Line | OpenAI Image | unknown | unknown | HOLD | `d96ae2690d8f1b14` |
 | `client/app/app.webmanifest` | v2.61 description of the app for browsers, written by Claude for this project | unknown | unknown | unknown | HOLD | `c0aedeae4a932ccd` |
 | `client/foley.mp3` | v2.58 bank of small sounds for brass, handling and footing, from Graphics. Origin asked for, not yet stated | unknown | unknown | unknown | HOLD | `ad8a13dab634a0fc` |
 | `client/art/bench.webp` | v1.83 artwork. Earlier source unknown | unknown | unknown | unknown | HOLD | `fccf1d1552ddabf0` |
@@ -585,14 +586,14 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
 | `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `dcba72683867ec76` |
 | `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d22e4a3dd44d60fb` |
-| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `abb87d7eb1388390` |
-| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `5b285eea51442e88` |
+| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `0ce89c6fcbcc8d18` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `844cf9dca462754e` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
-| `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `1cc2f403f72009b5` |
+| `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `8b5cd0c4658cd90f` |
 | `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `7f15028f5ec754ca` |
 | `shared/*.js` | Game rules and common helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `6a6a5e90bd0121ff` |
 | `shared/core/*.js` | Math and random number helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d124a27f39829469` |
-| `shared/data/*.js` | Stories, contacts, lore, gameplay data and rewards. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `9f86e1d3c45e76f3` |
+| `shared/data/*.js` | Stories, contacts, lore, gameplay data and rewards. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `142902663a734b3e` |
 | `shared/items/*.js` | Item, weapon and inventory libraries, gift credits. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `729c1ddf81e497d1` |
 | `shared/net/*.js` | Game network protocol. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `fd25f3cc6bcfc6f5` |
 | `shared/rules/*.js` | Damage rules. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `74fa884f540ec0c2` |
@@ -608,4 +609,4 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `tools/*.mjs` | Quest audits, offline loot and weapon tests | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `c9cf5d4eb5028f59` |
 | `root/QUESTS.md` | Route audit and endgame writing | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `fecc169c7826aa7e` |
 
-| `test/*.js` | Map integration and verification for game-befc124d99 | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `63501507abf73bbc` |
+| `test/*.js` | Map integration and verification for game-befc124d99 | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `31988102c8ac6588` |

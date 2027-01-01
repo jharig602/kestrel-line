@@ -72,6 +72,8 @@ export const DYES = [
   { id: 'dye-issue', name: 'Issue green', colour: null }, ...[['silt','River silt','#796959'],['reed','Dry reeds','#918760'],['teal','Deep teal','#345354'],['cedar','Cedar','#535042'],['lichen','Lichen','#717b62'],['moss', 'Moss', '#5f6b46'], ['sand', 'Sand', '#8a7d5c'], ['slate', 'Slate', '#6a6f70'], ['snow', 'Snow', '#aeb5b3'],
     ['night', 'Night blue', '#35425a'], ['coal', 'Coal', '#34373b'], ['rust', 'Rust', '#74493a'], ['plum', 'Plum', '#56404f']].map(([id, name, colour]) => ({ id: `dye-${id}`, name, colour, price: 9000 })),
   ...FINISHES, ...prizes,
+  ...[['talon','Talon splinter','#596775',3],['reedbank','Gate reeds','#626d66',7],['meridian','Meridian frost','#87919a',12]]
+    .map(([pattern,name,colour,level])=>({id:'dye-'+pattern,pattern,name,colour,level,price:9000,faction:'hawk'})),
 ];
 const DYED = { coat: '#4a665d', legs: '#3a4d46' };
 
@@ -96,8 +98,20 @@ export function wornPerks(p) {
   for (const c of wearing(p)) { for (const k of ['heal', 'stamina', 'quiet', 'thrift']) out[k] *= c[k] || 1; out.carry += c.carry || 0; }
   return out;
 }
-/** What it looks like: [coat colour, trouser colour, coat, trousers, boots]. */
-export function wornLook(p) { const w = p?.wardrobe; return w ? [...['coat', 'legs'].map((k) => DYES.find((d) => d.id === w.dye[k])?.colour || DYED[k]), w.on.coat, w.on.legs, w.on.feet] : null; }
+export const hawkIssue={coat:'#506174',legs:'#394a5b'};
+export const isHawk=p=>p?.faction==='hawk';
+export const offered=(p,c)=>!c.faction||isHawk(p);
+// The original five fields remain intact for Vipers and dyed gear. No
+// faction is inferred from colour, which a player is free to change.
+export function wornLook(p){
+  const hawk=isHawk(p),w=p?.wardrobe||(hawk&&newWardrobe());
+  if(!w)return null;
+  const dyes=['coat','legs'].map(k=>DYES.find(d=>d.id===w.dye[k]&&offered(p,d)));
+  const issue=hawk?hawkIssue:DYED;
+  const look=[dyes[0]?.colour||issue.coat,dyes[1]?.colour||issue.legs,w.on.coat,w.on.legs,w.on.feet];
+  if(hawk)look.push('hawk',...dyes.map(d=>d?.pattern||null));
+  return look;
+}
 
 /** The pockets, at the size of the trousers. False, and nothing changed, when what is in them would not go. */
 export function fitPockets(p) {

@@ -1,3 +1,4 @@
+import {factionBadge} from './factionBadge.js';
 import { issuesFor } from './fieldNotes.js';
 import { equipmentGrid, scaleEquippedArt } from './equipmentGrid.js';
 import { preparation } from './preparation.js';
@@ -105,8 +106,9 @@ function inspectionPanel(member,openStudio,move,close,canMove,ask){
     canMove&&h('button',{'aria-label':'Previous teammate',onclick:()=>move(-1)},'‹'),
     canMove&&h('button',{'aria-label':'Next teammate',onclick:()=>move(1)},'›'),
     h('button.crew-close',{onclick:close},'Close'));
-  const title=h('div.crew-title',{},
-    h('div',{},h('small',{},(card.scav?'Weasel companion':roles[card.role])+'  /  Level '+card.level),h('strong',{},name)),controls);
+  const side=card.scav||card.role==='scav'?'Weasel':card.wear?.[5]==='hawk'?'Hawk':'Viper';
+  const title=h('div.crew-title',{},factionBadge(side,32),
+    h('div',{},h('small',{},(card.scav?'Weasel companion':card.role==='contractor'?side:roles[card.role])+'  /  Level '+card.level),h('strong',{},name)),controls);
   const record=s&&h('div.crew-stats',{},
       stat(s.raids,'Raids'),stat(s.kills,'Kills'),stat(s.died,'Deaths'),
       stat(s.out,'Extracts'),stat(ended?Math.round(100*s.out/ended)+'%':'—','Survival'),stat(s.streak,'Streak'));

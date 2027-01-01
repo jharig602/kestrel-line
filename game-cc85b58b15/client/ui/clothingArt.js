@@ -5,8 +5,8 @@ const metal = '#a7afaa';
 // Keep the same materials on the fitting figure and on the moving raid model.
 import { materials } from '../render/cloth.js';
 
-export function clothingArt(g, w, h, id, cloth) {
-  const {panel,tab,pattern,cut:design} = materials(id);
+export function clothingArt(g, w, h, id, cloth, hawk=false, print=null) {
+  const {panel,tab,pattern,cut:design} = hawk&&!id.startsWith('feet-')?{...materials(id),panel:'#2c3949',tab:'#c6b998'}:materials(id);
   const cut = design || ({'coat-ferry':'parka','coat-mill':'rigger','legs-ferry':'cargo','legs-mill':'freight','feet-mill':'mountain','coat-ranger':'parka','legs-logger':'cargo','feet-marsh':'felt'})[id] || id.split('-')[1], boots = id.startsWith('feet-');
   const scale = Math.min(w,h)/210;
   const detail = scale >= .45;
@@ -39,6 +39,10 @@ export function clothingArt(g, w, h, id, cloth) {
       for(let row=0;row<7;row++)for(let col=0;col<5;col++){
         const x=col*47+Math.sin(row*7+col)*11,y=row*34+Math.cos(col*4+row)*13;
         g.save();g.translate(x,y);g.rotate(.42*Math.sin(row+col*3));
+        if(hawk){
+          const d=print==='talon'?'M-23 0L-10 -17L15 -12L5 -3L20 3L-5 8Z':print==='reedbank'?'M-9 20L2 -24L3 9L12 -15L6 19Z':print==='meridian'?'M-18 -9H7V-3H21V4H-3V1H-18Z':'M-18 3L4 -9L13 -5L3 3Z';
+          shape(d,'#05152268');g.translate(18,12);shape(d,'#e4ecde48');g.restore();continue;
+        }
         shape('M-17 1Q-14 -7 -4 -6L3 -12L17 -9L10 -4L18 2L4 7L-2 3L-12 8Z','#0e181942');
         shape('M3 11L13 6L20 9L27 2L30 9L21 16L14 13L9 17Z','#f0e6bb2b');
         g.restore();
@@ -104,6 +108,7 @@ export function clothingArt(g, w, h, id, cloth) {
       fabric('M69 31 Q42 33 33 51 Q25 65 24 89 L19 99 L20 105 L12 134 L13 139 L9 151 Q21 161 41 161 L46 144 L45 138 L60 100Z',
         cloth,fold(11,48,[dark,'#ffefce38','#ffffff0a',dark,ink]),()=>{
           shape('M26 77L47 88L43 108L19 126L31 100Z','#ffffff15');
+          if(hawk){box(31,52,21,23,panel,3);line('M33 57L41 63L50 57M35 64L41 69L48 64',tab,2.5);}
           if (!field) shape('M23 87L51 93L44 135L29 129L23 112Z',panel,dark);
           if (cut==='smock') {
             shape('M22 75L51 84L51 92L22 84Z',tab);
@@ -320,10 +325,10 @@ export function clothingArt(g, w, h, id, cloth) {
 }
 
 // All three layers use the same drawings as the swatch cards. The figure is 240 × 480.
-export function dressed(g, [coatColor,legColor,coat,legs,boots], width, height) {
+export function dressed(g, [coatColor,legColor,coat,legs,boots,side,top,lower], width, height) {
   function layer(id,color,x,y,w,h) {
     g.save(); g.translate(x,y); g.scale(w/210,h/210);
-    clothingArt(g,210,210,id,color);
+    clothingArt(g,210,210,id,color,side==='hawk',id===coat?top:lower);
     g.restore();
   }
   function shape(d,c,outline=ink,width=2) {

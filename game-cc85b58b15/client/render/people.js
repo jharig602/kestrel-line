@@ -226,7 +226,9 @@ export function shape(look, me, portrait=false) {
   const r = makeRng(face), local = kind === 'scav', soldier = kind === 'contractor' || kind === 'guard' || me;
   const [dyed, dyedLegs, coatId, legId, selectedBoot] = wear || [];
   const bootId=selectedBoot || ((wear || me) ? 'feet-issue' : null);
-  const shell = wear && materials(coatId), pockets = wear && materials(legId), sole = bootId && materials(bootId);
+  const hawk=wear?.[5]==='hawk';
+  const fabricTrim=id=>hawk?{...materials(id),hawk,panel:'#2c3949',tab:'#c6b998'}:materials(id);
+  const shell = wear && fabricTrim(coatId), pockets = wear && fabricTrim(legId), sole = bootId && materials(bootId);
   const jacket = shell?.cut ? 'coat-'+shell.cut : coatId;
   const trousers = pockets?.cut ? 'legs-'+pockets.cut : legId;
   const fittedFoot=foot?.recovered||fieldEquipment(foot?.id);
@@ -243,7 +245,7 @@ export function shape(look, me, portrait=false) {
   // Command profiles only affect the named NPC. A playable Viper
   // with recovered equipment keeps their own face and uniform.
   const leader=!me&&!wear&&look[1]==='boss'&&commandDress(boss);
-  const cast=leader||(!me&&!boss&&!wear&&['scav','guard','contractor'].includes(look[1]))
+  const cast=leader||(local&&!wear)||(!me&&!boss&&!wear&&['scav','guard','contractor'].includes(look[1]))
     ? {kind,cut,coat,legs,trim,hat,hair,skin,face,uniform,rig,bag,helm,eye,mask,ear,custom:ownsFaceKit(helm),
        ...(leader&&{leader:boss,uniform:[coat,legs,...leader.trim],cut:leader.cut})} : null;
   const fittedCoat = me && coatId === 'coat-issue';
@@ -301,7 +303,7 @@ export function shape(look, me, portrait=false) {
 
   const fieldVest=fieldEquipment(rig), fieldPack=fieldEquipment(bag);
   const customRig=hasEquipment(rig)||fieldVest;
-  if(fieldVest)wearPatrol(b,rig,CHEST);
+  if(fieldVest)wearPatrol(b,rig,CHEST,false,0,hawk);
   else if(customRig)fitEquipment(b,rig,CHEST);
   else if (rig) {
     const c = me ? RIG[rig] : mix(shade(RIG[rig], r.range(0.85, 1.25)), r.pick(WEBBING), soldier ? 0.6 : 0.35), pouch = shade(c, 1.18), heavy = rig !== 'rig-canvas', thick = rig === 'rig-revetment' ? 0.085 : heavy ? 0.065 : 0.045;
@@ -359,7 +361,7 @@ export function shape(look, me, portrait=false) {
   if (!cast && local && r.chance(0.55)) { const s = r.pick(HATS); t.ring(0.005, 1.405, 0, 0.075, 0.082, 0.036, s, { k: 0.01 }); if (r.chance(0.6)) { const z = r.range(-0.06, 0.06); t.tube([0.12, 1.37, z], [0.17, 1.12, z + 0.03], 0.03, 0.026, s, SEWN); } }
   if (!cast && soldier && !me && r.chance(0.35)) t.ring(0.005, 1.4, 0, 0.078, 0.085, 0.034, r.pick(['#8c8160', '#4a4f3c', '#77705a']), { k: 0.012 });
 
-  if(fieldPack)wearPatrol(b,bag,CHEST,!!rig);
+  if(fieldPack)wearPatrol(b,bag,CHEST,!!rig,0,hawk);
   else if(hasEquipment(bag)){
     fitEquipment(b,bag,CHEST,!!rig);
     if(!rig)for(const s of [-1,1]){
@@ -431,7 +433,7 @@ export function shape(look, me, portrait=false) {
     if (local && r.chance(0.4)) b.bar([x - d / 2 - 0.05, 1.06 - h / 4, 0.05], [x - d / 2 - 0.05, 1.17 - h / 4, 0.05], 0.09, '#c4bfae');
   }
 
-  headInto(t, b, { portrait,cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: !wear && cut === 'parka' && !helm && r.chance(0.5) });
+  headInto(t, b, { portrait,hawk,cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: !wear && cut === 'parka' && !helm && r.chance(0.5) });
   if (t.lumps.length) t.into(b, (x, y) => (y > 1.43 ? [CHEST, HEAD, ease(1.43, 1.49, y)] : [HIPS, CHEST, ease(0.9, 1.1, y)]));
 
   // --- arms, holding whatever they hold ---
@@ -472,6 +474,13 @@ export function shape(look, me, portrait=false) {
         a.slab(mid[0],mid[1]+.052+fat,mid[2],.082,.028,.08,.011,'#6c756e',HARD);
         a.slab(mid[0],mid[1]+.069+fat,mid[2],.058,.012,.055,.005,me?'#79b7aa':'#283539',HARD);
       }
+    }
+    // A woven stripe follows the upper arm through the full weapon pose.
+    if(hawk&&!fittedCoat&&!tailored){
+      const on=f=>S.map((x,j)=>x+(E[j]-x)*f);
+      const r=.069+fat;
+      a.tube(on(.32),on(.51),r,r-.003,'#2e4358',SEWN);
+      a.tube(on(.36),on(.39),r+.002,r+.002,'#a4bbca',SEWN);
     }
     // Shoulder signals are on the arms, outside even a heavy plate carrier.
     if (wear && !fittedCoat) {
@@ -701,6 +710,18 @@ export function shape(look, me, portrait=false) {
     if (l.lumps.length) l.into(b, (x, Y) => (Y > 0.3 ? [B, B + 1, 1 - ease(kn - 0.06, kn + 0.06, Y)] : [B + 1, B + 2, 1 - ease(0.07, 0.14, Y)]));
     if(foot?.id==='st-boots')tuck(tailoredStart,.284);
   }
+  if(hawk){
+    // Carry print IDs through the existing second UV. Only match dyed
+    // cloth, never equipment, optics, faces or polished leather.
+    const inks=[coat,legs].map(c=>new THREE.Color(c));
+    const ids=[wear[6],wear[7]].map(k=>({talon:2,reedbank:3,meridian:4})[k]||1);
+    for(let i=0,j=0;i<b.p.length;i+=3,j+=2){
+      if(b.uv[j]!==0||b.uv[j+1]!==0)continue;
+      const k=b.p[i+1]>.87?0:1,d=inks[k],scale=b.c[i+1]/d.g;
+      if(scale>.24 && scale<1.35 && Math.abs(b.c[i]-d.r*scale)+Math.abs(b.c[i+2]-d.b*scale)<.001)
+        b.uv[j+1]=-ids[k];
+    }
+  }
   return { arrays: b.arrays(), tip, tall, wide, visor:b.visor, mounts: b.mounts || {} };
 }
 
@@ -709,7 +730,7 @@ function fitEquipment(body,id,bone,armoured=false){
 }
 
 /** What is on somebody's neck, and what is on that. */
-function headInto(t, b, { portrait,cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded }) {
+function headInto(t, b, { portrait,hawk,cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded }) {
   const masked = me || (soldier && r.chance(0.45)), cloth = me ? '#2c3a36' : '#33372f', Y = 1.56, SKN = { k: 0.03, kind: 2 };
   const dome = (c, o = {}, g = 0.012) => t.ball(0.006, Y + 0.012, 0, 0.102 + g, 0.115 + g, 0.09 + g, c, { k: 0.006, over: Y + 0.012, ...o });
   if(cast){
@@ -731,7 +752,7 @@ function headInto(t, b, { portrait,cast,ear,mask,eye,r, me, fittedCoat, local, s
   if(ear||eye||mask)headwear(b,Y,ear,eye,mask,helm);
   if(cast&&!helm)return;
   if(sealedHelmet(helm)){
-    wearPatrol(b,helm,HEAD);
+    wearPatrol(b,helm,HEAD,false,0,hawk);
     return;
   }
   if(hasEquipment(helm)&&!fieldEquipment(helm)){
@@ -776,7 +797,7 @@ function headInto(t, b, { portrait,cast,ear,mask,eye,r, me, fittedCoat, local, s
     t.ring(.023,1.435,0,.088,.087,.018,trim,SEWN);
   }
   if (fieldEquipment(helm)) {
-    wearPatrol(b,helm,HEAD);
+    wearPatrol(b,helm,HEAD,false,0,hawk);
     return;
   }
   if (helm) {

@@ -97,7 +97,7 @@ export function portraitFinish(mat,target,cam){
       float visor=lens*smoothstep(.045,.092,p.x);
       float hair=1.-smoothstep(.025,.1,abs(clothKind-2.4));
       float cornea=1.-smoothstep(.025,.1,abs(clothKind-2.2));
-      float stubble=materialV*(1.-cornea);
+      float stubble=max(materialV,0.)*(1.-cornea);
       float grain=dyeNoise(floor(p*620.))-.5;
       // Short fibres sweep across the skull. Keep the pattern in
       // bind space and fade subpixel strands on small roster cards.
@@ -121,7 +121,7 @@ export function portraitFinish(mat,target,cam){
       fold+=crease*(.48*pinch-.31*pinch*pinch);
       float twill=sin(712.*p.y+u*387.)*sin(432.*u-p.y*331.)*(1.-smoothstep(.001,.005,fwidth(p.y)));
       vec3 dye=diffuseColor.rgb;
-      diffuseColor.rgb=mix(dye,fieldPrint(dye,p,cloth),.62-.46*hood);
+      diffuseColor.rgb=mix(dye,fieldPrint(dye,p,cloth,-materialV),.62-.46*hood);
       diffuseColor.rgb*=1.+cloth*(stress*fold*.12+twill*.16+grain*.20)+enamel*(grain*.08);
       // Worn fibre tips catch light on stretched ridges. Vary the
       // finish over a few centimetres rather than adding screen noise.

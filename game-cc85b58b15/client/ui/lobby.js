@@ -1,3 +1,4 @@
+import {factionBadge} from './factionBadge.js';
 import { scaleEquippedArt } from './equipmentGrid.js';
 import {symbol} from './navigation.js';
 import { taskTally } from './questSignals.js';
@@ -18,6 +19,7 @@ export function stationPage(title, back, ...content) {
 // Use the same briefing, live vitals, cooldowns and squad actions as the raid
 // planner. The key art is scenery. The equipment shown here comes from the save.
 export function lobby({ lineup,p,lvl,gun,selected,sq,scavSquad,panel,briefing,inspect,gunsmith,links,actions,starts,openTask }) {
+  const side=p.faction==='hawk'?'Hawk':'Viper';
   const { local:active,localOffers:available,anywhere,access }=selected;
   const job = active[0] || anywhere[0] || available[0] || selected.anyOffers[0];
   const locked = !(scavSquad?access.scav:access.contractor).open;
@@ -28,7 +30,7 @@ export function lobby({ lineup,p,lvl,gun,selected,sq,scavSquad,panel,briefing,in
         h('b',{},locked?'View requirements':[taskTally(active,false),' · Any map '+anywhere.length])),symbol('chevron')),
     !locked && job && h('button.priority-task',{onclick:()=>openTask(job)},h('span',{},
       h('small',{},((job.side==='scav'?p.scav.quests:p.quests)[job.q.id]?'Continue':'Available')+
-        ' · '+(job.side==='scav'?'Weasel':'Viper')+(job.q.chapter||job.q.nightChapter?' · Story':'')),
+        ' · '+(job.side==='scav'?'Weasel':side)+(job.q.chapter||job.q.nightChapter?' · Story':'')),
       h('b',{},job.q.name)),symbol('chevron')));
   const weapon = gun && !scavSquad && h('button.ready-weapon',{onclick:gunsmith,title:'Open Gunsmith'},
     scaleEquippedArt(h('img',{src:icon(gun.id,gun),alt:''}),itemDef(gun.id)),
@@ -42,7 +44,7 @@ export function lobby({ lineup,p,lvl,gun,selected,sq,scavSquad,panel,briefing,in
         summary),
       h('aside.ready-rail',{},
         h('div.rail-body',{},h('section.ready-pack',{},
-          h('header',{},h('i.insignia',{},Array.from({length:Math.min(3,Math.ceil(lvl/3))},()=>h('i'))),h('div',{},h('small',{},scavSquad?'Weasel · Borrowed kit':'Viper   /   '+rankOf(lvl)+'   ·   Lv '+lvl),h('strong',{},p.name))),
+          h('header',{},factionBadge(scavSquad?'Weasel':side),h('div',{},h('small',{},scavSquad?'Weasel · Borrowed kit':side+'   /   '+rankOf(lvl)+'   ·   Lv '+lvl),h('strong',{},p.name))),
           weapon,!scavSquad&&h('div.ready-tools',{},gear,inspect,gun && h('button',{onclick:gunsmith},'Gunsmith'))),
         h('section.ready-go',{},actions)),
         h('section.ready-go.raid-starts',{},starts))),

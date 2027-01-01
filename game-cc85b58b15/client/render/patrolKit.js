@@ -300,7 +300,7 @@ function build(id,armoured,floor,clearOptics=false) {
   return b;
 }
 
-export function wearPatrol(body,id,bone,armoured=false,legZ=0) {
+export function wearPatrol(body,id,bone,armoured=false,legZ=0,hawk=false) {
   // Helmets are fitted after the eye slot. Keep the peak and shield
   // adaptations separate from both the normal fit and the plate option.
   const clearOptics=!!body.visor&&(id==='helm-brakeman'||id==='helm-breaker');
@@ -313,6 +313,19 @@ export function wearPatrol(body,id,bone,armoured=false,legZ=0) {
   }
   for(let j=0;j<src.uv.length;j+=2) {
     const r=src.uv[j];
+    // Blue-grey helmet cover, carrier webbing and rucksack panels.
+    // Tint only the instance's dyed panels. Preserve neutral webbing,
+    // hard fittings, optics and every shared pickup vertex.
+    if(hawk&&(r===fabric||r===composite)){
+      const i=j/2*3,k=3*base+i;
+      const R=src.c[i],G=src.c[i+1],B=src.c[i+2],Y=.2126*R+.7152*G+.0722*B;
+      if(Y>.012&&Y<.38 && Math.max(R,G,B)<8.5*Math.min(R,G,B)){
+        const ink=r===fabric?.91:.82;
+        body.c[k]=R*(1-ink)+Y*.71*ink;
+        body.c[k+1]=G*(1-ink)+Y*1.035*ink;
+        body.c[k+2]=B*(1-ink)+Y*1.50*ink;
+      }
+    }
     body.uv.push(r===fabric ? 0 : r===rubber ? .58 : r===composite ? .82 : r===.11 ? 3 : 1,0);
     // Bend the padded boot shaft with the shin. Keep tread and heel
     // on the foot bone as the toe rolls through a planted stride.

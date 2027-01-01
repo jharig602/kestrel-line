@@ -981,7 +981,7 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
   vec2 a = vec2(vP.x + vP.z * .6, vP.y) , q = vec2(vP.z - vP.x * .5, vP.y);
   float fold = texture2D(uCloud, vec2(a.x * 1.1, a.y * 2.3)).r + texture2D(uCloud, vec2(q.x * 1.7 + .3, q.y * 1.1)).r, dirt = texture2D(uDetail, q * 2.1).r;
   kN = normalize(kFace + cloth * .55 * (texture2D(uCloud, vec2(a.x * 2.1 + .02, a.y * 3.9)).r - texture2D(uCloud, vec2(a.x * 2.1 - .02, a.y * 3.9)).r) * vec3(3., 1.5, -2.));
-  diffuseColor.rgb=fieldPrint(diffuseColor.rgb,vP,cloth);
+  diffuseColor.rgb=fieldPrint(diffuseColor.rgb,vP,cloth,-vFaceUV.y);
   if(uField>.5){
     vec4 weave=swatch(vP.y<.18?14.:15.,a*1.67);
     diffuseColor.rgb*=1.+cloth*clamp((weave.a-.41)*1.69,-.58,.81);
