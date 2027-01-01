@@ -47,7 +47,7 @@ import { another, calledIt, nextStop, seenTo, setOff } from './orders.js';
 import { throughDoor } from './rooms.js';
 import { inside, reach, moveOn, gather, chiefOf } from './haunts.js';
 import { navFor, findPath, clearWalk, randomPoint } from './nav.js';
-import { sees, openWay, coverFrom, campFrom, lootFor, wayOut, flankOf, quietRoute, hidingPlaces, beatsFor, awayFrom, friendFor } from './tactics.js';
+import { sees, openWay, coverFrom, campFrom, lootFor, wayOut, flankOf, quietRoute, hidingPlaces, checkedCorner, justSearched, beatsFor, awayFrom, friendFor } from './tactics.js';
 import { pursue, clue, onTheHeels } from './pursuit.js';
 import { roughGround, effectOf } from './hazards.js';
 import { glints, gloom, goggled, illuminated } from './glints.js';
@@ -955,7 +955,7 @@ function lookAround(raid, bot) {
     bot.spots = raid.rng.chance(0.35 + bot.skill.craft * 0.6) ? hidingPlaces(raid, bot, a, moving ? Math.atan2(s.vy, s.vx) : null, bot.kind === 'scav' ? 1 : 2) : [];
   }
   const next = bot.spots.shift();
-  if (next && go(raid, bot, next, 'search')) return;
+  if (next && !justSearched(raid, bot, next) && go(raid, bot, next, 'search')) return;
   bot.spots = null;
   wait(raid, bot, raid.rng.range(2.5, 5));
   if (raid.rng.chance(0.25)) shout(raid, bot, SHOUT.LOST);
@@ -1105,7 +1105,9 @@ function decide(raid, bot) {
   if ((bot.state === 'idle' || bot.state === 'walk') && !bot.errand && findBody(raid, bot)) return;
   // On your trail, and there is something newer to go by than what they set off for.
   const hunt = bot.squad && raid.hunts?.get(bot.squad);
-  if (bot.path && hunt && !hunt.off && bot.hunted !== hunt.round && (bot.state === 'investigate' || bot.state === 'search')) bot.path = null;
+  const following = hunt && !hunt.off && hunt.foe === bot.foe?.id;
+  if (bot.path && following && bot.huntBegan === hunt.began && bot.hunted !== hunt.round &&
+      (bot.state === 'investigate' || bot.state === 'search')) bot.path = null;
   if (bot.path) return;
   if (bot.windup || bot.lob && throwFromHere(raid, bot)) return;
   // Now, while they cannot see. Whoever is with them goes too.
@@ -1116,6 +1118,8 @@ function decide(raid, bot) {
     return;
   }
   if ((bot.state === 'pin' || bot.state === 'hide') && bot.seen && !bot.target && flushOut(raid, bot, (p) => go(raid, bot, p, 'flank'))) return;
+  if (bot.state === 'search' && t < bot.surveyUntil && !bot.target && t >= bot.alertUntil &&
+      !(following && bot.hunted !== hunt.round)) return;
   if (!(bot.state === 'listen' && t < bot.until) && t >= bot.coverUntil && !(w && w.reloading > 0) && pursue(raid, bot, { go, wait, hurtLevel, contact })) return;
   switch (bot.state) {
     case 'cover':
@@ -1458,7 +1462,11 @@ export function driveBot(raid, bot) {
       const range=gap(dst,a)||1;
       cmd.mx=(dst.x-a.x)/range;cmd.my=(dst.y-a.y)/range;
     } else if (d < 0.35) {
-      if (++bot.step >= bot.path.length) { bot.path = null; if (bot.state === 'walk') { bot.state = 'idle'; bot.look = a.aim; } }
+      if (++bot.step >= bot.path.length) {
+        bot.path = null;
+        if (bot.state === 'walk') { bot.state = 'idle'; bot.look = a.aim; }
+        else if (bot.state === 'search' && !bot.target) checkedCorner(raid, bot);
+      }
     } else { cmd.mx = (p.x - a.x) / d; cmd.my = (p.y - a.y) / d; }
 
     hurry = bot.state === 'cover' || bot.state === 'hunt' || bot.state === 'flank' || bot.state === 'rescue' || running(bot) || bot.state === 'leave' && bot.spentAt > 0 || onTheHeels(raid, bot) || onTheTrail(raid, bot) || brisk(raid, bot) || !!bot.employer && bot.state === 'walk' && keepsUp(raid, bot);
@@ -1477,7 +1485,8 @@ export function driveBot(raid, bot) {
     if (bot.employer && bot.state === 'walk') cmd.buttons |= bot.softly;
     // Wedged on a corner or a teammate: give up on this route rather than walk on the spot.
     if (raid.world.tick % 30 === bot.phase) {
-      if (Math.hypot(a.x - bot.lastX, a.y - bot.lastY) < 0.25 && ++bot.stuck > 1) { bot.path = null; bot.stuck = 0; }
+      if (!(cmd.mx || cmd.my || cmd.buttons & BTN.USE) || Math.hypot(a.x - bot.lastX, a.y - bot.lastY) >= 0.25) bot.stuck = 0;
+      else if (++bot.stuck > 1) { bot.path = null; bot.stuck = 0; }
       bot.lastX = a.x; bot.lastY = a.y;
     }
   } else if (bot.state === 'idle') {

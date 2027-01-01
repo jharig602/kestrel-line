@@ -11,6 +11,7 @@
  *
  * One team at a time for any one person. Not guards, not locals, not whoever works for a player.
  */
+import { visibilityOf, SEEN } from '../../shared/sim/vision.js';
 import { BLEED } from '../../shared/sim/health.js';
 import { weapon } from '../../shared/items/weapons.js';
 import { SIM, HUNT } from '../../shared/tuning.js';
@@ -60,9 +61,10 @@ export function clue(raid, bot, at, when) {
 }
 
 /** Blood on the ground that this one can see from where they are, left after whatever they are going by now. The newest of it. It does not say whose it is, but they know their own. */
-function trail(raid, bot, h) {
+export function trail(raid, bot, h) {
   const a = bot.actor; let best = null;
-  for (const d of raid.blood || []) if (d.z === a.z && d.squad !== bot.squad && d.at > h.clue.at + 0.2 && (!best || d.at > best.at) && gap(d, a) < HUNT.SPOT && sees(raid, a, d)) best = d;
+  for (const d of raid.blood || []) if (d.z === a.z && d.squad !== bot.squad && d.at > h.clue.at + 0.2 && (!best || d.at > best.at) && gap(d, a) < HUNT.SPOT &&
+      visibilityOf(raid.map, a, d) === SEEN.SEEN && sees(raid, a, d)) best = d;
   return best;
 }
 
@@ -111,7 +113,8 @@ export function pursue(raid, bot, { go, wait, hurtLevel, contact }) {
   // Some go, some stay where they are and watch them do it. Then the other way about.
   const going = team.filter((m) => m !== bot && m.path && ['investigate', 'search'].includes(m.state)).length;
   if (going >= Math.ceil(team.length / 2)) { wait(raid, bot, raid.rng.range(...HUNT.WATCH), 'listen'); bot.crouch = true; bot.look = Math.atan2(c.y - a.y, c.x - a.x); return true; }
-  if (bot.hunted !== h.round) {
+  if (bot.huntBegan !== h.began || bot.hunted !== h.round) {
+    bot.huntBegan = h.began;
     bot.hunted = h.round; bot.spots = null;
     // The nearest follows it. The rest keep to either side of the way there, never all down one line.
     const nav = navFor(raid.map), way = Math.atan2(c.y - a.y, c.x - a.x); let p = null;
@@ -119,7 +122,7 @@ export function pursue(raid, bot, { go, wait, hurtLevel, contact }) {
       const side = way + (i % 2 ? 1 : -1) * Math.PI / 2, off = HUNT.APART * Math.ceil(i / 2);
       p = randomPoint(nav, raid.rng, { near: { x: c.x + Math.cos(side) * off, y: c.y + Math.sin(side) * off, z: c.z }, range: 3 }) || c;
     }
-    if (gap(p, a) > 1.5 && go(raid, bot, p, 'investigate', quietRoute(raid, bot, p, c) || findPath(nav, a, p))) return true;
+    if ((p.z !== a.z || gap(p, a) > 1.5) && go(raid, bot, p, 'investigate', quietRoute(raid, bot, p, c) || findPath(nav, a, p))) return true;
   }
   // There, and nothing new. Where could they have got to from here?
   const spot = hidingPlaces(raid, bot, i > 0 ? a : c, null, 1)[0];

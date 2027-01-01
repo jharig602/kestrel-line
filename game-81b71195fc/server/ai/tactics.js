@@ -14,7 +14,7 @@ import { castRay, circleFits } from '../../shared/sim/grid.js';
 import { isOpaque } from '../../shared/sim/materials.js';
 import { wallsOf } from '../../shared/world/floors.js';
 import { navFor, randomPoint, clearWalk, findPath } from './nav.js';
-import { BODY, BOT, FURNITURE } from '../../shared/tuning.js';
+import { BODY, BOT, FURNITURE, SIM } from '../../shared/tuning.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const sees = (raid, a, b) => crossFloorSight(raid.map.floors, a, b);
@@ -234,12 +234,33 @@ export function quietRoute(raid, bot, goal, threat) {
   return findPath(navFor(raid.map), bot.actor, goal, { limit: 2500, wary: (p) => (gap(p, threat) < 22 && sees(raid, p, threat) ? 2.5 : 0) });
 }
 
+/** Only a completed search leg counts. Failed paths, fighting retreats and patrols
+ * never close off a route. A different room just across the wall stays eligible. */
+export function checkedCorner(raid, bot) {
+  const a = bot.actor, t = raid.world.tick * SIM.DT;
+  const visits = bot.checkedCorners ||= [];
+  visits.push({ x: a.x, y: a.y, z: a.z, at: t });
+  if (visits.length > 8) visits.shift();
+  // Look down an open lane before taking another step. A new contact can interrupt.
+  bot.look = openWay(raid, a, a.aim);
+  bot.surveyUntil = t + raid.rng.range(0.55, 1.25);
+}
+
+export function justSearched(raid, bot, p) {
+  if (p.z === bot.actor.z && gap(p, bot.actor) < 2 && sees(raid, bot.actor, p)) return true;
+  if (!bot.checkedCorners?.length) return false;
+  const hunt = raid.hunts?.get(bot.squad);
+  const lastClue = hunt && !hunt.off && hunt.foe === bot.foe?.id ? hunt.clue.at : -Infinity;
+  const since = Math.max(raid.world.tick * SIM.DT - 18, bot.seen?.at ?? -Infinity, bot.heardAt ?? -Infinity, lastClue);
+  return bot.checkedCorners.some(q => q.at >= since && q.z === p.z && gap(q, p) < 3.5 && sees(raid, q, p));
+}
+
 /** Where somebody who is not at `at` any more could have got to. Nearest to the way they were going first. */
 export function hidingPlaces(raid, bot, at, heading, n = 2) {
   const nav = navFor(raid.map), found = [];
   for (let k = 0; k < 16; k++) {
     const p = randomPoint(nav, raid.rng, { near: at, range: 10 });
-    if (!p || gap(p, at) < 2.5 || sees(raid, at, p) || taken(raid, bot, p, 3)) continue;
+    if (!p || gap(p, at) < 2.5 || sees(raid, at, p) || justSearched(raid, bot, p) || taken(raid, bot, p, 3)) continue;
     const off = heading === null ? 1 : Math.abs(angleDelta(heading, Math.atan2(p.y - at.y, p.x - at.x)));
     found.push([off * 3 + gap(p, at) * 0.4, p]);
   }

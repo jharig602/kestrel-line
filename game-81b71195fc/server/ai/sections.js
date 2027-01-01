@@ -237,7 +237,13 @@ export function followRoute(raid,b,t,go,arrivals){
   if(b!==lead){
     const i=team.members.filter(m=>m!==lead).indexOf(b);
     const at=lead.path?along(lead):0;
-    const angle=lead.path?bearing(l,lead.path[Math.min(at+4,lead.path.length-1)]):l.aim;
+    // A stationary leader scanning or rummaging shouldn't rotate the formation.
+    // Keep the approach direction until the lead moves, changes floors or falls.
+    if(lead.path)team.haltFacing=null;
+    else if(!team.haltFacing||team.haltFacing.id!==l.id||team.haltFacing.z!==l.z||gap(team.haltFacing,l)>1.2){
+      team.haltFacing={id:l.id,x:l.x,y:l.y,z:l.z,aim:l.aim};
+    }
+    const angle=lead.path?bearing(l,lead.path[Math.min(at+4,lead.path.length-1)]):team.haltFacing.aim;
     // On the move they head for where their place is about to be. Heading for where it is, they stopped at every step.
     const on=lead.path?lead.path.slice(at,at+14).filter(q=>q.z===l.z).at(-1)||l:l;
     const side=(i%2?1:-1)*(role==='recon'?4:role==='road'?1.4:2.6);
@@ -246,7 +252,9 @@ export function followRoute(raid,b,t,go,arrivals){
     const cell=snap(nav,x,y,l.z,2);
     const dest=cell>=0?pointOf(nav,cell):l;
     const goal=gap(dest,l)<16&&clearWalk(nav,on,dest)?dest:file(team,i,nav)||{x:on.x,y:on.y,z:l.z};
-    if((a.z!==l.z||gap(a,goal)>(lead.path?1:2.2))&&!arrivals(raid,b,goal)&&go(raid,b,goal,'walk'))return;
+    const posted=!lead.path&&a.z===l.z&&gap(a,l)<Math.hypot(side,back)+1.5&&clearWalk(nav,a,l)&&
+      !team.members.some(m=>m!==b&&alive(m)&&m.actor.z===a.z&&gap(m.actor,a)<1.6);
+    if(!posted&&(a.z!==l.z||gap(a,goal)>(lead.path?1:2.2))&&!arrivals(raid,b,goal)&&go(raid,b,goal,'walk'))return;
     b.look=angle+(i===team.members.length-2?Math.PI:Math.sign(side)*1.3);
     b.until=t+(lead.path?.15:.65);
     return;
