@@ -1,0 +1,16 @@
+{
+  "id": "/kestrel-line/",
+  "name": "Kestrel Line",
+  "short_name": "Kestrel Line",
+  "description": "A top-down extraction shooter along a frozen border railway.",
+  "start_url": "../../../",
+  "scope": "../../../",
+  "display": "standalone",
+  "background_color": "#0a141d",
+  "theme_color": "#0a141d",
+  "categories": ["games"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -2768,3 +2768,27 @@ Claude, from main at `99c6f1d`.
 ### Open
 
 - Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
+
+## v2.65 • Changed your mind • game-9917d9a995
+
+Claude, from main at `f8762c1`.
+
+### Changed
+
+- `KeyF` is `food` in `client/input.js`, search stays on E. `heal` on the wire takes `food` or `wounds`; a controller and a phone send neither and get both, as before.
+- A throw can be cancelled: `client/ui/grenades.js` and Esc in `client/main.js`.
+- Drones: `land()`, `toHand()` and `charge()` in `server/drones.js`, buttons in `client/ui/drones.js`, a battery line in `client/ui/inv.js`. `drained` on the item is the seconds used. Interface: restyle as you like.
+- Roughneck is Weasel in every text. Ids are unchanged (`scav`, `rn-...`, `l-scav-tags`).
+- Graphics' four enemy passes `eb28595e`, `104af17a`, `b4cb2f3e`, `d8c118cb`. Kept: no truce while a player is within `RAID.THREE_WAY`, seen or not.
+- Graphics' grenade sounds `5f0f3356` and boots `b9de526f`.
+- Tests renamed here: `botFieldwork.mjs`, `throwAudio.mjs`, `issueFootwear.mjs`.
+
+### Measured
+
+- Good gear, level 16. Alone on four maps, 120 raids each: out 57 % in v2.64, 61 % in v2.65, which is within chance.
+- Three companions, boss always in, 252 raids each: killed 32 % in v2.63, 25 % in v2.64, 25 % in v2.65. The owner knows and wants it left alone for now.
+
+### Open
+
+- The third faction, Hawks, and their map `garrison` (see the hand-over on #129).
+- Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
