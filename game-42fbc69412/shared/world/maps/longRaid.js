@@ -11,6 +11,7 @@ import { makeRng } from '../../core/rng.js';
 import {RAID} from '../../tuning.js';
 import {regions} from './historicSizes.js';
 export const raidMinutes=Object.fromEntries(Object.keys(regions).map(id=>[id,RAID.DURATION/60]));
+raidMinutes.garrison=15; // The current town has no pre-expansion survey.
 const plans = {
   checkpoint:{
     hub:'Customs Garrison', spawn:['Red Junction','Border Depot','Crossroads','Transit Camp','Gatehouse'],

@@ -1,3 +1,4 @@
+import {parade} from './parade.js';
 import {yardAprons} from './yardAprons.js';
 import {turbineApron} from './gallery.js';
 import {clipRoads,roadSurface} from './roadLayout.js';
@@ -268,6 +269,7 @@ export function paintFloor(map, z, exits) {
   if (!z) districtPaint(g,map,P);
   if(!z&&map.id==='checkpoint'){lanePaint(g,map,P);interiors(g,map,z,P)}
   if(!z&&map.id==='resort')icePaint(g,P);
+  if(!z&&map.id==='garrison'){g.save();g.scale(P,P);parade(g);g.restore()}
   if(!z&&map.id==='blackpine'){
     const roll=makeRng(29082).next;
     g.save();g.scale(P,P);
@@ -387,6 +389,7 @@ function linework(g,map,z,wall,at,bounds) {
   if(!z&&["checkpoint","freight"].includes(map.id))streetPaint(g,map,1);
   interiors(g,map,z,P);
   if(!z&&map.id==='resort')icePaint(g,P);
+  if(!z&&map.id==='garrison')parade(g,bounds);
 
 
 }

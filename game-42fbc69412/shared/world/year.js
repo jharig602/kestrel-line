@@ -62,7 +62,7 @@ export const precipitation=(a,b,age,t)=>clamp(mix(a,b,fallBlend(age,b>a))*
 // A repeating five-minute snow and meltwater budget. Build once per region.
 // Starting from the previous summer gives January its actual snowpack.
 // The table is independent of client frame rate, player count and join time.
-const profiles={checkpoint:[8,0],blackpine:[5.5,1],mill:[8.5,2],freight:[9,3],quarry:[6,4],resort:[2,5],relay:[-1.6,6]};
+const profiles={garrison:[10,7],checkpoint:[8,0],blackpine:[5.5,1],mill:[8.5,2],freight:[9,3],quarry:[6,4],resort:[2,5],relay:[-1.6,6]};
 const hours=24*DAYS,cache=new Map();
 function random(x){
  let k=Math.imul(x^(x>>>16),0x7feb352d);

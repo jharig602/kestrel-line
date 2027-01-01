@@ -1310,5 +1310,134 @@ export const places={
       "Filter Hall",
       "Cable Store"
     ]
+  },
+  "garrison": {
+    "id": "garrison",
+    "name": "Hawksgate",
+    "light": "dusk",
+    "danger": 3,
+    "key": "key-registry",
+    "level": 1,
+    "minutes": 15,
+    "blurb": "Four customs gates lead to the bronze Hawk. Cross the parade ground, take the western rampart or slip under Command Hall through the muster vault.",
+    "names": {
+      "square": "Parade Square",
+      "north": "Meridian Road",
+      "south": "Levy Row",
+      "dorm": "First Barracks",
+      "union": "Officers' Mess",
+      "garage": "Transit Depot",
+      "registry": "Command Hall",
+      "bakehouse": "Garrison Bakery",
+      "stores": "Quartermaster",
+      "chemist": "Field Hospital",
+      "print": "Boundary Press",
+      "laundry": "Uniform Laundry",
+      "mail": "Seal Office",
+      "watch-house": "Survey Patrol",
+      "tavern": "The Long Table",
+      "comms": "Signals House",
+      "bank": "Duty Office",
+      "pumps": "Water Works",
+      "boiler": "Heating Plant",
+      "vaulted": "Muster Vault",
+      "cold": "Cold Cellar",
+      "garrison-spur": "Wall Walk",
+      "northpost": "Meridian Gatehouse",
+      "eastpost": "Datum Gatehouse",
+      "southpost": "Levy Gatehouse",
+      "westpost": "Traverse Gatehouse",
+      "rampart": "Traverse Wall Walk"
+    },
+    "icons": {
+      "statue": [
+        "Bronze Hawk",
+        3,
+        3,
+        11
+      ],
+      "bus": [
+        "Survey Coach",
+        6,
+        2,
+        11
+      ],
+      "watertower": [
+        "Water Tower",
+        2,
+        2,
+        10
+      ],
+      "ambulance": [
+        "Field Ambulance",
+        5,
+        2,
+        11
+      ],
+      "shrine": [
+        "Datum Stone",
+        1,
+        1,
+        10
+      ],
+      "lorry": [
+        "Jackknifed Lorry",
+        5,
+        2,
+        11
+      ]
+    },
+    "gates": [
+      {
+        "id": "g-north",
+        "name": "Meridian Road",
+        "require": null,
+        "kind": "gate",
+        "radius": 1.8
+      },
+      {
+        "id": "g-south",
+        "name": "Levy Road",
+        "require": null,
+        "kind": "gate",
+        "radius": 1.8
+      },
+      {
+        "id": "g-west",
+        "name": "Traverse Road",
+        "require": null,
+        "kind": "gate",
+        "radius": 1.8
+      },
+      {
+        "id": "g-east",
+        "name": "Datum Road",
+        "require": {
+          "after": 270
+        },
+        "kind": "gate",
+        "radius": 1.8
+      },
+      {
+        "id": "g-survey",
+        "name": "Triangulation Post",
+        "require": null,
+        "kind": "trail",
+        "radius": 1.85
+      },
+      {
+        "id": "g-toll",
+        "name": "Tally Cut",
+        "require": null,
+        "kind": "trail",
+        "radius": 1.85
+      }
+    ],
+    "targets": [
+      "First Barracks",
+      "Officers' Mess",
+      "Transit Depot",
+      "Command Hall"
+    ]
   }
 };

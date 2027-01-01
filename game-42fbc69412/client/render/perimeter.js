@@ -29,7 +29,7 @@ const faces=[[0,-1],[1,0],[0,1],[-1,0]];
 // used for manufactured edges, and interpolate the slope through bends.
 const coords=Array(4).fill([.5,.5]);
 const accents={
-  quarry:'#ff9950',mill:'#efba6c',checkpoint:'#e8aa47',freight:'#ec934d',blackpine:'#a6bf76',
+  quarry:'#ff9950',mill:'#efba6c',garrison:'#b8505c',checkpoint:'#e8aa47',freight:'#ec934d',blackpine:'#a6bf76',
   resort:'#74bfd6',relay:'#de6a44',tunnels:'#61bcb1'
 };
 // Walk both ways along the wet/dry boundary. The five-point average

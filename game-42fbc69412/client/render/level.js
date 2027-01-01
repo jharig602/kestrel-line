@@ -1,3 +1,4 @@
+import {bronzeHawk,customsWall,gateLight} from './hawksgate.js';
 import {roadSurface} from './roadLayout.js';
 import { returnLight } from './wallLight.js';
 import {traceProps} from './leftBehind.js';
@@ -107,7 +108,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
   const root = new THREE.Group();
   const disposables = [], canopies = [];
   const bare = thawed(map);
-  U.uRegionID.value=['','checkpoint','freight','mill','blackpine','resort','quarry','relay','tunnels'].indexOf(map.id);
+  U.uRegionID.value=['','checkpoint','freight','mill','blackpine','resort','quarry','relay','tunnels','garrison'].indexOf(map.id);
   U.uTerrain.value = bare ? (['quarry','freight'].includes(map.id) ? 2 : 1) : 0;
   const level = { bare, map, root, personal:new Map(), floors: [], lanterns: [], mood: MOOD[map.light] || MOOD.dusk };
 
@@ -186,6 +187,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       }
       const props = new Builder(), glass = new Builder(), fence = new Builder(), rails = new Builder(), snow = new Builder(), wild = new Wild(bare), outdoors = !f.basement && map.light !== 'dark';
       wild.valley=['checkpoint','freight'].includes(map.id);
+      wild.garrison=map.id==='garrison';
       if(!z&&map.id==='freight'){
         gateAssembly(mesh,skin,level);
         const top=new Builder();bridgeTop(top);
@@ -431,6 +433,7 @@ export function placeLanterns(map, z, exits) {
   const open = (x, y) => x > 0 && y > 0 && x < f.w && y < f.h && !isSolid(f.walls.cells[y * f.w + x]);
   const add = (x, y, colour, r, power, mount) => out.push({ x, y, z, colour, r, power, ...mount });
 
+  if(!z&&map.id==='garrison')gateLight(add);
   // Pair sodium lamps with cooler service lights. Change only the existing
   // fixtures' colour, so the baked light atlas and placement stay the same.
   if(!z && map.id==='tunnels')for(let i=0;i<16;i++){
@@ -906,6 +909,7 @@ function* furnish(map, z, { props, glass, fence, wild, contacts }) {
   const gaps = !z ? dangerRim(map) : null;
   const boxes = new Map(map.containers.filter((c) => c.z === z).map((c) => [`${Math.floor(c.x)},${Math.floor(c.y)}`, c]));
   const taken = new Set();
+  if(!z&&map.id==='garrison')customsWall(props);
   if(!z && map.land && map.id!=='freight')outerProps(map,props,taken);
   if(!z&&map.id==='freight'){
     for(const x of [141,145])for(const j of [71,96])taken.add(j*f.w+x);
@@ -915,7 +919,8 @@ function* furnish(map, z, { props, glass, fence, wild, contacts }) {
   for (const m of map.marks) if ((m.z || 0) === z) {
     const begin=props.p.length;
     props.profile=monument[m.kind];
-    if(!(map.id==='freight'&&['gantry','shunter'].includes(m.kind))&&m.kind!=='paddle'&&!(map.id==='relay'&&m.kind==='dish'))landmark(props, m, !thawed(map));
+    if(map.id==='garrison'&&m.kind==='statue')bronzeHawk(props,m);
+    else if(!(map.id==='freight'&&['gantry','shunter'].includes(m.kind))&&m.kind!=='paddle'&&!(map.id==='relay'&&m.kind==='dish'))landmark(props, m, !thawed(map));
     refit(props,begin,props.profile);
     contacts.collect(props,begin,m.kind);
     props.profile=null;

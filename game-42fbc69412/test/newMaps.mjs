@@ -7,7 +7,7 @@ import {QUESTS,SCAV_QUESTS} from '../shared/data/quests.js';
 import {taskPin} from '../client/ui/courier.js';
 import {assignments} from '../server/longRoutes.js';
 import {plans} from '../shared/world/maps/plans.js';
-assert.equal(mapIds().length,8);
+assert.equal(mapIds().length,9);
 for(const id of mapIds()){
  if(!loadMap(id).land?.entries)continue;
  const m=loadMap(id),n=navFor(m),door=new Map();

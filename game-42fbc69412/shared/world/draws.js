@@ -5,6 +5,7 @@
  * Zone ids; the floors above and below go with them.
  */
 export const DRAWS = {
+  garrison: {star:['registry','vaulted','garage'],prize:true,known:'Command Hall, the Muster Vault and Transit Depot',quiet:['pumps','boiler','laundry','westpost','northpost']},
   checkpoint: { star: ['customs'], prize: true, known: 'Customs Hall and its seized goods', quiet: ['flats', 'bazaar', 'posthouse', 'rectory', 'motorpool', 'stable'] },
   freight: { star: ['bridge', 'hold', 'dock'], prize: true, known: 'the ship in Dry Dock 9', quiet: ['boatyard', 'diesel', 'net', 'distillery'] },
   mill: { star: ['mill'], known: 'Paper Machine Hall', quiet: ['vaulted', 'clinic', 'mail'] },
@@ -19,6 +20,8 @@ export const DRAWS = {
  * Two in three dispatch radios hang in one of these (dispatchRelays.js). The user: "a good way to warm up a cold spot".
  */
 const COLD = Object.fromEntries(Object.entries({
+  // Provisional peripheral sites until the new district has real raid traffic.
+  garrison:'pumps boiler northpost westpost southpost eastpost laundry print-level-2 tavern-level-2',
   checkpoint: 'print-level-4 orchard print-level-3 registry flats-level-3 trades linden mezzanine bookshop hatter flats-level-2 weaver print-level-2 toll stable hideout cistern motorpool lodgeGate warden custody stationer drain',
   freight: 'bridge-level-3 dispatch-level-2 switchgear pedestrian switchman-level-2 ticket waiting engine-level-2 cold clinic bridge-level-2 distillery hold-level-2 bridge foundry diesel netaid depot',
   mill: 'clinic-level-2 payroll-level-2 mill-level-4 mill-level-3 filter vaulted sluice bakehouse-level-2 mill-level-2 pulper cottages depot',
@@ -38,6 +41,7 @@ export const atStar = (map, c) => map.zones.some((q) => isStar(map, q.id) && ins
 
 /** Rooms that stock something found nowhere else on the map (roomStock() in server/loot.js). They always keep a box to put it in. */
 export const SPECIALTIES = {
+  garrison:{'registry-level-3':['seal','pen'],'print-level-2':['mapcase','caliper']},
   checkpoint: {'print-level-4':['stamp','pen'],custody:['camera','seal']},
   freight: {'bridge-level-3':['bearing','manifest'],'switchman-level-2':['redlamp','punch']},
   mill: {'mill-level-4':['pen','seal'],vaulted:['mapcase','caliper']},

@@ -5,6 +5,11 @@ import {THREE,matrixAt} from './surface.js';
 const rust='#954524',cream='#eee3c5',slate='#31414b',iron='#19242b',oak='#724327',zinc='#aebbb9',
   worn='#607172',brass='#c88d39',red='#ae3525',amber='#f3af35',pine='#305949',blue='#2c6180';
 const routes={
+  garrison:{
+    'g-north':['arm',red,'customs'],'g-south':['mail',brass,'parcel'],
+    'g-west':['road',blue,'city'],'g-east':['arm',pine,'guard'],
+    'g-survey':['trail',rust,'compass'],'g-toll':['trail',oak,'cache']
+  },
   blackpine:{
     firetrail:['trail',rust,'axe'], ford:['ford',blue,'gauge'], trailhead:['trail',pine,'compass'],
     haul:['arm',amber,'haul'], resupply:['stop',pine,'radio'], outfitter:['stop',oak,'pack']
