@@ -56,3 +56,24 @@ for(const [index,look] of profiles.entries()){
 assert.equal(eyes,8);
 assert(weave>500);
 console.log(profiles.length,'portraits,',eyes,'uncovered eye pairs. Largest mesh',largest,'vertices.');
+
+// Check each part direction and cut, including the helmet swap on the
+// same face. Brow and beard fibres sit below this scalp band.
+for(const seed of [9,18,27,52,57,1023672711]){
+  const look=[1,'scav',null,null,null,null,null,0,[],seed];
+  for(const helmet of [null,'helm-signals']){
+    look[3]=helmet;
+    const a=shape(look,false,true).arrays;
+    let roots=0;
+    for(let i=0;i<a.position.length/3;i++){
+      const y=a.position[3*i+1];
+      if(y<=1.605||Math.abs(a.uv[2*i]-2.4)>.001)continue;
+      roots++;
+      assert(y<1.75,'hair crest outside head bounds');
+      assert.equal(a.skinIndex[4*i+1],2);
+      assert.equal(a.skinWeight[4*i+1],1);
+      assert(Math.abs(Math.hypot(...a.normal.subarray(i*3,i*3+3))-1)<1e-4);
+    }
+    assert(helmet ? roots===0 : roots>1000,'scalp coverage for seed '+seed);
+  }
+}

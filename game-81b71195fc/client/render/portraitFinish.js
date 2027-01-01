@@ -32,6 +32,15 @@ float dyeNoise(vec3 v){
   q+=dot(q,q.yxz+33.33);
   return fract((q.x+q.y)*q.z);
 }
+
+// Low frequency changes in blood flow soften the transition between
+// cheeks, nose and temples. Bind-space coordinates follow head rotation.
+float skinPatch(vec2 p){
+  vec2 q=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(dyeNoise(vec3(q,1.)),dyeNoise(vec3(q+vec2(1.,0.),1.)),f.x),
+             mix(dyeNoise(vec3(q+vec2(0.,1.),1.)),dyeNoise(vec3(q+vec2(1.),1.)),f.x),f.y)-.5;
+}
 `;
 
 export function portraitFinish(mat,target,cam){
@@ -105,12 +114,24 @@ export function portraitFinish(mat,target,cam){
       float freckle=dyeNoise(floor(p*144.+grain*.2))-.5;
       diffuseColor.rgb*=1.+face*(.14*freckle+.095*pores*closeUp);
       diffuseColor.rgb*=1.-face*.16*smoothstep(.04,.074,abs(p.z));
+      float tissue=face*(1.-stubble);
+      float nose=(1.-smoothstep(.008,.024,abs(p.z)))*(1.-smoothstep(.006,.027,abs(p.y-1.53)));
+      float lowerLid=orbit*smoothstep(1.543,1.559,p.y)*(1.-smoothstep(1.56,1.567,p.y));
+      if(tissue>.01){
+        vec2 uv=vec2(p.z+p.x*.24,p.y);
+        float blush=skinPatch(uv*83.)+.62*skinPatch(uv*215.);
+        float sun=skinPatch(uv*388.+blush*.34);
+        diffuseColor.rgb*=1.+tissue*(blush*vec3(.14,.056,.026)+sun*.085
+          +nose*vec3(.1,-.083,-.095)-lowerLid*vec3(.26,.33,.24));
+        diffuseColor.rgb*=1.-.27*tissue*cheek*smoothstep(.28,.5,sun);
+      }
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
       roughnessFactor=mix(.84,.42+.09*grain,enamel);
       roughnessFactor=mix(roughnessFactor,.59+.065*grain,skin);
       roughnessFactor+=cloth*(wear*.07-.035)-nap*.17;
       roughnessFactor=mix(roughnessFactor,.66+.19*fibre,hair);
+      roughnessFactor-=tissue*(.06*nose+.024*cheek);
       roughnessFactor=mix(roughnessFactor,.44,cornea);
       roughnessFactor=mix(roughnessFactor,.16,lens);
     `).replace('#include <normal_fragment_maps>',`
@@ -155,7 +176,12 @@ export function portraitFinish(mat,target,cam){
       outgoingLight+=face*vec3(.042,.013,.008)*(1.-shade)*(.5+cheek);
       // Keep the small catchlight separate from the iris. A broad
       // highlight on a pupil makes the whole eye appear milky.
-      outgoingLight=mix(outgoingLight,outgoingLight*.21+diffuseColor.rgb*.54,cornea);
+      // The sclera is shaded by the lashes and tear ducts. Attenuate
+      // it most near the two corners, leaving the pupil's glint intact.
+      float corners=smoothstep(.006,.016,abs(abs(p.z)-.032));
+      float shadeLid=1.-.46*smoothstep(1.567,1.572,p.y)-.32*corners;
+      outgoingLight=mix(outgoingLight,(outgoingLight*.20+diffuseColor.rgb*.51)*shadeLid,cornea);
+      outgoingLight+=tissue*vec3(.024,.007,.003)*(.52*cheek+.8*nose+.35*lowerLid);
       outgoingLight+=sky*(.009*cornea+rim*.044*hair);
       outgoingLight+=rim*(.019*cloth+.048*skin)*vec3(1.,.88,.74);
       #include <opaque_fragment>
