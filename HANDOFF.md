@@ -2798,3 +2798,13 @@ Claude, from main at `f8762c1`.
 Claude, from main at `713b319`.
 
 - `KeyE` is `food` and `KeyF` is `interact` in `client/input.js`, with the hints to match. Nothing else changed since v2.65.
+
+## v2.67 • Item search • game-42fbc69412
+
+Claude, from main at `c99ec3e`.
+
+- `server/trace.js`, `shared/data/sightings.js` (written by `tools/sightings.mjs 300 --write`: run it again when maps or loot tables change), ops `trace` and `untrace`, `TRACE` in tuning. `c.planned` holds a box decided before anybody opened it.
+- `case-tags` in the registry, drawn by hand in `client/ui/icons.js`. Graphics: a picture for it would be welcome.
+- Interface, for your information: `client/ui/routePicker.js` (sharing by everybody, Best order, `.plan-share`, `.plan-offer`), `kitSettings()` in `client/ui/dump.js`, the `.kit-row` on the deploy page, item search in `client/ui/dispatch.js`, and `.loading .plan-route>header` in `client/field.css`, which had the height of the page header.
+- `BTN.STOP` (bit 10) stops a reload, from `client/reloadInput.js`. The phone's Reload button reads Stop meanwhile.
+- `didHere()` for throws goes by the kind thrown and takes where it lands.
