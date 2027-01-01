@@ -14,9 +14,10 @@
 import { visibilityOf, SEEN } from '../../shared/sim/vision.js';
 import { BLEED } from '../../shared/sim/health.js';
 import { weapon } from '../../shared/items/weapons.js';
-import { SIM, HUNT } from '../../shared/tuning.js';
+import { SIM, HUNT, TRACKS } from '../../shared/tuning.js';
 import { navFor, randomPoint, findPath } from './nav.js';
 import { awayFrom, hidingPlaces, quietRoute, sees } from './tactics.js';
+import { reads } from '../tracks.js';
 import { roundsLeft } from './supplies.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), now = (raid) => raid.world.tick * SIM.DT;
@@ -29,7 +30,7 @@ export function bleedOn(raid, p) {
   if (!worst) return;
   const list = raid.blood ||= [], last = p.dripped, every = worst === BLEED.HEAVY ? HUNT.DRIPS[1] : HUNT.DRIPS[0];
   if (last && last.z === a.z && gap(last, a) < every) return;
-  p.dripped = { x: a.x, y: a.y, z: a.z, at: now(raid), who: a.id, squad: p.conn ? null : p.squad }; list.push(p.dripped);
+  p.dripped = { x: a.x, y: a.y, z: a.z, at: now(raid), who: a.id, squad: p.conn ? null : p.squad, deep: worst === BLEED.HEAVY ? 1 : 0.45, filled: raid.filled || 0 }; list.push(p.dripped);
   if (list.length > HUNT.KEEP) list.splice(0, list.length - HUNT.KEEP);
 }
 
@@ -65,6 +66,9 @@ export function trail(raid, bot, h) {
   const a = bot.actor; let best = null;
   for (const d of raid.blood || []) if (d.z === a.z && d.squad !== bot.squad && d.at > h.clue.at + 0.2 && (!best || d.at > best.at) && gap(d, a) < HUNT.SPOT &&
       visibilityOf(raid.map, a, d) === SEEN.SEEN && sees(raid, a, d)) best = d;
+  // And prints, if they are deep enough to tell from everybody else's.
+  for (const d of raid.prints || []) if (d.z === a.z && d.squad !== bot.squad && d.at > h.clue.at + 0.2 && (!best || d.at > best.at) && gap(d, a) < TRACKS.SPOT &&
+      reads(raid, d) && visibilityOf(raid.map, a, d) === SEEN.SEEN && sees(raid, a, d)) best = d;
   return best;
 }
 

@@ -708,7 +708,15 @@ export const FLOOR = { DRAW: 2.5, WIDE: 1.7, SHAKE: 0.05, RELOAD: 2.2, TRIGGER: 
  */
 export const MURK = { FREE: 0.1, FOG: 0.8, RAIN: 0.2, SNOW: 0.37, MOST: 0.36 };
 
+/**
+ * One more stop (server/oneMore.js). CHANCE that a side is asked, once a raid, by somebody NEAR metres from an open way out who has been in for FROM seconds, with LEFT
+ * seconds to go. They HOLD on near it; nobody there for AWAY seconds and it is off. Then the lorry WAITS. It pays what they found once more, LEAST and MOST by danger. TEAMS come.
+ */
+export const STOP = { CHANCE: 0.3, NEAR: 15, FROM: 60, LEFT: 200, HOLD: 90, AWAY: 15, WAITS: 60, LEAST: [8000, 14000, 22000], MOST: [45000, 75000, 110000], XP: 250, TEAMS: 2 };
+
 export const STAY = {
+  /** In this share of raids the first event comes at EARLY instead. */
+  EARLY: [32, 60], EARLY_IN: 0.35,
   EVENTS: [[115, 175], [340, 400], [570, 640], [800, 880]],
   /** None begins with less than this left. */
   LAST_EVENT: 180,
@@ -1287,6 +1295,11 @@ export const GLINT = {
   PLAIN: 0.6,          // and how much sooner they make you out behind it in the dark, as a share
   LAMP: 14,            // m a lamp is noticed across
 };
+/**
+ * Tracks in the snow (server/tracks.js). A print EVERY metres where more than COVER of the ground is white, the last KEEP of them, gone after LASTS seconds in dry weather and
+ * after BURIED in the heaviest snowfall. Enemies read one from SPOT metres, if it is at least READ deep by then. Players see them up to SIGHT metres off, SEND at a time.
+ */
+export const TRACKS = { EVERY: 1.5, COVER: 0.12, KEEP: 1600, LASTS: 300, BURIED: 55, SPOT: 6, READ: 0.3, SIGHT: 24, SEND: 40 };
 export const BURN = { SECONDS: 3, EVERY: 0.5, DAMAGE: 4 };
 export const HUNT = { AFTER: 9, SEARCH: 30, MOST: 150, DRIPS: [4, 1.6], KEEP: 600, SPOT: 9, APART: 7, WATCH: [1.5, 3.5], SOUND: 0.7, CAUTION: 1.5, TOGETHER: 60, WARM: 25, CAREFUL: 9 };
 

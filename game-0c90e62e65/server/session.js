@@ -479,6 +479,7 @@ function ended(player, r) {
   p.money += r.detail.banked;
   const fee=out&&!scav?Math.min(p.money,r.detail.fee||0):0;
   if (out) {
+    if (r.detail.stop) p.money += r.detail.stop.money;
     for (const k of ['primary', 'secondary', 'sidearm']) if (player.inv.equip[k]) cameHome(player.inv.equip[k]);
     if (scav) {
       // Borrowed clothes come home with you. It all waits until they have said what to keep.

@@ -24,13 +24,13 @@ export function schedule(raid) {
   const rng=makeRng(raid.seed^0x672af3), length=raid.world.ticksLeft/SIM.HZ;
   const options=['shipment','broadcast','outage'], field=Object.keys(fieldEvents);
   if(raid.map.light!=='dark')options.push('blizzard','drop');
-  const fieldSlot=rng.int(0,1), out=[];
+  const fieldSlot=rng.int(0,1), out=[], early=makeRng(raid.seed^0x19e3b7).chance(STAY.EARLY_IN);
   // Every other one is something to fight over, and none of them comes twice.
   for(const [i,window] of STAY.EVENTS.entries()){
     // A way out for nothing is no use to anybody who has only just got here.
     if(i===2)options.push('airlift');
     const from=i%2===fieldSlot?field:options, kind=from.splice(rng.int(0,from.length-1),1)[0];
-    const at=Math.max(rng.int(...window),(out.at(-1)?.until||0)+20), seed=rng.int(1,2147483646);
+    const at=Math.max(rng.int(...(!i&&early?STAY.EARLY:window)),(out.at(-1)?.until||0)+20), seed=rng.int(1,2147483646);
     if(at<=length-STAY.LAST_EVENT)out.push({kind,at,until:at+lasts(kind),seed});
   }
   return out;

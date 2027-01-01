@@ -224,6 +224,8 @@ export function makeHud(root, fieldKit) {
         if(s.incident)tags.push(['Event · '+(s.incident.status||s.incident.name)+' · '+clock(Math.max(0,s.incident.until-(s.total-pred.ticksLeft)*SIM.DT))+' · Map','warn']);
         const box=s.stay?.find(q=>q.id==='box'),boxLeft=box&&(box.opens-(s.total-pred.ticksLeft))*SIM.DT;
         if(box&&boxLeft<120)tags.push([(boxLeft>0?'Strongbox opens in '+clock(boxLeft):'Strongbox open')+' · Map','warn']);
+        const stop=s.stay?.find(q=>q.id==='stop'),stopLeft=stop&&((stop.until||stop.opens)-(s.total-pred.ticksLeft))*SIM.DT;
+        if(stop)tags.push([(stop.until?'Lorry leaves in ':'Lorry here in ')+clock(Math.max(0,stopLeft))+' · '+(stop.until?'Go now':'Stay near the exit'),'warn']);
         if(warm<60)tags.push(['Warmth '+warm+'% · Seek shelter',warm<40?'bad':'warn']);
         if(rush)tags.push(['Adrenaline '+rush+'s','good']);
         if(towing)tags.push([(towing===2?'Carrying':'Dragging')+' · Use to release','key']);

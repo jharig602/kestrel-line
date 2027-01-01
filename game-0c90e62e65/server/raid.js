@@ -20,6 +20,7 @@ import { departing } from './contracts.js';
 import { stepLairs } from './lairs.js';
 import { handleOf, searchable } from '../shared/world/furniture.js';
 import { stepWalks, walkHit, walkFell } from './walks.js';
+import { stopPay } from './oneMore.js';
 import { stepStay, timeLock, foundIt, jobDid, jobDone } from './stay.js';
 import { busyPlaces } from '../shared/world/busy.js';
 import { schedule, stepIncidents, clearIncident, restartGrid, exposure } from './incidents.js';
@@ -100,6 +101,7 @@ import { joinRun, supplyRuns } from './ai/patrols.js';
 import { takeJob } from './ai/orders.js';
 import { makeBot, driveBot, hear, onHurt, witness } from './ai/brain.js';
 import { bleedOn } from './ai/pursuit.js';
+import { stepTracks, treadOn } from './tracks.js';
 import { available } from './ai/reach.js';
 import { provision, takeStock, settleLoad, short, wants, canShoot } from './ai/supplies.js';
 import { pocketGrenades } from './ai/lobs.js';
@@ -1859,7 +1861,7 @@ function finish(raid, p, how, detail = {}, corpseId = null) {
   stopAction(p);
   closeBox(p);
   payOff(raid, p);
-  jobDone(raid, p, how, detail);
+  jobDone(raid, p, how, detail); stopPay(raid, p, how, detail, p.stats.looted);
   departing(raid,p);
   if (how === 'extracted') {
     if(p.covered)p.stats.coveredExit=true;
@@ -1948,7 +1950,7 @@ function stepPlayer(raid, p) {
     p.dirty = true;
   }
   if (!a.alive) return;
-  tally(p); bleedOn(raid, p);
+  tally(p); bleedOn(raid, p); treadOn(raid, p, p.kg);
   stepDown(raid, p, () => { p.waiting = null; stopAction(p); closeBox(p); });
   const wield = (slot) => { cancelReload(p.actor.weapon); p.actor.hand = slot; refresh(raid, p); };
   if (!isDown(p)) { if (p.actor.floorFor) holster(p.actor, wield); }
@@ -2321,7 +2323,7 @@ export function tickRaid(raid) {
 
   if(raid.queue||raid.incident)stepIncidents(raid,dropItem);
   stepWalks(raid);
-  if(world.tick%Math.ceil(SIM.HZ/2)===0){stepLairs(raid);if(raid.nextWave)stepStay(raid);for(const p of raid.players.values())sendRally(raid,p);}
+  if(world.tick%Math.ceil(SIM.HZ/2)===0){stepLairs(raid);stepTracks(raid);if(raid.nextWave)stepStay(raid);for(const p of raid.players.values())sendRally(raid,p);}
   const sunTime=world.tick*SIM.DT;
   raid.daylight=solar(raidDay(raid.startDay,raid.startMinute,sunTime),raidMinute(raid.startMinute,sunTime)).daylight;
   stepWorld(world, (actor) => {
@@ -2351,7 +2353,7 @@ export function tickRaid(raid) {
         return dodge;
       }
     }
-    bleedOn(raid, d); const cmd = driveBot(raid, d);
+    bleedOn(raid, d); treadOn(raid, d, d.kg || 12); const cmd = driveBot(raid, d);
     mindTheFire(raid, d, cmd);
     botDoors(raid, actor, cmd);
     return cmd;

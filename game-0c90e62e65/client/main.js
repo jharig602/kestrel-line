@@ -1,4 +1,5 @@
 import { directMove } from './menuAudio.js';
+import { readTracks, ageTracks } from './tracks.js';
 import { reloadInput } from './reloadInput.js';
 import { faults, watchFaults } from './faults.js';
 import { fieldRoute } from './ui/fieldRoute.js';
@@ -393,6 +394,7 @@ const net = connect({
     },
     [S2C.NOTE]: (m) => {
       if(m.lair!==undefined){sound.lair(m.lair,m.close);return;}
+      if(m.tracks){readTracks(game.tracks||=[],m,performance.now());return;}
       if(m.stay){game.stay=m.stay;if(game.mode==='raid')refreshOrders();return;}
       if(m.squallEnd)game.squallEnd=m.squallEnd;
       if(m.incident?.kind==='blizzard')game.squallEnd=m.incident.until;
@@ -672,7 +674,7 @@ function enterRaid(m) {
   game.waybill = waybill(m.map, menu.p, m.role, touchLayout);
   game.extracts = game.map.extracts.filter((e) => m.extracts.includes(e.id));
   game.pin = null; game.guide = null; game.tracked=null; game.hitAt = undefined; game.courier=m.courier; game.rally=[];
-  game.incident=null; game.stay=[]; game.crewTold=false; game.tools=null;game.vitals=null; game.dead = false; game.result = null; game.mates = []; game.marks = []; game.down = null; game.watching = null; game.reached = m.reached || []; game.post=m.post; game.box = null; game.action = null; game.searched.clear();
+  game.incident=null; game.stay=[]; game.tracks=[]; game.crewTold=false; game.tools=null;game.vitals=null; game.dead = false; game.result = null; game.mates = []; game.marks = []; game.down = null; game.watching = null; game.reached = m.reached || []; game.post=m.post; game.box = null; game.action = null; game.searched.clear();
   adoptSelf(pred, m.you, 0, 0); pred.me.training=m.training;
   pred.me.sector=sectorFor(game.map,m.role);
   trackGun(null);
@@ -1322,6 +1324,7 @@ function renderOnce(now) {
   // What night vision strengthens is the light in the picture. Who is in it is still the server's to say.
   me.gear = eyes ? null : game.inv?.equip; if (eyes) me.nvg = false;
   me.clouds ??= visibleClouds(grenades);
+  if (game.tracks?.length) ageTracks(game.tracks, now); view.tracks = game.tracks || [];
   pace.run('draw', () => view.draw(me, others, cursor, dt, now));
   if(!training&&!game.result) sound.weatherSound(view.weather,view.inside,
     game.map.light==='dark'||me.z===game.map.basement,game.map,me);

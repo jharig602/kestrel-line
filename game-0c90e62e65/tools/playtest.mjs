@@ -38,6 +38,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2), flag = (n, or = null) => { const i = args.indexOf(n); return i < 0 ? or : args.splice(i, 2)[1]; };
+// KESTREL_DAY=20 plays them in January's snow; midsummer otherwise.
+const DAY = Number(process.env.KESTREL_DAY ?? 172);
 const sets = []; for (let i; (i = args.indexOf('--set')) >= 0;) sets.push(args.splice(i, 2)[1]);
 const here = fileURLToPath(new URL('../', import.meta.url)), root = resolve(flag('--root', here)), kit = flag('--kit', 'good'), LOOT = Number(flag('--loot', 0)), role = flag('--role', 'pmc'), ammo = flag('--ammo', null), asLevel = Number(flag('--level', kit === 'late' ? 12 : kit === 'starter' ? 1 : 8)), aim = flag('--aim'), HEADS = Number(flag('--heads', 0.2)), hour = Number(flag('--hour', 12)), one = flag('--one'), from = Number(flag('--from', 1)), step = Number(flag('--step', 1)), size = Number(flag('--squad', 1)), hands = Number(flag('--hires', 0)), HUNT = flag('--boss'), GUN = flag('--gun', 'carbine-switch'), RIG = flag('--rig'), first = Number(flag('--first', 1));
 const FLOW = flag('--flow', null), raids = Number(args[0]) || 24;
@@ -106,7 +108,7 @@ if (!one) {
   }
 
   for (let seed = from; seed < first + raids; seed += step) {
-    const raid = R.createRaid(one, seed * 131, { populate: true, startMinute: hour * 60, startDay: 172, more: (size - 1) * T.SQUAD.MORE, crew: size, level: asLevel }); R.tickRaid(raid);
+    const raid = R.createRaid(one, seed * 131, { populate: true, startMinute: hour * 60, startDay: DAY, more: (size - 1) * T.SQUAD.MORE, crew: size, level: asLevel }); R.tickRaid(raid);
     const boss = raid.bots.some((b) => b.kind === 'boss'), chief = HUNT && raid.bots.find((b) => b.kind === 'boss');
     const hunt = chief ? { floor: 0, where: chief.home.area?.id || 'post', from: null, to: 0, won: false, lost: 0, men: size + hands, guards: 0, posted: 0, hurt: {}, joined: 0, guns: 0, most: 0, doing: {}, secs: 0, close: 0, rush: 0, out: 0, falls: [], theirs: [], came: [], cross: 0, both: 0, pact: 0 } : null, joined = new Set(), guns = new Set(), posted = raid.bots.filter((b) => b.kind === 'guard'); if (hunt) hunt.posted = posted.length; const ends = new Map(); raid.onEnd = (q, r) => { ends.set(q, r); }; let t = 0;
     const heads = [], up = (h) => !h.p.over && h.p.actor.alive && !h.p.actor.health.down, front = () => heads.find(up) || heads[0];

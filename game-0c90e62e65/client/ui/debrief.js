@@ -45,6 +45,7 @@ export function debrief(r,changes,title,why,goalLine,notes,actions,ended=null,ne
       h('small',{},series(q).name),h('b',{},q.name),
       steps.map(({g,text,label})=>h('div',{},h('span',{},label??goalLine(g)),h('strong',{},text))))),
     !!rows.length&&h('p.sub',{},'Updates since joining this raid. Check Tasks for final credit and hand-ins.'),
+    d.stop&&h('p.sub',{},'One more stop · The lorry at '+d.stop.name+' paid '+mk(d.stop.money)+' and +'+d.stop.xp+' XP'),
     d.job&&h('p.sub',{},'Maren’s job · '+d.job.text+' · '+(d.job.done?'Paid '+mk(d.job.money)+', +'+d.job.xp+' XP and +'+d.job.rep+' reputation':d.job.have+' of '+d.job.n+(out?', not finished':', not paid without getting out'))),
     h('h3',{},'After action'),notes);
   const loot=h('section.report-loot',{},h('h3',{},out?'Brought out':'Carried at departure'),

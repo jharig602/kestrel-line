@@ -19,6 +19,7 @@ import { itemDef, itemsWhere, makeItem } from '../shared/items/registry.js';
 import { makeInvGrid, addToGrid, carriedGrids } from '../shared/items/inventory.js';
 import { closeIn } from './ai/brain.js';
 import { tookPart } from './errands.js';
+import { stepStop, stopRow } from './oneMore.js';
 import { stepTraces, traceRows } from './trace.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), now = (raid) => raid.world.tick / SIM.HZ, there = (p) => !p.over && !p.awayAt && p.actor.alive;
@@ -143,7 +144,7 @@ function listFor(raid, p) {
   const rows = [], b = raid.timed, at = ({ x, y, z }) => ({ x, y, z });
   if (b && !b.done && b.told && inSector(p.actor.sector, b)) rows.push({ id: 'box', kind: 'event', label: 'Strongbox', name: `Strongbox · ${b.place}`, text: b.open ? `The ${b.box} is open for whoever gets there` : `The ${b.box} has a time lock. Others have heard about it too`, at: at(b), opens: b.opens * SIM.HZ });
   for (const q of raid.leads || []) if (q.side === p.side && !q.done) rows.push({ id: 'lead/' + q.n, kind: 'activity', label: 'Lead', name: `Hidden at ${q.place}`, text: `Look in the ${q.box}${raid.map.floors[q.z]?.basement ? ' below ground' : q.z ? ' upstairs' : ''}`, at: at(q) });
-  rows.push(...traceRows(raid, p), ...paperRows(raid, p));
+  rows.push(...stopRow(raid, p), ...traceRows(raid, p), ...paperRows(raid, p));
   const j = p.job; if (j) rows.push({ id: 'job', kind: 'activity', label: 'Weasel job · Maren', name: j.name, text: j.have >= j.n ? 'Done. Get out alive to be paid' : j.text, count: `${j.have} of ${j.n}`, held: j.have >= j.n, at: j.have >= j.n ? undefined : j.at || at0(j.places?.find((q) => !q.been)) });
   return rows;
 }
@@ -151,7 +152,7 @@ const at0 = (q) => q && { x: q.x, y: q.y, z: 0 };
 
 /** Twice a second. */
 export function stepStay(raid) {
-  const t = now(raid); stepBox(raid, t); stepTraces(raid); stepPapers(raid);
+  const t = now(raid); stepBox(raid, t); stepTraces(raid); stepPapers(raid); stepStop(raid, t, say);
   for (const p of raid.players.values()) {
     if (p.over) continue;
     if (p.role === 'scav' && there(p)) stepJob(raid, p, t);
