@@ -191,7 +191,7 @@ function setMode(mode) {
   if (mode==='menu') sound.musicScene('menu');
   else if (training) sound.musicScene(null);
   canvas.style.filter='';
-  game.mode = mode; grenades = null; devices = null; remote.update(null);
+  game.mode = mode; grenades = null; devices = null; sound.motors(null); remote.update(null);
   input.active = mode === 'raid'; input.release();
   document.body.classList.toggle('raid', mode === 'raid');
   hud.show(mode === 'raid'); menu.show(mode === 'menu');
@@ -714,6 +714,7 @@ function onSnapshot(snap) {
   if (w) { const a = snap.actors.find((q) => q.id === pred.youId); if (a) Object.assign(pred.me, { aim: a.aim, x: a.x, y: a.y, vx: a.vx, vy: a.vy, stance: a.stance, peek: a.peek, sprinting: a.sprinting }); w.to = { x: pred.me.x, y: pred.me.y, aim: pred.me.aim }; w.at = performance.now(); }
   if (first) { view.snapTo(pred.me); prev.x = pred.me.x; prev.y = pred.me.y; }
   pace.run('sound', () => {
+    sound.motors(game.result?null:devices,pred.me);
     sound.hearSnapshot(snap.sounds, pred.me, game.map,view.climate);
     if (snap.tick % 4 < 2) sound.around(game.map, pred.me);
     sound.dull(pred.me.ears);
@@ -728,7 +729,7 @@ async function doing(op, args) {
   const map=game.map, r=await net.ask(op,args);
   if (r.err) { sound.ui('bad'); hud.say(r.err,'bad'); }
   else if (game.mode==='raid' && map===game.map && !game.result && !game.watching) {
-    if(op==='drone') sound.handling(args.do==='launch'?'device':'tick');
+    if(op==='drone') sound.handling(args.do==='launch'?'device':args.do==='end'?'shutdown':'tick');
     else if(op==='throw') sound.throwRelease();
     else if(Object.hasOwn(instantSounds,op)) sound.handling(instantSounds[op]);
   }
@@ -1141,7 +1142,7 @@ function commandTick() {
     for(const ev of world.sounds) if(ev.kind===NOISE.BLAST) {
       const d=Math.hypot(ev.x-me.x,ev.y-me.y);
       sound.detonation(ev.tag,(ev.x-me.x)/Math.max(6,d),Math.min(1,12/Math.max(1,d)));
-    } else if(ev.kind===NOISE.LAND || ev.kind===NOISE.THROW) {
+    } else if(ev.kind===NOISE.LAND || ev.kind===NOISE.THROW || ev.kind===NOISE.POWER || (ev.kind===NOISE.GUNSHOT&&ev.sourceId===-1)) {
       sound.hearSnapshot(soundsFor(world.map,me,[ev]),me,world.map,view.climate);
     }
     hands(me,cmd);

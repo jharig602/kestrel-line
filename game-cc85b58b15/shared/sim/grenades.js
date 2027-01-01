@@ -1,6 +1,6 @@
 import { wearEffect } from '../items/lineSupply.js';
 import { SIM } from '../tuning.js';
-import { GRENADES, TYPES, throwKinds, effectOf, trajectory, along, cloudRadius, obscured } from './throws.js';
+import { GRENADES, throwKinds, effectOf, trajectory, along, cloudRadius, obscured } from './throws.js';
 import { consume, carriedGrids } from '../items/inventory.js';
 import { wallsOf } from '../world/floors.js';
 import { castRay, lineOfSight } from './grid.js';
@@ -28,7 +28,7 @@ function burst(raid,g,practice,pulse=false) {
     world.sounds.push(makeSound(NOISE.GUNSHOT,g.x,g.y,g.z,38,-1,world.tick));
     return;
   }
-  if(!pulse)world.sounds.push({...makeSound(NOISE.BLAST,g.x,g.y,g.z,effect==='smoke'?16:64,-1,world.tick),tag:Math.max(0,TYPES.indexOf(effect))});
+  if(!pulse)world.sounds.push({...makeSound(NOISE.BLAST,g.x,g.y,g.z,effect==='smoke'?16:64,-1,world.tick),tag:({smoke:1,flash:2,fire:3,flare:4})[effect]||0});
   if(effect==='smoke'||effect==='flare')return;
   for (const a of world.actors.values()) {
     if (!a.alive || a.z!==g.z) continue;
@@ -89,7 +89,7 @@ export function stepThrows(raid,practice) {
         if(!a.alive || a.id===g.owner || a.z!==g.z || Math.hypot(a.vx,a.vy)<.2 ||
             Math.hypot(a.x-g.x,a.y-g.y)>GRENADES[g.kind].radius || !lineOfSight(grid,g.x,g.y,a.x,a.y))continue;
         g.triggered=true;
-        world.sounds.push(makeSound(NOISE.POWER,g.x,g.y,g.z,36,-1,world.tick));
+        world.sounds.push({...makeSound(NOISE.POWER,g.x,g.y,g.z,36,-1,world.tick),tag:1});
         break;
       }
     }

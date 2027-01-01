@@ -39,9 +39,9 @@ export function createFoley(ac,soft,place,hiss,tone,play,volume) {
   }
   function handling(kind,part) {
     const t=ac.currentTime;
-    if(t-lastHand<.045 && !['fall','jam','beep','radio'].includes(kind))return;
-    lastHand=t;
-    const p=place(0,.36,kind==='bite'?2050:8600,0,hands);
+    if(!part?.spatial && t-lastHand<.045 && !['fall','jam','beep','radio'].includes(kind))return;
+    if(!part?.spatial)lastHand=t;
+    const p=place(part?.pan??0,.36*(part?.level??1),kind==='bite'?2050:8600,0,hands);
     const tap=(key,g,rate=1,at=0)=>play(key,p,{g,rate,at});
     const rub=(f,f2,d=.21,g=.28)=>hiss(t,d,{type:'bandpass',f,f2,g,a:.02},p);
     if(Object.hasOwn(clips,kind)){
@@ -95,7 +95,32 @@ export function createFoley(ac,soft,place,hiss,tone,play,volume) {
       case 'eject': tap('tick',.43,.9);tap('case steel',.28,1.14,.064);break;
       case 'jam': tap('mag',.46,.68);tap('tick',.37,.7,.028);break;
       case 'lever': case 'throw': tap('tick',.56);tap('bolt',.32,1.13,.07);if(kind==='throw')rub(1630,570);break;
+      case 'plates': case 'floorWeight':
+        if(kind==='floorWeight'){tap('thud',.61,.72);tone(t,.17,112,52,.25,p);}
+        for(const [delay,f] of [[0,657],[.034,992],[.071,1503]]){
+          tone(t+delay,.12,f,f*.99,.073,p);
+          hiss(t+delay,.048,{type:'bandpass',f:3650,f2:1800,g:.19},p);
+        }
+        break;
+      case 'slide': rub(570,1880,.55,.34);tone(t,.42,118,252,.036,p,'triangle');break;
+      case 'catch': tap('tick',.37,.68);rub(1380,380,.5,.29);break;
+      case 'stride': case 'pivot':
+        tap('thud',.4,.9+Math.random()*.28);rub(1150,511,.12,.31);
+        if(kind==='pivot')tone(t+.01,.116,1170,690,.048,p);
+        break;
+      case 'immerse': case 'emerge': {
+        const into=kind==='immerse';
+        rub(into?660:1800,into?2400:700,.63,.49);
+        hiss(t,.7,{f:1100,f2:280,g:into?.75:.36,a:.09},p);
+        for(let j=0;j<7;j++){
+          const f=410+Math.random()*1100,at=t+.07*j;
+          tone(at,.08,f,f*1.66,.05,p);
+          hiss(at,.11,{type:'bandpass',f:f*4,f2:f,g:.16},p);
+        }
+        break;
+      }
       case 'tick': tap('tick',.54);break;
+      case 'shutdown': tap('tick',.29,.77);tone(t+.02,.14,920,390,.053,p);break;
       case 'device': tap('tick',.35);tone(t+.05,.12,930,935,.082,p);break;
       case 'loss': rub(3600,740,.28,.19);tap('radio',.23,1.13,.04);break;
       case 'radio': tap('tick',.38);tap('radio',.41,1,.036);break;

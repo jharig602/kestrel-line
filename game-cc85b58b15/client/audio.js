@@ -1,3 +1,4 @@
+import {motorCues} from './activityAudio.js';
 import { manualCycles, fireContacts } from './rifleEffects.js';
 import { fieldAudio } from './fieldAudio.js';
 import { createFoley } from './foley.js';
@@ -49,6 +50,18 @@ export const audio = {
 };
 
 let weather, field, foley, wetGround = 0, snowCover = 0;
+const motor=motorCues();
+export function motors(list,ear){
+  if(!ac||ac.state!=='running')return;
+  const t=ac.currentTime;
+  motor(list,ear,t,({pan,level,moving,model})=>{
+    const air=model==='moth',p=place(pan,level*.39,air?4500:2400,.03,soft);
+    const f=air?(moving?269:213):132;
+    // Narrow rotor harmonics over wider prop wash or tread noise.
+    for(const h of [1,2,3.06])hiss(t,.29,{type:'bandpass',f:h*f,f2:h*f*1.015,q:17,g:.29/h,a:.072},p);
+    hiss(t,.26,{type:'bandpass',f:air?1750:737,f2:air?1620:410,g:air?.07:.21,a:.061},p);
+  });
+}
 export const handling=(kind,part)=>foley?.handling(kind,part);
 // Burn pulses are already visibility-filtered on the server. Keep the
 // crackle within the same floor and only within arm's reach.
@@ -427,6 +440,11 @@ export function hearWorld(ev, me, map, climate) {
       break;
     }
     case NOISE.POWER: {
+      if(ev.tag===1){
+        const alarm=place(pan,.36*s,muffle,.08);
+        for(let i=0;i<4;i++)tone(t+.127*i,.093,1830,2360,.23,alarm,'triangle');
+        break;
+      }
       const p=place(pan,.22+s*.54,muffle,.08);
       play('mag',p,{rate:.76}); tone(t+.06,.24,121,58,.12,p,'triangle');
       hiss(t+.04,.09,{type:'highpass',f:2900,q:1,g:.28,a:.002},p);
@@ -589,7 +607,13 @@ export function detonation(tag, pan, strength) {
   if (!ac || strength <= 0) return;
   const t = ac.currentTime, k = Math.min(1, strength);
   const dest = place(pan, .94 * k, 510 + 15800 * k * k, .34);
-  if (tag === 1) {
+  if(tag===3||tag===4){
+    const flare=tag===4;
+    play('crack',dest,{g:flare?.32:.66,rate:flare?1.32:.75});
+    hiss(t,.52,{f:flare?6500:2450,f2:470,g:.58},dest);
+    hiss(t+.02,flare?3.6:1.6,{type:'bandpass',f:flare?4850:1520,f2:830,g:.32,a:.071},dest);
+    for(let i=1;i<7;i++)hiss(t+i*.18,.06,{f:3700+Math.random()*3100,g:.15},dest);
+  } else if (tag === 1) {
     play('mag', dest, { g:.44, rate:.71 });
     play('tick', dest, { at:.073, g:.34, rate:1.13 });
     hiss(t+.06, 3.3, { type:'bandpass', f:5100, f2:1380, g:.4, a:.13 }, dest);

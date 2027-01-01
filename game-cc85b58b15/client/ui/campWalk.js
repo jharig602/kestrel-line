@@ -5,7 +5,8 @@ import { exercises,pendingSoak,soakMs } from '../../shared/data/training.js';
 import { h } from './dom.js';
 import { STATIONS } from '../../shared/data/traders.js';
 import { campStride } from '../actionAudio.js';
-import { footstep } from '../audio.js';
+import {campContacts} from '../activityAudio.js';
+import { footstep,handling } from '../audio.js';
 import { firingLine } from './firingLine.js';
 import { spawn, stops, rangeSpot, lineX, lineY, onMat, moveCamp, walkable } from '../../shared/camp.js';
 import { rosterLook } from '../render/rosterLook.js';
@@ -326,6 +327,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
       }
       a.pose=activityPose(a,now);
       const pose=a.pose;
+      campContacts(a,me,audible,now,handling);
       campStride(a,me,audible&&!pose,footstep);
       const foot=pose?project(pose.x,pose.y,pose.z):project(a.x,a.y);
       if(a.el.dataset.activity!==(pose?.id||'')){
@@ -384,7 +386,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
       if(!root.isConnected||!root.getClientRects().length){dispose();return;}
       sync(now);
       if(active){
-        position(dt,walking,now);
+        position(dt,walking || (!!me.activity && !blocked()),now);
         const moving=[...crew.values()].some(a=>a.pose||a.shooting||Math.hypot(a.vx,a.vy)>.025);
         if(now-lastPose>=(moving?30:160)){
           const elapsed=Math.min(.18,(now-lastPose)/1000);lastPose=now;

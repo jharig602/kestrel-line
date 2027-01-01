@@ -1,3 +1,4 @@
+import {landingSound,CONTACT} from '../shared/sim/sound.js';
 import { MAT, isSolid } from '../shared/sim/materials.js';
 import { SIM } from '../shared/tuning.js';
 import { wallsOf } from '../shared/world/floors.js';
@@ -28,9 +29,13 @@ function land(raid,p,why) {
   const d=p.drone, it=d.item, full=itemDef(it.id).battery;
   p.drone=null;
   it.drained=Math.min(full,Math.max(0,Math.round(full-(d.until-raid.world.tick)*SIM.DT)));
-  if (why==='asked' && toHand(raid,p.actor,d) && stow({inv:p.inv},it,['bag','pockets'])) return true;
+  if (why==='asked' && toHand(raid,p.actor,d) && stow({inv:p.inv},it,['bag','pockets'])) {
+    raid.world.sounds.push(landingSound(raid.world,p.actor,CONTACT.SOFT));
+    return true;
+  }
   const nav=navFor(raid.world.map), cell=snap(nav,d.x,d.y,d.z,3), at=cell>=0?pointOf(nav,cell):d, id='d'+newUid();
   raid.ground.set(id,{id,x:at.x,y:at.y,z:d.z,item:it});
+  raid.world.sounds.push(landingSound(raid.world,raid.ground.get(id),CONTACT.GEAR));
   if (!p.over && p.actor.alive) p.conn?.send({t:S2C.NOTE,text:(why==='flat'?'Battery flat. ':'')+itemDef(it.id).name.split(' · ')[0]+(p.actor.z===d.z?` is on the ground ${Math.max(1,Math.round(distance(p.actor,d)))} m away`:' is on the ground, on another floor')});
   return false;
 }
