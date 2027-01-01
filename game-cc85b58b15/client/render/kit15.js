@@ -32,7 +32,10 @@ function lever(k){
  stroke(k,[[-26,50],[6,50],[27,31],[35,-6]],4,7,11,zinc);
  k.box(-7,42,4,32,15,17,steel,3);
  k.disk(-13,42,14,5,4,gold,8);
- k.loop(4,32,12,3,18,3,bright);
+ k.loop(4,32,12,2,18,3,bright,20);
+ k.disk(-13,42,16,2,2,ink,8);
+ k.tape(28,30,36,-5,10,1.5,1,bright);
+ for(const x of [-6,1])k.box(x,43,13,2,6,1,slate);
  k.tape(-11,42,-4,37,17,3,3,zinc);
 }
 function pebble(k){
@@ -163,7 +166,17 @@ function smoke(k,id){
  turn(k,[[-48,r-1,ink],[-46,r+1,zinc],[-43,r+1,bright],[-42,r,body],[-35,r,body],
    [-34,r+.7,steel],[-32,r+.7,zinc],[-31,r,body],[-4,r,body],[-3,r,trim],[10,r,band],
    [12,r,trim],[23,r,body],[24,r+1,slate],[27,r+1,zinc],[32,17,bright],[39,15,steel]],16);
- for(let j=0;j<3;j++)k.box(0,-12-j*6,r,17-j*3,2,1,ivory);
+ // Printed lot panel and scuffed side seam follow the rolled shell.
+ for(let n=-3;n<=3;n++){
+   const a=n*.118,b=a+.118;
+   const corner=(t,y)=>[(r+.28)*Math.sin(t),y,(r+.28)*Math.cos(t)];
+   k.face([corner(a,-21),corner(b,-21),corner(b,-7),corner(a,-7)],slate);
+ }
+ for(let j=0;j<3;j++)k.box(0,-10-j*4,r+.55,15-j*3,1.65,1,ivory);
+ for(const x of [-16,-13,14])k.box(x,17,Math.sqrt(r*r-x*x),1.4,6,1.5,trim);
+ k.box(-8,4,r,3,7,1,ink);
+ k.box(-3,4,r,2,7,1,ink);
+ k.box(4,4,r,6,7,1,trim);
  if(id==='g-ruby')turn(k,[[-26,r+.5,scarlet],[-23,r+.5,scarlet]],16);
  if(id==='g-ochre')turn(k,[[15,r+.5,ivory],[18,r+.5,ivory]],16);
  lever(k);
@@ -182,7 +195,9 @@ function chatter(k){
    [43,14,bright],[46,13,steel],[46,10,ink]],16);
  for(let i=0;i<3;i++)for(let j=-3;j<=3;j++){
    const x=j*8+(i%2)*3;
-   k.box(x,-17-i*8,Math.sqrt(33**2-x*x),5,5,3,ink);
+   const z=Math.sqrt(33**2-x*x);
+   k.disk(x,-17-i*8,z,3,2,steel,8);
+   k.disk(x,-17-i*8,z+1,2.1,1,ink,8);
  }
 }
 function lens(k){

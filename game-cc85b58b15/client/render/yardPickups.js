@@ -157,7 +157,7 @@ function fieldProp({casting,box,loop,boss,tape,join,face},smoke){
   // checker pattern on the inventory tiles. No interaction or simulation.
   if(smoke){
     casting(0,16,[[-49,19,steel],[-48,22,chrome],[-44,22,steel],
-      [-43,21,olive],[-23,21,olive],[-4,21,cream],[26,21,olive],
+      [-43,21,olive],[-23,21,cream],[-4,21,0x467e77],[26,21,cream],
       [27,22,chrome],[30,22,steel],[32,16,olive],[34,9,ink]],true);
   }else{
     const body=[[-48,11],[-44,17],[-32,22],[-16,25],[1,25],[15,21],[25,15],[28,10]];
@@ -179,6 +179,10 @@ function fieldProp({casting,box,loop,boss,tape,join,face},smoke){
     }
     casting(0,12,[[26,11,brass],[29,11,steel],[31,8,ironBlue],[35,8,steel]],true);
   }
+  if(smoke){
+    box(0,11,21,18,15,1,ink);
+    for(let i=0;i<3;i++)box(0,15-i*4,21.8,14-i*3,1.7,1,cream);
+  }else box(0,28,11,14,4,1,0xea9b3a);
   box(0,38,0,23,10,16,steel,2,'satin');
   box(5,44,3,26,5,14,rubber,2);
   tape(14,44,26,29,2,5,9,steel);

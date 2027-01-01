@@ -15,6 +15,7 @@ The file register covers the game used by the root index, including currently en
 
 | File or folder | Source and content | Creator or AI | License | Sale | Action |
 | --- | --- | --- | --- | --- | --- |
+| `client/ui/{grenades,grenadeArt,icons,signalSmoke}.js, client/render/{kit15,gear14,instrumentPickups,works15,stores15,yardPickups}.js` | Original Canvas canister art, procedural grenade particles, dyed smoke density textures and dropped-model detail on existing Kestrel Line geometry. No external sprites. | OpenAI ChatGPT (Codex) for changes | unknown | unknown | HOLD |
 | `client/ui/keepsakes.js` and `client/art/loot2.webp` cells 0–6 | Seven original Line radio gifts drawn in Canvas code for this branch and packed into the existing atlas. No outside portraits, logos or reference images. | OpenAI ChatGPT (Codex), Chromium rasterization | unknown | unknown | HOLD |
 | `client/ui/menu.js`, `client/ui/raidAtlas.js`, `client/ui/waybill.js`, `client/ui/hud.js`, `client/main.js`, `client/style.css`, `shared/data/quests.js`, `shared/items/streamers.js` | Line 217 field guidance, ticket treatment, dialogue and collectible copy. Existing material separately covered below. | OpenAI ChatGPT (Codex) for this change | unknown | unknown | HOLD |
 | `check-assets.mjs` and regression tests | Project-specific inventory checker and gameplay checks | OpenAI ChatGPT (Codex) for this change | unknown | unknown | HOLD |
@@ -585,8 +586,8 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
 | `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `dcba72683867ec76` |
 | `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d22e4a3dd44d60fb` |
-| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `abb87d7eb1388390` |
-| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `5b285eea51442e88` |
+| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `55ad52e5cf60474d` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `3bee180f04339a42` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
 | `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `1cc2f403f72009b5` |
 | `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `7f15028f5ec754ca` |
@@ -608,4 +609,4 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `tools/*.mjs` | Quest audits, offline loot and weapon tests | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `c9cf5d4eb5028f59` |
 | `root/QUESTS.md` | Route audit and endgame writing | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `fecc169c7826aa7e` |
 
-| `test/*.js` | Map integration and verification for game-befc124d99 | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `63501507abf73bbc` |
+| `test/*.js` | Map integration and verification for game-befc124d99 | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `02d02e717296510b` |

@@ -299,7 +299,9 @@ function lark(k){
  k.mark(0,-5,13.3,5,20,red);
  k.panel([[-6,0],[6,0],[0,8]],14,1,red);
  for(let i=-1;i<=1;i++)k.box(6*i,33,12-i*i,3,9,2,ink);
- k.loop(12,45,10,3,0,5,zinc);
+ k.loop(12,45,10,2,0,5,zinc,18);
+ for(let j=-2;j<=2;j++)k.box(j*4,-34,Math.sqrt(144-j*j*16),1.6,7,1,copper);
+ k.mark(0,-19,13.5,10,1.8,ink);
 }
 function heatsink(k){
  k.box(0,0,0,83,68,9,copper,3,'satin');

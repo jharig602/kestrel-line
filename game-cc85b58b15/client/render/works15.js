@@ -106,7 +106,8 @@ function alarm(k){
  k.box(0,19,16,48,8,3,0x7bffd5,2);
  k.disk(0,-5,15,18,8,teal,16);
  for(let i=-2;i<=2;i++)k.box(0,-5+i*5,19,28-i*i*2,3,2,ink);
- k.loop(-16,36,13,4,0,5,nickel);
+ for(const x of [-20,20])for(const y of [-28,20])k.disk(x,y,18,2.1,2,nickel,8);
+ k.loop(-16,36,13,3,0,5,nickel,18);
  k.box(12,33,0,16,16,18,brass,3);k.box(12,44,0,9,8,11,teal,1);
 }
 function cards(k){
@@ -123,7 +124,9 @@ function scree(k){
    k.box(13*i,-6+12*j,24-i*i*4-j*j*2,11,10,6,j===0?orange:iron,2);
  }
  k.box(0,34,0,31,7,12,nickel,1);
- k.loop(14,34,11,3,6,5,steel);
+ k.loop(14,34,11,2.2,6,5,steel,18);
+ k.disk(-7,34,7,3,3,brass,8);
+ for(const x of [-13,0,13])k.box(x,-6,28-x*x/41,6,2,1,ink);
  stroke(k,[[-14,35],[-27,15],[-29,-13]],1,6,9,steel);
 }
 function sutures(k){

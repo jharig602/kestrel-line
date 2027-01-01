@@ -197,6 +197,7 @@ function kiln(k){
   k.loop(-18,35,14,4,8,4,gold,12);
   k.disk(-6,34,10,4,4,rubber,8);
   k.panel([[-12,-16],[12,-16],[0,4]],21,2,orange);
+  for(const x of [-12,-4,4,12])k.tape(x-2,8,x+2,13,Math.sqrt(21*21-x*x),2.3,2,rubber);
   k.mark(0,-7,22,3,7,ink);k.mark(0,-13,22,3,2,ink);
 }
 function hoist(k){

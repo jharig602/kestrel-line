@@ -1,3 +1,4 @@
+import {grenadeArt} from './grenadeArt.js';
 import { stockArt } from '../render/stockArt.js';
 import { studioLight } from '../render/itemFinish.js';
 function studioURL(c,type) {
@@ -370,6 +371,13 @@ export function icon(id, item) {
   if (cache.has(key)) return cache.get(key);
   const d = itemDef(id), k = d.type==='weapon' || d.w*d.h<=2 ? 3 : 2, W = d.w * CELL, H = d.h * CELL, c = document.createElement('canvas');
   c.width = W * k; c.height = H * k;
+  if(d.type==='grenade'){
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    ctx.save();ctx.translate(c.width/2,c.height/2);
+    const drawn=grenadeArt(ctx,id.slice(2),Math.min(c.width,c.height));
+    ctx.restore();
+    if(drawn){const url=studioURL(c,d.type);cache.set(key,url);return url;}
+  }
   if(portrait && paintGear(c.getContext('2d',{willReadFrequently:true}),id,c.width,c.height)){
     const url=studioURL(c,d.type);
     cache.set(key,url);

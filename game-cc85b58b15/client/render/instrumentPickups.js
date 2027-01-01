@@ -131,7 +131,7 @@ function flash({barrel,box,tape,face,join,button}){
   // silhouette, keeping it distinct from the broad white smoke canister.
   barrel(0,0,0,16,[
     [-49,15,steel],[-47,20,rubber],[-42,20,steel],[-40,17,ink],
-    [-23,17,steel],[-22,18,ink],[-13,18,0x377bc4],[-12,17,ink],
+    [-23,17,steel],[-22,18,ink],[-13,18,0xd9ad37],[-12,17,ink],
     [24,17,steel],[26,20,ink],[30,20,rubber],[32,11,steel],[35,9,ink]
   ]);
   for(const y of [-33,-4,9,20])for(let i=0;i<6;i++){
@@ -148,6 +148,8 @@ function flash({barrel,box,tape,face,join,button}){
   tape(17,43,25,33,0,4,10,rubber);
   tape(25,34,25,-2,0,4,10,rubber);
   button(5,37,4,8.7,2.5,brass);
+  button(5,37,1.7,10.1,1,ink);
+  for(const x of [-8,0,8])box(x,-17,Math.sqrt(18*18-x*x),3,5,1,rubber);
   const rings=[[13,-2],[13,1],[12,2],[9.5,2],[9.5,-2]].map(([r,z])=>
     disc(19,34,r,14).map(([x,y])=>[x,y,10+z]));
   for(let i=0;i<rings.length;i++)join(rings[i],rings[(i+1)%rings.length],silver,'satin',i===1);

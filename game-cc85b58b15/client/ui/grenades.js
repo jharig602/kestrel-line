@@ -1,3 +1,5 @@
+import {grenadeArt} from './grenadeArt.js';
+import {signalSmoke} from './signalSmoke.js';
 import {drawSupply} from './deployed.js';
 import { countCarried } from '../../shared/items/inventory.js';
 import { GRENADES, throwKinds as TYPES, effectOf, MAX_THROW, trajectory, along, cloudRadius } from '../../shared/sim/throws.js';
@@ -155,16 +157,16 @@ export function visibleClouds(effects){
 
 // Build the shaded wisps once. Age drives all movement, keeping the billows
 // in place between network samples even if other effects come and go.
-const plumes=[];
-function plume(light){
-  if(plumes[light])return plumes[light];
+let dustSprite;
+function plume(){
+  if(dustSprite)return dustSprite;
   const c=document.createElement('canvas'); c.width=c.height=160;
   const g=c.getContext('2d');
-  const colours=[['#485360','#232e3b'],['#88919a','#3e4b56'],['#cdd0cd','#77848e'],['#998879','#4c4642']][light];
+  const colours=['#998879','#4c4642'];
   glow(g,80,80,80,colours[1],colours[1]+'b8');
   // Stable turbulence over three scales. A small source texture keeps
   // the overhead bounded even when several clouds share the same room.
-  let seed=149+light;
+  let seed=152;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   for(let layer=0;layer<3;layer++){
     for(let i=0;i<32*(1+layer);i++){
@@ -175,21 +177,7 @@ function plume(light){
       glow(g,x,y,size,tone+'51',tone+'20');
     }
   }
-  plumes[light]=c;return c;
-}
-function smoke(g,t,radius,light){
-  if(radius<=0)return;
-  g.scale(1,.86);
-  const lit=plume(light),shade=plume(Math.max(0,light-1));
-  g.drawImage(shade,-radius,-radius,radius*2,radius*2);
-  for(let i=0;i<14;i++){
-    const a=i*2.4+.083*t, r=radius*.61*Math.sqrt(i/14);
-    const x=Math.cos(a)*r, y=Math.sin(a)*r-radius*.045*Math.sin(i+t);
-    const size=radius*(.59+.11*Math.sin(i+t*.83));
-    g.save();g.translate(x,y);g.rotate(Math.sin(i*17+t*.23)*.7);
-    if(i%2)g.scale(-1,1);
-    g.drawImage(y>radius*.19?shade:lit,-size,-size,size*2,size*2);g.restore();
-  }
+  dustSprite=c;return c;
 }
 function casing(g,p,spec,left){
   const frag=effectOf(p.kind)==='frag';
@@ -197,13 +185,60 @@ function casing(g,p,spec,left){
   g.strokeStyle='#0c151bd9';g.lineWidth=4;g.beginPath();g.arc(0,0,10,0,Math.PI*2);g.stroke();
   g.strokeStyle=spec.colour;g.lineWidth=2;g.beginPath();g.arc(0,0,10,-Math.PI/2,-Math.PI/2+2*Math.PI*left);g.stroke();
   g.rotate(p.up>.13?p.age*14:.35);
-  if(drawSupply(g,p.tool||'g-'+p.kind,18))return;
+  if((!p.tool && grenadeArt(g,p.kind,21))||drawSupply(g,p.tool||'g-'+p.kind,18))return;
   g.fillStyle='#172025';g.fillRect(-2,-7,4,3);
   g.beginPath();g.roundRect(-4,-5,8,11,frag?4:1);
   g.fillStyle=frag?'#535b3d':'#69747a';g.fill();g.strokeStyle='#0d1519';g.lineWidth=1.4;g.stroke();
   g.fillStyle=spec.colour;g.fillRect(-3,-3,6,2);
   g.fillStyle='#d9dcc6';g.fillRect(-2,-7,6,1);g.fillRect(-2,0,1,4);
   if(effectOf(p.kind)==='flash'){g.fillStyle='#141e23';g.fillRect(0,0,3,1);g.fillRect(0,3,3,1);}
+}
+
+// All movement derives from the visible sample. No emitter survives a
+// missing item, change of floor or cancelled observation.
+function special(g,p,spec,t,u){
+  const fire=spec.effect==='fire',flare=spec.effect==='flare';
+  const fade=clamp((spec.life-t)*1.6,0,1),pulse=.5+.5*Math.cos(t*(flare?17:6));
+  const tool=p.tool&&drawSupply(g,p.tool,23);
+  if(!tool)grenadeArt(g,p.kind,18);
+  if(!fire&&!flare){
+    glow(g,2,-5,3+3*pulse,'#fffdec',spec.colour+'ac');
+    return;
+  }
+  g.globalAlpha=fade;
+  const scale=fire?spec.radius:1.45;
+  glow(g,0,0,u*scale*(.91+.12*pulse),fire?'#e9571666':'#ff204bd0',spec.colour+'33');
+  // Many small tongues along the burning patch. The signal flare
+  // stays a single hot source with rising sparks and drifting vapour.
+  if(fire){
+    for(let i=0;i<39;i++){
+      const a=i*2.4,r=u*scale*Math.sqrt(i/39)*.9;
+      const x=Math.cos(a)*r,y=Math.sin(a)*r*.81;
+      const h=u*(.48+.29*Math.sin(i*17+7*t)+.22*Math.cos(i*4-13*t));
+      const w=u*(.19+.08*Math.cos(9*i+6*t));
+      const lean=.21*h*Math.sin(i+7*t);
+      const c=g.createLinearGradient(x,y+w,x,y-h);
+      c.addColorStop(0,'#fff1a99a');c.addColorStop(.34,'#ff9411df');c.addColorStop(1,'#ff461800');
+      g.fillStyle=c;g.beginPath();g.moveTo(x-w,y);
+      g.quadraticCurveTo(x-w,y-h*.41,x+lean,y-h);
+      g.bezierCurveTo(x+lean-w*.5,y-h*.37,x+w,y-h*.4,x+w,y);
+      g.quadraticCurveTo(x,y+w,x-w,y);g.fill();
+    }
+  }else{
+    for(let j=0;j<6;j++){
+      const f=(t*.55+j/6)%1,r=u*(.24+f*.75);
+      g.globalAlpha=fade*.29*(1-f);
+      g.drawImage(plume(),u*(.6*f+.15*Math.sin(t+3*j))-r,-2.26*u*f-r,2*r,2*r);
+    }
+    g.globalAlpha=fade;glow(g,0,-4,u*.34,'#ffffff','#ffc6cbcc');
+  }
+  for(let i=0;i<18;i++){
+    const f=(t*(.75+.05*i)+i*.63)%1,a=2.4*i;
+    const x=Math.sin(a)*u*(fire?2.4:f*.86);
+    const y=Math.cos(a)*u*(fire?1.62:.19)-u*(f+.26*Math.sin(Math.PI*f));
+    g.globalAlpha=fade*(1-f);g.fillStyle=fire?'#ffe794':'#ffe4eb';
+    g.fillRect(x,y,1.45,2.62);
+  }
 }
 
 export function drawThrows(g,s,effects) {
@@ -222,22 +257,22 @@ export function drawThrows(g,s,effects) {
     } else if(effectOf(p.kind)==='smoke') {
       const underground=s.map?.light==='dark' || p.z===s.map?.basement;
       const sun=underground?0:(view.climate?.sun.daylight??daylight(view.minute??720));
-      smoke(g,t,unit*cloudRadius(t),sun<.18?0:sun<.65?1:2);
-      if(p.kind!=='smoke'&&cloudRadius(t)>0){
-        g.globalAlpha=.32;g.fillStyle=spec.colour;
-        g.beginPath();g.ellipse(0,0,unit*cloudRadius(t),unit*cloudRadius(t)*.8,0,0,Math.PI*2);g.fill();
-      }
+      signalSmoke(g,p.kind,t,unit*cloudRadius(t),sun<.18?0:sun<.65?1:2);
     } else if(['alarm','fire','decoy','flare'].includes(spec.effect)){
-      const size=spec.effect==='fire'?spec.radius:spec.effect==='flare'?1.4:.22;
-      glow(g,0,0,unit*size,'#fff9d8',spec.colour+'88');
-      g.fillStyle=spec.colour;if(!p.tool||!drawSupply(g,p.tool,23))g.fillRect(-4,-4,8,8);
+      special(g,p,spec,t,unit);
     } else {
       const f=t/spec.life;
       g.globalAlpha=clamp(1-f,0,1);
       const flash=effectOf(p.kind)==='flash';
-      if(flash)glow(g,0,0,unit*(2+4*f),'#fffbde','#efe8b380');
+      if(flash){
+        const reach=unit*spec.radius*(.39+.54*f);
+        glow(g,0,0,reach,'#fffef5',spec.colour+'69');
+        glow(g,0,0,unit*(1.5-f),'#fff','#fffdebae');
+        g.globalAlpha*=Math.max(0,1-3*f);
+        g.scale(1,.15);glow(g,0,0,reach,'#fff',spec.colour+'9a');
+      }
       else {
-        const dust=plume(3);
+        const dust=plume();
         g.globalAlpha=.62*(1-f);
         for(let i=0;i<8;i++){
           const a=i*2.4, d=unit*Math.sqrt(f), r=d*(.7+.19*Math.sin(i*7));
@@ -249,9 +284,9 @@ export function drawThrows(g,s,effects) {
         g.globalAlpha=1-f;
       }
       if(!flash) for(let i=0;i<28;i++) {
-        const a=i*2.4+.31*Math.sin(i*21), r=unit*(1.97+1.42*Math.sin(i*3.92))*Math.sqrt(f);
+        const a=i*2.4+.31*Math.sin(i*21), r=unit*(spec.radius/5)*(1.97+1.42*Math.sin(i*3.92))*Math.sqrt(f);
         const px=r*Math.cos(a), py=r*Math.sin(a)*.8-2.3*unit*f*(1-f);
-        g.strokeStyle=i%3 && f<.32?'#ffcb73':'#352921'; g.lineWidth=1+i%3;
+        g.strokeStyle=i%3 && f<.32?spec.colour:'#352921'; g.lineWidth=1+i%3;
         g.beginPath(); g.moveTo(px,py); g.lineTo(px*.88,py*.88); g.stroke();
       }
     }
