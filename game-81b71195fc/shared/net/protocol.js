@@ -143,8 +143,8 @@ export function unpackActor(p) {
  *
  * `sounds` are already filtered and fuzzed for this listener by shared/sim/sound.js.
  */
-export function makeSnapshot(world, viewer, perception, sounds = [], events = [], mates = []) {
-  const squad=new Set();
+export function makeSnapshot(world, viewer, perception, sounds = [], events = [], mates = [], witnessedShots) {
+  const animated=new Set();
   const actors = [];
   for (const [id, a] of world.actors) {
     if (id !== viewer.id && perception && !perception.has(id)) continue;
@@ -161,16 +161,18 @@ export function makeSnapshot(world, viewer, perception, sounds = [], events = []
     }
     // Lit because they are aiming. Said only of a gun set that way, and only to somebody who sees them.
     if(packed[7]===2&&a.aiming&&a.weapon?.lit==='aim'&&!a.weapon.dark)packed[6]|=1<<19;
-    // Visible squad hardware only. One trigger per firing tick, even for
-    // buckshot, fully clipped tracers or shots into a nearby wall.
-    if(packed[7]===2 && id!==viewer.id && a.alive && a.weapon &&
-        mates.some(m=>m.actor.id===id)){
-      squad.add(id);
-      packed[6]|=1<<20;
+    // Bits 20 and 23 distinguish squad and enemy presentation. Only
+    // transmit the visible slide position and a single trigger per volley.
+    // A null interest set (debug snapshots) is not evidence of visibility.
+    if(perception && packed[7]===2 && id!==viewer.id && a.alive && a.weapon){
+      const mate=mates.some(m=>m.actor.id===id);
+      packed[6]|=mate ? 1<<20 : 1<<23;
       if(a.weapon.id.startsWith('pistol-') && a.weapon.mag===0)packed[6]|=1<<21;
       const age=world.tick-a.firedAt;
-      if(age>0 && age<=SIM.HZ/NET.SNAPSHOT_HZ && a.weapon.sinceShot<1/NET.SNAPSHOT_HZ)
-        packed[6]|=1<<22;
+      const fired=age>0 && age<=SIM.HZ/NET.SNAPSHOT_HZ && a.weapon.sinceShot<1/NET.SNAPSHOT_HZ &&
+        (mate || witnessedShots?.get(id)===a.firedAt);
+      if(fired)packed[6]|=1<<22;
+      if(mate || fired)animated.add(id);
     }
     actors.push(packed);
   }
@@ -185,7 +187,7 @@ export function makeSnapshot(world, viewer, perception, sounds = [], events = []
   };
   if (events && events.length) msg.v = events.map(e=>{
     const row=packEvent(e);
-    if(e.kind===EVENT.SHOT && e.first && squad.has(e.shooterId))row[6]|=8;
+    if(e.kind===EVENT.SHOT && e.first && animated.has(e.shooterId))row[6]|=8;
     // A shooter's hit confirmation may concern somebody behind cover.
     // Only associate a rig when that exact target is in full view.
     if(e.kind===EVENT.HIT&&!e.killed&&perception?.get(e.targetId)===2&&world.actors.get(e.targetId)?.alive)
@@ -197,7 +199,7 @@ export function makeSnapshot(world, viewer, perception, sounds = [], events = []
       const row = [qi(s.x, POS_SCALE), qi(s.y, POS_SCALE), s.kind, Math.round(s.strength * 255), s.z || 0, s.tag || 0];
       if (directional(s.kind, s.direction)) row.push(s.direction);
       if (reportTone(s.kind,s.tone)) { if(row.length===6)row.push(null); row.push(s.tone); }
-      if(squad.has(s.slideSource)){while(row.length<8)row.push(null);row.push(1);}
+      if(animated.has(s.slideSource)){while(row.length<8)row.push(null);row.push(1);}
       return row;
     });
   }
@@ -290,7 +292,11 @@ export function readSnapshot(msg) {
       a.perception = p.length > 7 ? p[7] : 2;
       if (p[8]) a.gesture = decodePose(p[8]);
       if(a.perception===2){
-        if(a.alive && (p[6]&(1<<20)))a.squadGun={locked:!!(p[6]&(1<<21)),fired:!!(p[6]&(1<<22))};
+        if(a.alive && (p[6]&((1<<20)|(1<<23)))){
+          const state={locked:!!(p[6]&(1<<21)),fired:!!(p[6]&(1<<22))};
+          if(p[6]&(1<<23))a.enemyGun=state;
+          else a.squadGun=state;
+        }
         if(p[6]&(3<<17))a.hurtLeg=p[6]&(1<<17)?-1:1;
         if(!a.alive&&p[9])a.fallVisual=p[9];
       }

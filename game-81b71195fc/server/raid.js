@@ -2208,7 +2208,7 @@ function broadcastSnapshots(raid) {
     const side = raid.squads.get(v.actor.id), perception = perceivedBy(raid.world, v.actor, side ? (id) => raid.squads.get(id) === side : null); if (v === p && !p.over) noticed(raid, p, perception, looksOf);
     // Somebody at your shoulder is a shape in the dark, unless they are yours: you know very well who that is.
     const mates = partyOf(raid, v); for (const q of mates) if (perception.get(q.actor.id) === SEEN.AWARE) perception.set(q.actor.id, SEEN.SEEN);
-    const snap = makeSnapshot(raid.world, v.actor, perception, v.heard, v.seen, mates);
+    const snap = makeSnapshot(raid.world, v.actor, perception, v.heard, v.seen, mates, v.witnessedShots);
     deviceSnapshot(raid, p, v, snap);
     for (const row of snap.e) {
       if (row[7] !== 2 && row[0] !== v.actor.id) continue;
@@ -2330,7 +2330,16 @@ export function tickRaid(raid) {
       const driver = raid.drivers.get(actor.id);
       if (driver?.skill) settleLoad(driver);
     },
-    onFire: (actor, cmd) => onFire(raid, actor, cmd),
+    onFire: (actor, cmd) => {
+      // Check at ignition too. An enemy can come into view between a
+      // hidden shot and the next snapshot. Hearing it grants no visual.
+      for(const p of raid.players.values()){
+        if(p.over || p.actor===actor || !p.actor.alive)continue;
+        if(visibilityOf(raid.map,p.actor,actor)===SEEN.SEEN)
+          (p.witnessedShots??=new Map()).set(actor.id,world.tick);
+      }
+      onFire(raid,actor,cmd);
+    },
     onActorHit: onActorHit(raid),
     onProjectileEvent: onProjectileEvent(raid),
     onSegment: onSegment(raid),
@@ -2388,7 +2397,7 @@ export function tickRaid(raid) {
         if (p.heard.length >= SOUND.MARKER_MAX) break;
         if (s.kind === NOISE.GUNSHOT) {
           const source=byId.get(s.id);
-          // Kept on the server. Only a visible squadmate's last shot can
+          // Kept on the server. Only a visible shooter's last shot can
           // suppress the slide return sound in that viewer's packet.
           const w=world.actors.get(source?.sourceId)?.weapon;
           if(w?.id.startsWith('pistol-') && w.mag===0)s.slideSource=source.sourceId;
@@ -2423,6 +2432,8 @@ export function tickRaid(raid) {
   if (raid.snapAccum >= 1) {
     raid.snapAccum -= 1;
     broadcastSnapshots(raid);
+    // Evict even when transport backpressure skipped this snapshot.
+    for(const p of raid.players.values())p.witnessedShots?.clear();
   }
 
   raid.emptyTicks = [...raid.players.values()].some((p) => !p.over) ? 0 : raid.emptyTicks + 1;

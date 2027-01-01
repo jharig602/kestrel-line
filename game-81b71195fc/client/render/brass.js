@@ -1,5 +1,15 @@
+import {quick} from './temporalInputs.js';
 import { THREE } from './surface.js';
 import { casePool } from '../ejection.js';
+import { visibilityOf, SEEN } from '../../shared/sim/vision.js';
+
+// Server sight includes foliage, shot exposure and equipment the remote
+// actor doesn't replicate. Locally recheck geometry, smoke and the current
+// aim between snapshots without trying to infer that hidden information.
+export function inGunSight(map,viewer,actor){
+  return !!actor.enemyGun && actor.perception===SEEN.SEEN && actor.alive &&
+    visibilityOf(map,viewer,actor,true)===SEEN.SEEN;
+}
 
 // One instanced draw for the whole floor. Brass rims and dark open mouths
 // share geometry with the coloured plastic hulls. No mesh per shot.
@@ -21,7 +31,7 @@ export function brassBatch(scene,mobile){
     const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({
       vertexColors:true,metalness:.28,roughness:.38
     }),limit);
-    m.frustumCulled=false;m.count=0;scene.add(m);return m;
+    m.frustumCulled=false;m.count=0;scene.add(quick(m));return m;
   }
   const body=batch(false),hulls=batch(true);
   let listener,rig,impact;
@@ -33,7 +43,7 @@ export function brassBatch(scene,mobile){
       for(let i=pool.cases.length-1;i>=0&&!pool.cases[i].contact;i--)pool.cases[i].contact=contact;
     },
     teammate(person,a,map,climate){
-      const {shots}=a.squadGun,id=person.look?.[2];
+      const {shots}=a.enemyGun||a.squadGun,id=person.look?.[2];
       if(!id)return;
       if(shots?.length)person.fire(id,shots.at(-1).locked);
       pool.teammate(person,a,id,shots,map,climate,impact);
@@ -42,7 +52,8 @@ export function brassBatch(scene,mobile){
       pool.update(dt,map,listener,rig);
       body.count=hulls.count=0;
       for(const c of pool.cases){
-        if(c.z!==z || c.delay>0 || (c.remote && visible && !visible(c.x,c.y)))continue;
+        if(c.delay>0 || (c.z!==z && !(c.enemy && visible)))continue;
+        if(c.remote && visible && !visible(c.x,c.y,c))continue;
         const m=c.shell?hulls:body;
         transform.position.set(c.x,c.h,c.y);
         transform.rotation.set(c.tilt,c.yaw,0,'YXZ');

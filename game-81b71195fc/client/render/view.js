@@ -44,11 +44,12 @@ import { VISION, VIEW } from '../../shared/tuning.js';
 import { castRay, lineOfSight } from '../../shared/sim/grid.js';
 import { obscured } from '../../shared/sim/throws.js';
 import { searchRank, lootAura } from './lootAura.js';
-import { bodyVisible } from '../../shared/sim/vision.js';
+import { bodyVisible, visibilityOf, SEEN } from '../../shared/sim/vision.js';
+import { inGunSight } from './brass.js';
 import { isOpaque } from '../../shared/sim/materials.js';
 import { wallsOf } from '../../shared/world/floors.js';
 import { itemDef, RARITY } from '../../shared/items/registry.js';
-import { clamp, damp } from '../../shared/core/mathx.js';
+import { angleDelta, clamp, damp } from '../../shared/core/mathx.js';
 
 import { touchLayout } from '../touch.js';
 import { apertures } from './apertures.js';
@@ -619,9 +620,10 @@ export function makeView(canvas) {
       o=view.physical.pose(map,p,o.alive===false?{...o}:o);
       p.drawnAlive=o.alive!==false&&o.perception===2;
       if (o.perception === 2) p.dress(view.looks.get(o.id) || p.look);
-      p.squadGun=o.squadGun;
-      if(o.squadGun && p.drawnAlive && o.z===me.z && !me.dazzled && !obscured(me,o,me.clouds))
-        view.fx.teammateBrass(p,o,map,view.climate);
+      p.remoteGun=!!(o.squadGun || o.enemyGun);
+      if(o.enemyGun && !inGunSight(map,me,o))o={...o,enemyGun:null};
+      if(o.enemyGun || (o.squadGun && p.drawnAlive && o.z===me.z && !me.dazzled && !obscured(me,o,me.clouds)))
+        view.fx.remoteBrass(p,o,map,view.climate);
       const steps=stairPose(map,o);
       p.update({ ...o, climb:steps }, dt); p.root.position.y+=heightAt(map,o.x,o.y);
       if(o.perception===2&&o.z===me.z&&!me.dazzled&&!obscured(me,o,me.clouds))
@@ -672,7 +674,14 @@ export function makeView(canvas) {
     }
 
     view.fx.update(dt, view.target, effectHeight(), me.z===map.basement,
-      (x,y)=>lineOfSight(grid,eye.x,eye.y,x,y));
+      (x,y,c)=>{
+        // A case can fly beyond a doorway while the shooter is still in sight.
+        if(c?.enemy){
+          if(c.z!==me.z)return visibilityOf(map,me,c,true)===SEEN.SEEN;
+          if(obscured(me,c,me.clouds) || Math.abs(angleDelta(me.aim,Math.atan2(y-eye.y,x-eye.x)))>VISION.CONE_HALF_ANGLE)return false;
+        }
+        return lineOfSight(grid,eye.x,eye.y,x,y);
+      });
     finish.begin(); gl.setClearColor(0, 1);
     if (upscaling.smart) try { smart(now); return; } catch (e) {
       console.warn('Smart upscaling is not available here', e); capture?.dispose(); capture = null; setUpscaling(upscaling.ratio > 1 ? 'quality' : 'native', upscaling.strength); finish.begin();
