@@ -99,14 +99,16 @@ export function studio(gl, profile) {
   };
   scene.add(new T.HemisphereLight(0xdceaff,0x907b6a,1.21));
   // Warm key, cool sky and a weaker return from the floor.
-  const key=light(0xffe6ce, 3.7, -3.3,5,4.2);
+  const key=light(0xffe6ce, 3.18, -3.3,4.2,4.6);
   key.target.position.y=.95;scene.add(key.target);
   key.castShadow=true;key.shadow.mapSize.setScalar(profile.lineup?512:1024);
   key.shadow.bias=-.00032;key.shadow.normalBias=.003;
   Object.assign(key.shadow.camera,{left:-1.6,right:1.6,bottom:-1.6,top:1.6,near:3,far:10});
   key.shadow.camera.updateProjectionMatrix();
   light(0xb5d8f5, 3.65, 2,3,-4);
-  light(0xffd2a1, 1.22, -3,0,-2);
+  light(0xffd2a1, .86, -3,0,-2);
+  // Low, broad fill keeps the eyes readable under a cap brim.
+  light(0xffeee1, 1.3, 2.9,1.55,5.4);
 
   const w = profile.lineup || innerHeight < 540 ? 360 : 768, h = w * 1.25;
   const target = new T.WebGLRenderTarget(w,h,{ samples:2, colorSpace:T.SRGBColorSpace });

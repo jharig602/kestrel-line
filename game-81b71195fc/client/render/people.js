@@ -259,7 +259,7 @@ export function shape(look, me, portrait=false) {
     if(leader)commandCoat(b,cast);
   }
   else if (fittedCoat || (tailored && jacket==='coat-parka')) {
-    issueJacket(b, coat, shell, legs, !!rig);
+    issueJacket(b, coat, shell, legs, !!rig,portrait);
     if(jacket==='coat-parka'){
       parkaSkirt(b,coat,shell);
       t.ball(-.105,1.36,0,.092,.088,.165,coat,STUFF);
@@ -429,7 +429,7 @@ export function shape(look, me, portrait=false) {
     if (local && r.chance(0.4)) b.bar([x - d / 2 - 0.05, 1.06 - h / 4, 0.05], [x - d / 2 - 0.05, 1.17 - h / 4, 0.05], 0.09, '#c4bfae');
   }
 
-  headInto(t, b, { cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: !wear && cut === 'parka' && !helm && r.chance(0.5) });
+  headInto(t, b, { portrait,cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded: !wear && cut === 'parka' && !helm && r.chance(0.5) });
   if (t.lumps.length) t.into(b, (x, y) => (y > 1.43 ? [CHEST, HEAD, ease(1.43, 1.49, y)] : [HIPS, CHEST, ease(0.9, 1.1, y)]));
 
   // --- arms, holding whatever they hold ---
@@ -711,16 +711,16 @@ function fitEquipment(body,id,bone,armoured=false){
 }
 
 /** What is on somebody's neck, and what is on that. */
-function headInto(t, b, { cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded }) {
+function headInto(t, b, { portrait,cast,ear,mask,eye,r, me, fittedCoat, local, soldier, boss, helm, hat, skin, hair, coat, trim, uniform, hooded }) {
   const masked = me || (soldier && r.chance(0.45)), cloth = me ? '#2c3a36' : '#33372f', Y = 1.56, SKN = { k: 0.03, kind: 2 };
   const dome = (c, o = {}, g = 0.012) => t.ball(0.006, Y + 0.012, 0, 0.102 + g, 0.115 + g, 0.09 + g, c, { k: 0.006, over: Y + 0.012, ...o });
   if(cast){
     b.bone=HEAD;
-    fieldHead(b,cast);
+    fieldHead(b,portrait ? {...cast,inspection:true} : cast);
     if(cast.leader)commandHead(b,cast);
   }else if(me){
     b.bone=HEAD;
-    operatorHead(b,CHEST,{skin,ear,eye,mask,helm,custom:ownsFaceKit(helm)});
+    operatorHead(b,CHEST,{inspection:portrait,skin,ear,eye,mask,helm,custom:ownsFaceKit(helm)});
   }else{
     t.tube([-0.005, 1.38, 0], [0.012, 1.48, 0], 0.052, 0.05, masked ? cloth : skin, SKN);
     t.ball(0.008, Y, 0, 0.1, 0.116, 0.086, masked ? cloth : skin, { k: 0.03, kind: masked ? 0 : 2 }); t.ball(0.042, 1.497, 0, 0.062, 0.055, 0.058, masked ? cloth : skin, { k: 0.04, kind: masked ? 0 : 2 });

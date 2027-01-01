@@ -48,7 +48,7 @@ export function tailor(body,weights) {
   return {fabric,ring,panel};
 }
 
-export function issueJacket(body,coat,shell,legs,rig) {
+export function issueJacket(body,coat,shell,legs,rig,inspection=false) {
   const {ring,fabric,panel}=tailor(body,([,y])=>[0,1,smooth(.90,1.10,y)]);
   const panelDye=tone(coat,.63);
   fabric([[.765,.064,.082],[.787,.092,.147],[.831,.121,.173],[.907,.13,.174],
@@ -86,20 +86,50 @@ export function issueJacket(body,coat,shell,legs,rig) {
     panel(rows.slice(1),-.104,.104,.007,shell.panel);
     panel(rows.slice(3,25),-.034,.034,.009,'#716950',1);
     body.bone=1;
-    body.box(.129,1.34,0,.013,.023,.018,trim);
-    body.box(.137,1.317,0,.008,.036,.012,'#3a3930');
+    if(!inspection){
+      body.box(.129,1.34,0,.013,.023,.018,trim);
+      body.box(.137,1.317,0,.008,.036,.012,'#3a3930');
+    }
   }
   // A standing collar, folded inwards under the head. The edges split
   // in front, preserving room for the microphone and the jaw.
   const collar=[[1.369,.101,.114],[1.39,.112,.122],[1.409,.105,.114],
     [1.438,.105,.11],[1.444,.104,.109],[1.449,.096,.105],[1.449,.083,.086],[1.413,.077,.078]]
-    .map(([y,x,z])=>span(28,t=>{
+    .map(([y,x,z])=>span(inspection?64:28,t=>{
       const a=.035+t*(tau-.07);
-      return [x*Math.cos(a),y-.023*Math.max(0,Math.cos(a))**4,z*Math.sin(a)];
+      const rumple=inspection ? .0023*Math.sin(5*a+63*y)+.0015*Math.cos(9*a+32*y) : 0;
+      return [(x+rumple)*Math.cos(a),y-.023*Math.max(0,Math.cos(a))**4+rumple,(z+rumple)*Math.sin(a)];
     }));
   fabric(collar.slice(0,4),tone(coat,.55),0,false);
   fabric(collar.slice(3,6),'#4a463b',0,false);
   fabric(collar.slice(5),'#252f2a',0,false);
+  if(inspection){
+    // Bind the folded collar and sew two lines of thread into the lip.
+    const edging=(f,d)=>collar[3].map((p,i)=>p.map((v,k)=>v+(collar[4][i][k]-v)*f+(k===1?0:v*d)));
+    for(const t of [.14,.69])fabric([edging(t,.006),edging(t+.18,.006)],tone(shell.tab,.44),0,false);
+    const end=collar.at(-1).length-1;
+    for(const j of [0,end]){
+      const edge=collar.slice(0,7).map(row=>[row[j],row[j?end-1:1]].sort((a,b)=>a[2]-b[2]));
+      fabric(edge.map(([a,b])=>[a,[a[0]+.002,a[1],.54*a[2]+.46*b[2]],b]),panelDye,0,false);
+    }
+    // Follow the sloping placket up to the collar. The slider, tooth
+    // rows and pull share its contour and the body joint beneath it.
+    const teeth=rows.slice(10,24).map(row=>row[0]);
+    body.bone=1;
+    for(let j=0;j<teeth.length-1;j++){
+      const a=teeth[j],b=teeth[j+1],count=Math.ceil((b[1]-a[1])/.0053);
+      for(let k=0;k<count;k++){
+        const f=k/count;
+        body.box(a[0]+(b[0]-a[0])*f+.009,a[1]+(b[1]-a[1])*f,(k%2-.5)*.003,.004,.0027,.006,'#85795d');
+      }
+    }
+    const [x,y]=teeth.at(-2);
+    body.box(x+.013,y,0,.012,.019,.015,'#534f44');
+    body.box(x+.019,y+.002,0,.006,.013,.006,trim);
+    for(const s of sides)body.bar([x+.022,y+.006,0],[x+.029,y-.024,s*.005],.0035,'#948668');
+    body.bar([x+.029,y-.024,-.005],[x+.029,y-.024,.005],.004,'#948668');
+    body.bar([x+.029,y-.020,0],[x+.037,y-.053,.006],.007,'#292b26');
+  }
   const belt=[.914,.919,.957,.962].map((y,i)=>ring(y,0,0,i===1||i===2 ? .141 : .134,i===1||i===2 ? .178 : .171));
   fabric(belt,'#433d31');
   for(const a of [-2.43,-1.44,-.71,.71,1.44,2.43])panel(belt,a-.087,a+.087,.006,trim);
