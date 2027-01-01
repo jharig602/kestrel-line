@@ -5,7 +5,7 @@ import {commandDress,commandCoat,commandHead} from './fieldCommand.js';
 import {fieldCoat,fieldSleeve,fieldLeg} from './fieldClothing.js';
 import {fieldHead} from './fieldFaces.js';
 import { wearPatrol, fieldEquipment, wearParcelGlove } from './patrolKit.js';
-import {issueJacket, issueSleeve, issueTrousers, issueBoot} from './operatorClothing.js';
+import {parkaSkirt, issueJacket, issueSleeve, issueTrousers, issueBoot} from './operatorClothing.js';
 import {opticPivot} from './bastionOptics.js';
 import {operatorHead} from './operatorHead.js';
 import {wearFinish,headwear} from './wearFinish.js';
@@ -157,6 +157,27 @@ function shortGrip(b,H,glove,held){
   palm.into(b,()=>[13]);
 }
 
+// A low ready grip for the inspection still. Wrap the lower fingers
+// around the grip and lay the index finger along the frame.
+function portraitGrip(b,H,colour,held,bone){
+  const hand=new Clay(.004);
+  const at=(x,y,z)=>[H[0]+x,H[1]+y,H[2]+z];
+  const patch={...held,k:.002},cuff=shade(colour,.73);
+  hand.slab(...at(.011,.003,.005),.065,.074,.058,.024,colour,patch);
+  hand.tube(at(.001,.008,-.01),at(.022,.036,-.023),.018,.014,colour,patch);
+  hand.tube(at(.022,.036,-.023),at(.051,.041,-.018),.014,.009,colour,patch);
+  for(let j=0;j<4;j++){
+    const y=.029-.019*j,x=[.057,.057,.053,.046][j];
+    const start=at(.015,y,.021),knuckle=at(x-.016,y,.028);
+    hand.tube(start,knuckle,.011,.0102,colour,patch);
+    hand.tube(knuckle,at(x,y-.002,.019),.0102,.009,shade(colour,1.21),patch);
+    if(!j)hand.tube(at(x,y,.019),at(x+.035,y+.008,.015),.009,.0075,colour,patch);
+    else hand.tube(at(x,y-.002,.019),at(x+.001,y,-.013),.009,.008,cuff,patch);
+    if(held!==SKINNED)hand.slab(...at(.022,y,.032),.02,.012,.006,.003,cuff,patch);
+  }
+  hand.into(b,()=>[bone]);
+}
+
 const tone = new THREE.Color();
 const shade = (hex, k) => `#${tone.set(hex).multiplyScalar(k).getHexString()}`;
 const mix = (a, b, k) => `#${tone.set(a).lerp(new THREE.Color(b), k).getHexString()}`;
@@ -171,7 +192,7 @@ const SOFT = { k: 0.07 }, SEWN = { k: 0.012 }, SKINNED = { k: 0.02, kind: 2 }, S
  * look = [id, kind, weapon, helmet, body, bag, bossId, team, mods, face, wear] as sent by the server.
  * Everything that is not gear is rolled from `face`, so everybody sees the same stranger.
  */
-export function shape(look, me) {
+export function shape(look, me, portrait=false) {
   const [ear,mask,eye,hand,foot]=(look[12]||[]).map(wearFinish);
   const kind = shownKind(look);
   const [, , gun, helm, rig, bag, boss, , mods = [], face = 0, wear = null] = look;
@@ -200,6 +221,10 @@ export function shape(look, me) {
   const fittedCoat = me && coatId === 'coat-issue';
   const fittedLegs = me && legId === 'legs-issue';
   const fittedBoots = me && !foot && bootId === 'feet-issue';
+  // Keep the named panels, cuts and pockets. Fit the underlying sleeves,
+  // trouser knees and leather uppers to the portrait skeleton.
+  const tailored=portrait && me && !!wear;
+  const bootUpper=fittedBoots || (tailored && !foot && boots!=='feet-felt' && boots!=='feet-marsh');
 
   // --- the trunk, and what is worn on it ---
   const deep = shade(coat, 0.72);
@@ -207,8 +232,13 @@ export function shape(look, me) {
     fieldCoat(b,cast);
     if(leader)commandCoat(b,cast);
   }
-  else if (fittedCoat) {
+  else if (fittedCoat || (tailored && jacket==='coat-parka')) {
     issueJacket(b, coat, shell, legs, !!rig);
+    if(jacket==='coat-parka'){
+      parkaSkirt(b,coat,shell);
+      t.ball(-.105,1.36,0,.092,.088,.165,coat,STUFF);
+      t.ring(-.056,1.426,0,.116,.156,.039,shell.tab,SEWN);
+    }
   } else {
   t.ball(0, 0.9, 0, 0.13, 0.14, 0.172, legs, SOFT); t.ball(0, 1.04, 0, 0.122, 0.17, 0.158, coat, SOFT);
   t.ball(0.005, 1.2, 0, 0.138, 0.19, 0.192, coat, SOFT); t.tube([-0.01, 1.335, -0.135], [-0.01, 1.335, 0.135], 0.076, 0.076, coat, { k: 0.09 });
@@ -388,8 +418,8 @@ export function shape(look, me) {
     if(cast){
       fieldSleeve(b,base,S,E,H,s,cast);
       a.tube(mid,H,.04,.036,glove,held);
-    } else if (fittedCoat) {
-      issueSleeve(b, base, S, E, H, s, coat, shell);
+    } else if (fittedCoat || tailored) {
+      issueSleeve(b, base, S, E, H, s, coat, shell, portrait);
       a.tube(mid, H, .04, .036, glove, SEWN);
     } else {
     a.tube(S, E, 0.071 + fat, 0.054 + fat, sleeve, SOFT); a.tube(E, mid, 0.053 + fat, 0.041 + fat, bare ? skin : sleeve, bare ? SKINNED : { k: 0.03 });
@@ -398,7 +428,8 @@ export function shape(look, me) {
     }
     const cradled=s<0 && foreEndCenters[gun];
     const fittedGlove=hand?.recovered||fieldEquipment(hand?.id);
-    if(cradled)shortGrip(b,H,glove,held);
+    if(portrait && !fittedGlove && gun && s>0)portraitGrip(b,H,glove,held,base+1);
+    else if(cradled || (portrait && gun && s<0 && !fittedGlove))shortGrip(b,H,glove,held);
     else if(!fittedGlove){
       a.slab(H[0] + 0.02, H[1] + 0.005, H[2], 0.09, 0.068, 0.062, 0.028, glove, held);
       a.tube([H[0], H[1] + 0.01, H[2]], [H[0] + 0.05, H[1] + 0.045, H[2] - s * 0.03], 0.015, 0.013, glove, SEWN);
@@ -415,7 +446,7 @@ export function shape(look, me) {
     // Shoulder signals are on the arms, outside even a heavy plate carrier.
     if (wear && !fittedCoat) {
       const z = S[2] + s*.044, x = S[0];
-      a.ball(x,1.338,z,.093,.079,.076,shell.panel,SEWN);
+      if(!tailored)a.ball(x,1.338,z,.093,.079,.076,shell.panel,SEWN);
       if (coatId==='coat-nine') {
         // Split the nine gold bars across both crimson epaulettes.
         const count=s>0?5:4;
@@ -426,7 +457,7 @@ export function shape(look, me) {
         a.slab(x,1.413,z,.12+shell.pattern*.009,.042,.119,.012,shell.panel,SEWN);
         for(let n=0;n<1+shell.pattern%3;n++) a.slab(x-.034+n*.03,1.438,z,.015,.01,.093,.004,shell.tab,SEWN);
       }
-      if (jacket === 'coat-issue' || jacket === 'coat-parka') {
+      if (!tailored && (jacket === 'coat-issue' || jacket === 'coat-parka')) {
         const top=jacket==='coat-parka'?1.436:1.414;
         a.slab(x,top,z,.126,.022,.069,.009,shade(coat,.58),SEWN);
         a.slab(x-.028,top+.012,z,.039,.015,.066,.006,shell.tab,SEWN);
@@ -451,7 +482,7 @@ export function shape(look, me) {
         for (const dx of [-.044,.035]) a.slab(x+dx,1.396,z,.045,.045,.147,.012,shell.tab,SEWN);
         a.ball(...E,.08,.086,.079,shell.panel,SEWN);
       } else if (jacket === 'coat-parka') {
-        a.ball(x,1.347,z,.11,.091,.098,coat,STUFF);
+        if(!tailored)a.ball(x,1.347,z,.11,.091,.098,coat,STUFF);
         a.ball(...mid,.068,.061,.061,shell.tab,SEWN);
       }
     } else if (!cast && soldier && !fittedCoat) { a.ball(S[0], S[1] + 0.012, S[2] + s * 0.018, 0.088, 0.075, 0.072, uniform[2], { k: 0.008 }); if (!bare) a.ball(E[0] - 0.01, E[1] - 0.01, E[2] + s * 0.012, 0.062, 0.062, 0.05, shade(uniform[2], 0.75), SEWN); }
@@ -474,14 +505,14 @@ export function shape(look, me) {
         b.bone=bone;
         b.bar(at(q),at(q+width),diameter,col);
       };
-      if (!cast && !fittedCoat) {
+      if (!cast && !fittedCoat && !tailored) {
       band(base,S,E,.47,.105,.146+fat*2,shade(sleeve,.54));
       band(base,S,E,.49,.042,.15+fat*2,me?'#af9663':shade(sleeve,1.45));
       }
       band(base+1,E,H,.62,.12,.112+fat*2,'#292e2d');
       if(me) {
         b.box(mid[0],mid[1]+.051+fat,mid[2],.033,.012,.061,'#867d61');
-        if(!cradled&&!fittedGlove)for(let k=0;k<3;k++)b.box(H[0]+.006+.019*k,H[1]+.036,H[2]+s*.012,.014,.011,.036,'#56554a');
+        if(!portrait&&!cradled&&!fittedGlove)for(let k=0;k<3;k++)b.box(H[0]+.006+.019*k,H[1]+.036,H[2]+s*.012,.014,.011,.036,'#56554a');
       }
     }
     if(fittedGlove)wearParcelGlove(b,base+1,H,s,cradled,hand.id);
@@ -508,7 +539,7 @@ export function shape(look, me) {
     const B = LEG[side];
     const trouserStart=b.p.length;
     if(cast)fieldLeg(b,B,z0,s,cast,foot,fittedFoot);
-    else if (fittedLegs) issueTrousers(b, B, z0, s, legs, pockets);
+    else if (fittedLegs || tailored) issueTrousers(b, B, z0, s, legs, pockets, tailored && !fittedLegs);
     else {
     l.tube([0, HIP_Y - 0.01, z0], [0.012, kn, z0], 0.09 + baggy, 0.064 + baggy, legs, SOFT); l.ball(-0.02, HIP_Y - 0.03, z0, 0.105, 0.1, 0.09, legs, SOFT); l.tube([0.012, kn, z0], [-0.008, 0.16, z0], 0.063 + baggy, 0.05 + baggy, legs, { k: 0.04 }); l.ball(-0.022, kn - 0.13, z0, 0.058, 0.11, 0.055, legs, SOFT);
     l.ball(0, 0.2, z0, 0.066 + baggy, 0.04, 0.064 + baggy, legs, STUFF);                                                                               // cloth bunched over the boot
@@ -528,7 +559,7 @@ export function shape(look, me) {
     if(foot?.id==='wear-felt-patrol-boots')tuck(trouserStart,.248);
     if(foot?.id==='st-boots')tuck(trouserStart,.284);
     if (fittedFoot) wearPatrol(b,foot.id,B+2,false,z0+s*.005);
-    else if (!cast && fittedBoots) issueBoot(b, B, z0, s, sole);
+    else if (!cast && bootUpper) issueBoot(b, B, z0, s, sole);
     else if (!cast) {
     l.tube([-0.008, high ? 0.3 : 0.17, z0], [0, 0.07, z0], high ? 0.066 : 0.053, 0.05, boot, SEWN); l.slab(0.045, 0.06, z0 + s * 0.006, 0.25, 0.1, 0.092, 0.04, boot, STUFF); l.slab(0.045, 0.015, z0 + s * 0.006, 0.262, 0.034, 0.1, 0.014, '#15130f', { k: 0.004 });
     }
@@ -621,13 +652,13 @@ export function shape(look, me) {
         for(const side of [-1,1])l.ball(.134,h+.015,z0+.047*side,.008,.008,.008,'#bb9a5f',HARD);
       }
     }
-    if (!cast && (me || pads) && !fittedLegs) {
+    if (!cast && (me || pads) && !fittedLegs && !tailored) {
       b.bone=B+1;
       b.bar([.008,.335,z0],[.009,.364,z0],.156+baggy*2,shade(legs,.5));
       b.box(.078,.397,z0,.041,.117,.097,shade(legs,.57));
       for(const dy of [.424,.461])b.box(.101,dy,z0,.008,.012,.075,shade(legs,1.26));
     }
-    if (!cast && (me || pads) && !fittedBoots && !fittedFoot) {
+    if (!cast && (me || pads) && !bootUpper && !fittedFoot) {
       b.bone=B+2;
       b.box(.048,.014,z0,.251,.026,.119,'#222424');
       for (const dx of [.029,.055,.081])b.box(dx,.111,z0,.012,.013,.065,shade(boot,1.75));
@@ -953,7 +984,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     if (p.look?.[2]!==l?.[2]) p.cycling=null;
     p.look = l;
     // Your own first body is made on the spot, before there is a picture. A change of clothes shows when it is ready.
-    let g = studio ? ready(shape(l, me)) : geometry(l || PLAIN, me, me && !p.mesh);
+    let g = studio ? ready(shape(l, me, true)) : geometry(l || PLAIN, me, me && !p.mesh);
     p.waiting = !g;
     if (!g) { if (p.mesh) return; g = standIn(l || PLAIN); }
     if (p.mesh) root.remove(p.mesh);

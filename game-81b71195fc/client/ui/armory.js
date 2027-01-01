@@ -1,3 +1,6 @@
+import { engraving, etch, boltFace } from '../render/engraving.js';
+import { inspectionRings } from '../render/inspectionRings.js';
+import { ITEMS } from '../../shared/items/registry.js';
 import { fieldModel, partModel } from './fieldModels.js';
 
 // Small orthographic turntable. Rasterize only when the view changes. The
@@ -20,11 +23,15 @@ export function raster(faces,w,h,yaw=.14,pitch=.26,studio=false) {
   order.sort((a,b)=>b.z-a.z||a.f-b.f);
   for(const {f} of order) {
     const a=projected[f], {color,grain,material,round,edge,stamp}=faces[f];
-    const glass=material==='glass', check=material==='check',matte=check||material==='polymer';
-    const gloss=grain?.14:matte?.24:material==='satin'?1.16:1;
+    const text=stamp && studio && scale*stamp.height>=8 ? engraving(stamp) : null;
+    const bolt=studio && scale>2 && boltFace(faces[f]);
+    const glass=material==='glass', check=material==='check';
+    const matte=check||material==='polymer'||material==='rubber'||material==='cloth';
+    const wood=grain||material==='wood';
+    const gloss=wood?.24:material==='rubber'?.09:matte?.19:material==='satin'?1.12:.86;
     const red=color>>16,green=(color>>8)&255,blue=color&255;
     const grey=.26*red+.6*green+.14*blue;
-    const saturation=glass?1:grain?.96:matte?.88:.89;
+    const saturation=glass?1:wood?.78:matte?.71:.74;
     const R=grey+(red-grey)*saturation,G=grey+(green-grey)*saturation,B=grey+(blue-grey)*saturation;
     const lens=glass&&!round?faces[f].lens:null;
     for(const p of a) {
@@ -53,9 +60,10 @@ export function raster(faces,w,h,yaw=.14,pitch=.26,studio=false) {
         const tz=a[0][5]*(1-l-m)+b[5]*l+c[5]*m;
         let Xn=fx,Yn=fy,Zn=nz;
         if(round){
-          const dy=(ty-round[0])/round[2],dz=(tz-round[1])/round[2];
-          const flip=dz*cy*cp+dy*sp<0?-1:1;
-          Xn=-sy*dz*flip;Yn=(sp*cy*dz-cp*dy)*flip;Zn=(cp*cy*dz+sp*dy)*flip;
+          const dy=ty-round[0],dz=tz-round[1],radius=Math.sqrt(dy*dy+dz*dz+1e-9);
+          const dx=(round[3]||0)*radius,back=sy*dx+cy*dz;
+          const flip=(back*cp+dy*sp<0?-1:1)/Math.sqrt(radius*radius+dx*dx);
+          Xn=(cy*dx-sy*dz)*flip;Yn=(sp*back-cp*dy)*flip;Zn=(cp*back+sp*dy)*flip;
         }
         const up=Math.max(0,.59*Zn-.35*Xn-.72*Yn);
         const rim=Math.max(0,.48*Zn+.63*Xn-.58*Yn);
@@ -63,29 +71,51 @@ export function raster(faces,w,h,yaw=.14,pitch=.26,studio=false) {
         const sweep=Math.max(0,1-3.3*Math.abs(Yn+.33+.11*Xn+.10*(x/w-.5)));
         const strip=sweep*sweep*(.36+.64*band);
         const glint=Math.max(0,1-6*Math.abs(Yn-.32+.18*Xn));
-        const hash=Math.imul(Math.floor(tx*2+tz*.86),47583)^Math.imul(Math.floor(ty*2.4+tz*1.63),15433);
-        const fleck=((hash^(hash>>>7))&15)-7;
-        const vein=grain?ty+.16*tz+.035*tx+Math.sin(tx*.041+ty*.04)*1.27:0;
-        const grainLight=grain?Math.sin(vein*.71+Math.sin(tx*.035))*10+Math.sin(vein*2.1+Math.sin(tx*.022))*5+
-          Math.sin(vein*4+Math.sin(tx*.094))*2:0;
-        const stipple=check?Math.cos((ty+tx)*2.24)*Math.cos((ty-tx)*2.24)*15:0;
-        const tool=matte||grain?0:Math.sin(ty*4.95+tz*2.11+tx*.023)*1.6;
-        const exposure=(.39+.67*up+.18*rim+.125*band)*(matte?.95:grain?1.01:.94);
-        // A cool skylight and a warm strip bounce on opposing edges.
-        // Their position follows the turntable, grain stays in model space.
-        const rake=Math.max(0,1-3.9*Math.abs(Yn+.11+.35*Xn+.19*(x/w-.5)));
-        const reflect=gloss*(strip*54+glint*glint*24+rim*rim*rim*13+band*band*9+
-          rake*rake*(9+18*band));
-        // Blued receivers and stamped rims show interrupted wear, never
-        // a continuous bright outline. Use part coordinates in every view.
-        const scuff=glass||grain?0:edge&&fleck>4?18*up:0;
-        const mottling=studio?Math.sin(tx*.43+tz*.23)*Math.cos(ty*.28+tx*.06):0;
-        let value=grainLight+stipple+tool+fleck*(matte?1.02:.66)+reflect+
-          (edge?up*13+rim*6:0)+scuff+mottling*(matte?4:2);
-        let r0=R*exposure+value+up*5+rim*8+(grain?6:0);
-        let g0=G*exposure+value+up*4+reflect*.035;
-        let b0=B*exposure+value+(1-up)*6+reflect*.17;
-        if(stamp){
+        // Avalanche the low bits. The old two-axis XOR formed visible squares
+        // on magnified faces. Anchor the brushed finish to three model axes.
+        const U=tx+.57*tz,V=ty+.38*tz;
+        let hash=Math.imul(Math.floor(U*8),0x7feb352d)^Math.imul(Math.floor(V*8),0x846ca68b);
+        hash=Math.imul(hash^(hash>>>16),0x45d9f3b);
+        const fleck=((hash^(hash>>>16))&255)/255-.5;
+        const grainAxis=ty+.26*tz+.045*tx;
+        const vein=wood?grainAxis+Math.sin(tx*.034+grainAxis*.13)*1.42+
+          Math.sin(.083*tx+.26*grainAxis)*.55+Math.sin(.015*tx+grainAxis*.5)*.49:0;
+        const grainLight=wood?Math.sin(vein*.53+Math.sin(tx*.032))*9+
+          Math.sin(vein*2.2)*4-13*(.5+.5*Math.sin(vein*4.7))**8:0;
+        const stipple=check?Math.cos((ty+tx)*2.24)*Math.cos((ty-tx)*2.24)*17:0;
+        const brush=Math.sin(V*26.3+U*.062)*Math.sin(V*7.4+U*.13);
+        const patch=Math.sin(U*.33+V*.2)*Math.cos(V*.29-U*.13);
+        const tool=matte||wood?0:brush*Math.min(5,scale*.65)+patch*1.9;
+        const exposure=(.28+.74*up+.16*rim+.125*band)*(matte?.9:wood?.93:.88);
+        // The long softbox runs over the receiver. A narrower card catches
+        // polished edges and rolls across the barrel as it turns.
+        const rake=Math.max(0,1-4.2*Math.abs(Yn+.11+.35*Xn+.23*(x/w-.5)));
+        const softbox=Math.max(0,1-2.8*Math.abs(Yn+.21+.21*Xn+.48*(y/h-.5)+.36*(x/w-.5)));
+        const grazing=1-Math.min(1,Zn);
+        const reflect=gloss*(strip*72+glint*glint*30+rim*rim*rim*14+
+          softbox*softbox*(10+23*band)+rake*rake*(12+17*band)+grazing*grazing*32);
+        const scuff=glass||wood||!edge?0:Math.max(0,patch+brush*.16+fleck*.51-.29)*52*up;
+        const value=grainLight+stipple+tool+fleck*(matte?14:9)+reflect+
+          (edge?up*11+rim*6:0)+scuff+patch*(matte?3:1);
+        let r0=R*exposure+value+up*5+rim*6+(wood?6:0);
+        let g0=G*exposure+value+up*4+reflect*.046;
+        let b0=B*exposure+value+(1-up)*6+reflect*.14;
+        if(bolt){
+          const da=(tx-bolt.x)/bolt.r,db=(ty-bolt.y)/bolt.r;
+          const rim=Math.sqrt(da*da+db*db);
+          const cut=Math.max(Math.abs(db),.866*Math.abs(da)+.5*Math.abs(db));
+          const inner=cut<.39?.24:cut<.48?.56+.68*(da+db):1;
+          const sheen=rim>.79?-(db+.52*da)*36:0;
+          r0=r0*inner+sheen;g0=g0*inner+sheen;b0=b0*inner+sheen;
+        }
+        if(text){
+          const {u,v,width,height,side}=stamp;
+          const a=side===1?(tx-u)/width:1-(tx-u)/width,b=1-(ty-v)/height;
+          const pix=9/(scale*height),lit=etch(text,a,b,pix);
+          const groove=etch(text,a,b+.088,pix);
+          const mark=lit*126-groove*19;
+          r0+=mark;g0+=mark*.98;b0+=mark*.89;
+        }else if(stamp){
           const {u,v,width,height,side,letters}=stamp;
           const sx=Math.floor((side===1?tx-u:u+width-tx)/width*letters.length/5);
           const sy=Math.floor((v+height-ty)*5/height);
@@ -99,13 +129,17 @@ export function raster(faces,w,h,yaw=.14,pitch=.26,studio=false) {
           // A coated objective reflects a moving horizon under a dark rim.
           const u=(tz-lens[1])/lens[2],v=(ty-lens[0])/lens[2];
           const radius=Math.sqrt(u*u+v*v);
-          const line=v+.29*u+.17*sy+.11*sp;
-          const sky=Math.max(0,Math.min(1,.52+3*line));
-          const edge=Math.max(0,1-3.7*Math.abs(radius-.89));
-          const flare=Math.max(0,1-6*Math.hypot(u+.31+.28*sy,v-.39));
-          const k=(.39+.53*sky+.32*edge)*(1-.5*radius);
-          const shine=flare*flare*209+Math.max(0,1-Math.abs(line-.27)*6)*47;
-          r0=R*k+shine+7;g0=G*k+shine+19*sky;b0=B*k+shine+51*sky+15*edge;
+          const line=v+.19*u+.22*sy+.14*sp+.12*radius*radius;
+          const sky=Math.max(0,Math.min(1,.5+6*line));
+          const ring=Math.max(0,1-16*Math.abs(radius-.84));
+          const fall=Math.max(0,1-radius*radius);
+          const window=Math.max(0,1-8*Math.abs(line-.36))*Math.max(0,1-1.36*Math.abs(u+.28));
+          const flare=Math.max(0,1-10*Math.hypot(u+.35+.28*sy,v-.45));
+          const ghost=Math.max(0,1-7*Math.hypot(u-.24-.23*sy,v+.32));
+          const k=(.16+.43*sky)*(.18+.82*fall);
+          const shine=flare*flare*178+window*82;
+          r0=R*k+shine+7+ghost*35+ring*26;g0=G*k+shine+22*sky*fall+ring*16;
+          b0=B*k+shine+43*sky*fall+ring*34+ghost*31;
         }
         pixels[at*4]=r0;pixels[at*4+1]=g0;pixels[at*4+2]=b0;
         pixels[at*4+3]=255;
@@ -125,20 +159,27 @@ export function raster(faces,w,h,yaw=.14,pitch=.26,studio=false) {
     for(let ch=0;ch<3;ch++) pixels[i*4+ch]=pixels[i*4+ch]*light+lip*(ch===2?27:24)+line*(ch===2?8:5);
   }
   if(studio){
-    // Screen-space contact shadows around the rail, fasteners and furniture.
-    const gap=Math.max(2,Math.ceil(scale*3.4));
-    const taps=[-gap*w,gap*w,-gap,gap];
-    for(let y=gap;y<h-gap;y++)for(let x=gap;x<w-gap;x++){
-      const i=y*w+x,z=depth[i];if(!Number.isFinite(z))continue;
-      let shade=0;
-      for(const step of taps){
-        shade+=Math.max(0,Math.min(1,(depth[i+step]-z)/(5*scale)));
+    // Compare opposed samples so a slanted plane never shadows itself.
+    // The shorter radius seats pins and seams, the longer seats the optics.
+    const near=Math.max(1,Math.min(6,Math.round(scale*.72)));
+    const far=Math.max(3,Math.min(20,Math.round(scale*3.8)));
+    for(const gap of [near,far]){
+      const vertical=gap*w,diagonal=Math.ceil(gap*.71),u=diagonal*(w+1),v=diagonal*(w-1);
+      for(let y=gap;y<h-gap;y++)for(let x=gap;x<w-gap;x++){
+        const i=y*w+x,z=depth[i];if(z===-Infinity)continue;
+        const k=1-.096*(cavity(depth,i,z,gap,gap)+cavity(depth,i,z,vertical,gap)+
+          cavity(depth,i,z,u,gap)+cavity(depth,i,z,v,gap));
+        pixels[i*4]*=k;pixels[i*4+1]*=k;pixels[i*4+2]*=k;
       }
-      const tint=1-.103*shade;
-      for(let c=0;c<3;c++)pixels[i*4+c]*=tint;
     }
   }
   return pixels;
+}
+
+function cavity(depth,i,z,stride,gap){
+  const a=depth[i-stride]-z,b=depth[i+stride]-z;
+  if(a===-Infinity||b===-Infinity)return 0;
+  return Math.min(1,Math.max(0,(a+b)/gap-.13)*.86);
 }
 
 export function drawModel(canvas,faces,yaw,pitch,studio=false) {
@@ -151,8 +192,9 @@ export function modelKey(item) {
 }
 
 export function previewGun(item,studio=false) {
-  const canvas=document.createElement('canvas'), part=item.id.startsWith('mod-');
-  const faces=part ? partModel(item.id,studio) : fieldModel(item,false,false,studio);
+  const canvas=document.createElement('canvas'), part=ITEMS[item.id]?.type==='mod';
+  const raw=part ? partModel(item.id,true) : fieldModel(item,false,false,true);
+  const faces=inspectionRings(raw,part);
   canvas.width=850;canvas.height=364;
   canvas.tabIndex=0; canvas.setAttribute('aria-label','Rotate weapon with drag or arrow keys. Double click to reset.');
   const start=part ? .62 : studio ? .38 : .19;
@@ -165,7 +207,7 @@ export function previewGun(item,studio=false) {
       const w=drag?640:innerWidth<900?1016:1660;
       if(canvas.width!==w){canvas.width=w;canvas.height=Math.round(w*(wide?.315:.44));}
     }
-    drawModel(canvas,faces,yaw,pitch,studio);
+    drawModel(canvas,drag?raw:faces,yaw,pitch,!drag);
   }
   function change(y,p) {
     yaw=y; pitch=Math.min(1.45,Math.max(-1.45,p));
@@ -180,7 +222,7 @@ export function previewGun(item,studio=false) {
     if(e.pointerId!==drag?.id) return;
     change(drag.yaw+(e.clientX-drag.x)*5/canvas.clientWidth,drag.pitch+(e.clientY-drag.y)*3/canvas.clientWidth);
   };
-  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(drag?.id===e.pointerId){drag=null;if(studio)change(yaw,pitch);}};
+  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(drag?.id===e.pointerId){drag=null;change(yaw,pitch);}};
   canvas.orientation=()=>[yaw,pitch];
   canvas.matchView=other=>{
     const [y,p]=other.orientation();

@@ -110,7 +110,7 @@ export function issueJacket(body,coat,shell,legs,rig) {
 }
 function shadeTab(dye){return tone(dye,.56);}
 
-export function issueSleeve(body,base,S,E,H,side,coat,shell) {
+export function issueSleeve(body,base,S,E,H,side,coat,shell,portrait=false) {
   const shoulder=new V(...S), elbow=new V(...E), wrist=new V(...H);
   const upper=elbow.clone().sub(shoulder), lower=wrist.clone().sub(elbow);
   const u=upper.clone().normalize(), v=lower.clone().normalize();
@@ -127,9 +127,12 @@ export function issueSleeve(body,base,S,E,H,side,coat,shell) {
     const center=f<=1 ? shoulder.clone().addScaledVector(upper,f) : elbow.clone().addScaledVector(lower,f-1);
     const axis=u.clone().lerp(v,bend).normalize();
     const along=cross.clone().cross(axis);
-    return span(16,t=>{
+    return span(portrait?28:16,t=>{
       const a=t*tau;
-      const d=r+w*Math.cos(a*3+phase);
+      // A flattened sleeve cap merges into the yoke. Ease the fabric
+      // into the elbow and let the seam follow the bent arm.
+      const cap=portrait ? 1-smooth(.04,.28,f) : 0;
+      const d=r*(1-cap*.11)+w*Math.cos(a*3+phase);
       return center.clone().addScaledVector(cross,Math.cos(a)*d).addScaledVector(along,Math.sin(a)*d)
         .addScaledVector(axis,w*Math.sin(a*2+phase)).toArray();
     });
@@ -146,6 +149,24 @@ export function issueSleeve(body,base,S,E,H,side,coat,shell) {
   fabric([row(-.217,.007),row(-.169,.055),row(-.097,.076),row(0,.087),
     row(.085,.09),row(.18,.087),row(.2,.083)],shell.panel);
   fabric([row(.135,.089),row(.153,.089)],tone(coat,.8));
+  if(portrait){
+    // Double topstitching along the outside and a gusset at the elbow.
+    const seam=(f,r,angle,width)=>span(3,j=>{
+      const axis=u.clone().lerp(v,smooth(.76,1.24,f)).normalize();
+      const origin=f<=1?shoulder.clone().addScaledVector(upper,f):elbow.clone().addScaledVector(lower,f-1);
+      const theta=angle+(j-.5)*width;
+      return origin.addScaledVector(cross,r*Math.cos(theta)).addScaledVector(cross.clone().cross(axis),r*Math.sin(theta)).toArray();
+    });
+    const a=Math.atan2(side*cross.clone().cross(u).z,side*cross.z);
+    for(const offset of [-.047,.047]){
+      fabric([[.38,.082],[.49,.079],[.57,.074],[.66,.072],[.72,.077],[.78,.072],[.83,.069]]
+        .map(([f,r])=>seam(f,r,a+offset,.028)),tone(coat,1.45),0,false);
+    }
+    for(const f of [.84,1.11,1.35]){
+      const r=f<1?.069:f<1.2?.066:.06;
+      fabric([row(f-.052,r-.006),row(f,r+.003,.004,side),row(f+.025,r-.003)],tone(coat,.91));
+    }
+  }
   const a=Math.atan2(side*cross.clone().cross(u).z,side*cross.z);
   function badge(f0,f1,r,w,dye){
     fabric(span(4,i=>span(6,j=>{
@@ -163,7 +184,7 @@ export function issueSleeve(body,base,S,E,H,side,coat,shell) {
   fabric([row(1.565,.052),row(1.578,.058),row(1.619,.058),row(1.645,.051)],shell.panel);
 }
 
-export function issueTrousers(body,base,z,side,legs,pockets) {
+export function issueTrousers(body,base,z,side,legs,pockets,custom=false) {
   const {fabric,ring,panel}=tailor(body,([,y])=>y>.775
     ? [base,0,smooth(.775,.92,y)]
     : [base+1,base,smooth(.381,.526,y)]);
@@ -184,10 +205,13 @@ export function issueTrousers(body,base,z,side,legs,pockets) {
   const outside=side*Math.PI/2;
   panel(rows.slice(2,-1),outside-.065,outside+.065,.004,tone(legs,.65));
   // Bellows pocket, overlapping flap and a small woven pull tab.
-  panel(rows.slice(20,27),outside-.868,outside+.868,.027,pockets.panel);
-  panel(rows.slice(23,28),outside-.877,outside+.877,.032,tone(legs,1.2));
-  panel(rows.slice(22,26),outside-.115,outside+.115,.034,shadeTab(pockets.tab));
+  if(!custom){
+    panel(rows.slice(20,27),outside-.868,outside+.868,.027,pockets.panel);
+    panel(rows.slice(23,28),outside-.877,outside+.877,.032,tone(legs,1.2));
+    panel(rows.slice(22,26),outside-.115,outside+.115,.034,shadeTab(pockets.tab));
+  }
   panel(rows.slice(11,19),-1.025,1.025,.016,pockets.panel);
+  if(custom)return;
   const knee=(height,radius,angle=.77)=>span(12,t=>{
     const a=(t-.5)*angle*2;
     return [.012+radius*Math.cos(a),height+.005*Math.cos(a*2),z+radius*.95*Math.sin(a)];
@@ -262,5 +286,22 @@ export function issueBoot(body,base,z,side,sole) {
         y+(y1-y)*t-.003*s*Math.sin(j*tau),s*.027*(2*t-1)+z]));
       fabric(sections,shadeTab(sole.tab),.45);
     }
+  }
+}
+
+// The longer parka bridges both hips and overlaps the jacket at the belt.
+export function parkaSkirt(body,coat,shell){
+  const {ring,fabric,panel}=tailor(body,([,y])=>[0,1,smooth(.9,1.1,y)]);
+  const rows=[[.702,.142,.205],[.713,.15,.214],[.731,.149,.212],[.742,.15,.213],
+    [.756,.149,.212],[.792,.149,.211],[.833,.151,.208],[.855,.15,.207],
+    [.868,.148,.206],[.884,.146,.2],[.901,.138,.184],[.932,.12,.165]]
+    .map(([y,x,z],i)=>ring(y,-.003,0,x,z,.004,i*.52,36));
+  fabric(rows,coat);
+  panel(rows.slice(0,3),.01,tau-.01,.003,tone(coat,.54));
+  panel(rows,-.086,.086,.006,shell.panel);
+  for(const angle of [-.71,.71]){
+    panel(rows.slice(3,9),angle-.43,angle+.43,.015,tone(coat,.84));
+    panel(rows.slice(6,10),angle-.46,angle+.46,.022,shell.panel);
+    panel(rows.slice(5,9),angle-.06,angle+.06,.024,shadeTab(shell.tab));
   }
 }
