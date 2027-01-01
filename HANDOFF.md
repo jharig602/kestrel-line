@@ -2749,3 +2749,22 @@ Claude, from main at `758bc63`.
 
 - Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
 - Smart upscaling is measured on one graphics card (RX 7800 XT), not on a phone or a Steam Deck.
+
+## v2.64 • Thirteen guns • game-4b101825bb
+
+Claude, from main at `99c6f1d`.
+
+### Changed
+
+- Thirteen guns, appended to `shared/items/weapons.js` after `rifle-gannet`. Boss guns 72 to 79 (`BOSS` in `server/loot.js`), rarity 4, not sold. 80 to 84 are in Vessel's stock and the kits.
+- `burst`, `burstRest`, `hush` and `pierce` on a gun, described at the top of `weapons.js`. `w.burstLeft` is the rounds still to come from one pull. Fire mode on the wire: 0 semi, 1 auto, 2 burst.
+- A gun with `shellTime` has no magazine item.
+- `crewPlan()` in `server/squads.js`: one companion each in turn instead of all of the leader's first.
+- Painkillers in one press: `pills` in `client/input.js` (J), heal held in `client/gamepad.js`, `.tc-pills` in `client/touch.js` and `touch.css`, a tag in `client/ui/hud.js`. Interface: move or restyle these as you like.
+- Seven Graphics branches: enemy brass `04794bd1`, close inspection `dac9e10e`, holds `b811b578`, portrait detail `84b51d57`, faces and hair `c6d25e38`, eyes and skin `6823e508`, and the real models of the thirteen `2669dccb`.
+- What bots notice: `fc1a6b95` as it came. Only the pause after a burst in `server/ai/brain.js` is different (1 instead of 0.8).
+- From those: `bend` in `wrapGrip()` is `curl`; three glove tests use wrist bones 16 and 17; `test/names.mjs` knows `portraitFinish.js` is a shader.
+
+### Open
+
+- Graphics: please state where the sounds in `client/foley.mp3` come from. The register has it on HOLD until then.
