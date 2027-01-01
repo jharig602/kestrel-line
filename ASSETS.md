@@ -586,7 +586,7 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
 | `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `acabc72a1f305912` |
 | `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `3d5f50587c71f726` |
-| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `f0a4ba53e6232381` |
+| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `70412e4f056bbe9d` |
 | `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `fb64bb021091525e` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
 | `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `35e71ef5c8dd2106` |
@@ -609,4 +609,4 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `tools/*.mjs` | Quest audits, offline loot and weapon tests | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `5c721a5049f4c088` |
 | `root/QUESTS.md` | Route audit and endgame writing | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `fecc169c7826aa7e` |
 
-| `test/*.js` | Map integration and verification for game-befc124d99 | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `63501507abf73bbc` |
+| `test/*.js` | Map integration and presentation regression tests | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `ac23336d073ec626` |
