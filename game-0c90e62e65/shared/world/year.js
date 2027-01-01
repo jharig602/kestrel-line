@@ -68,20 +68,57 @@ function random(x){
  let k=Math.imul(x^(x>>>16),0x7feb352d);
  k=Math.imul(k^(k>>>15),0x846ca68b);return ((k^(k>>>16))>>>0)/4294967296;
 }
+// The weather comes in systems, as it does outside: high cloud, hours of steady rain or snow, a grey mild spell,
+// a cold front with the worst of it, then wind, showers and clear cold air, and quiet days until the next one.
+// The same system crosses every district, the mountains in the west first. Hours each one is behind them:
+const BEHIND={relay:0,resort:2,quarry:5,blackpine:7,mill:9,checkpoint:11,garrison:12,freight:14};
+const YEAR_H=24*DAYS,SYSTEMS=86;
+const systems=Array.from({length:SYSTEMS},(_,i)=>{
+ const at=(i+.5+(random(i*53+7)-.5)*.62)*YEAR_H/SYSTEMS;
+ return {at,s:(.22+.95*random(i*97+11))*(1+.17*Math.cos(TAU*(at/24-15)/DAYS)),rain:9+21*random(i*71+5),mild:4+13*random(i*89+3)};
+});
+const since=(t,at)=>wrap(t-at+YEAR_H/2,YEAR_H)-YEAR_H/2;
+/** Every system as this district gets it: some miss it by a few kilometres. */
+const arriving=(id,key)=>systems.map((q,i)=>({...q,at:q.at+(BEHIND[id]??11),s:q.s*(.84+.32*random(key*7907+i*31)),p:0}));
+// Warm air on the way in, cold air behind.
+const airOf=q=>q.s*(3.5*ease((q.p+q.mild+q.rain)/(q.mild+q.rain))*(1-ease((q.p+1)/7))-3.7*ease((q.p+1)/7)*(1-ease((q.p-10)/58)));
+const windOf=q=>q.s*(q.p<0?ease((q.p+q.mild+10)/(q.mild+10)):1-ease(q.p/38));
+function skyOf(now,slot,key,warm,day){
+ const cold=warm<=.8,r=random(slot*32491+key*738319+103),fall=heavy=>cold?(heavy>.85?'Blizzard':'Snow'):'Rain';
+ let sky='',rank=0;
+ const say=(name,n)=>{if(n>rank){rank=n;sky=name;}};
+ for(const {p,s,rain,mild} of now){
+   const wet=-mild-rain;
+   if(p>=0&&p<4.5)say(s<.34?'Cloudy':!cold&&warm>11.5&&s>.5?'Thunderstorm':fall(s),5);
+   else if(p>=wet&&p<-mild)say(s>.3?fall(s-.1):'Cloudy',4);
+   else if(p>=4.5&&p<5+30*s)say(r<.62*s?fall(0):r<.72?'Cloudy':'Clear',3);
+   else if(p>=-mild&&p<0)say(r<.3?'Fog':r>.62?fall(0):'Cloudy',2);
+   else if(p>=wet-9&&p<wet)say('Cloudy',1);
+ }
+ if(sky)return sky;
+ // High pressure. Still, clear nights end in fog, mostly in autumn and mostly in the valleys; hot afternoons build up.
+ const hour=slot%6,calm=random(day*613+key*97+41),autumn=ease(1-Math.abs(day-285)/75);
+ const mist=(.13+.17*autumn+(key===1||key===2||key===3?.15:0))*(hour===1?1:hour===0?.55:hour===5?.2:0);
+ if(r<mist)return 'Fog';
+ if((hour===3||hour===4)&&warm>20&&random(day*401+key*67+9)<.13)return 'Thunderstorm';
+ return calm<.17?'Cloudy':'Clear';
+}
 function build(id){
  const [mean,key]=profiles[id]||profiles.checkpoint;
- const temp=new Float32Array(hours),cover=new Float32Array(hours*steps),wet=new Float32Array(hours*steps);
- const sky=[];
+ const temp=new Float32Array(hours),wind=new Float32Array(hours),cover=new Float32Array(hours*steps),wet=new Float32Array(hours*steps);
+ const sky=[],base=new Float32Array(hours),all=arriving(id,key);
  for(let i=0;i<hours;i++){
-   const t=i/24,year=TAU*(t-199)/DAYS;
-   const weather=3.1*Math.sin(year*31+key*.21)+1.36*Math.cos(year*61+key);
-   temp[i]=mean+14.7*Math.cos(year)+weather+3.94*Math.cos(TAU*(i-15)/24);
+   const t=i/24,year=TAU*(t-199)/DAYS,now=all.filter(q=>Math.abs(q.p=since(i,q.at))<80); // p: hours since its cold front
+   let air=.9*Math.sin(year*9+key*.21);wind[i]=0;
+   for(const q of now){air+=airOf(q);wind[i]=Math.max(wind[i],windOf(q));}
+   base[i]=mean+14.7*Math.cos(year)+air;
+   if(i%4===2)sky.push(skyOf(now,(i-2)/4,key,base[i]+3.94*Math.cos(TAU*(i-15)/24),Math.floor(t)));
  }
- for(let slot=0;slot<hours/4;slot++){
-   const n=slot*32491+key*738319+103,r=random(n),cold=temp[4*slot+2]<=.8;
-   const fog=(slot%6===1?.1:.04)+(key===1||key===2?.047:0);
-   sky.push(r<.35?'Clear':r<.585?'Cloudy':r<.585+fog?'Fog':
-     cold?(r>.945?'Blizzard':'Snow'):r>.945&&temp[4*slot+2]>14?'Thunderstorm':'Rain');
+ // Under a clear sky the days are warmer and the nights colder than under cloud.
+ const swing=sky.map(q=>q==='Clear'?4.9:q==='Cloudy'||q==='Fog'?3.3:2.5);
+ for(let i=0;i<hours;i++){
+   const f=(i-2)/4,k=Math.floor(f),n=sky.length,mid=mix(swing[wrap(k,n)],swing[wrap(k+1,n)],f-k);
+   temp[i]=base[i]+mid*Math.cos(TAU*(i-15)/24);
  }
  let depth=0,water=0;
  const n=hours*steps;
@@ -102,9 +139,14 @@ function build(id){
    depth=Math.min(64,depth+snow-melt);
    water=clamp(water*drying+melt*.44+rain*.55);
  }
- const table={sky,cover,temp,wet};cache.set(id,table);return table;
+ const table={sky,cover,temp,wet,wind};cache.set(id,table);return table;
 }
 const history=id=>cache.get(id)||build(id);
+/** How much a passing system stirs the air, 0 to about 1.3, at this second of the year. */
+export function stirAt(id,clock){
+  const {wind}=history(id),h=clock/interval,i=Math.floor(h);
+  return mix(wind[wrap(i,hours)],wind[wrap(i+1,hours)],h-i);
+}
 export function skyAt(id,slot){
   return history(id).sky[wrap(slot,hours/4)];
 }

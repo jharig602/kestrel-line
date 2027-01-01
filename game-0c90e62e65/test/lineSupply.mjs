@@ -16,9 +16,9 @@ import {S2C} from '../shared/net/protocol.js';
 import {footstepLoudness} from '../shared/sim/sound.js';
 useStore({read(){},write(){}});
 const by=t=>supply.filter(d=>d.type===t);
-assert.equal(supply.length,320);
-assert.equal(new Set(supply.map(d=>d.id)).size,320);
-for(const [t,n] of Object.entries({key:45,wearable:25,med:20,case:12,mod:52,utility:8,grenade:10,drone:2,loot:146}))assert.equal(by(t).length,n);
+assert.equal(supply.length,326);
+assert.equal(new Set(supply.map(d=>d.id)).size,326);
+for(const [t,n] of Object.entries({key:50,wearable:25,med:20,case:12,mod:52,utility:8,grenade:10,drone:2,loot:147}))assert.equal(by(t).length,n);
 const test=newProfile('Trial');
 test.stash=makeInvGrid(20,90);
 for(const d of supply){
@@ -103,7 +103,7 @@ for(const mapId of mapIds()){
    if(found)seen.add(found.id);
  }
 }
-assert.equal(relics.size,21);
+assert.equal(relics.size,22);
 for(const d of supply.filter(x=>x.exchange||x.type==='key'))assert(seen.has(d.id),d.id);
 
 // A second client sees the opened shelf without paying twice. Base loot remains.

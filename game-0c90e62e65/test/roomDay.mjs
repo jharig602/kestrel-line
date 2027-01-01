@@ -56,7 +56,7 @@ for(const id of mapIds()){
         if(v>120)open++;else glass++;
       }
     }
-    if(!z&&id!=='tunnels')assert(glass&&open,id);
+    if(!z&&!['tunnels','tram'].includes(id))assert(glass&&open,id);
     if(!z&&['checkpoint','blackpine'].includes(id)){
       const name=id==='checkpoint'?'Print Works':'Pine Lodge';
       const q=map.zones.find(q=>q.name===name&&q.furnish);

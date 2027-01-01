@@ -8,6 +8,7 @@ export const plantSnapshot={
     "stone": 1437,
     "juniper": 2237
   },
+  "tram": {},
   "freight": {
     "linden": 147,
     "grove": 753,

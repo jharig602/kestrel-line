@@ -4,7 +4,7 @@ import {surfaceForecast} from '../client/accumulation.js';
 import {PERIOD,YEAR_S,skyAt} from '../shared/world/year.js';
 import {DAY_RATE} from '../shared/world/day.js';
 const district={id:'freight'};
-const start=872,day=104; // a storm that passes at this moment of the two-hour day. Another DAY_RATE needs another one.
+const start=896,day=112; // a storm that passes at this moment of the two-hour day. Another DAY_RATE needs another one.
 const briefing=forecast(district,0,start,day)(0);
 const live=surfaceForecast(district,29,start,day);
 assert.equal(briefing.name,'Cloudy');
@@ -38,4 +38,11 @@ for(let slot=0;slot<YEAR_S/PERIOD;slot++){
  else results.rain++;
 }
 for(const n of Object.values(results))assert(n>0);
+// Nothing starts or stops in an instant where one front hands over to the next.
+for(const id of ['freight','relay','garrison']){const f=forecast({id},0,0,0);
+ for(let k=1;k<YEAR_S*2/PERIOD;k++){const a=f(k*PERIOD/2-.05),b=f(k*PERIOD/2+.05);for(const q of ['rain','snow','cloud','fog'])assert(Math.abs(a[q]-b[q])<.015,id+' '+q+' jumps at '+k);}}
+// Systems, not dice: weather lasts, and neighbours mostly share it.
+const dry=id=>Array.from({length:YEAR_S/PERIOD},(_,k)=>['Clear','Cloudy','Fog'].includes(skyAt(id,k))),one=dry('checkpoint'),two=dry('mill');
+assert(one.filter((v,k)=>v===two[k]).length/one.length>.72);
+assert(one.filter((v,k)=>k&&v!==one[k-1]).length<one.length/4); // it was nearly half when every four hours were rolled for
 console.log('Clouds to storm and back, matching late join, thunder and drainage',arrivals.size,'strikes',results);

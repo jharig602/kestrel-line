@@ -28,7 +28,7 @@ assert.match(roadVerge,/1\.-smoothstep\(\.035,\.38,marks.a\)/);
 assert.match(roadVerge,/1\.-smoothstep\(\.0,\.12,max\(kPool,kWater\)\)/);
 
 for(const id of mapIds()){
-  if(id==='tunnels')continue;
+  if(id==='tunnels'||id==='tram')continue;
   const m=loadMap(id),f=m.floors[0],{base,snow}=groundCells(m,0);
   const texture={image:{data:snow}},before=snow.slice();
   snowShoulders(m,0,texture);

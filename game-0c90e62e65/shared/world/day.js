@@ -12,7 +12,7 @@ export function daylight(minute) {
 }
 export const thawed = map => map.id === 'garrison' || map.id === 'quarry' || map.id === 'mill' || map.id === 'blackpine' || map.id === 'checkpoint' || map.id === 'freight';
 export function terrain(id) {
-  return id === 'garrison' ? 'Garrison town' : id === 'quarry' ? 'Copper pit' : id === 'mill' ? 'Riverbanks' : id === 'blackpine' ? 'Woodland' : id === 'checkpoint' ? 'Foothills' : id === 'freight' ? 'Gravel' : id === 'tunnels' ? 'Underground' : 'Snow';
+  return id === 'garrison' ? 'Garrison town' : id === 'quarry' ? 'Copper pit' : id === 'mill' ? 'Riverbanks' : id === 'blackpine' ? 'Woodland' : id === 'checkpoint' ? 'Foothills' : id === 'freight' ? 'Gravel' : id === 'tunnels' ? 'Underground' : id === 'tram' ? 'Indoors' : 'Snow';
 }
 // The legacy outdoor tile still drives collision, noise range and map generation.
 export function footSurface(id, surface, climate) {

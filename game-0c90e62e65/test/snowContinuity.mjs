@@ -10,9 +10,9 @@ const D=86400/DAY_RATE; // seconds in a day
 import {S2C} from '../shared/net/protocol.js';
 
 const crossing={id:'checkpoint'};
-const day=312;
+const day=301; // snow before breakfast, a dry freezing day, rain by evening
 const live=surfaceForecast(crossing,1,0,day);
-const points=[0,100,400,1300,1750,3350];
+const points=[0,150,1200,1400,1750,2550];
 const snapshots=points.map(t=>live(t));
 for(const [index,t] of points.entries()){
   const replay=surfaceForecast(crossing,100+index,t*DAY_RATE/60,day)(0);
@@ -23,7 +23,7 @@ for(const [index,t] of points.entries()){
 }
 const [bare,left,back,fog,cold,thaw]=snapshots;
 assert.equal(bare.deposits.powder,0);
-assert(left.name==='Blizzard'&&back.name==='Blizzard');
+assert(left.name==='Snow'&&back.name==='Snow');
 assert(back.deposits.powder>left.deposits.powder&&left.deposits.powder>0);
 assert(fog.deposits.powder>back.deposits.powder);
 assert.equal(fog.snow+cold.snow,0);
@@ -35,10 +35,10 @@ assert(thaw.climate.degrees>0&&thaw.deposits.powder===0&&thaw.climate.pack<cold.
 // A short snow band inside a Cloudy slot must leave a trace even
 // if the whole storm took place between two deployments.
 const band=surfaceForecast(crossing,32,0,0);
-const [before,burst,after]=[15140,15290,15680].map(t=>band(t));
+const [before,burst,after]=[351840,351900,352020].map(t=>band(t));
 assert.deepEqual([before.name,burst.name,after.name],['Cloudy','Blizzard','Cloudy']);
 assert(after.deposits.powder>before.deposits.powder);
-const returnTime=calendarAt(EPOCH+15680000);
+const returnTime=calendarAt(EPOCH+352020000);
 assert.deepEqual(surfaceForecast(crossing,81,returnTime.minute,returnTime.day)(0).deposits,after.deposits);
 
 // Fractional spawns, long gaps, changing raid seeds and both sides of New Year.
@@ -57,7 +57,7 @@ for(const id of ['checkpoint','blackpine','freight','mill','quarry','resort','re
     }
   }
 }
-const rainfall=surfaceForecast({id:'freight'},22,872,104);
+const rainfall=surfaceForecast({id:'freight'},22,896,112);
 assert(rainfall(160).deposits.water>.5);
 assert(rainfall(475).deposits.water<rainfall(260).deposits.water);
 for(const id of ['practice','tunnels']){

@@ -86,7 +86,7 @@ export function writeOn(raid, p, it) {
   let k = raid.seed ^ 0x2c9b17; for (const ch of String(it.uid)) k = Math.imul(k ^ ch.charCodeAt(0), 16777619);
   const rng = makeRng(k), used = raid.written ||= new Set(), first = FIRST[it.id] || rng.pick(Object.keys(NEWS));
   const order = [first, ...rng.shuffle(Object.keys(NEWS).filter((n) => n !== first))];
-  let news = null; for (const n of order) if ((news = NEWS[n](raid, p, rng, used))) break;
+  let news = null; for (const n of order) { news = NEWS[n](raid, p, rng, used); if (news && !raid.papers?.some((r) => r.text === news.text)) break; news = null; }
   const all = STORY[raid.mapId] || [], left = all.filter((s) => !used.has(s)), story = all.length ? rng.pick(left.length ? left : all) : ''; used.add(story);
   it.intel = { map: raid.mapId, hand: rng.pick(HANDS[it.id] || HANDS.else), ...(news ? { news: news.text } : {}), story };
   return news;

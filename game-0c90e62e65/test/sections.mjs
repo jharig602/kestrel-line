@@ -15,9 +15,10 @@ for(const id of mapIds()){
     const {map,sections,bots}=raid,nav=navFor(map);
     const plans=roster(map,seed,headcount(map,seed));
     assert.deepEqual(sections.map(s=>[s.role,s.members.length]),plans.map(p=>[p.role,p.size]),id);
-    assert(sections.length>=1&&sections.filter(s=>s.role==='sniper').length<=1);
-    assert(bots.some(b=>b.kind==='contractor'&&!b.section));
-    assert(bots.some(b=>b.kind==='contractor'&&!b.section&&raid.runs.includes(b.beat)));
+    assert((id==='tram'||sections.length>=1)&&sections.filter(s=>s.role==='sniper').length<=1);
+    // On a map for beginners there may be only one pair.
+    if(id!=='tram')assert(bots.some(b=>b.kind==='contractor'&&!b.section));
+    if(id!=='tram')assert(bots.some(b=>b.kind==='contractor'&&!b.section&&raid.runs.includes(b.beat)));
     for(const team of sections){
       const {members,leader,role,route}=team;
       seen.add(role);sizes.add(members.length);

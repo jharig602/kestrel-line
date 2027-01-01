@@ -67,7 +67,7 @@ for (const id of mapIds()) {
   }
   const here=jobs.filter(q=>q.district===id);
   // The eight chapters were told before Hawksgate was on the map.
-  assert((here.some(q=>q.nightChapter)||id==='garrison') && here.some(q=>q.side==='scav'));
+  assert((here.some(q=>q.nightChapter)||['garrison','tram'].includes(id)) && here.some(q=>q.side==='scav'));
   for(const q of here){
     const p=newProfile(q.name), side=q.side||'contractor',who=whose(p,side);
     who.xp=levelXp(q.level);
@@ -142,7 +142,7 @@ for (const id of mapIds()) {
   // Preserve every previously targeted physical area, even when several
   // old survey labels referred to one room. Check both scale flags.
   const outer=map.zones.filter(z=>z.id.startsWith('outer-'));
-  assert(outer.length||id==='garrison'); // a walled town has no outskirts
+  assert(outer.length||['garrison','tram'].includes(id)); // a walled town has no outskirts
   assert.deepEqual(outer.filter(z=>!quests.has(footprint(z))).map(z=>z.name),[],id);
   const missed=[];
   for(const z of map.zones){

@@ -12,7 +12,7 @@ for (const id of mapIds()) {
     const run=forecast(map,seed,start);
     for(let t=0;t<1700;t+=11){
       const w=run(t);
-      if(id==='tunnels')assert.equal(w,clearSky);
+      if(map.light==='dark')assert.equal(w,clearSky);
       names.add(w.name);
       for(const k of ['snow','rain','wet','cloud','flash','fog'])assert.ok(w[k]>=0&&w[k]<=1,id+' '+k);
       assert.ok(w.wind>=0&&w.wind<16);
@@ -25,7 +25,7 @@ for (const id of mapIds()) {
       if(t&&run(t-11).name!==w.name)changes++;
     }
   }
-  const types=id==='tunnels'?['Clear']:['Clear','Cloudy','Fog',...(cold?['Snow','Blizzard']:['Rain','Thunderstorm'])];
+  const types=map.light==='dark'?['Clear']:['Clear','Cloudy','Fog',...(cold?['Snow','Blizzard']:['Rain','Thunderstorm'])];
   assert.deepEqual(names,new Set(types));
   console.log(id,[...names].join(', '));
 }

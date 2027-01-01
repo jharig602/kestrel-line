@@ -38,7 +38,7 @@ for(const id of mapIds()){
   const base=loadMap(id),map=raidMap(base),mood=MOOD[map.light];
   const lights=mapFixtures(map,0);
   assert(lights.some(l=>l.kind==='interior'));
-  assert.equal(lights.some(l=>l.kind==='street'),id!=='tunnels');
+  assert.equal(lights.some(l=>l.kind==='street'),id!=='tunnels'&&id!=='tram');
   const wired=lights.length;
   // Shaded task light before another circuit, as in the Resort lobby.
   lights.unshift({...lights[0],shaded:true,fixture:null});

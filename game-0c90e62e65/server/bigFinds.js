@@ -19,7 +19,7 @@ export function bigFinds(map, seed, spot) {
       used.add(zone.id); out.push({ item: makeItem(id, { fir: true }), x: p.x, y: p.y, z: p.z }); return;
     }
   };
-  for (let n = FINDS.HEAVY[tier]; n > 0; n--) if (rng.chance(n)) place(here(false));
+  for (let n = FINDS.ON[map.id]?.HEAVY ?? FINDS.HEAVY[tier]; n > 0; n--) if (rng.chance(n)) place(here(false));
   if (rng.chance(FINDS.STORY[tier])) place(here(true));
   return out;
 }

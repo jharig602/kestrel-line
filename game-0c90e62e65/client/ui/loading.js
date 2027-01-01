@@ -88,7 +88,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], stops=[], studi
   const fill = h('u'), says = h('span', {}, 'Getting ready');
   const {day,minute}=calendarAt(),season=climate(def.id,day,minute);
   const el = h(`section.loading.${def.id}`, { 'aria-label': 'Loading the raid' },
-    h('header', {},h('div.ld-stamp',{},h('b',{},scav?'Weasel':ownSide()),['relay','resort'].includes(def.id)&&season.snow<.4?'Alpine':terrain(def.id),h('time',{},timeText(minute)+'  '+(def.light==='dark'?'Underground':season.label+' · '+season.sun.phase))), h('h1', {}, def.name), h('p', {}, [`${def.minutes} minutes`, ...threatText(def)].join('  ·  '))),
+    h('header', {},h('div.ld-stamp',{},h('b',{},scav?'Weasel':ownSide()),['relay','resort'].includes(def.id)&&season.snow<.4?'Alpine':terrain(def.id),h('time',{},timeText(minute)+'  '+(def.light==='dark'?(def.id==='tram'?'Indoors':'Underground'):season.label+' · '+season.sun.phase))), h('h1', {}, def.name), h('p', {}, [`${def.minutes} minutes`, ...threatText(def)].join('  ·  '))),
     h('div.ld-cols', {},
       h('div', {}, h('h2', {}, scav ? 'Weasel' : p.name, h('em', {}, `${rankOf(levelAs(p,side))} · Lv ${levelAs(p, side)}`)), bar(side), look),
       h('div.ld-gear', {}, h('h2', {}, scav?'Issued kit':'Loadout'), gear,scav && skills),

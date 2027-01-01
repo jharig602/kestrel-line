@@ -15,7 +15,7 @@ import { addToGrid } from '../shared/items/inventory.js';
 const files=new Map(),store={read:k=>files.get(k),write:(k,v)=>files.set(k,v)};
 useStore(store);
 const maps=mapIds().map(mapDef);
-assert.deepEqual(maps.map(m=>m.level),[1,3,3,4,5,6,6,7,9]);
+assert.deepEqual(maps.map(m=>m.level),[1,2,3,3,4,5,6,6,7,9]);
 function denied(p,map,side,shared=false) {
   const answers=[],conn={profile:p,send:msg=>answers.push(msg)};
   const before=structuredClone(p);
@@ -32,9 +32,9 @@ for(const side of ['contractor','scav']) {
     if(goal.map) assert.ok(q.level>=mapDef(goal.map).level,q.name);
   }
   for(const map of maps.slice(1)) {
-    if(map.id==='quarry'||map.id==='garrison'||map.id==='blackpine'||map.id==='mill'){
+    if(map.id==='quarry'||map.id==='garrison'||map.id==='tram'||map.id==='blackpine'||map.id==='mill'){
       const fresh=newProfile('woods');whose(fresh,side).xp=levelXp(map.level);
-      assert(!routeAccess(fresh,map)[side].open);
+      assert.equal(routeAccess(fresh,map)[side].open,map.id==='tram'); // the only one of these with nothing to do first
       player.xp=levelXp(map.level)-1;assert(!access(map).open);
       player.xp++;assert(access(map).open);continue;
     }

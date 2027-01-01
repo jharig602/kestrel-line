@@ -754,6 +754,8 @@ export const RAID = {
    * target is reached four fifths of the way through a raid. */
   LOCALS_START: 6,
   LOCALS_END: 18,
+  /** A small place has room for fewer: [at the start, near the end]. */
+  LOCALS_ON: { tram: [3, 7] },
   LOCALS_FULL: 0.8,
   LOCALS_WAVE: 2,
   /**
@@ -776,14 +778,14 @@ export const RAID = {
    * kinder. Measured with tools/playtest.mjs; measure again after changing a map or anything enemies do.
    */
   /** How many guards are with a boss, in all. A pair of bosses has two fewer. The map says where some of them stand; the rest are found room beside the boss. */
-  GUARDS: { checkpoint: 4, freight: 5, mill: 5, blackpine: 5, resort: 5, quarry: 5, garrison: 6, relay: 6, tunnels: 6 },
+  GUARDS: { checkpoint: 4, tram: 2, freight: 5, mill: 5, blackpine: 5, resort: 5, quarry: 5, garrison: 6, relay: 6, tunnels: 6 },
   /** Whoever is paid to hold a place makes less of the map's allowance for you: this power of it. Their guns and hands are everybody's. */
   UNFORGIVING: { boss: 0.5, guard: 0.75 },
   /** A boss has the run of a building. Guards keep RING metres round them, up to OUT past the walls; every ROUND seconds they all move on, STAIRS of the time to another floor. FLOOR: how often it is the one their post is on. None of them within EXIT metres of a way out. */
   HAUNT: { RING: [3.5, 9], OUT: 4, ROUND: [25, 60], STAIRS: 0.35, FLOOR: 0.65, EXIT: 9 },
-  THREAT: { checkpoint: [[6, 8], 0.45, 3.4], freight: [[8, 11], .46, 4.6], mill: [[8, 12], .46, 5], blackpine: [[9, 13], .5, 5], resort: [[9, 12], 0.55, 2.9], quarry: [[8, 10], .75, 2.6], garrison: [[8, 10], .8, 2.4], relay: [[10, 12], 0.9, 2.1], tunnels: [[7, 12], 0.9, 1.8], else: [[4, 4], 0.5, 1] },
+  THREAT: { checkpoint: [[6, 8], 0.45, 3.4], tram: [[2, 4], 0.45, 3.4], freight: [[8, 11], .46, 4.6], mill: [[8, 12], .46, 5], blackpine: [[9, 13], .5, 5], resort: [[9, 12], 0.55, 2.9], quarry: [[8, 10], .75, 2.6], garrison: [[8, 10], .8, 2.4], relay: [[10, 12], 0.9, 2.1], tunnels: [[7, 12], 0.9, 1.8], else: [[4, 4], 0.5, 1] },
   /** How many of the contractor teams are Hawks, by map. All of them in their own town. */
-  HAWKS: { checkpoint: 0.2, freight: 0.25, mill: 0.25, blackpine: 0.3, resort: 0.35, quarry: 0.4, garrison: 1, relay: 0.45, tunnels: 0.4, else: 0.3 },
+  HAWKS: { checkpoint: 0.2, tram: 0.35, freight: 0.25, mill: 0.25, blackpine: 0.3, resort: 0.35, quarry: 0.4, garrison: 1, relay: 0.45, tunnels: 0.4, else: 0.3 },
   /** Seconds that a scavenger's first stray burst into another one counts as one accident. */
   STRAY: 1.2,
   /** Contractors come in teams this size, as far as the head count goes round. The same people as ever: just not one at a time. */
@@ -953,7 +955,7 @@ export const SUPPLY_REPORT = { XP: 150 };
  * inside; SECOND: another one in a gun safe. DRESSED: a gun as good as new with everything on it.
  * SHELF: how common a keepsake of the second shelf is beside one of the first (asked for by the user: rarer).
  */
-export const FINDS = { HEAVY: [1.2, 1.5, 1.8], STORY: [0.06, 0.1, 0.15], QUIET: 3, STAR: 2, GUN_SAFES: [3, 3, 4], PISTOL_CASES: [6, 5, 6], GUN: 0.75, PISTOL: 0.6, SECOND: 0.25, DRESSED: [0.03, 0.06, 0.1], SHELF: 1 / 3 };
+export const FINDS = { /* A small place holds fewer of them. */ ON: { tram: { HEAVY: 0.6, GUN_SAFES: 1, PISTOL_CASES: 2 } }, HEAVY: [1.2, 1.5, 1.8], STORY: [0.06, 0.1, 0.15], QUIET: 3, STAR: 2, GUN_SAFES: [3, 3, 4], PISTOL_CASES: [6, 5, 6], GUN: 0.75, PISTOL: 0.6, SECOND: 0.25, DRESSED: [0.03, 0.06, 0.1], SHELF: 1 / 3 };
 /**
  * Making things in the Bivouac. MINUTES: up to this much worth, this long; the user wanted five minutes for small things, half an hour for a raid's
  * worth of waiting and hours for the rare ones. PART: hideout parts are worth little and hard to come by, so they take longer than their price says.
@@ -1373,3 +1375,6 @@ export const SQUAD = {
   MARKS: 4,                // in four seconds
   MARK_TIME: 7,            // s one is shown
 };
+
+/** How long a raid on this map is next to an ordinary one. Times told in seconds for an ordinary raid (STAY.BOX, RAID.LATE) are multiplied by it. */
+export const pace = (map) => Math.min(1, map.durationTicks / (RAID.DURATION * SIM.HZ));

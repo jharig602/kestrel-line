@@ -5,7 +5,7 @@ import { boundarySites,bandAt,MINES,PAD } from '../../shared/world/border.js';
 // The offline camera, loading screen, route planner and raid use one projection.
 export function frame(map,z=0,roofs=true){
   const bounds=z?extent(map.floors[z]):{x:-16,y:-16,w:map.w+32,h:map.h+32};
-  const aerial=(!z&&roofs)||map.id==='tunnels';
+  const aerial=(!z&&(roofs||map.id==='tram'))||map.id==='tunnels';
   const file=(map.land?'long/':'')+map.id+(aerial?'':'-'+z)+'.webp';
   return {...bounds,file};
 }

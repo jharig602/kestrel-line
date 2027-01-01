@@ -12,7 +12,7 @@ import { makeItem } from '../shared/items/registry.js';
 import { addToGrid } from '../shared/items/inventory.js';
 import { accept, handOver, progress, settleHeld, turnIn } from '../server/quests.js';
 
-assert.deepEqual(mapIds().slice(0,4),['checkpoint','freight','mill','blackpine']);
+assert.deepEqual(mapIds().slice(0,5),['checkpoint','tram','freight','mill','blackpine']);
 const m=loadMap('mill'),nav=navFor(m),rows=mapDef('mill').floors[0];
 for(const mark of m.marks)for(let y=mark.y;y<mark.y+mark.h;y++)
   assert.equal(rows[y].slice(mark.x,mark.x+mark.w),(mark.kind==='paddle'?'!':'v').repeat(mark.w),mark.name);

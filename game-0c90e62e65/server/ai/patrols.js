@@ -16,6 +16,7 @@ const RUNS = {
     ['ranger','hides','orchard'], ['rescue','watch','mill'], ['payroll','mill','landing'],
     ['bunk','watch','seed'], ['outfit','shed','rescue'], ['payroll','hides','ranger'],
   ],
+  tram: [['lost','canteen','sand'],['workshop','power','dispatch'],['paint','ticket','waiting']],
   garrison: [['northpost','print','bank'],['boiler','garage','pumps'],['dorm','stores','westpost']],
   checkpoint: [
     ['impound','customs','warehouse'], ['bondhouse','bazaar','police'],

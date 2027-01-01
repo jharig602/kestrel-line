@@ -36,7 +36,7 @@ for(const id of mapIds()){
   const map=loadMap(id), pixels=new Uint8Array(map.w*map.h*4);
   basinField(map,pixels);
   const field=pixels.filter((_,i)=>!(i%4));
-  if(id==='tunnels')assert(field.every(x=>!x));
+  if(id==='tunnels'||id==='tram')assert(field.every(x=>!x));
   else {
     assert(field.some(x=>x>200),id+' has a collecting basin');
     assert(field.some(x=>x>0&&x<55),id+' has draining slopes');

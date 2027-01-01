@@ -12,7 +12,7 @@ for (const id of mapIds()) {
   for (let seed = 1; seed <= 30 && n < 3; seed++) {
     console.log = () => {}; raid = createRaid(id, seed * 13, { populate: true, startMinute: 720, startDay: 172 }); console.log = log;
     const men = raid.bots.filter((b) => b.kind === 'guard'), bosses = raid.bots.filter((b) => b.kind === 'boss'); if (!bosses.length) { assert.equal(men.length, 0, `${id}: no guards without a boss`); continue; }
-    n++; const due = threat(raid.map, raid.startedAt); assert(men.length >= 3, `${id}: ${men.length} guards`); assert.equal(men.length, due.guards, `${id}: as many as the menu says`);
+    n++; const due = threat(raid.map, raid.startedAt); assert(men.length >= Math.min(3, due.guards), `${id}: ${men.length} guards`); assert.equal(men.length, due.guards, `${id}: as many as the menu says`);
     for (const g of men) { assert(g.home && navFor(raid.map).walk, 'a post'); for (const o of [...men, ...bosses]) if (o !== g) assert(gap(g.actor, o.actor) > 0.5 || g.actor.z !== o.actor.z, `${id}: nobody on top of anybody`); }
     assert(men.filter((g) => bosses.some((b) => b.actor.z === g.actor.z && gap(g.actor, b.actor) < 14)).length >= 2, `${id}: two of them beside the boss`);
     for (let k = 0; k < 60; k++) { console.log = () => {}; tickRaid(raid); console.log = log; }

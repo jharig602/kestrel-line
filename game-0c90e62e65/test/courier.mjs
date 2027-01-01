@@ -85,6 +85,6 @@ const deliver=(map,stage=3)=>payDispatch(profile,{courier:{stage}},result(map));
 deliver('checkpoint');assert.equal(profile.money,30500);
 deliver('relay',1);deliver('relay',2);assert.equal(profile.money,39500);assert(!profile.courierLog.relay);
 for(const map of mapIds())if(map!=='checkpoint')deliver(map);
-assert.equal(profile.money,39500+8*18000+21000);
-deliver('relay');assert.equal(profile.money,39500+8*18000+21000+12500);
+assert.equal(profile.money,39500+9*18000+21000);
+deliver('relay');assert.equal(profile.money,39500+9*18000+21000+12500);
 console.log('Courier passed · 96 routes across 9 maps, shared stops, interrupted relays, reconnect, expiry and one-time rewards.');

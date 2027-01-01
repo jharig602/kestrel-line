@@ -20,7 +20,8 @@ const join=(raid,id=1,squad='au')=>{
 for(const map of mapIds()) {
  const raid=createRaid(map,7041,{events:true});
  assert.deepEqual(raid.queue,schedule(raid));
- assert.equal(raid.queue.length,4);assert.equal(new Set(raid.queue.map(e=>e.kind)).size,4);
+ const due=map==='tram'?2:4; // twelve minutes, not twenty-five
+ assert.equal(raid.queue.length,due);assert.equal(new Set(raid.queue.map(e=>e.kind)).size,due);
  const p=join(raid);
  for(const kind of ['outage','broadcast','shipment','airlift','blizzard','drop']){
   let dropped;

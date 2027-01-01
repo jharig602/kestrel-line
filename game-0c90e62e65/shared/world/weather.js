@@ -1,4 +1,4 @@
-import {skyAt,climate as climateAt,climateAfter,skies,PERIOD,YEAR_S,fallBlend,gustAt,precipitation} from './year.js';
+import {skyAt,stirAt,climate as climateAt,climateAfter,skies,PERIOD,YEAR_S,fallBlend,gustAt,precipitation} from './year.js';
 import {DAY_RATE} from './day.js';
 // A forecast is a pure function of the welcome packet and raid clock.
 // No wall time, local RNG, or simulated history is required on reconnect.
@@ -43,11 +43,12 @@ export function forecast(map,seed,startMinute,startDay){
       const n=key+Math.imul(index,28351);
       local=null;
       if(sample(n+133)<.46){
-        const start=index*span+148+236*sample(n+63);
+        // The last drops have to fall before the half is over, or the shower is cut off.
+        const life=150+150*sample(n+54),start=index*span+64+(span-154-life)*sample(n+63);
         const at=(start+125)*DAY_RATE/60;
         const temp=climateAt(map.id,Math.floor(at/1440),at%1440).degrees;
         const charged=temp>10 && sample(n+95)<.72;
-        local={start,life:194+149*sample(n+54),charged,
+        local={start,life,charged,
           wind:charged?10.4:temp<=.8?10.8:5.6,
           amount:charged?1:temp<=.8?.91:.54+.18*sample(n+99)};
       }
@@ -69,7 +70,10 @@ export function forecast(map,seed,startMinute,startDay){
     let cloud=mix(a[0],b[0],air);
     let fog=mix(a[1],b[1],air);
     const gust=seasonal?gustAt(clock):.84+.13*Math.sin(t*.33+offset)+.08*Math.sin(t*.87);
-    let wind=mix(a[3],b[3],ease(age/100))*gust;
+    let wind=mix(a[3],b[3],ease(age/100));
+    // It blows before and behind a front even when nothing falls.
+    if(seasonal)wind+=4.6*clamp(stirAt(map.id,clock))*clamp(1-wind/12.4);
+    wind*=gust;
     let amount=seasonal?precipitation(a[2],b[2],age,clock):clamp(mix(a[2],b[2],fall)*(.94+.09*Math.sin(.064*t+offset)+.055*Math.sin(.19*t)));
     const band=seasonal&&to==='Cloudy'?passage(clock):null;
     const phase=band?clock-band.start:0;

@@ -41,7 +41,7 @@ for(const id of mapIds()){
   assert(exits.length>=2&&exits.some(e=>!e.require));
   for(let j=0;j<8;j++)assert(standable(map,...spawnPointIn(map,s,rng)));
   for(const e of exits){
-    assert(Math.hypot(e.x-s.x,e.y-s.y)>=min*.85);
+    assert(Math.hypot(e.x-s.x,e.y-s.y)>=(id==='tram'?14:min*.85));
     const path=findPath(nav,s,e);
     assert(path?.length,id+' '+s.id+' '+e.id);
     lengths.push(Math.round(path.slice(1).reduce((d,p,k)=>d+Math.hypot(p.x-path[k].x,p.y-path[k].y),0)));

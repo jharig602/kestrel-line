@@ -17,6 +17,7 @@ const detours={
   blackpine:[['meadow','cistern-pine'],['tower-deck','boathouse'],['landing','ranger-level-2']],
   resort:[['upstairs','boiler'],['chalet-n-level-2','chalet-w-level-2'],['drive','bores']],
   quarry:[['assay-level-2','intake'],['screen-level-2','tail'],['rim','refuge']],
+  tram:[['tram-4','dispatch'],['tram-9','platform'],['waiting','tram-6'],['tram-2','control'],['hall','lamps'],['tram-11','boiler'],['tram-17','archive']],
   garrison:[['comms-level-2','tavern-level-2'],['print-level-2','bank-level-2'],['rampart','union-level-2'],
     ['dorm-level-3','pumps'],['stores','northpost'],['print','eastpost'],['comms','union-level-3'],['bank','registry-level-2'],['registry-level-3','pumps']],
   relay:[['broadcast-level-4','cooling'],['astronomy','ups'],['escape','weather-level-2'],['ring','broadcast-level-3']],

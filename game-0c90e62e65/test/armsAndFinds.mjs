@@ -15,7 +15,7 @@ import { newProfile } from '../server/profiles.js';
 const p = newProfile('Any'); let guns = 0, safes = 0, pistols = 0, cases = 0; const seen = new Set();
 for (const id of mapIds()) {
   const map = loadMap(id), tier = map.danger - 1, arms = map.containers.filter((c) => c.arms);
-  assert.equal(arms.filter((c) => c.arms === 'safe').length, FINDS.GUN_SAFES[tier], id); assert.equal(arms.filter((c) => c.arms === 'pistol').length, FINDS.PISTOL_CASES[tier], id);
+  assert.equal(arms.filter((c) => c.arms === 'safe').length, FINDS.ON[id]?.GUN_SAFES ?? FINDS.GUN_SAFES[tier], id); assert.equal(arms.filter((c) => c.arms === 'pistol').length, FINDS.ON[id]?.PISTOL_CASES ?? FINDS.PISTOL_CASES[tier], id);
   for (const c of arms) for (let seed = 1; seed <= 40; seed++) {
     const a = makeRng(seed), b = makeRng(seed), g = fillContainer(c, a, map.danger, null, { mapId: id, seed, map }); fillContainer({ ...c, arms: null }, b, map.danger, null, { mapId: id, seed, map }); assert.equal(a.next(), b.next(), 'no other box may roll differently for it');
     const has = g.items.filter((e) => itemDef(e.item.id).type === 'weapon'); assert(g.items.every((e) => e.item.fir));
@@ -26,7 +26,7 @@ for (const id of mapIds()) {
     const out = bigFinds(map, seed * 7919, spot); assert.deepEqual(out.map((f) => [f.item.id, f.x, f.y]), bigFinds(map, seed * 7919, spot).map((f) => [f.item.id, f.x, f.y]));
     for (const f of out) { n++; seen.add(f.item.id); assert(BIG_FINDS.find((b) => b[0] === f.item.id)[7].split(' ').includes(id)); assert(indoors(map.floors[f.z], f.x, f.y, map.w)); }
   }
-  assert(Math.abs(n / 150 - FINDS.HEAVY[tier] - FINDS.STORY[tier]) < 0.35, `${id} ${n / 150}`);
+  assert(Math.abs(n / 150 - (FINDS.ON[id]?.HEAVY ?? FINDS.HEAVY[tier]) - FINDS.STORY[tier]) < 0.35, `${id} ${n / 150}`);
 }
 assert(Math.abs(guns / safes - FINDS.GUN) < 0.12, `long guns in safes ${guns / safes}`); assert(Math.abs(pistols / cases - FINDS.PISTOL) < 0.08, `pistols ${pistols / cases}`); assert.equal(seen.size, BIG_FINDS.length);
 // A beginner can sell every one of them, nobody buys them by the dozen, and lifting one is a decision.

@@ -17,12 +17,12 @@ for (const id of mapIds()) for (let seed = 1; seed <= 6; seed++) {
   const raid = createRaid(id, seed * 13, { populate: true }), late = createRaid(id, seed * 13, { populate: true, late: true });
   // The events.
   for (const r of [raid, late]) {
-    const q = r.queue, end = r.world.ticksLeft / SIM.HZ; assert(q.length === 4, `${id}: ${q.length} events`); assert.equal(new Set(q.map((e) => e.kind)).size, 4);
+    const q = r.queue, end = r.world.ticksLeft / SIM.HZ; assert(id === 'tram' ? q.length >= 1 && q.length <= 4 : q.length === 4, `${id}: ${q.length} events`); /* twelve minutes have room for fewer */ assert.equal(new Set(q.map((e) => e.kind)).size, q.length);
     for (const [i, e] of q.entries()) { assert(e.at <= end - STAY.LAST_EVENT); if (i) assert(e.at >= q[i - 1].until + 15, 'one at a time'); }
-    assert(!q.slice(0, 2).some((e) => e.kind === 'airlift')); assert(q[3].at < 1050, `the last at ${q[3].at}`);
+    assert(!q.slice(0, 2).some((e) => e.kind === 'airlift')); assert(q.at(-1).at < 1050, `the last at ${q.at(-1).at}`);
   }
   // The clock, and what is over when a Weasel comes in.
-  assert.equal(raid.world.ticksLeft, 25 * 60 * SIM.HZ); assert(late.late >= RAID.LATE[0] * SIM.HZ && late.late <= RAID.LATE[1] * SIM.HZ); assert.equal(late.world.ticksLeft + late.late, raid.world.ticksLeft);
+  const k = id === 'tram' ? 12 / 25 : 1; assert.equal(raid.world.ticksLeft, 25 * k * 60 * SIM.HZ); assert(late.late >= RAID.LATE[0] * k * SIM.HZ - 1 && late.late <= RAID.LATE[1] * k * SIM.HZ + 1); assert.equal(late.world.ticksLeft + late.late, raid.world.ticksLeft);
   const of = (r, kind) => r.bots.filter((b) => b.kind === kind).length; assert(of(late, 'contractor') <= of(raid, 'contractor')); assert(of(late, 'scav') >= of(raid, 'scav')); assert(late.bots.every((b) => b.actor.alive));
   // The strongbox: everybody is told, nobody gets in early, and it is worth the wait.
   const r = seed % 2 ? raid : late, p = enter(r, 1, r === late ? 'scav' : 'pmc'); at(r, 6); const b = r.timed; if (b.done) continue; boxes++;

@@ -2,6 +2,14 @@
 // and searching it says so (shared/world/furniture.js).
 export const roles={
   pew:{
+    'tram/tram-2':'Depot bench',
+    'tram/tram-4':'Depot bench',
+    'tram/tram-6':'Depot bench',
+    'tram/tram-9':'Depot bench',
+    'tram/tram-11':'Depot bench',
+    'tram/tram-17':'Depot bench',
+    'tram/waiting':'Depot bench',
+    'tram/platform':'Depot bench',
     'checkpoint/cinema':'Cinema seating',
     'checkpoint/coach':'Coach station bench',
     'freight/ticket':'Ticket hall bench',
@@ -10,6 +18,9 @@ export const roles={
     'resort/lobby':'Lobby seating',
   },
   machine:{
+    'tram/paint':'Depot workbench',
+    'tram/workshop':'Depot workbench',
+    'tram/boiler':'Depot boiler',
     'checkpoint/print':'Printing press',
     'checkpoint/print-level-3':'Bookbinding machine',
     'checkpoint/garage':'Motor pool service bench',
@@ -50,6 +61,8 @@ export const roles={
     'tunnels/compressor':'Air compressor',
   },
   desk:{
+    'tram/ticket':'Ticket counter',
+    'tram/dispatch':'Dispatch desk',
     'checkpoint/print-level-2':'Typesetting desk',
     'checkpoint/mail':'Parcel counter',
     'checkpoint/bank':'Bank teller desk',
@@ -81,6 +94,11 @@ export const roles={
     'relay/weather-level-2':'Forecast desk',
   },
   rack:{
+    'tram/lost':'Depot shelving',
+    'tram/sand':'Depot shelving',
+    'tram/archive':'Depot shelving',
+    'tram/lamps':'Depot shelving',
+    'tram/hall':'Depot shelving',
     'checkpoint/print-level-4':'Print archive shelves',
     'checkpoint/bazaar':'Market shelves',
     'checkpoint/warehouse':'Transit pallet rack',
@@ -116,6 +134,7 @@ export const roles={
     'tunnels/reserves':'Emergency ration shelves',
   },
   bunk:{
+    'tram/lockers':'Drivers’ bunk',
     'checkpoint/flats':'Flat bed',
     'checkpoint/flats-level-2':'Apartment bed',
     'checkpoint/flats-level-3':'Loft bed',
@@ -154,6 +173,8 @@ export const roles={
     'relay/aid':'Aid station stretcher',
   },
   screen:{
+    'tram/power':'Switch cabinet',
+    'tram/control':'Signal desk',
     'freight/bridge-level-3':'Wheelhouse display',
     'freight/switchman-level-2':'Signal cabin panel',
     'freight/switchgear':'Switchgear panel',
@@ -176,6 +197,7 @@ export const roles={
     'tunnels/pump-hall-level-2':'Pressure gauges',
   },
   meal:{
+    'tram/canteen':'Canteen table',
     'freight/union':'Union canteen table',
     'freight/waiting':'Waiting room table',
     'mill/bakehouse':'Bread preparation table',

@@ -5,7 +5,7 @@ import { makeInventory } from '../shared/items/inventory.js';
 import { BOSSES } from '../shared/data/threat.js';
 import { createRaid, joinRaid } from '../server/raid.js';
 import { stepLairs, themeOf } from '../server/lairs.js';
-assert.equal(new Set(Object.keys(BOSSES).map(themeOf)).size, 9, 'one piece each, and one between the two Vales');
+assert.equal(new Set(Object.keys(BOSSES).map(themeOf)).size, 10, 'one piece each, and one between the two Vales');
 let with_ = 0, without = 0;
 for (const id of ['checkpoint', 'freight', 'blackpine', 'resort', 'tunnels', 'quarry']) for (let seed = 1; seed <= 6; seed++) {
   const raid = createRaid(id, seed * 13, { populate: true }), log = [], p = joinRaid(raid, { id: 1, send: (m) => { if ('lair' in m) log.push(m.lair); } }, 'Goer', { inv: makeInventory(), profileId: 'goer' }), a = p.actor;

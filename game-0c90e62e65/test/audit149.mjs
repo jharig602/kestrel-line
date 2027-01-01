@@ -30,7 +30,7 @@ for(const id of mapIds()){
  const m=loadMap(id),n=navFor(m),grid=m.grid;
  const at=(x,y)=>indexOf(n,x,y,0),open=(x,y)=>n.main[at(x,y)]&&circleFits(grid,x,y,BODY.RADIUS);
  assert.equal(new Set(m.spawns.map(v=>v.name)).size,6);
- if(id!=='tunnels'){
+ if(id!=='tunnels'&&id!=='tram'){
   assert(m.land.brush.length>0);
   for(const {x,y} of m.land.brush){
    for(let j=-12;j<=12;j++){
@@ -134,5 +134,5 @@ for(const id of mapIds()){
  }
  console.log(id,'OK');
 }
-assert.deepEqual([starts,players,links,exits,pairs,boxes],[54,270,270,57,290,800]);
+assert.deepEqual([starts,players,links,exits,pairs,boxes],[60,300,278,61,309,851]);
 console.log({starts,players,links,exits,pairs,boxes,models,bushes});

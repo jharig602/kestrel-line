@@ -11,7 +11,7 @@ for (const id of mapIds()) for (const role of ['pmc', 'scav']) {
   const near = (q) => Math.min(...places.map((r) => gap(r, q))), roofed = (q) => map.zones.some((r) => !r.z && r.furnish && !r.openAir && q.x >= r.x0 && q.x < r.x1 + 1 && q.y >= r.y0 && q.y < r.y1 + 1);
   for (const kind of ['drop', 'convoy', 'hold']) for (let seed = 1; seed <= 8; seed++) {
     startIncident(raid, { kind, seed: seed * 31, at: 0, until: 300 }, (r, item, x, y, z) => { r.ground.set('k', { id: 'k', item, x, y, z }); return 'k'; }); const e = raid.incident; assert.equal(e.kind, kind);
-    for (const q of [e.point, e.next].filter(Boolean)) { n++; starts.push(Math.min(...map.spawns.map((s) => gap(s, q)))); if (roofed(q)) indoors++; assert(near(q) < 26, `${id} ${role} ${kind}: ${near(q).toFixed(0)} m from anywhere`); }
+    for (const q of [e.point, e.next].filter(Boolean)) { n++; starts.push(Math.min(...map.spawns.map((s) => gap(s, q)))); if (roofed(q)) indoors++; assert(near(q) < (id === 'tram' ? 40 : 26), `${id} ${role} ${kind}: ${near(q).toFixed(0)} m from anywhere`); }
     if (kind === 'convoy') assert(gap(e.point, e.next) > 10, 'two stops'); assert(places.some((q) => e.text.includes(q.name)), e.text); seen.add(places.find((q) => e.text.includes(q.name)).name); clearIncident(raid);
   }
   if (role === 'pmc') assert(seen.size >= 2, `${id}: not always the same place`);

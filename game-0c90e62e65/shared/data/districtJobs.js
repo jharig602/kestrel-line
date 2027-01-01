@@ -245,7 +245,7 @@ gates('uniform','marchetti',7,'line02','Alterations',
   search('laundry'),search('stores-level-2'),search('union'));
 gates('coach','cousin',7,'line02','Survey Coach',
   'They call it a survey coach. It has curtains. Put the lights out at the Transit Depot so nobody counts you, then search the Survey Patrol office for where that coach goes.',
-  'A tram depot! They drove them to a tram depot. I know a man who knows that depot.',
+  'A tram depot! They drove them to a tram depot. I know the one.',
   cut('garage'),search('watch-house'));
 gates('numbers','halvard',8,'line05','Numbers Station, Hawksgate',
   'Somebody over there reads numbers at night, very gently. Climb to the Mast Room at the top of the Signals House and search it. Then get the lights back on in the Seal Office, so they can go on reading.',
@@ -263,6 +263,33 @@ gates('boots','maren',7,'s4','Small Boots',
   'Somebody saw a row of little boots drying on the stairs of a barracks. Search the ground floor of the First Barracks, then go upstairs and search the Second Landing. Then put the lights on in the Heating Plant, in the east. If they are there, they will be cold.',
   'Twenty-nine pairs. Dry, greased and in a row. And one pair gone.',
   search('dorm'),search('dorm-level-2'),restore('boiler'));
+
+// Six trams under one roof. An early place, so it starts with small things, and ends on a platform with thirty cups.
+const trams=district('tram');
+trams('lost-tickets','vessel',2,'v1','Left on the Tram',
+  'People leave everything on trams, and the Tram Depot keeps all of it. Search Lost Property on the west side, then go through the Ticket Office in the north for whoever never came to collect.',
+  'Thirty parcels on thirty tickets, all handed in on one night. Nobody has ever asked for them.',
+  search('lost'),search('ticket'));
+trams('sand','cousin',2,'c1','Sand on the Rails',
+  'Trams need dry sand to stop on ice. So do smugglers, I am told. Search the Sand Store on the south side, then look over the Workshop in the north-east.',
+  'Sand, yes. And under the sand, wool. Who hides wool?',
+  search('sand'),search('workshop'));
+trams('power','halvard',3,'m4','Third Rail',
+  'Somebody is still drawing current in the Tram Depot. Put the lights out in the Power Room, on the east side, then climb the stairs in Dispatch to the Control Room and search it for what was switched on.',
+  'Heaters. One tram, every night, with all of its heaters on.',
+  cut('power'),search('control'));
+trams('platform','ridgeway',4,'line01','Thirty Cups',
+  'There is a platform under the Tram Depot that no tram has used for years. Take the stairs down from the Boiler Room, search the Old Platform, then search the Lamp Store beside it.',
+  'Cups, blankets and a bucket of sand to play in. They waited there, and somebody was kind to them while they did.',
+  search('platform'),search('lamps'));
+trams('soup','maren',2,'s1','Soup for the Night Shift',
+  'The night shift at the Tram Depot still eats in the Canteen, on the south side. See what is left on the shelves there, then look through the Drivers’ Lockers next door.',
+  'They had set thirty small bowls aside. Nobody would tell me for whom. Nobody would look at me either.',
+  search('canteen'),search('lockers'));
+trams('curtains','maren',4,'s4','Curtains',
+  'One of those trams had curtains, same as that coach. Search the Paint Shop in the north-west for the cloth, then go through Tram 17, in the middle of the hall, and up to the Archive above Dispatch for where it went.',
+  'Every night to the Old Platform, and never on the sheet. There is a strap in it put up low enough for a child to hold.',
+  search('paint'),search('tram-17'),search('archive'));
 
 export const districtJobs=jobs;
 

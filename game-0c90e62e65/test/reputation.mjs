@@ -18,7 +18,7 @@ for (const id of mapIds()){
     if(t.boss.includes('Vale'))assert(t.guards>=3); // they have people too, since v2.15
     visits.add(t.boss);
   }
-  assert.equal(visits.size,['checkpoint','resort','garrison','tunnels'].includes(id)?1:5);
+  assert.equal(visits.size,['checkpoint','resort','garrison','tunnels','tram'].includes(id)?1:5);
 }
 const files=new Map();
 useStore({read:k=>files.get(k)??null,write:(k,v)=>files.set(k,v)});

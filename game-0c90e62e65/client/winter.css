@@ -526,7 +526,7 @@ section.loading:before {bottom:auto;height:clamp(102px,33dvh,400px);background:l
 .loading header {gap:0;align-items:flex-start}
 .loading .ld-cols>div.ld-orders {border-top-color:#ffb35d}
 .loading.ready footer b {color:#9ae5ce}
-.loading .ld-cols h2 {overflow-wrap:anywhere}
+.loading .ld-cols h2 {flex-wrap:wrap;overflow-wrap:break-word}
 .loading .ld-cols h2 em {flex:none;white-space:nowrap}
 @media(max-height:540px) {
  .loading header {justify-content:center;padding-block:1dvh}

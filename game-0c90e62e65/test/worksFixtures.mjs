@@ -62,5 +62,6 @@ for(const legacy of [false,true])for(const id of legacy?classic.mapIds():mapIds(
     }
   }
 }
+placements['Signal desk']++; // one at the switchman's, one in the depot's Control Room
 assert.deepEqual(totals,placements);
 console.log('Current placements',totals,'Legacy',older,'Fallback',fallback,'Peak triangles',peak);

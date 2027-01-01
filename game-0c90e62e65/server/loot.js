@@ -371,6 +371,7 @@ const BOSS = {
   assay:{weapon:'rifle-foolsgold',body:'rig-quartermaster',helmet:'helm-breaker',bag:'bag-freight',ammo:'50-ball',carry:[['l-geode',1],['l-goldbar',.45]]},
   echo:{weapon:'carbine-callsign',body:'rig-revetment',helmet:'helm-patrol',bag:'bag-day',ammo:'556-tip',carry:[['l-radio',1],['l-crypto',.5]]},
   provost:{weapon:'rifle-boulder',body:'rig-revetment',helmet:null,bag:'bag-day',ammo:'762-ap',carry:[['key-registry',.5],['l-crest',1],['l-crypto',.45]]},
+  motorman:{weapon:'shotgun-patrol',body:'rig-stoker',helmet:null,bag:'bag-courier',ammo:'12g-buck',carry:[['l-whistle',1],['l-railclock',.35]]},
   registrar: { weapon: 'rifle-registrar', body: 'rig-quartermaster', helmet: null, bag: 'bag-line', ammo: '762-ap', carry: [['key-registry', 0.5], ['doc-ledger', 0.6], ['l-goldbar', 0.6], ['mod-scope', 0.5]] },
   concierge: { weapon: 'smg-roomservice', body: 'rig-quartermaster', helmet: null, bag: 'bag-line', ammo: '45-core', carry: [['key-suite', 0.5], ['doc-photo', 0.6], ['l-goldbar', 0.7], ['mod-can', 0.6], ['l-brandy', 1]] },
   warden: { weapon: 'rifle-lockdown', body: 'rig-revetment', helmet: 'helm-breaker', bag: 'bag-freight', ammo: '762-ap', carry: [['key-pump', 0.5], ['doc-roll', 0.6], ['l-warhead', 0.4], ['l-crypto', 0.4]] },

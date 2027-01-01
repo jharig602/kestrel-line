@@ -35,7 +35,7 @@ export async function photograph(id,save,interiors=false){
     }
     const spec=slices(map),strip=document.createElement('canvas');
     if(interiors){strip.width=spec.w*pixelsPerMetre;strip.height=spec.h*pixelsPerMetre;}
-    const floors=interiors?map.floors.map((_,z)=>z).slice(1):[id==='tunnels'?0:null];
+    const floors=interiors?map.floors.map((_,z)=>z).slice(1):[map.light==='dark'?0:null];
     for(const z of floors){
       const bounds=frame(map,z??0,z===null);
       const {w,h}=bounds,x=bounds.x+w/2,y=bounds.y+h/2;
@@ -57,7 +57,16 @@ export async function photograph(id,save,interiors=false){
         g.drawImage(gl.domElement,box.x,box.y,w,h);
         g.restore();continue;
       }
-      const photo=gl.domElement.toDataURL('image/webp',.78);
+      let shown=gl.domElement;
+      if(id==='tram'){
+        // The plan is what matters here; the trees around the shed only dazzle.
+        const c=document.createElement('canvas'),g=c.getContext('2d'),k=8*16+2*12;
+        c.width=shown.width;c.height=shown.height;
+        g.filter='brightness(.16) saturate(.4)';g.drawImage(shown,0,0);g.filter='none';
+        const a=[k-2,k-4,c.width-2*k+4,c.height-2*k+4];
+        g.drawImage(shown,...a,...a);shown=c;
+      }
+      const photo=shown.toDataURL('image/webp',.78);
       if(gl.getContext().isContextLost()||!photo.startsWith('data:image/webp'))throw Error('Capture failed');
       if(!save)return photo;
       await save(bounds.file,photo);

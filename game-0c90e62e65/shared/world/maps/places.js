@@ -185,6 +185,93 @@ export const places={
       "Supply Convoy"
     ]
   },
+  "tram": {
+    "id": "tram",
+    "name": "Tram Depot",
+    "light": "dark",
+    "danger": 1,
+    "surface": "tile",
+    "level": 2,
+    "minutes": 12,
+    "blurb": "Six trams stand in the dark under one roof. Nobody can go round you here, and you cannot go round them.",
+    "names": {},
+    "icons": {
+      "tram-board": [
+        "Departure Board",
+        3,
+        1,
+        11
+      ],
+      "paint-rig": [
+        "Spray Rig",
+        3,
+        2,
+        10
+      ],
+      "turning-lathe": [
+        "Wheel Lathe",
+        4,
+        2,
+        10
+      ],
+      "old-clock": [
+        "Depot Clock",
+        1,
+        1,
+        10
+      ],
+      "sand-hopper": [
+        "Sand Hopper",
+        2,
+        2,
+        11
+      ],
+      "coal-heap": [
+        "Coal Heap",
+        3,
+        2,
+        10
+      ]
+    },
+    "gates": [
+      {
+        "id": "front",
+        "name": "Front Door",
+        "require": null,
+        "kind": "gate",
+        "radius": 1.8
+      },
+      {
+        "id": "west",
+        "name": "West Shutter",
+        "require": null,
+        "kind": "gate",
+        "radius": 1.8
+      },
+      {
+        "id": "east",
+        "name": "East Shutter",
+        "require": null,
+        "kind": "gate",
+        "radius": 1.8
+      },
+      {
+        "id": "steam",
+        "name": "Steam Tunnel",
+        "require": {
+          "after": 180
+        },
+        "kind": "trail",
+        "radius": 1.8
+      }
+    ],
+    "targets": [
+      "Lost Property",
+      "Workshop",
+      "Canteen",
+      "Dispatch"
+    ]
+  },
   "freight": {
     "id": "freight",
     "name": "Freight Yard",

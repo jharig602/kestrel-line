@@ -183,7 +183,7 @@ assert.deepEqual(waterCounts,{'Spa plunge pool':7,'Thermal spring':5,'Miner wash
   'Front-loading washer pair':12,'Runoff cistern':5,'Sand filter pair':5,'Pressure filter':2});
 assert.equal(new Set(Object.values(waterFixtures).map(v=>v.build)).size,8);
 assert.equal(new Set(shapes.values()).size,7,'Separate water fixture geometry');
-assert.equal(roles.size,175);
+assert.equal(roles.size,183);
 console.log({roles:roles.size,fixtures,boxes,variants:variants.size,marks,dedicated,gear});
 
 const [, ...terrain]=terrainInventory();

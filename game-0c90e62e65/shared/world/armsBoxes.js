@@ -34,6 +34,6 @@ export function armsBoxes(map) {
       Object.assign(best, ARMS[what], { arms: what }); chosen.push(best);
     }
   };
-  pick('safe', FINDS.GUN_SAFES[map.danger - 1], ['locker', 'crate'], 24);
-  pick('pistol', FINDS.PISTOL_CASES[map.danger - 1], ['ammobox'], 14);
+  pick('safe', FINDS.ON[map.id]?.GUN_SAFES ?? FINDS.GUN_SAFES[map.danger - 1], ['locker', 'crate'], 24);
+  pick('pistol', FINDS.ON[map.id]?.PISTOL_CASES ?? FINDS.PISTOL_CASES[map.danger - 1], ['ammobox'], 14);
 }

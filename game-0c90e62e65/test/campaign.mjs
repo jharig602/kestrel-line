@@ -28,8 +28,8 @@ for(const step of STORY){
   assert.equal(turnIn(p,step.id),null);
   assert(turnIn(p,step.id));
 }
-// Hawksgate has a story of its own, in districtJobs.js.
-assert.deepEqual(destinations,new Set(mapIds().filter(id=>id!=='garrison')));
+// Hawksgate and the Tram Depot have a story of their own, in districtJobs.js.
+assert.deepEqual(destinations,new Set(mapIds().filter(id=>!['garrison','tram'].includes(id))));
 for(const t of TRADERS){
   p.traders[t.id].met=true;
   const side=QUESTS.filter(k=>!k.chapter && k.from===t.id);

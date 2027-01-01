@@ -78,12 +78,12 @@ for(const bare of [false,true]){
     }
   }
 }
-const may=[128,129,130,131,132].map(day=>climate('relay',day,780));
+const may=[129,130,131,132,133].map(day=>climate('relay',day,780));
 assert.ok(may.every(c=>c.season==='Spring'));
 assert.equal(may[0].snow,1);
 assert.equal(may.at(-1).snow,0);
 for(let i=1;i<may.length;i++)assert.ok(may[i].snow<may[i-1].snow);
-const hourly=t=>climate('relay',129,t).pack;
+const hourly=t=>climate('relay',130,t).pack;
 assert.ok(Math.abs(hourly(782.5)-(hourly(780)+hourly(785))*.5)<1e-6);
 console.log('Branch/leaf separation, winter shadows and five-minute thaw passed');
 

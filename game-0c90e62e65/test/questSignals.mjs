@@ -29,7 +29,7 @@ for(const id of mapIds()){
   assert.equal(r.active.length,new Set(r.active.map(t=>t.q.id)).size);
   assert.deepEqual(questCounts(r.anywhere),{contractor:14,scav:10,story:0});
   assert(r.local.every(t=>!anywhereQuest(t.q)&&t.q.goals.some(g=>g.map===id)));
-  assert(id==='garrison'?r.local.length:r.local.some(t=>storyQuest(t.q)&&t.q.nightChapter));
+  assert(['garrison','tram'].includes(id)?r.local.length:r.local.some(t=>storyQuest(t.q)&&t.q.nightChapter));
 }
 assert.deepEqual(p,snapshot);
 const a={id:1},b={id:2},e={id:3},peers=[{pin:a},{pin:b}];

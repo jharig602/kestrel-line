@@ -8,7 +8,7 @@ import {paintIndex} from './supplyPaint.js';
 import {bigFindModel} from './bigFindModels.js';
 const iron=0x303b42,black=0x132027,silver=0xbfcace,gold=0xe2ad58,ivory=0xf2e3c2,glass=0x52b8c4,red=0xbd4339;
 const palette=[[0xbf784b,0x257271],[0x566e83,0xe5ad45],[0x294f74,ivory],[0x6b7951,0xedeac9],
- [0x863845,silver],[0xb55437,iron],[0x8cc7dd,0x263e5e],[0xe88736,0x303532],[0x34495c,0xc6b998]];
+ [0x863845,silver],[0xb55437,iron],[0x8cc7dd,0x263e5e],[0xe88736,0x303532],[0x34495c,0xc6b998],[0x8a3d33,0xe3d6b4]];
 export function supplyPaint(id){return palette[paintIndex[id]?.[0]??0];}
 const cache=new Map();
 export function supplyView(d){
@@ -268,6 +268,7 @@ function miniature(d,c,a){
     case 'surveyor-s-deep-compass':rim(0,0,32,gold);around(8,0,0,21,(x,y)=>line(x,y,x*.4,y*.4,3,silver,17));line(-12,-16,12,16,6,red,23);gem(0,0,7,glass,27);break;
     case 'tunnel-charter':page(0,0,42,54,ivory);for(const y of [-26,26])boxy(0,y,54,9,gold);circle(8,-12,10,red,12);break;
     case 'hawksgate-toll-bell':poly([[-31,-24],[-24,-15],[-19,12],[-9,25],[9,25],[19,12],[24,-15],[31,-24]],0xb98a3c,0,26,3);boxy(0,-25,70,7,0xe0b55c,4,30,2);line(-20,-8,20,-8,3,0x7f5a22,15);line(-17,4,17,4,3,0x7f5a22,15);rim(0,33,8,0xe0b55c);circle(0,-33,7,0x4a3a2a,2,16);break;
+    case 'tram-seventeen-bell':circle(0,-4,30,0xb98a3c,22);rim(0,-4,30,0xe0b55c);circle(0,-4,18,0xd9ab52,27);gem(0,-4,6,0xf2e3c2,31);boxy(0,30,44,10,0x8a3d33,4,26,2);line(-10,30,10,30,3,0xe3d6b4,18);break;
     case 'sealed-border-dossier':boxy(0,0,70,46,c);for(const s of sides)line(s*33,20,0,-1,4,ivory);circle(0,-3,11,red,17);break;
     case 'postmaster-s-gold-punch':boxy(0,-20,56,14,iron);line(-22,-18,20,29,10,gold);line(20,29,29,20,14,c);boxy(0,-6,16,22,gold);break;
     default:throw Error('Missing loot miniature '+d.id);

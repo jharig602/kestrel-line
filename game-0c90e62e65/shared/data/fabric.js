@@ -9,7 +9,7 @@ const UNIFORM = [['#5f6b46', '#4c5639', '#3b4430', '#7a7d55'], ['#8a7d5c', '#6f6
 const GUARD = ['#84292c', '#2a2022', '#541a1d', '#2a2022'];
 const BOSS = {
   switcher:['#b75b27','#3c3525'], reed:['#32726d','#233247'], flint:['#9e3e2e','#233247'],
-  forester:['#536837','#31251b'], assay:['#c38a32','#543226'], echo:['#476579','#1d2d34'], registrar: ['#2b2f45', '#1f2233'], concierge: ['#6d1f2b', '#22191c'], warden: ['#6a4a22', '#3a2c1c'], provost: ['#35465c', '#20293a'] };
+  forester:['#536837','#31251b'], assay:['#c38a32','#543226'], echo:['#476579','#1d2d34'], registrar: ['#2b2f45', '#1f2233'], concierge: ['#6d1f2b', '#22191c'], warden: ['#6a4a22', '#3a2c1c'], provost: ['#35465c', '#20293a'], motorman: ['#7a2f26', '#26262b'] };
 
 // Use the same initial rolls for a render and for a bot looking at the outfit.
 // Scav coats retain the faded finish even on the local player. Work in

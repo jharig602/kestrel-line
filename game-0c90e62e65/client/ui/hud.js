@@ -187,8 +187,8 @@ export function makeHud(root, fieldKit) {
         const sky=s.view.weather?.name;
         const condition=sky&&sky!=='Clear'?' · '+(sky==='Thunderstorm'?'Thunder':sky):'';
         const c=s.view.climate;
-        el.local.textContent=timeText(s.view.minute)+' · '+(below?'Below':(c?c.label+' · '+c.temperature:phase(s.view.minute))+condition);
-        el.local.title=below?'Underground':c?c.season+' · '+c.sun.phase+' · Day '+(c.day+1)+'/365':'';
+        el.local.textContent=timeText(s.view.minute)+' · '+(below?(s.map.id==='tram'&&me.z!==s.map.basement?'Indoors':'Below'):(c?c.label+' · '+c.temperature:phase(s.view.minute))+condition);
+        el.local.title=below?(s.map.id==='tram'?'Indoors':'Underground'):c?c.season+' · '+c.sun.phase+' · Day '+(c.day+1)+'/365':'';
       }
       if(!s.practice && s.total>0) el.clock.parentElement.style.setProperty('--remaining',Math.min(100,Math.max(0,100*pred.ticksLeft/s.total))+'%');
       el.clock.textContent = clock(left); el.clock.className = left < 180 ? 'late' : '';

@@ -2,7 +2,7 @@
 // channel on bare ground stores rain retention, baked once per map.
 export function basinField(map,pixels){
   const {w,h}=map, heights=map.land?.heights, f=map.floors?.[0];
-  if(map.id==='tunnels')return;
+  if(map.id==='tunnels'||map.id==='tram')return;
   const W=w+1, centre=heights && new Float32Array(w*h);
   // The two ground triangles share their NE-SW diagonal (see heightAt).
   if(heights)for(let y=0;y<h;y++)for(let x=0;x<w;x++){

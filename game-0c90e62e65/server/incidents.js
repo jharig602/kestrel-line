@@ -23,7 +23,7 @@ const timeOf=raid=>raid.world.tick/SIM.HZ;
 export function schedule(raid) {
   const rng=makeRng(raid.seed^0x672af3), length=raid.world.ticksLeft/SIM.HZ;
   const options=['shipment','broadcast','outage'], field=Object.keys(fieldEvents);
-  if(raid.mapId!=='tunnels')options.push('blizzard','drop');
+  if(raid.map.light!=='dark')options.push('blizzard','drop');
   const fieldSlot=rng.int(0,1), out=[];
   // Every other one is something to fight over, and none of them comes twice.
   for(const [i,window] of STAY.EVENTS.entries()){

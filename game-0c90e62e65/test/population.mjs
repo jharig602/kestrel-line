@@ -6,7 +6,7 @@ import { navFor, indexOf, findPath } from '../server/ai/nav.js';
 import { RAID, SQUAD } from '../shared/tuning.js';
 import { itemDef } from '../shared/items/registry.js';
 
-const headcount = { checkpoint:[6,8], freight:[8,11], mill:[8,12], blackpine:[9,13], resort:[9,12], quarry:[8,10], garrison:[8,10], relay:[10,12], tunnels:[7,12] };
+const headcount = { checkpoint:[6,8], tram:[2,4], freight:[8,11], mill:[8,12], blackpine:[9,13], resort:[9,12], quarry:[8,10], garrison:[8,10], relay:[10,12], tunnels:[7,12] };
 for(const id of mapIds()){
   const [least,most]=headcount[id],seen=new Set();
   for(let seed=1;seed<=200;seed++)seen.add(roll(loadMap(id),seed));
@@ -33,6 +33,8 @@ function wave(r, fraction) {
 }
 
 for (const id of mapIds()) {
+  // [at the start, halfway, near the end, near the end with ten of them shot]
+  const many = id === 'tram' ? [3, 5, 7, 3] : [6, 12, 18, 11];
   const rotations = new Set();
   for (let seed=1; seed<=12; seed++) {
     const more = seed%2 ? 0 : (SQUAD.MOST-1)*SQUAD.MORE;
@@ -47,7 +49,7 @@ for (const id of mapIds()) {
     assert(count>=headcount[id][0]&&count<=headcount[id][1]);
     assert.equal(threatText(r.map)[0],headcount[id].join(' to ')+(id==='garrison'?' Hawks':' Vipers and Hawks'));
     assert.equal(hired(r).length,count+more);
-    assert.equal(locals(r).length,6);
+    assert.equal(locals(r).length,many[0]);
     assert.equal(r.quiet.length,2);
     for(const b of r.bots) {
       const a=b.actor;
@@ -75,13 +77,11 @@ for (const id of mapIds()) {
   const departed=hired(r)[0];
   departed.gone=true;
   assert.equal(wave(r,.01),0);
-  assert.equal(wave(r,.4),2);
-  assert.equal(wave(r,.4),2);
-  assert.equal(wave(r,.4),2);
+  for(let k=many[0];k<many[1];k+=2)assert.equal(wave(r,.4),2);
   assert.equal(wave(r,.4),0);
-  assert.equal(locals(r).length,12);
+  assert.equal(locals(r).length,many[1]);
   for(let i=0;i<4;i++) wave(r,.85);
-  assert.equal(locals(r).length,18);
+  assert.equal(locals(r).length,many[2]);
   assert.equal(wave(r,.95),0);
   assert.equal(hired(r).length,roll(r.map,r.seed)-1);
   assert(!r.bots.includes(departed));
@@ -89,6 +89,6 @@ for (const id of mapIds()) {
   const p=enter(cleared);
   p.stats.kills.push(...Array.from({length:10},()=>({kind:'scav'})));
   for(let i=0;i<5;i++) wave(cleared,.85);
-  assert.equal(locals(cleared).length,11);
-  console.log(id,headcount[id].join(' to '),'contractors, 6 / 12 / 18 scavengers, no contractor replacements.');
+  assert.equal(locals(cleared).length,many[3]);
+  console.log(id,headcount[id].join(' to '),'contractors,',many.slice(0,3).join(' / '),'scavengers, no contractor replacements.');
 }

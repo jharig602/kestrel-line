@@ -15,7 +15,7 @@ export function fieldReport(def,now=Date.now()) {
   const {sunrise,sunset,phase}=c.sun;
   return {
     day,time:timeText(minute),date:c.label,season:c.season,temperature:c.temperature,
-    condition:below?'Underground':weather.name,phase:below?null:phase,
+    condition:below?(def.id==='tram'?'Indoors':'Underground'):weather.name,phase:below?null:phase,
     sunrise:below?null:timeText(Math.round(sunrise)),
     sunset:below?null:timeText(Math.round(sunset))
   };
@@ -32,6 +32,7 @@ const signs={
   Snow:'M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.5L7 5m10 14-1-4.5 4-.5M4 14l4 .5L7 19M17 5l-1 4.5 4 .5',
   Blizzard:cloud+'M3 18h14a1.6 1.6 0 1 0-1.5-2M7 22h13',
   Squall:cloud+'M3 18h11m-6 4h9m2-5-2 4',
+  Indoors:'M3 21V9l9-6 9 6v12M3 21h18M8 21v-7h8v7',
   Underground:'M2 20V12a10 10 0 0 1 20 0v8M6 20v-8a6 6 0 0 1 12 0v8M2 20h20'
 };
 function skySymbol(name){

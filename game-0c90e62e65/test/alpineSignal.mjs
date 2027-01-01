@@ -81,6 +81,7 @@ function bake(map) {
   return strokes;
 }
 for (const id of mapIds()) {
+  if (id === 'tram') continue; // no roads to paint on
   const map=loadMap(id);
   assert.deepEqual(bake(map),bake(map));
 }

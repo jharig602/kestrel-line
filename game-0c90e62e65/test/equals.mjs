@@ -47,7 +47,7 @@ const about = (id, level) => {
 for (const level of [8, 16]) { const q = about('checkpoint', level); assert(Math.abs(q.mean - level) < 1.2 && q.near > 0.7 && q.below > 0.08 && q.above > 0.08 && q.spread > 1.5, `level ${level}: ${JSON.stringify(q)}`); }
 const rookie = about('checkpoint', 1), deep = about('tunnels', 1);
 assert(rookie.mean < 5 && deep.mean > 12, `a beginner meets beginners at the Checkpoint (${rookie.mean.toFixed(1)}) and nobody's idea of one in the Tunnels (${deep.mean.toFixed(1)})`);
-const counts = order.map((map) => threat(map).contractors); assert(counts.every(([a, b]) => b > a && a >= 6 && b <= 14), `a range on every map: ${counts}`);
+const counts = order.map((map) => threat(map).contractors); assert(counts.every(([a, b], i) => b > a && a >= (order[i].id === 'tram' ? 2 : 6) && b <= 14), `a range on every map: ${counts}`);
 
 assert(seen.scav > 10 && seen.contractor > 60);
 assert(gear.tunnels > gear.checkpoint, `better levels, better gear (${gear.checkpoint.toFixed(2)} and ${gear.tunnels.toFixed(2)})`);

@@ -936,7 +936,10 @@ function takeAll() {
 }
 
 let recipesOpen=false;
-function openBag() { recipesOpen=false; game.bagOpen = true; document.body.classList.add('field-open'); bag.style.display = ''; document.body.classList.remove('raid'); paper.replaceChildren(); input.mouseLeft = input.mouseRight = false; setHost(bagHost, drawBag); sound.handling('open'); drawBag(); touch?.sync(); }
+function openBag() {
+  // A box that answers after the last shot must not lay the bag over the death screen.
+  if (game.dead || game.result || game.me?.dead || game.watching) return;
+  recipesOpen=false; game.bagOpen = true; document.body.classList.add('field-open'); bag.style.display = ''; document.body.classList.remove('raid'); paper.replaceChildren(); input.mouseLeft = input.mouseRight = false; setHost(bagHost, drawBag); sound.handling('open'); drawBag(); touch?.sync(); }
 function closeBag(quiet = false) {
   if (!game.bagOpen) return;
   if (!quiet) sound.handling('close');

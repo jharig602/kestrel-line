@@ -1,7 +1,7 @@
 import { MAT } from '../sim/materials.js';
 
 const sectors = {
-  garrison:[1,1,1,1], checkpoint:[1,0,6,0], freight:[1,2,2,6], mill:[7,7,7,7], blackpine:[0,7,0,7],
+  garrison:[1,1,1,1], tram:[6,6,6,6], checkpoint:[1,0,6,0], freight:[1,2,2,6], mill:[7,7,7,7], blackpine:[0,7,0,7],
   resort:[5,3,3,5], quarry:[4,7,4,4], relay:[1,5,5,1], tunnels:[4,6,4,6]
 };
 const longSides={freight:[1,2,2,0],relay:[5,5,5,1]};

@@ -64,6 +64,7 @@ import { LAYER } from './materials.js';
 import { wireFinish } from './wireFinish.js';
 import { detailWindow, paintFloor, fenceTexture, detailTexture, cloudTexture } from './paint.js';
 import { landmark, MARK_LIGHT } from './marks.js';
+import { tramHall } from './tramDepot.js';
 import { buildings, roof } from './roofs.js';
 import { ventStains } from './roofRunoff.js';
 import { dress, crate, drums, table } from './rooms.js';
@@ -108,7 +109,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
   const root = new THREE.Group();
   const disposables = [], canopies = [];
   const bare = thawed(map);
-  U.uRegionID.value=['','checkpoint','freight','mill','blackpine','resort','quarry','relay','tunnels','garrison'].indexOf(map.id);
+  U.uRegionID.value=['','checkpoint','freight','mill','blackpine','resort','quarry','relay','tunnels','garrison','tram'].indexOf(map.id);
   U.uTerrain.value = bare ? (['quarry','freight'].includes(map.id) ? 2 : 1) : 0;
   const level = { bare, map, root, personal:new Map(), floors: [], lanterns: [], mood: MOOD[map.light] || MOOD.dusk };
 
@@ -209,6 +210,10 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
         for(const r of relayStations(map).values())if(r.z===z)dispatchRadio(props,r);
       }
       if(!z)for(const q of map.land?.cover||[])coverModel(props,q);
+      if(!z&&map.land?.trams){
+        tramHall(props,map);
+        signage(props,mesh,skin,disposables,map.land.trams.map(t=>['TRAM  '+t.n,t.x+t.w/2,.14,t.y+t.h+.16,2.3,.42,'#5e2a25']),false);
+      }
       if(map.id==='blackpine'&&z===1&&map.land?.entries){
         const bearing=kind=>{
           const q=map.marks.find(m=>m.kind===kind);

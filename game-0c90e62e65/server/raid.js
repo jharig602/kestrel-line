@@ -43,7 +43,7 @@ import {calendarAt,raidDay,solar,EPOCH,YEAR_S} from '../shared/world/year.js';
  *                    decided here. The client only ever asks.
  */
 
-import { RIVAL, SIM, NET, RAID, SOUND, ACTION, MOVE, STRAIN, NEEDS, SQUAD, BOT, LEVELS } from '../shared/tuning.js';
+import { RIVAL, SIM, NET, RAID, SOUND, ACTION, MOVE, STRAIN, NEEDS, SQUAD, BOT, LEVELS, pace } from '../shared/tuning.js';
 import { reloadWork, rackDelay, advanceReload, reloadSeconds, reloadFactor, switchWork, switchAction, advanceSwitch } from '../shared/sim/weapon.js';
 import { hasBeam, nextBeam, nightSight } from '../shared/sim/beams.js';
 import { makeWorld, addActor, removeActor, stepWorld } from '../shared/sim/world.js';
@@ -126,7 +126,7 @@ export function createRaid(mapId, seed = randomSeed(), opts = {}) {
   const map = raidMap(loadMap(mapId));
   const world = makeWorld({ map, seed });
   // Weasels come in when it has been going for a while. The clock everybody sees is what is left of it.
-  const late = opts.late ? Math.round(makeRng(seed ^ 0x3a81c5).range(...RAID.LATE) * SIM.HZ) : 0;
+  const late = opts.late ? Math.round(makeRng(seed ^ 0x3a81c5).range(...RAID.LATE) * pace(map) * SIM.HZ) : 0;
   world.ticksLeft = map.durationTicks - late;
 
   const ms=Date.now(),now=calendarAt(ms);
@@ -308,7 +308,7 @@ function populate(raid) {
   raid.quiet = ways.sort((a, b) => guarded(a) - guarded(b)).slice(0, 2);
 
   raid.runs = supplyRuns(map,rng);
-  raid.locals = RAID.LOCALS_END;
+  raid.locals = (RAID.LOCALS_ON[map.id] || [0, RAID.LOCALS_END])[1];
   if (held) {
     const squad = raid.nextSquad++;
     for(const boss of due.posts.filter(p=>p.role==='boss')) spawnBot(raid, 'boss', boss, squad, { home: boss, bossId: boss.id });
@@ -482,7 +482,7 @@ function localsDue(raid) {
   const gone = Math.min(1, 1 - raid.world.ticksLeft / raid.map.durationTicks) / RAID.LOCALS_FULL;
   // Whoever you put down mostly stays down: clearing a place has to be worth something.
   const cleared = [...raid.players.values()].reduce((n, p) => n + p.stats.kills.filter((k) => k.kind === 'scav').length, 0);
-  const least = RAID.LOCALS_START;
+  const least = (RAID.LOCALS_ON[raid.map.id] || [RAID.LOCALS_START])[0];
   return Math.round(Math.max(least, least + (raid.locals - least) * Math.min(1, gone) - cleared * 0.7));
 }
 

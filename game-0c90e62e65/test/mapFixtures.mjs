@@ -112,7 +112,7 @@ for(const id of mapIds()){
       assert(l.colour.length===3&&l.colour.every(c=>c>=0&&c<=1),label);
       assert(!seen.has(i),label);seen.add(i);
       assert(existing.every(p=>d(p,l)>1.1),label);
-      if(f.basement||id==='tunnels')assert.equal(l.exterior,false,label);
+      if(f.basement||id==='tunnels'||id==='tram')assert.equal(l.exterior,false,label);
       if(l.kind==='street')street(map,l);
       if(l.bracket&&l.fixture!=='existing'){
         const [dx,dy]=l.bracket;
@@ -135,7 +135,7 @@ for(const id of mapIds()){
     }
     floors++;
   }
-  assert(totals.street>0||id==='tunnels');assert(totals.interior&&totals.porch&&totals.ambient);
+  assert(totals.street>0||id==='tunnels'||id==='tram');assert(totals.interior&&totals.porch&&totals.ambient);
   console.log(id,floors,'floors',rooms,'rooms',totals);
 }
 assert(models.has('pipe-lens')&&models.has('mooring')&&models.size>=12);

@@ -2,10 +2,11 @@ import {screenedPost} from '../shared/world/maps/brush.js';
 import {sectorFor} from '../shared/world/sector.js';
 import {sectorNav} from '../shared/world/nav.js';
 import { makeRng } from '../shared/core/rng.js';
-import { navFor, indexOf } from '../shared/world/nav.js';
+import { navFor, indexOf, findPath } from '../shared/world/nav.js';
 
 // One flood per insertion, not a separate search per exit. Distances are actual
 // metres walked along a shortest-step route. Do not cut corners or use a hazard.
+const walked=path=>path?path.reduce((n,p,i)=>n+(i?Math.hypot(p.x-path[i-1].x,p.y-path[i-1].y):0),0):-1;
 export function assignments(map,x,y,seed=0,role='pmc'){
  const count=role==='scav'?Math.max(3,map.active-1):map.active;
  const rng=makeRng(seed^0x3194d1);
@@ -30,7 +31,8 @@ export function assignments(map,x,y,seed=0,role='pmc'){
        dist[next]=dist[i]+(j<4?1:Math.SQRT2);
      }
    }
-   distances=map.extracts.map(e=>({e,d:dist[indexOf(nav,e.x,e.y,0)]-1}));
+   // A way out on another floor is reached by stairs, which the flood above does not climb.
+   distances=map.extracts.map(e=>({e,d:e.z?walked(findPath(nav,{x,y,z:0},e)):dist[indexOf(nav,e.x,e.y,0)]-1}));
    cache.set(start,distances);
  }
  const span=sector?Math.hypot(sector.w,sector.h):Math.hypot(w,map.h);
@@ -40,6 +42,11 @@ export function assignments(map,x,y,seed=0,role='pmc'){
  // The two northern hotel trailheads have similar bearings. Give both a turn.
  const jitter=map.id==='resort'?.30:.21;
  const selected=[];
+ // One small building: the farthest ways out are yours, whatever they come to in metres.
+ if(!sector&&span<160)for(const q of distances.filter(q=>q.d>16&&!eligible.includes(q)).sort((a,b)=>b.d-a.d)){
+   if(eligible.length>=count&&eligible.filter(r=>!r.e.require).length>=2)break;
+   eligible.push(q);
+ }
  if(sector || (role==='scav' && map.land.entries && map.id==='checkpoint')){
    // Scavenger job s7 requires this exit. Fee exits are free for locals.
    const cut=distances.find(({e,d})=>e.id==='smuggler-cut'&&d>0);

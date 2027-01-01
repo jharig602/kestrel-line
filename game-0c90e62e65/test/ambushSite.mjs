@@ -9,7 +9,7 @@ import { stepIncidents, clearIncident } from '../server/incidents.js';
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y); let fromStart = [], round = 0, raids = 0, moved = 0, sent = 0;
 for (const id of mapIds()) {
   const map = loadMap(id), places = busyPlaces(map); assert(places.length >= 4, `${id} has somewhere to go`);
-  for (const q of places) assert(q.finds >= 3 && q.start > 25, `${id}: ${q.name} is ${q.start} m from a start`);
+  for (const q of places) assert(q.finds >= 3 && q.start > (id === 'tram' ? 14 : 25), `${id}: ${q.name} is ${q.start} m from a start`);
   const names = new Set();
   for (let seed = 1; seed <= 6; seed++) {
     const raid = createRaid(id, 900 + seed, { populate: true, events: true }), log = [], p = joinRaid(raid, { id: 1, send: (m) => log.push(m) }, 'Goer', { inv: makeInventory(), profileId: 'goer' });

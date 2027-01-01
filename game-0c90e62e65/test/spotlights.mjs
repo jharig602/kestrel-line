@@ -22,7 +22,7 @@ for(let i=0;i<120;i++){
 let n=0;
 for(const id of mapIds()){
   const map=loadMap(id),lamps=spotlights(map);
-  if(id==='tunnels'){assert.equal(lamps.length,0);continue;}
+  if(map.light==='dark'){assert.equal(lamps.length,0);continue;}
   assert.ok(lamps.length>0,id);
   const mask=poolMap(map,lamps),original=mask.data.slice();
   const P=mask.width/map.w;

@@ -12,7 +12,7 @@ for (const id of mapIds()) {
   const m=loadMap(id),assigned=new Set();
   for (const e of m.extracts) {
     assert.ok(e.approach && e.kind);
-    assert.ok(circleFits(m.grid,e.x,e.y,e.radius),id+' '+e.name);
+    assert.ok(circleFits(m.floors[e.z||0].walls,e.x,e.y,e.radius),id+' '+e.name);
     if(e.require?.after){
       assert.equal(exitState(e,e.require.after-1,'pmc',0).blocked,'Opens in 0:01');
       assert.equal(exitState(e,e.require.after,'pmc',0).blocked,null);
@@ -30,7 +30,7 @@ for (const id of mapIds()) {
     assert(available.some(e=>!e.require));
     assert(available.length>=3 && available.length<=4);
     for(const e of available){
-      assert(exitDistance(s,e)>35);
+      assert(exitDistance(s,e)>(id==='tram'?14:35));
       assigned.add(e.id);
       const walk=guide(m,e);
       const route=walk(s,0);

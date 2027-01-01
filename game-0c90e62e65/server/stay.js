@@ -9,7 +9,7 @@
  * the map of whoever it is for: {t: S2C.NOTE, stay: [{id, kind, label, name, text, at, area, opens, count, held}]}, sent only when it has changed.
  */
 import { stepPapers, paperRows } from './papers.js';
-import { SIM, STAY, MEET } from '../shared/tuning.js';
+import { SIM, STAY, MEET, pace } from '../shared/tuning.js';
 import { S2C } from '../shared/net/protocol.js';
 import { makeRng } from '../shared/core/rng.js';
 import { inSector } from '../shared/world/sector.js';
@@ -50,7 +50,7 @@ function placeBox(raid) {
   const best = busyPlaces(raid.map).filter((q) => inSector(sector, q, 4)).map((q) => ({ q, near: boxes.filter((c) => !c.soft && gap(c, q) < MEET.ROUND) })).filter(({ near }) => near.length);
   const at = best.length ? rng.pick(best.slice(0, 4)) : null, c = at ? rng.pick(at.near) : boxes.length ? rng.pick(boxes) : null;
   raid.timed = { done: true }; if (!c) return;
-  const opens = Math.round(rng.range(...(raid.late ? STAY.BOX.OPEN_LATE : STAY.BOX.OPEN)));
+  const opens = Math.round(rng.range(...(raid.late ? STAY.BOX.OPEN_LATE : STAY.BOX.OPEN)) * pace(raid.map));
   c.grid = hoard(rng, STAY.BOX.WORTH[(raid.map.danger || 1) - 1], [6, 5]); c.locked = 'time'; c.opens = opens * SIM.HZ; c.time = STAY.BOX.TIME; c.stay = 'box';
   raid.timed = { id: c.id, x: c.x, y: c.y, z: c.z, place: at?.q.name || where(raid, c), box: c.name, opens };
 }
@@ -64,7 +64,7 @@ function stepBox(raid, t) {
   if (!raid.timed) { if (t >= 5) placeBox(raid); return; }
   const b = raid.timed; if (b.done) return;
   const all = (text) => { for (const p of raid.players.values()) if (!p.over && inSector(p.actor.sector, b)) say(p, text); };
-  if (!b.told && t >= STAY.BOX.TELL) { b.told = true; all(`Strongbox at ${b.place} · Time lock opens in ${Math.round((b.opens - t) / 60)} min · On your map`); }
+  if (!b.told && t >= STAY.BOX.TELL * pace(raid.map)) { b.told = true; all(`Strongbox at ${b.place} · Time lock opens in ${Math.round((b.opens - t) / 60)} min · On your map`); }
   if (!b.called && t >= b.opens - STAY.BOX.CALL) { b.called = true; closeIn(raid, b, STAY.BOX.TEAMS); all(`Strongbox at ${b.place} opens in ${STAY.BOX.CALL} seconds · Others are on their way`); }
   if (!b.open && t >= b.opens) { b.open = true; all(`The strongbox at ${b.place} is open`); }
 }

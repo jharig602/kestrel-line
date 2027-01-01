@@ -1,6 +1,7 @@
 // Visual sources for the floor light atlas. All coordinates are metres on
 // the unlifted floor. dx,dy point into the throw. bracket faces the support.
 import {GATE} from './arcadeJoinery.js';
+import {PENDANTS} from './tramDepot.js';
 import {MAT} from '../../shared/sim/materials.js';
 import {DECK} from '../../shared/sim/deck.js';
 import {fixtures} from '../../shared/world/controls.js';
@@ -70,6 +71,11 @@ function landmarks(map,add){
     case 'relay':
       for(const i of sides)for(const j of sides)
         lamp(128+i*1.8,56+j*1.8,2.12,[1,.106,.037],3.66,.51);
+      break;
+    case 'tram':
+      // Green shades on rods between the tracks, and one bulb left burning in every car.
+      for(const [x,y] of PENDANTS)lamp(x+.5,y,2.4,warm,8.4,.9);
+      for(const t of map.land.trams)add({x:t.x+11.5,y:t.y+3.5,up:1.7,colour:[1,.55,.24],r:4.6,power:.62,fixture:'existing',kind:'interior',zone:'tram-'+t.n,dx:0,dy:0,exterior:false},1.2);
       break;
     case 'tunnels':
       // Each pair of overhead main-line tubes already has a housing.
@@ -235,7 +241,7 @@ function entrances(map,q,blocked,add){
     if(l)add({...l,up:1.579,fixture:'lantern',kind:'porch',exterior:true,
       zone:q.id,colour:[1,.473,.143],r:7.95,power:1.49},2.23);
   }
-  const outside=map.id!=='tunnels',choices=[];
+  const outside=map.light!=='dark',choices=[];
   for(const [dx,dy] of normals){
     const horizontal=!!dy;
     const at=t=>horizontal?[t,dy>0?q.y1:q.y0]:[dx>0?q.x1:q.x0,t];

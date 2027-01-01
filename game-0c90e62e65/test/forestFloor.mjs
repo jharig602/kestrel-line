@@ -39,7 +39,7 @@ try{
     const first=draw();
     assert.deepEqual(draw(),first);
     assert.deepEqual(walls.cells,cells);assert.deepEqual(s,ground);
-    if(id==='tunnels')assert.equal(first.length,0);
+    if(id==='tunnels'||id==='tram')assert.equal(first.length,0);
     else assert(first.length>0,id);
     if(id==='blackpine')assert(first.some(c=>c[1]===160));
     labels.push(id+' '+first.length);

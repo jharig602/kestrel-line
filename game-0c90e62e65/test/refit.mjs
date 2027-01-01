@@ -8,7 +8,7 @@ import {galleryDeck,galleryRails} from '../client/render/gallery.js';
 import {Builder} from '../client/render/surface.js';
 let total=0;
 for(const id of mapIds()){
- if(!loadMap(id).land?.entries)continue;
+ if(!loadMap(id).land?.entries||id==='tram')continue;
  const m=loadMap(id),nav=navFor(m);
  const route=(...points)=>{
    const pts=points.map(([x,y,z=0])=>({x:x+.5,y:y+.5,z}));

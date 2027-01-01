@@ -13,13 +13,14 @@ import { compileMap } from '../floors.js';
 import { BODY, MOVE, SIM, RAID } from '../../tuning.js';
 import {places} from './places.js';
 import {buildDistrictGrid} from './district.js';
+import {tramDepot} from './tramDepot.js';
 import {regions} from './longRaids.js';
 
 const cache=new Map(), definitions=new Map();
 export function mapIds(){return Object.keys(places)}
 export function mapDef(id){
   if(!Object.hasOwn(places,id))return null;
-  if(!definitions.has(id))definitions.set(id,buildDistrictGrid(places[id]));
+  if(!definitions.has(id))definitions.set(id,id==='tram'?tramDepot(places[id]):buildDistrictGrid(places[id]));
   return definitions.get(id);
 }
 

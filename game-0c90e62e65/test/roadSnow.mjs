@@ -20,7 +20,7 @@ for(const id of mapIds()){
   const grid=f.surface.slice(),walls=f.walls.cells.slice(),survey=structuredClone(map.land.lines);
   const {snow}=groundCells(map,0),original=snow.slice(),mask=roadSurface(map,0);
   const texture=atlas(map,0,snow),data=texture.image.data;
-  if(id==='tunnels'||id==='blackpine'){
+  if(id==='tunnels'||id==='tram'||id==='blackpine'){
     assert.equal(data,snow);
     assert.equal(texture.format,THREE.RedFormat);
   }else{
