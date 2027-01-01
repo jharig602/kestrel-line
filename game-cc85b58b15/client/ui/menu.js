@@ -72,7 +72,7 @@ import { notices } from "./notices.js";
 import { SQUAD } from '../../shared/tuning.js';
 import { QUESTS, STORY, NIGHT_LINE, MAREN, questsFor, goalText } from '../../shared/data/quests.js';
 import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
-import { ui, handling, audio, setVolume } from '../audio.js';
+import { ui, handling, audio, setVolume, questSound } from '../audio.js';
 import { going, seats, crewFor } from '../../shared/data/crew.js';
 import { KIND_NAME } from '../kinds.js';
 import { readReport, reportDates } from './reportArchive.js';
@@ -127,7 +127,9 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     const token=p?.token;
     const r = await ask(op, args);
     if (r.err) { ui('bad'); note(r.err, 'bad'); draw(); } else if (sound) {
-      if (op==='fit'||op==='strip') { /* The bench plays the fitted part. */ }
+      if (op==='accept'||op==='give'||op==='finish') {
+        if (token===p?.token) questSound(op);
+      } else if (op==='fit'||op==='strip') { /* The bench plays the fitted part. */ }
       else if (sound==='cash') ui(sound);
       else if (Object.hasOwn(gearSounds,op)) handling(gearSounds[op]);
       else if (op==='eat') handling(sound);
@@ -1037,10 +1039,10 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             button?.scrollIntoView({block:'center'});
             button?.focus({preventScroll:true});
           }},'Review hand-in ↓'),
-          s === 'new' && h('button.go', { onclick: () => want('accept', { id: q.id }, 'good') }, 'Take the job'), s === 'ready' && h('button.go.hot', { onclick: async () => {
+          s === 'new' && h('button.go', { onclick: () => want('accept', { id: q.id }) }, 'Take the job'), s === 'ready' && h('button.go.hot', { onclick: async () => {
             const reward = q.chapter && chapters === STORY.length - 1 && !p.wardrobe.owned.includes(POSTMASTER.id);
             const token=p.token;
-            const r = await want('finish', { id: q.id }, 'good');
+            const r = await want('finish', { id: q.id });
             if(!r.err&&token===p.token)rewards=[q,...rewards].slice(0,8);
             if (!r.err && reward) note('Postmaster Case unlocked · Find your next circuit in Contracts', 'good');
           } }, 'Report back'));
@@ -1062,7 +1064,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           portrait(t.id), h('div', {}, h('div.sub', {}, h('b.line-stamp',{},'KL 217'),t.name+'  /  '+t.was),h('h2', {}, q.name),h('span.job-flag',{},label[status(q,s)])),s!=='done'&&pinButton(journal,q,draw)), nextAction, context, q.side==='scav' && h('p.hint',{},greeting(p,t)), h('p.quote', {}, q.text), q.side === 'scav' && s !== 'done' && h('p.hint', {}, 'What you do as a Weasel counts. Things to hand over can come from anywhere, if they were found in a raid.'),
           q.district && s!=='done' && h('p.hint',{},'District stops · Work in any order across raids.'),
           q.district && s!=='done' && q.goals.some(g=>g.do==='cut'||g.do==='restore') && h('p.hint',{},'Use the lightning-bolt panel. If it is already in the requested position, switch it twice.'),
-          s === 'active' && q.goals.filter((g) => g.do === 'give').length > 3 && h('button.small.all'+(alerts.tasks.get(q.id)==='Hand in'?'.deliver':''), { disabled:alerts.tasks.get(q.id)!=='Hand in', onclick: () => want('give', { id: q.id, goal: 'all' }, 'good') }, 'Hand over everything you have'), q.goals.length > 6 && h('div.lab', {}, `On the shelf: ${s === 'done' ? q.goals.length : (prog?.g || []).filter(Boolean).length} of ${q.goals.length}. Each has to be found in a raid`),
+          s === 'active' && q.goals.filter((g) => g.do === 'give').length > 3 && h('button.small.all'+(alerts.tasks.get(q.id)==='Hand in'?'.deliver':''), { disabled:alerts.tasks.get(q.id)!=='Hand in', onclick: () => want('give', { id: q.id, goal: 'all' }) }, 'Hand over everything you have'), q.goals.length > 6 && h('div.lab', {}, `On the shelf: ${s === 'done' ? q.goals.length : (prog?.g || []).filter(Boolean).length} of ${q.goals.length}. Each has to be found in a raid`),
           q.goals.length > 6 ? h('div.shelf', {}, q.goals.map((g, i) => { const there = s === 'done' || prog?.g[i] > 0, d = itemDef(g.item); return h(`div${there ? '.there' : s==='active' && canGive(p,g.item)?'.deliver':''}`, { title: d.desc }, h('img', { src: icon(g.item), alt: '' }), h('span', {}, d.name), h('em', {}, there ? 'On the shelf' : s==='active' && canGive(p,g.item)?'Hand in':'Missing'),!there&&questFinder(p,g,i,findStock)); })) : h('div.goals', {}, q.goals.map((g, i) => { const n = g.n || 1, have = s === 'done' ? n : prog?.g[i] || 0; return h(`div.goal${have >= n ? '.met' : ''}`, {style:'--goal-progress:'+Math.min(100,100*have/n)+'%'}, h('span', {}, goalLine(g),goalNote(p,q,g,have>=n,s)), h('em', {}, `${have}/${n}`), have<n&&questFinder(p,g,i,findStock), g.do === 'give' && s === 'active' && have < n && h('button.small'+(canGive(p,g.item)?'.deliver':''), { disabled:!canGive(p,g.item),title:'Requires a ✓ raid find', onclick: () => want('give', { id: q.id, goal: i }) }, 'Hand in')); })),
           journalMap(q),
           SPECIAL.filter(c=>c.job===q.id).map(c=>h('div.job-context',{},'Exclusive clothing · '+c.name,h('span',{},c.text))),

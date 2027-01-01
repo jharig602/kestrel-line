@@ -1,3 +1,4 @@
+import { createQuestAudio } from './questAudio.js';
 import { manualCycles, fireContacts } from './rifleEffects.js';
 import { fieldAudio } from './fieldAudio.js';
 import { createFoley } from './foley.js';
@@ -551,19 +552,9 @@ export const own = {
   heart(k = 1) { if (!ac) return; const p = place(0, 0.7 * k, 260, 0); play('deep', p, { wobble: 0 }); play('deep', p, { at: 0.17, g: 0.65, wobble: 0 }); },
 };
 
-// A mechanical stamp followed by two bright metallic taps. Merge simultaneous
-// completions, e.g. a visit credited on the same extraction as another goal.
-let nextObjective = 0;
-export function objective() {
-  if (!ac || ac.state !== 'running' || ac.currentTime < nextObjective) return;
-  const t = ac.currentTime, p = place(0, .42, 8400, 0);
-  nextObjective = t + .48;
-  play('tick', p, {g:.52, wobble:0});
-  for (const [delay, f] of [[.025, 1040], [.145, 1560]]) {
-    tone(t+delay, .38, f, f, .34, p);
-    tone(t+delay, .17, f*2.35, f*2.35, .09, p);
-  }
-}
+const questCue = createQuestAudio({ place, play, hiss, tone });
+export function objective() { questCue(ac, 'objective'); }
+export function questSound(op) { questCue(ac, op); }
 
 /** Paper, cloth, and metal boxes. Nothing in a depot plays a tune. */
 export function ui(kind) {
