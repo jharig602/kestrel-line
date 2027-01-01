@@ -110,10 +110,19 @@ function temper(kind, actor) {
   return { ...s, react: s.react * k, aim: s.aim * k, settle: s.settle * k, nerve: clamp(s.nerve + off(11), 0.1, 1), craft: clamp(s.craft + off(12), 0.1, 1), cover: clamp(s.cover + off(13), 0.1, 1) };
 }
 
+// Stable for a given face. These change habits, never the aim or reaction stats.
+const cautious = { burst: -1, exposure: .8, hide: 1.15, reload: .55, flank: .35 };
+const support = { burst: 0, exposure: 1.1, hide: 1, reload: .45, flank: .25 };
+const mobile = { burst: 0, exposure: .9, hide: .9, reload: .5, flank: 1 };
+function habits(actor, kind) {
+  const roll = trait(actor, 17);
+  return kind === 'boss' ? support : roll < .33 ? cautious : roll < .66 ? support : mobile;
+}
+
 export function makeBot(actor, { kind, squad, home = null, leader = null, rng }) {
   const pluck = kind === 'scav' ? BOT.PLUCK[0] + (BOT.PLUCK[1] - BOT.PLUCK[0]) * trait(actor, 1) : Infinity;
   return {
-    actor, kind, squad, home, leader, skill: temper(kind, actor),
+    actor, kind, squad, home, leader, skill: temper(kind, actor), style: habits(actor, kind), report: null,
     // Only for those who work for a player: hires.js.
     employer: null, order: null, freeUntil: 0, softly: 0, called: false,
     pluck, courage: pluck, courageAt: 0, boltedAt: -999, fetched: false, friend: null, posse: null, dash: false, corner: 0, spoils: null, pulledAt: -999,
@@ -328,18 +337,6 @@ function underFire(raid, bot, shooter) {
   if (bot.kind === 'scav' || bot.employer || bot.target || bot.foe?.id === shooter.id || !hostile(raid, bot.actor, shooter)) return;
   bot.foe = { id: shooter.id, x: bot.seen?.x ?? bot.actor.x, y: bot.seen?.y ?? bot.actor.y, at: -999, hx: -99, hy: -99, since: now(raid) };
 }
-/** Whoever one of them is fighting, all of them are. Nobody goes for a walk in the middle of it because it was not them who saw you. */
-function brief(raid, bot) {
-  if (bot.kind === 'scav' || bot.eager || bot.employer || !bot.squad || bot.leaving) return;
-  let news = null;
-  for (const m of raid.bots) {
-    if (m === bot || m.squad !== bot.squad || !m.actor.alive || !m.seen || !m.foe || raid.drivers.get(m.foe.id)?.skill || gap(m.actor, bot.actor) > BOT.STAND.TOLD) continue;
-    if (now(raid) - contact(m) < BOT.STAND.NEWS && (!news || contact(m) > contact(news))) news = m;
-  }
-  if (!news || bot.foe && !raid.drivers.get(bot.foe.id)?.skill && bot.seen && Math.max(contact(bot), bot.heardAt) >= contact(news) - 5) return;
-  bot.heardAt = contact(news); bot.foe = { ...news.foe }; bot.seen = { ...news.seen }; bot.errand = null; bot.looting = null;
-  if (bot.state === 'walk' || bot.state === 'loot' || bot.state === 'idle' || bot.state === 'listen' || bot.state === 'investigate') { bot.path = null; bot.state = 'idle'; bot.until = 0; }
-}
 /** Somewhere else to do it from. Not nearer: they are not in a hurry. Once in a while, right round the side. */
 function shift(raid, bot) {
   const s = bot.seen, a = bot.actor, S = pace(bot); bot.corner = 0;
@@ -474,49 +471,91 @@ function setTarget(raid, bot, other) {
   bot.foe = { id: other.id, x: other.x, y: other.y, at: now(raid), hx: held.hx, hy: held.hy, since: held.since }; bot.blind = 0;
   bot.seen = { x: other.x, y: other.y, z: other.z, at: now(raid), vx: other.vx, vy: other.vy };
   if (fresh) {
-    bot.onTarget = same ? bot.onTarget * 0.6 : 0; bot.rest = 0; shout(raid, bot, SHOUT.SPOT); alertSquad(raid, bot);
+    bot.onTarget = same ? bot.onTarget * 0.6 : 0; bot.rest = 0; bot.burst = 0; shout(raid, bot, SHOUT.SPOT); alertSquad(raid, bot, other.id, bot.seen);
     // Somebody already holding a place shoots from it instead of walking out of it.
     bot.anchor = bot.state === 'pin' || bot.state === 'listen' || bot.state === 'peek' || bot.state === 'camp' ? now(raid) + (stands(raid, bot) ? raid.rng.range(...pace(bot).ANCHOR) : raid.rng.range(4, 8)) : 0;
     bot.fightEnds = now(raid) + raid.rng.range(...RAID.BREAK_OFF);
-    bot.duckAt = now(raid) + raid.rng.range(...(stands(raid, bot) ? pace(bot).LEAN : BOT.LEAN)); bot.errand = null; bot.spots = null; bot.spoils = null;
+    bot.duckAt = now(raid) + bot.style.exposure * raid.rng.range(...(stands(raid, bot) ? pace(bot).LEAN : BOT.LEAN)); bot.errand = null; bot.spots = null; bot.spoils = null;
     // Caught with nothing next to them, nobody stands and thinks. Sideways, or down.
     if (!bot.nook) { bot.strafe = bot.anchor ? 0 : raid.rng.pick([-1, 1]); bot.crouch = !!bot.anchor && kneels(raid, bot); bot.strafeUntil = now(raid) + raid.rng.range(0.5, 1.5); }
     if (!rearm(bot) && getAway(raid, bot, bot.seen)) return;
     if (bot.state !== 'cover') { dropJob(bot); if (!settling(raid, bot) && engage(raid, bot)) return; }
   }
+  if (!fresh && bot.squad && now(raid) - bot.reportedAt > 5) alertSquad(raid, bot, other.id, bot.seen);
   if (bot.state !== 'cover' && bot.state !== 'fix' && !settling(raid, bot)) bot.state = 'fight';
 }
 
-/**
- * Squads talk. A teammate learns roughly where, not exactly who - and what they do about it depends
- * on what the first one is doing: one holds them there, the next goes round.
- */
-function alertSquad(raid, bot) {
+// One short, delayed message per listener. Store a sector at the time of the
+// call. Never read the opponent's position again when delivering the report.
+function sectorOf(raid, at, t) {
+  const sector = (n, limit) => clamp(Math.floor(n / 4) * 4 + 2, .5, limit - .5);
+  return { x: sector(at.x, raid.map.w), y: sector(at.y, raid.map.h), z: at.z, at: t, vx: 0, vy: 0 };
+}
+function alertSquad(raid, bot, id, at, sound = false) {
   if (!bot.squad && !bot.posse) return;
-  let round = 0;
-  for (const mate of raid.bots) {
-    if (mate === bot || !allied(mate, bot) || !mate.actor.alive || isDown(mate) || mate.target || running(mate) || mate.job?.kind === 'heal') continue;
-    if (gap(mate.actor, bot.actor) > 30) continue;
-    // Several contacts can be called in the same tick. Keep moving to
-    // safety, and give a pursuit its normal two-second replanning window.
-    // Direct sight, hits and local danger still take priority over orders.
-    if (mate.path) {
-      if (mate.state==='cover' || mate.state==='rescue') continue;
-      const sameArea = mate.seen && mate.seen.z===bot.seen.z && gap(mate.seen,bot.seen)<5;
-      if ((mate.state==='hunt' || mate.state==='flank') && (sameArea || now(raid)<mate.repath)) continue;
-    }
-    // Already in it, and doing something about it: now they know where, and that is all they needed.
-    if (stands(raid, bot) && mate.kind !== 'scav' && mate.foe?.id === bot.target && inIt(raid, mate) && ['cover', 'hide', 'peek', 'pin', 'flank', 'hunt', 'fix'].includes(mate.state)) { mate.seen = { ...bot.seen }; mate.heardAt = now(raid); continue; }
-    mate.seen = { ...bot.seen }; mate.errand = null; mate.spots = null; dropJob(mate); if (mate.state === 'fix') mate.state = 'idle';
-    if (round < 1 && raid.rng.chance(mate.skill.craft)) {
-      const p = flankOf(raid, mate, bot.seen, bot.actor), path = p && quietRoute(raid, mate, p, bot.seen);
-      if (path && go(raid, mate, p, 'flank', path)) { round++; continue; }
-    }
-    if (stands(raid, bot) && mate.kind !== 'scav') { mate.foe ||= { ...bot.foe }; if (takeCover(raid, mate, bot.seen, BOT.COVER_FAR, { keep: BOT.STAND.KEEP, run: true })) continue; }
-    if (mate.actor.z === bot.seen.z && sees(raid, mate.actor, bot.seen)) { pin(raid, mate, raid.rng.range(4, 7)); continue; }
-    const near = randomPoint(navFor(raid.map), raid.rng, { near: bot.actor, range: 5 });
-    if (!near || !go(raid, mate, near, 'hunt', raid.rng.chance(mate.skill.craft) ? quietRoute(raid, mate, near, bot.seen) : null)) pin(raid, mate, raid.rng.range(4, 7));
+  const t = now(raid), a = bot.actor;
+  if (bot.reportedId === id && t - bot.reportedAt < 2) return;
+  bot.reportedAt = t; bot.reportedId = id;
+  const stand = stands(raid, bot);
+  const from = { x: a.x, y: a.y, z: a.z };
+  const seen = sectorOf(raid, at, t);
+  const call = { from, seen, id, stand, sound, flanked: false };
+  for (const m of raid.bots) {
+    if (m === bot || !allied(m, bot) || !m.actor.alive || m.gone || isDown(m) || m.target || m.report || m.deafUntil > t) continue;
+    const d = gap(a, m.actor);
+    if (sound && (d > BOT.STAND.WAVE || m.foe?.id !== id || posted(m))) continue;
+    if (d > 30 && (!stand || d > BOT.STAND.TOLD || m.kind === 'scav' || m.employer || m.eager)) continue;
+    m.report = { call, due: t + .4 + .5 * trait(m.actor, 18) + d * .005 };
   }
+}
+
+function brief(raid, mate) {
+  const t = now(raid), msg = mate.report;
+  if (!msg || t < msg.due) return;
+  mate.report = null;
+  const { call } = msg, { seen, from, id, stand, sound } = call;
+  if (mate.target || mate.leaving || mate.called || mate.gone || mate.deafUntil > t || running(mate) ||
+      mate.job || mate.saving || mate.windup || mate.state === 'rescue' || mate.state === 'huddle' ||
+      t - seen.at > 2 || mate.truce.get(id) > t || mate.alertUntil > t ||
+      Math.max(contact(mate), mate.heardAt, mate.hurtAt, mate.shotsAt, mate.seen?.at ?? -999) >= seen.at) return;
+  if (sound && mate.foe?.id !== id) return;
+  // New reports cannot repeatedly reroll a route or interrupt a withdrawal.
+  const sameArea = mate.seen?.z === seen.z && gap(mate.seen, seen) < 5;
+  if (mate.state === 'cover' || mate.path && (mate.state === 'hunt' || mate.state === 'flank') &&
+      (sameArea || t < mate.repath)) return;
+  const busy = mate.foe?.id === id && inIt(raid, mate) && ['hide', 'peek', 'pin', 'flank', 'hunt'].includes(mate.state);
+  mate.heardAt = seen.at;
+  mate.seen = { ...seen };
+  if (sound) {
+    if (mate.nook && gap(mate.nook.from, seen) > 8) mate.nook = null;
+    if (mate.state === 'hide') mate.until = Math.min(mate.until, t + raid.rng.range(1, 3));
+    return;
+  }
+  // Associate a report with a squad pursuit, never with the shooter's own
+  // recognition, ready bonus, held grenade timer or direct target lock.
+  if (stand && mate.kind !== 'scav' && mate.foe?.id !== id)
+    mate.foe = { id, x: seen.x, y: seen.y, at: -999, hx: -99, hy: -99, since: t };
+  if (busy || mate.state === 'peek') return;
+  mate.errand = null; mate.spots = null; mate.looting = null; mate.handsIn = false;
+  if (gap(mate.actor, from) > 30) {
+    if (['walk', 'idle', 'loot', 'investigate'].includes(mate.state)) {
+      wait(raid, mate, raid.rng.range(1, 2), 'listen');
+      mate.look = Math.atan2(seen.y - mate.actor.y, seen.x - mate.actor.x);
+    }
+    return;
+  }
+  if (!call.flanked && raid.rng.chance(mate.style.flank * mate.skill.craft) &&
+      !raid.bots.some(m => m !== mate && allied(m, mate) && m.actor.alive && m.state === 'flank')) {
+    const p = flankOf(raid, mate, seen, from), path = p && quietRoute(raid, mate, p, seen);
+    if (path && go(raid, mate, p, 'flank', path)) { call.flanked = true; return; }
+  }
+  if (stand && mate.kind !== 'scav' && takeCover(raid, mate, seen, BOT.COVER_FAR, { keep: BOT.STAND.KEEP, run: true })) return;
+  if (mate.actor.z !== seen.z || !sees(raid, mate.actor, seen)) {
+    const near = randomPoint(navFor(raid.map), raid.rng, { near: from, range: 5 });
+    if (near && go(raid, mate, near, 'hunt', raid.rng.chance(mate.skill.craft) ? quietRoute(raid, mate, near, seen) : null)) return;
+  }
+  pin(raid, mate, raid.rng.range(4, 7));
+  mate.volley = 0; // Listen and watch first, no automatic fire on a callout.
 }
 
 export function hurtLevel(h) {
@@ -553,16 +592,16 @@ function roomFor(raid, bot, at) {
  */
 function keepTrack(raid, bot, s, source) {
   if (bot.foe?.id !== source.id || bot.kind === 'scav' || bot.employer || !inIt(raid, bot)) return;
-  const t = now(raid), at = { x: s.x, y: s.y, z: s.z ?? bot.actor.z }; clue(raid, bot, at, t);
-  for (const m of raid.bots) {
-    if (m !== bot && (m.squad !== bot.squad || !bot.squad || !m.actor.alive || isDown(m) || m.target || posted(m) || m.foe?.id !== source.id || gap(m.actor, bot.actor) > BOT.STAND.WAVE)) continue;
-    m.heardAt = t;
-    if (!m.seen || m.seen.z === at.z && gap(m.seen, at) < BOT.STAND.MOVED) continue;
-    m.seen = { ...m.seen, ...at, vx: 0, vy: 0 };
-    // That corner looks out on where you were.
-    if (m.nook && gap(m.nook.from, at) > 8) m.nook = null;
-    if (m.state === 'hide' && !m.job) m.until = Math.min(m.until, t + raid.rng.range(1, 3));
-  }
+  const t = now(raid), at = { x: s.x, y: s.y, z: s.z ?? bot.actor.z };
+  // A hunt has a shared trail. Delay the marker too, or it bypasses the radio.
+  if (!bot.pendingClue && bot.squad && raid.hunts?.has(bot.squad))
+    bot.pendingClue = { id: source.id, seen: sectorOf(raid, at, t) };
+  alertSquad(raid, bot, source.id, at, true);
+  bot.heardAt = t;
+  if (bot.seen.z === at.z && gap(bot.seen, at) < BOT.STAND.MOVED) return;
+  bot.seen = { ...bot.seen, ...at, vx: 0, vy: 0 };
+  if (bot.nook && gap(bot.nook.from, at) > 8) bot.nook = null;
+  if (bot.state === 'hide' && !bot.job) bot.until = Math.min(bot.until, t + raid.rng.range(1, 3));
 }
 
 /** Called for every sound this bot can actually hear. */
@@ -1017,7 +1056,12 @@ function decide(raid, bot) {
   const hurt = hurtLevel(a.health);
   const bleeding = PARTS.some((p) => a.health.parts[p].bleed === BLEED.HEAVY);
   if (bot.posse && t > bot.posse.until) bot.posse = null;
-  if (!bot.target) brief(raid, bot);
+  if (bot.pendingClue && t - bot.pendingClue.seen.at >= .6) {
+    const { id, seen } = bot.pendingClue;
+    bot.pendingClue = null;
+    if (bot.foe?.id === id && t - seen.at < 2) clue(raid, bot, seen, seen.at);
+  }
+  if (bot.report) brief(raid, bot);
   succeed(raid, bot); if (!bot.wasTeam && bot.squad && !bot.employer && raid.bots.some((m) => m !== bot && m.squad === bot.squad)) bot.wasTeam = true;
   if (!spent(bot)) bot.spentAt = 0; else if (!bot.spentAt && !bot.target) { if (!rearm(bot)) bot.spentAt = t; }
   if (running(bot)) {
@@ -1064,7 +1108,7 @@ function decide(raid, bot) {
     if (t > bot.duckAt && bot.seen) {
       // Somebody is moving on the strength of them keeping heads down. Hold on a little.
       if (!dry && hurt < 0.35 && t - bot.hurtAt > 1.5 && raid.rng.chance(0.6) && covering(raid, bot)) { bot.duckAt = t + BOT.COVERING; return; }
-      const stand = stands(raid, bot); bot.duckAt = t + raid.rng.range(...(stand ? pace(bot).LEAN : BOT.LEAN));
+      const stand = stands(raid, bot); bot.duckAt = t + bot.style.exposure * raid.rng.range(...(stand ? pace(bot).LEAN : BOT.LEAN));
       // Nobody is shooting back. No sense in hiding from that.
       if (!dry && t - bot.alarmAt > BOT.UNANSWERED && raid.rng.chance(bot.skill.nerve * (stand ? pace(bot).STAY : 1))) return;
       const n = bot.nook;
@@ -1120,7 +1164,7 @@ function decide(raid, bot) {
   switch (bot.state) {
     case 'cover':
       // Wait here for the magazine, or for a moment, then lean out where there is a place to lean.
-      wait(raid, bot, bot.lieLow || raid.rng.range(...(stands(raid, bot) ? pace(bot).DUCK : BOT.DUCK)), 'hide'); bot.lieLow = 0;
+      wait(raid, bot, bot.lieLow || bot.style.hide * raid.rng.range(...(stands(raid, bot) ? pace(bot).DUCK : BOT.DUCK)), 'hide'); bot.lieLow = 0;
       // With no corner to lean from, watch the way in on that side, not the back of the wall.
       if (!bot.nook) bot.look = openWay(raid, a, bot.seen ? Math.atan2(bot.seen.y - a.y, bot.seen.x - a.x) : null);
       coverMe(raid, bot);
@@ -1142,7 +1186,7 @@ function decide(raid, bot) {
         if (n && t - bot.hurtAt < pace(bot).STUNG[1] * 2) bot.corner = 9;
         // Nothing from them for a good while. Now somebody goes to see, the long way round.
         if (t - contact(bot) > pace(bot).PRESS && !posted(bot) && !theirTurn(raid, bot) && raid.rng.chance(bot.skill.nerve) && shift(raid, bot)) { coverMe(raid, bot); return; }
-        if (n && t < n.until && ++bot.corner <= pace(bot).LOOKS && go(raid, bot, n.peek, 'peek', [n.peek])) { bot.look = Math.atan2(n.from.y - a.y, n.from.x - a.x); return; }
+        if (n && t < n.until && ++bot.corner <= (bot.style === cautious || t - bot.alarmAt < 8 ? 1 : pace(bot).LOOKS) && go(raid, bot, n.peek, 'peek', [n.peek])) { bot.look = Math.atan2(n.from.y - a.y, n.from.x - a.x); return; }
         // One moves, the rest watch. Whoever has the view puts it to use.
         const stay = theirTurn(raid, bot);
         if ((!n || stay) && stepOut(raid, bot, hurt)) return;
@@ -1401,6 +1445,15 @@ function patrolDue(raid, bot, t) {
   return false;
 }
 
+// Stagger discretionary reloads, including commands issued on the same tick.
+// Empty guns and stoppages always get immediate service.
+function canTopUp(raid, bot) {
+  if (!bot.squad || bot.actor.weapon.mag <= 2) return true;
+  return !raid.bots.some(m => m !== bot && allied(m, bot) && m.actor.alive && !m.gone &&
+    !isDown(m) && bot.actor.z === m.actor.z && gap(m.actor, bot.actor) < 15 &&
+    (m.actor.weapon?.reloading > 0 || m.reloadTick === raid.world.tick));
+}
+
 /** One tick of one bot. Returns its command. */
 export function driveBot(raid, bot) {
   const a = bot.actor, t = now(raid), dt = SIM.DT;
@@ -1541,7 +1594,7 @@ export function driveBot(raid, bot) {
     if (bot.rest > 0) bot.rest -= dt;
     else if (fresh && onIt && w.mag > 0 && !w.reloading && !squadInTheWay(raid, bot, a.aim, d)) {
       const auto = w.mode === FIRE_MODE.AUTO, threes = w.mode === FIRE_MODE.BURST;
-      if (bot.burst <= 0) bot.burst = auto ? raid.rng.int(...bot.skill.burst) + (d < 8 && o.kind !== 'player' ? 3 : 0) : threes ? def.burst : 1;
+      if (bot.burst <= 0) bot.burst = auto ? Math.max(2, raid.rng.int(...bot.skill.burst) + bot.style.burst - (d > 25 ? 1 : 0)) + (d < 8 && o.kind !== 'player' ? 3 : 0) : threes ? def.burst : 1;
       if (auto && bot.burst > 3 && lowOnRounds(bot)) bot.burst = 2;
       // Feet still, gun still, then the trigger.
       if (bot.state === 'fight' && !bot.path && d > AIMING.POINT_BLANK) { cmd.mx *= AIMING.PLANT; cmd.my *= AIMING.PLANT; }
@@ -1568,7 +1621,11 @@ export function driveBot(raid, bot) {
       else { if (w.mode === FIRE_MODE.AUTO || !bot.pull) cmd.buttons |= BTN.FIRE; bot.pull = !bot.pull; }
     }
   }
-  if (w && !w.reloading && !bot.job && (w.mag === 0 || (!bot.target && !dashing && w.mag < def.magSize * 0.5 && worthReloading(bot)))) cmd.buttons |= BTN.RELOAD;
+  if (w && !w.reloading && !bot.job && (w.mag === 0 || (!bot.target && !dashing && !(cmd.buttons & BTN.FIRE)
+      && w.mag < def.magSize * bot.style.reload && worthReloading(bot) && canTopUp(raid, bot)))) {
+    cmd.buttons |= BTN.RELOAD;
+    if (a.reserve !== 0) bot.reloadTick = raid.world.tick;
+  }
 
   a.leans = leaning(raid, bot);
   if (a.leans) {
