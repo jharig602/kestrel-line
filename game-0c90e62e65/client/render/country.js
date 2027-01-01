@@ -118,6 +118,19 @@ export function country(map,wild,hash,land){
       if(!wet[index(u,v)]){wet[i]=0;heights[i]=-.035}
     }
     heights[i]=backdrop(map,x,y,heights[i],wet[i],lane);
+    // Match dry deck corners exactly so the vertical skirt cannot catch
+    // the light through a narrow gap, especially at the southern edge.
+    if(map.land&&!mine&&!dist[i]&&!wet[i])heights[i]=0;
+  }
+  // Carry the traversable grade through the last corner of each signed
+  // cell, then roll up to the adjacent hills instead of a square trench.
+  for(const {x,y,dx,dy,from,to} of map.grid.border?.sites||[]){
+    for(let d=1;d<=15;d++)for(let a=from-4;a<=to+5;a++){
+      const i=index(dx?x+dx*d+(dx<0?1:0):a,dy?y+dy*d+(dy<0?1:0):a);
+      if(wet[i])continue;
+      const t=Math.min(1,Math.max(0,(d-9)/6,(from-a)/4,(a-to-1)/4));
+      heights[i]=-.035+(heights[i]+.035)*t*t*(3-2*t);
+    }
   }
   // Use the terrain's triangle split for every footing.
   if(land)outskirts(map,land,hash,(x,y)=>{
@@ -127,6 +140,10 @@ export function country(map,wild,hash,land){
     return {h:at(heights),wet:at(wet)};
   });
   const sheet=new Builder(),lookup=new Int32Array(W*H).fill(-1);
+  // Signed lateral metres and surveyed width interpolate across the
+  // centre of a bend. Keep both water coordinates free for the shore.
+  const profile={};
+  if(!mine)sheet.approach=[];
   const far=(a,b)=>id==='checkpoint'?a:a===-R+1?a-96:a===b+R-1?a+96:a;
   function vertex(x,y){
     const i=index(x,y);
@@ -142,6 +159,11 @@ export function country(map,wild,hash,land){
     const lane=lanes[i],hard=yard(map,x,y);
     sheet.uv.push(wet[i],wet[i]>0?Math.min(12,dist[i]):hard?-1.3:
       lane<2?Math.max(-1,Math.min(0,(lane-.68)*.68)):Math.min(12,dist[i]));
+    if(sheet.approach){
+      const edge=approach(map,x,y,profile);
+      if(edge<3&&!hard&&!wet[i])sheet.approach.push(profile.offset,profile.width);
+      else sheet.approach.push(0,0);
+    }
     const shade=.94+.095*roll(x*.37,y*.42);
     sheet.c.push(shade,shade,shade);
     return lookup[i]=n;

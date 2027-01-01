@@ -1,6 +1,6 @@
 // The signed perimeter remains the gameplay boundary. Everything farther out
 // is a low-detail, continuous valley with two routes out to the rail port.
-import {THREE,matrixAt} from './surface.js';
+import {THREE} from './surface.js';
 const hash=(x,z)=>{const a=Math.sin(x*127.1+z*311.7)*43758.5453;return a-Math.floor(a)};
 const clamp=t=>Math.min(1,Math.max(0,t)),S=t=>clamp(t)**2*(3-2*clamp(t));
 const dist=(x,z)=>Math.max(0,-x,x-240,-z,z-144);
@@ -22,7 +22,7 @@ export function leaveClear(x,z){
 }
 const rgb=c=>new THREE.Color(c).toArray();
 const side=[-1,1];
-export function horizon(b,wild){
+export function horizon(b,wild,village=b){
  const top=(x,z)=>valleyHeight(x,z)-.018;
  const box=(x,z,w,d,h,c)=>b.box(x,top(x,z)-2,z,w,h+2,d,c);
  
@@ -46,6 +46,16 @@ export function horizon(b,wild){
  for(const s of side){
   for(let i=0;i<212;i+=4){
     const x=s>0?239+i:-3-i;
+    // The near 39 metres belong to the textured, graded country mesh.
+    if(i<36){
+      if(i%16===0&&i)for(const t of side){
+        const z=roadZ(x)+5.43*t;
+        village.box(x,-.14,z,.12,1.15,.14,'#ddd9c6');
+        village.box(x,.74,z,.13,.18,.15,'#273338');
+        village.box(x,.79,z,.14,.08,.16,'#edad42');
+      }
+      continue;
+    }
     const P=(q,z,h)=>[q,h,roadZ(q)+z];
     for(const [z,h,w,c] of [[0,-.055,10.2,'#44464a'],[-4.5,.08,.1,'#e5ddc6'],[4.5,.08,.1,'#e5ddc6'],[0,.09,.11,'#ded9c2']]){
       const x1=x+(!z&&h>0?2:4);
@@ -67,20 +77,13 @@ export function horizon(b,wild){
     b.quad(p(z,-1.18),p(z+4,-1.18),p(z+4,1.18),p(z,1.18),[0,1,0],Array(4).fill([.5,.5]),rgb(i%6?'#af934e':'#78613a'));
    }
  }
- const tile=['#8c4431','#534740','#9f6451','#60636b'],white='#ccb899';
+ // Small masonry cottages above North Road. The near row uses the
+ // district's weathered prop material, including snow on upward faces.
  for(let i=0;i<6;i++)for(let j=0;j<2;j++){
-   const x=19+i*13.3+4*hash(j,i),z=-6-j*13-4*hash(i,j);
    if(i===3&&!j)continue;
-   box(x,z,9,6,4.46,white);
-   for(const s of side){
-    const col=tile[(i+3*j)%4],H=top(x,z)+5.285;
-    const m=new THREE.Matrix4().makeRotationX(s*.493).scale(new THREE.Vector3(10,.24,4.12)).setPosition(x,H,z+s*1.77);
-    b.add(new THREE.BoxGeometry(),m,col);
-    b.box(x,top(x,z)+4.35,z,8.92,.56,4.65,col);
-    if(s>0)b.box(x+2.2,H,z+.71,.61,1.67,.69,'#803e2f');
-    for(let m=-1;m<=1;m++)b.box(x+m*2.77,top(x,z)+1.91,z+3.06*s,1,1.5,.12,'#35332b');
-   }
-   wild.tree(x+6,z+2,top(x+6,z+2),true);
+   const x=19+i*13.3+4*hash(j,i),z=-6-j*13-4*hash(i,j);
+   cottage(village,x,top(x,z),z,i+3*j);
+   wild.tree(x+6,z+2,top(x+6,z+2),j>0);
    if(i%2||j)wild.tree(x-3,z-6,top(x-3,z-6),true);
  }
  // Freight Yard skyline down the railway, with container stacks and rail cranes.
@@ -94,4 +97,52 @@ export function horizon(b,wild){
   b.box(x+16,h+8,z,.11,15,.13,'#222221');
   for(let j=0;j<6;j++)box(x+j*3.1,z+9,2.8,8,2.48+2.15*(j%3),['#954a33','#384d5d','#a98147'][j%3]);
  }
+}
+
+function cottage(b,x,a,z,variant){
+ const roof=['#884436','#514844','#975e49','#60636b'][variant%4];
+ const plaster=['#c6b895','#bdac8c','#c4beb0'][variant%3];
+ const trim='#584939',tin='#565d5d',pale='#dbd2b9',brick='#824939';
+ const box=(u,v,d,w,h,l,c)=>b.box(x+u,a+v,z+d,w,h,l,c);
+ box(0,-2,0,9,6.46,6,plaster);
+ box(0,-1.73,0,9.14,2.18,6.14,'#72695d');
+ box(0,.45,0,9.18,.11,6.18,'#9e9481');
+ for(let i=0;i<10;i++)box(0,4.45+i*.17,0,8.94,.18,5.98-i*.59,plaster);
+ const ridge=6.25;
+ for(const s of side){
+   const m=new THREE.Matrix4();
+   m.makeRotationX(s*.493).scale(new THREE.Vector3(10,.19,4.12)).setPosition(x,a+5.285,z+s*1.77);
+   b.add(new THREE.BoxGeometry(),m,roof);
+   box(0,4.28,s*3.55,10.05,.17,.16,trim);
+   box(0,4.22,s*3.65,10.05,.11,.13,tin);
+   for(let i=-7;i<=7;i++){
+     const u=x+i*.696;
+     b.limb([u,a+4.39,z+s*3.61],[u,a+ridge+.105,z],.048,'#624b41');
+   }
+   for(const q of side){
+     box(q*4.33,-.45,s*3.09,.12,4.73,.12,tin);
+     box(q*4.33,4.15,s*3.34,.12,.1,.56,tin);
+     for(const v of [.85,2.96])box(q*4.33,v,s*3.09,.165,.055,.17,'#322d28');
+     const u=q*2.62;
+     box(u,1.2,s*3.04,1.42,1.78,.14,trim);
+     box(u,1.29,s*3.13,1.22,1.57,.055,'#283b42');
+     box(u,2.22,s*3.16,1.17,.59,.024,'#53656a');
+     box(u,1.26,s*3.19,.065,1.61,.066,pale);
+     box(u,2.17,s*3.19,1.26,.074,.065,pale);
+     box(u,1.12,s*3.14,1.65,.11,.4,'#afa598');
+     for(const t of side)box(u+.91*t,1.24,s*3.07,.34,1.7,.12,variant%2?'#4b5a53':'#704735');
+   }
+ }
+ box(0,ridge,0,10.08,.18,.26,tin);
+ box(2.14,5.5,1,.63,1.64,.71,brick);
+ box(2.14,5.91,1,.79,.16,.87,tin);
+ box(2.14,7.09,1,.81,.14,.86,'#bbb19f');
+ for(const t of side)box(2.14+t*.16,7.23,1,.24,.23,.26,'#493d38');
+ box(0,.28,3.09,1.46,2.5,.18,trim);
+ box(0,.31,3.19,1.19,2.29,.08,'#3a514e');
+ box(0,1.88,3.25,.84,.49,.05,'#223033');
+ box(.42,1.35,3.27,.14,.065,.11,'#c99e59');
+ box(0,2.87,3.58,2.14,.16,1.45,tin);
+ for(const t of side)b.limb([x+t*.84,a+2.19,z+3.11],[x+t*.84,a+2.88,z+4.1],.091,trim);
+ for(let i=0;i<4;i++)box(0,-2,3.46+i*.33,1.84,2.3-i*.16,.39,'#968e80');
 }

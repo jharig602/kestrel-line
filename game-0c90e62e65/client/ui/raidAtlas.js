@@ -1,3 +1,4 @@
+import {liveSurvey,surveyWeather} from './liveSurvey.js';
 import { squadPins,playerBadges } from './squadPins.js';
 import { cutaway } from './cutaway.js';
 import { questInk } from './questSignals.js';
@@ -48,8 +49,8 @@ export function indicator(p,w,h){
   return {x:a+dx*t,y:b+dy*t,angle:Math.atan2(dy,dx),outside:true};
 }
 
-// Reproject scenery only when the camera or floor changes.
-function scenery(g,w,h,cam,chart,map,sector){
+// Reproject scenery only when the camera, floor or visible ground conditions change.
+function scenery(g,w,h,cam,chart,map,sector,overlay){
   const {k,dx,dy}=cam;
   const river=['freight','mill','blackpine'].includes(map.id);
   const bg=g.createLinearGradient(0,0,w,h);
@@ -60,6 +61,7 @@ function scenery(g,w,h,cam,chart,map,sector){
     for(let y=0;y<h;y+=7)for(let x=(y*137)%69;x<w;x+=53)g.fillRect(x,y,4+(23*x+y)%18,.8);
   }
   if(chart.canvas)g.drawImage(chart.canvas,dx+k*chart.x,dy+k*chart.y,k*chart.w,k*chart.h);
+  if(overlay)g.drawImage(overlay,dx+k*chart.x,dy+k*chart.y,k*chart.w,k*chart.h);
   plotBorder(g,map,cam,w,h);
   chart.slice?.draw(g,cam);
   if(sector){
@@ -293,7 +295,9 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   return hits;
 }
 
-export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],board=null,channel=null,section,renderIcon){
+export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],board=null,channel=null,section,renderIcon,view=null){
+  const overlay=liveSurvey(map),conditions=h('small.survey-weather');
+  let weather;
   exits=exits.map(e=>({...e}));
   let pins=[],picked,walks,panel;
   function prepare(list){
@@ -380,7 +384,7 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
       h('div.chart-controls',{},minus,ratio,plus,reset,!board&&home,toggle,areas.length>0&&boss)),
     board?.side || h('aside.legend',{},
       h('div.chart-title',{},h('b.line-stamp',{},'KL 217'),me?.sector?'WEASEL SECTOR':'LINE SURVEY'),h('h3',{},map.name),
-      h('div.atlas-tools',{},scope,h('small.live-route')),team,
+      view&&map.light!=='dark'&&map.id!=='practice'&&conditions,h('div.atlas-tools',{},scope,h('small.live-route')),team,
       panel?.root,
       h('div.chart-key',{},h('span',{},'➤ You'),h('span',{},'↕ Stairs'),h('span',{'data-track':'story'},'★ Story'),h('span',{'data-track':'contractor'},'◆ Viper'),h('span',{'data-track':'scav'},'◆ Weasel'),h('span',{},'● Activity')),
       areas.length>0&&hint,
@@ -435,6 +439,10 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
   function redraw(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
+    const next=surveyWeather(map,view);
+    if(weather?.key!==next?.key)dirty=true;
+    if(weather?.label!==next?.label)conditions.textContent=next?.label||'';
+    weather=next;
     if(!dirty&&width===w&&height===h)return;
     dirty=false;width=w;height=h;
     const dpr=Math.min(2,devicePixelRatio||1,Math.sqrt(3000000/(w*h)));
@@ -452,10 +460,10 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     level.textContent=board&&z?source+' · '+floorName(z):source;
     cam=camera(bounds,w,h,zoom,focus);focus=cam;
     const sector=me?.sector||board?.sector;
-    const key=[w,h,dpr,cam.dx,cam.dy,cam.k,sector?.edge,sector?.axis].join('/');
+    const key=[w,h,dpr,cam.dx,cam.dy,cam.k,sector?.edge,sector?.axis,weather?.key].join('/');
     if(backdrop?.chart!==chart||backdrop.key!==key){
       bg.setTransform(dpr,0,0,dpr,0,0);
-      step=scenery(bg,w,h,cam,chart,map,sector);backdrop={chart,key};
+      step=scenery(bg,w,h,cam,chart,map,sector,overlay(chart,weather));backdrop={chart,key};
     }
     const marks=board?.orders??(!scope.value?tasks:tasks.filter(t=>t.pin?.pinned||
       (scope.value==='pinned'?t.starred:scope.value==='quests'?t.kind==='quest':t.kind!=='quest')));
