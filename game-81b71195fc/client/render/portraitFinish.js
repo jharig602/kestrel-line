@@ -3,7 +3,7 @@
 import { THREE as T } from './surface.js';
 import { fieldCloth } from './fieldCloth.js';
 
-const varying='varying vec3 clothPoint; varying float clothKind; varying float stubble;\n';
+const varying='varying vec3 clothPoint; varying float clothKind; varying float materialV;\n';
 const detail=`
 uniform sampler2D portraitDepth;
 uniform vec2 portraitPixel;
@@ -41,6 +41,35 @@ float skinPatch(vec2 p){
   return mix(mix(dyeNoise(vec3(q,1.)),dyeNoise(vec3(q+vec2(1.,0.),1.)),f.x),
              mix(dyeNoise(vec3(q+vec2(0.,1.),1.)),dyeNoise(vec3(q+vec2(1.),1.)),f.x),f.y)-.5;
 }
+
+// Distance in iris radii. Keep all boundaries on the same continuous
+// cornea and filter them using the footprint of an inspection pixel.
+vec3 eyeLight(vec3 p,vec3 pigment,vec3 ref,float gap,float width,float shade){
+  vec2 q=vec2(abs(p.z)-.0319,p.y-1.56825-.00042*sign(p.z))/.00595;
+  float r=length(q);
+  float aa=clamp(width*95.,.038,.42);
+  float angle=atan(q.y,q.x+.00001);
+  float rays=sin(angle*21.+r*2.6)*cos(angle*9.-r*4.);
+  float fibre=(rays*.34+skinPatch(q*19.)*.38)*(1.-smoothstep(.00035,.00125,width));
+  float ring=1.-smoothstep(.72,1.03,r);
+  vec3 colour=pigment*(.29+ring*(.77+fibre-.51*q.y));
+  colour+=vec3(.049,.028,.007)*(1.-smoothstep(.45,.78,r));
+  colour=mix(vec3(.004,.0035,.003),colour,smoothstep(.41-aa,.41+aa,r));
+  float corner=smoothstep(.89,2.38,abs(q.x));
+  float duct=1.-smoothstep(-2.29,-1.69,q.x);
+  vec3 white=mix(vec3(.32,.3,.26),vec3(.23,.099,.079),corner*.65+duct*.35);
+  colour=mix(colour,white,smoothstep(1.-aa,1.+aa,r));
+  float upper=smoothstep(.28,.97,gap);
+  colour*=(.8-.58*upper-.32*corner)*(.7+.3*shade);
+  // Studio key and fill. Their positions on the eye shift as it turns.
+  float key=length((ref.xy-vec2(-.438,.32))*vec2(.82,1.));
+  float fill=length(ref.xy-vec2(.48,.19));
+  float highlight=1.-smoothstep(.049,.197+aa*.36,key);
+  colour+=vec3(1.,.94,.84)*(.94*highlight+.122*(1.-smoothstep(.02,.116,fill)))*smoothstep(.05,.5,ref.z);
+  colour+=vec3(.019,.028,.039)*smoothstep(.03,.45,ref.y)*(1.-upper);
+  colour+=vec3(.105,.079,.061)*(1.-smoothstep(.018,.105,gap))*(1.-corner);
+  return colour;
+}
 `;
 
 export function portraitFinish(mat,target,cam){
@@ -56,7 +85,7 @@ export function portraitFinish(mat,target,cam){
       portraitRange:{value:cam.far-cam.near}
     });
     shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nclothPoint=position; clothKind=uv.x; stubble=uv.y;');
+      '#include <begin_vertex>\nclothPoint=position; clothKind=uv.x; materialV=uv.y;');
     shader.fragmentShader=varying+fieldCloth+detail+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec3 p=clothPoint;
@@ -68,6 +97,7 @@ export function portraitFinish(mat,target,cam){
       float visor=lens*smoothstep(.045,.092,p.x);
       float hair=1.-smoothstep(.025,.1,abs(clothKind-2.4));
       float cornea=1.-smoothstep(.025,.1,abs(clothKind-2.2));
+      float stubble=materialV*(1.-cornea);
       float grain=dyeNoise(floor(p*620.))-.5;
       // Short fibres sweep across the skull. Keep the pattern in
       // bind space and fade subpixel strands on small roster cards.
@@ -103,27 +133,38 @@ export function portraitFinish(mat,target,cam){
       float soil=(1.-smoothstep(.065,.36,p.y+grain*.085))*(.5+.5*sin(u*52.+3.*sin(p.z*75.)));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.106,.073,.043),soil*(.20+grain*.18));
       float cheek=1.-smoothstep(.005,.032,length(vec2(abs(p.z)-.042,p.y-1.536)));
-      float face=skin*(1.-cornea)*smoothstep(1.435,1.49,p.y)*smoothstep(.018,.063,p.x);
-      float orbit=1.-smoothstep(.006,.027,length(vec2(abs(p.z)-.034,(p.y-1.569)*1.55)));
+      float face=skin*(1.-cornea)*(1.-hair)*smoothstep(1.435,1.49,p.y)*smoothstep(.018,.063,p.x);
+      float orbit=1.-smoothstep(.009,.032,length(vec2(abs(p.z)-.034,(p.y-1.569)*1.55)));
       float jaw=1.-smoothstep(1.47,1.516,p.y+grain*.009);
-      diffuseColor.rgb*=mix(vec3(1.),vec3(1.025,.978,.95)+grain*.066+cheek*vec3(.085,-.044,-.058),skin);
-      diffuseColor.rgb*=1.-face*(orbit*.19+jaw*(.065+grain*.1));
+      diffuseColor.rgb*=mix(vec3(1.),vec3(1.025,.978,.95)+grain*.032+cheek*vec3(.043,-.013,-.025),skin);
+      diffuseColor.rgb*=1.-face*(orbit*.255+jaw*(.065+grain*.1));
       diffuseColor.rgb*=1.+hair*(.22*grain+closeUp*fibre*.75);
       diffuseColor.rgb*=1.+skin*stubble*(-.32+whiskers*.78*closeUp);
       float pores=dyeNoise(floor(p*1200.))-.5;
-      float freckle=dyeNoise(floor(p*144.+grain*.2))-.5;
-      diffuseColor.rgb*=1.+face*(.14*freckle+.095*pores*closeUp);
+      diffuseColor.rgb*=1.+face*(.067*pores*closeUp);
       diffuseColor.rgb*=1.-face*.16*smoothstep(.04,.074,abs(p.z));
       float tissue=face*(1.-stubble);
       float nose=(1.-smoothstep(.008,.024,abs(p.z)))*(1.-smoothstep(.006,.027,abs(p.y-1.53)));
       float lowerLid=orbit*smoothstep(1.543,1.559,p.y)*(1.-smoothstep(1.56,1.567,p.y));
       if(tissue>.01){
-        vec2 uv=vec2(p.z+p.x*.24,p.y);
+        vec2 uv=vec2(p.z+p.x*.24,p.y)+vec2(.14,-.08)*dye.r;
         float blush=skinPatch(uv*83.)+.62*skinPatch(uv*215.);
         float sun=skinPatch(uv*388.+blush*.34);
-        diffuseColor.rgb*=1.+tissue*(blush*vec3(.14,.056,.026)+sun*.085
-          +nose*vec3(.1,-.083,-.095)-lowerLid*vec3(.26,.33,.24));
-        diffuseColor.rgb*=1.-.27*tissue*cheek*smoothstep(.28,.5,sun);
+        diffuseColor.rgb*=1.+tissue*(blush*vec3(.132,.075,.046)+sun*.047
+          +nose*vec3(.1,-.083,-.095)-lowerLid*vec3(.095,.16,.135));
+        float pigment=smoothstep(.28,.46,sun)*smoothstep(-.06,.4,blush);
+        float lateral=abs(p.z);
+        float furrow=p.y-1.556-.0026*sin(91.*lateral)-.003*smoothstep(.034,.054,lateral);
+        float lidCrease=1.-smoothstep(.0001,.0021,abs(furrow+sun*.00074));
+        float eyeBag=1.-smoothstep(.004,.023,abs(lateral-.033));
+        float crease=lidCrease*eyeBag;
+        float smile=lateral-.018-(1.524-p.y)*.37;
+        crease+=.74*(1.-smoothstep(.0003,.0038,abs(smile+.00064*sun)))
+          *(1.-smoothstep(.004,.022,abs(p.y-1.509)));
+        float browBone=smoothstep(1.566,1.578,p.y)*orbit;
+        diffuseColor.rgb*=1.-tissue*(crease*vec3(.19,.24,.24)+browBone*.36);
+        diffuseColor.rgb*=1.+tissue*(.065*skinPatch(uv*162.)+.036*pores*closeUp);
+        diffuseColor.rgb*=1.-tissue*cheek*pigment*vec3(.22,.33,.39);
       }
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
@@ -131,7 +172,7 @@ export function portraitFinish(mat,target,cam){
       roughnessFactor=mix(roughnessFactor,.59+.065*grain,skin);
       roughnessFactor+=cloth*(wear*.07-.035)-nap*.17;
       roughnessFactor=mix(roughnessFactor,.66+.19*fibre,hair);
-      roughnessFactor-=tissue*(.06*nose+.024*cheek);
+      roughnessFactor-=tissue*(.106*nose+.053*cheek+.054*smoothstep(1.581,1.604,p.y)-.075*orbit);
       roughnessFactor=mix(roughnessFactor,.44,cornea);
       roughnessFactor=mix(roughnessFactor,.16,lens);
     `).replace('#include <normal_fragment_maps>',`
@@ -144,7 +185,7 @@ export function portraitFinish(mat,target,cam){
       vec2 slope=vec2(dFdx(fold),dFdy(fold))*.00125*stress;
       vec3 grad=(slope.x*tx+slope.y*ty)*sign(jacobian)/max(1.e-8,abs(jacobian));
       normal=normalize(normal+cloth*grad);
-      float bump=(knit*weave*.000075+pores*.000063*face+fibre*.00012*hair+whiskers*.000088*skin*stubble);
+      float bump=(knit*weave*.000075+pores*.000032*face+fibre*.00012*hair+whiskers*.000088*skin*stubble);
       vec3 micro=(dFdx(bump)*tx+dFdy(bump)*ty)*sign(jacobian)/max(1.e-8,abs(jacobian));
       normal=normalize(normal+closeUp*micro);
     `).replace('#include <opaque_fragment>',`
@@ -174,16 +215,18 @@ export function portraitFinish(mat,target,cam){
       softbox+=vec3(.24,.25,.27)*(1.-smoothstep(.016,.059,abs(ref.y-.18+.074*ref.x)));
       outgoingLight+=mix(sky,softbox,visor)*(.043*enamel+(.41+rim*.44)*lens);
       outgoingLight+=face*vec3(.042,.013,.008)*(1.-shade)*(.5+cheek);
-      // Keep the small catchlight separate from the iris. A broad
-      // highlight on a pupil makes the whole eye appear milky.
-      // The sclera is shaded by the lashes and tear ducts. Attenuate
-      // it most near the two corners, leaving the pupil's glint intact.
-      float corners=smoothstep(.006,.016,abs(abs(p.z)-.032));
-      float shadeLid=1.-.46*smoothstep(1.567,1.572,p.y)-.32*corners;
-      outgoingLight=mix(outgoingLight,(outgoingLight*.20+diffuseColor.rgb*.51)*shadeLid,cornea);
-      outgoingLight+=tissue*vec3(.024,.007,.003)*(.52*cheek+.8*nose+.35*lowerLid);
-      outgoingLight+=sky*(.009*cornea+rim*.044*hair);
+      // Warm, broad return from thin skin where the light grazes a
+      // cheek or the nose. Limit the return on dark complexions.
+      vec3 scatter=sqrt(max(diffuseColor.rgb,vec3(0.)))*vec3(.095,.046,.028);
+      float grazing=1.-smoothstep(.28,.97,normal.z);
+      outgoingLight+=tissue*scatter*(.4*cheek+.75*nose+.21*lowerLid+.62*grazing);
+      outgoingLight+=sky*rim*.044*hair;
       outgoingLight+=rim*(.019*cloth+.048*skin)*vec3(1.,.88,.74);
+      // The thin eyelid can face directly into the rim light. Limit
+      // its specular peak so it does not read as a second catchlight.
+      float eyelid=tissue*orbit*(1.-smoothstep(.004,.009,abs(p.y-1.572)));
+      outgoingLight=mix(outgoingLight,min(outgoingLight,diffuseColor.rgb*.92),.79*eyelid);
+      if(cornea>.5)outgoingLight=eyeLight(p,dye,ref,materialV,width,shade);
       #include <opaque_fragment>
     `);
   };

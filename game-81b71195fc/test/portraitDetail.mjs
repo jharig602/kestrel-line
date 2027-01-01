@@ -36,18 +36,35 @@ for(const [index,look] of profiles.entries()){
     assert(a[key].every(Number.isFinite),key);
   }
   assert(a.skinIndex.every(i=>i<BONE_COUNT));
-  let iris=0;
+  // The cornea on either side spans both lid margins and has a
+  // forward-facing, curved optical normal. No detached iris disks.
+  const corneas=[[],[]];
   for(let i=0;i<n;i++){
     const j=3*i,k=4*i,kind=a.uv[2*i],w=a.skinWeight;
     assert(Math.abs(w[k]+w[k+1]+w[k+2]+w[k+3]-1)<1e-5);
     assert(Math.abs(Math.hypot(a.normal[j],a.normal[j+1],a.normal[j+2])-1)<1e-4,'profile '+index+' normal '+i);
     if(Math.abs(kind-2.2)<.001){
       assert(a.position[j+1]>1.55&&a.position[j+1]<1.58);
-      iris++;
+      const v=a.uv[2*i+1],z=a.position[j+2];
+      assert(v>=0&&v<=1&&a.normal[j]>0);
+      assert(Math.abs(z)>.014&&Math.abs(z)<.05);
+      assert.equal(a.skinIndex[k+1],2);
+      assert.equal(w[k+1],1);
+      corneas[Number(z>0)].push({v,ny:a.normal[j+1],nz:a.normal[j+2]});
     }
     if(Math.abs(kind-.12)<.001)weave++;
   }
-  if(iris)eyes++;
+  if(corneas.some(rows=>rows.length)){
+    eyes++;
+    assert.equal(corneas[0].length,corneas[1].length);
+    for(const rows of corneas){
+      const bands=new Set(rows.map(p=>p.v));
+      assert(bands.has(0)&&bands.has(1)&&bands.size>=5);
+      assert(rows.every((p,i)=>i===0||p.v>=rows[i-1].v));
+      assert(rows.some(p=>p.ny<-.2)&&rows.some(p=>p.ny>.2));
+      assert(rows.some(p=>p.nz<-.5)&&rows.some(p=>p.nz>.5));
+    }
+  }
   if(index===0||index===8||index===14){
     assert.deepEqual(shape(look,me,true).arrays,a);
     assert.deepEqual(shape(look,me).arrays,live.arrays);

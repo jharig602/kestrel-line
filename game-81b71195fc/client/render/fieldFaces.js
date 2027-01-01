@@ -117,7 +117,7 @@ function portrait(b,{skin,hair,face=0,helm,eye,ear,mask,cut,kind,leader,inspecti
     return [x+plane+structure(y,z,front),y,z];
   };
   const dense=fine ? head.slice(0,-1).flatMap((r,i)=>{
-    const n=i<21 ? 4 : 2;
+    const n=i<20 ? 4 : i<22 ? 9 : 2;
     return Array.from({length:n},(_,k)=>section(r[0]+(head[i+1][0]-r[0])*k/n));
   }).concat([head.at(-1)]) : head;
   const rows=dense.map(r=>span(fine?112:36,u=>feature(r,tau*u-.685*Math.sin(tau*u))));
@@ -141,8 +141,22 @@ function portrait(b,{skin,hair,face=0,helm,eye,ear,mask,cut,kind,leader,inspecti
     const coverage=Math.max(temple*.9,hairline,whiskerTint);
     const amount=coverage*(fine ? .83 : .95+.05*Math.sin(y*797+z*641));
     // Second UV component is the fibre density for the portrait shader.
-    if(fine)b.uv[n/3*2+1]=coverage;
-    const flush=.135*Math.exp(-(((y-1.542)/.019)**2+((z-.042)/.019)**2))*smooth(.04,.06,x);
+    if(fine){
+      b.uv[n/3*2+1]=coverage;
+      // Vary the tone and depth of the fine lines with the existing
+      // face seed. The offset differs on either side of the brow.
+      const bias=.0009*Math.sin(131*b.p[n+2]+face%17);
+      const corner=bell(z-.055,.010),forehead=bell(z,.041);
+      const crow=y-1.567-bias,crease=y-1.605+.003*Math.cos(91*z)+bias;
+      const age=maturity*smooth(.038,.068,x)*(1-coverage);
+      const lines=corner*(bell(crow,.0017)+bell(crow+.003+(z-.05)*.37,.0016))
+        +forehead*(bell(crease,.0021)+.54*bell(crease-.009,.002));
+      const templeShadow=age*(.17*lines+.115*bell(y-1.558,.007)*bell(z-.034,.016));
+      b.c[n]*=1-templeShadow*.82;
+      b.c[n+1]*=1-templeShadow;
+      b.c[n+2]*=1-templeShadow*.89;
+    }
+    const flush=(fine ? .079 : .135)*Math.exp(-(((y-1.542)/.019)**2+((z-.042)/.019)**2))*smooth(.04,.06,x);
     b.c[n+1]*=1-flush;
     b.c[n+2]*=1-flush*.44;
     b.c[n]+=(h.r-b.c[n])*amount;b.c[n+1]+=(h.g-b.c[n+1])*amount;b.c[n+2]+=(h.b-b.c[n+2])*amount;
@@ -157,7 +171,7 @@ function portrait(b,{skin,hair,face=0,helm,eye,ear,mask,cut,kind,leader,inspecti
     if(!helm && mask?.id!=='wear-drift-hood' && kind==='scav' && cut==='jumper')
       crop(fabric,scalp,hair,face);
     if(!mask && kind!=='guard' && cut!=='parka')beardStrands(fabric,scalp,h,face,density);
-    inspectionFeatures(fabric,surface,{skin,hair:h,face,ear,eye,mask,helm,cut});
+    inspectionFeatures(b,fabric,surface,{skin,hair:h,face,ear,eye,mask,helm,cut});
     return;
   }
   if(exposed){
@@ -264,7 +278,7 @@ function portrait(b,{skin,hair,face=0,helm,eye,ear,mask,cut,kind,leader,inspecti
 
 // Continuous lid rims wrap onto the cheek at both corners. The iris
 // and pupil are clipped by the lid opening, including at the upper lash.
-function inspectionFeatures(fabric,surface,{skin,hair,face,ear,eye,mask,helm,cut}){
+function inspectionFeatures(body,fabric,surface,{skin,hair,face,ear,eye,mask,helm,cut}){
   const strip=(rows,c,kind=2)=>fabric(rows,c,kind,false);
 
   for(const s of sides){
@@ -286,72 +300,108 @@ function inspectionFeatures(fabric,surface,{skin,hair,face,ear,eye,mask,helm,cut
     if(eye||helm==='helm-breaker')continue;
     // The brow casts a short shadow over the upper lid. Span the orbit
     // with a convex eye rather than projecting its centre onto the nose.
-    const iris=['#523b28','#413426','#405653','#5b3928'][face%4];
-    const reach=.0143+.00038*((face>>>14)%5);
-    const tilt=.00015+.00035*((face>>>5)%5),lift=.00055*s;
-    const openness=.84+.046*((face>>>7)%5)+s*.025;
+    const iris=['#6c502f','#574334','#486463','#684638'][face%4];
+    const reach=.0141+.00037*((face>>>14)%5);
+    const tilt=.00012+.00039*((face>>>5)%5),lift=.00042*s;
+    const openness=.855+.043*((face>>>7)%5)+s*.018;
     const lid=(t,v,d=0)=>{
       const a=t*2-1,z=.0321+reach*a;
-      const rise=(1.006-a*a)**.70;
-      const y=1.568+lift+tilt*a+v*rise*openness*(1-.14*a);
-      const skinPoint=surface(y,s*z);
-      const globe=.1019-.0035*a-.0098*a*a-.0016*(v/.006)**2;
-      const wrap=(1-smooth(.004,.011,Math.abs(v)))*rise;
-      skinPoint[0]+=d+Math.max(.001,globe-skinPoint[0])*wrap;
-      return skinPoint;
+      const rise=(1.002-a*a)**.72;
+      // Offset the high point of the upper lid towards the nose and
+      // the lowest point of the lower lid towards the temple.
+      const y=1.568+lift+tilt*a+v*rise*openness*(1-(v>0 ? .27 : -.19)*a);
+      const point=surface(y,s*z);
+      const radius=(z-.032)**2+(y-1.568-lift)**2;
+      const globe=.1026-radius*32-.002*a;
+      const wrap=(1-smooth(.0046,.011,Math.abs(v)))*(1-smooth(.41,1,Math.abs(a)));
+      point[0]+=d+Math.max(.0004,globe-point[0])*wrap;
+      return point;
     };
-    const line=(v,d)=>ordered(30,t=>lid(t,v,d));
-    strip([line(-.0038,.0003),line(0,.0004),line(.0046,.0004)],'#8b8074',2.2);
-    const disk=(w,dy,d,center=.49,offset=.0005)=>ordered(18,t=>{
-      const u=2*t-1;
-      return lid(center+u*w,T.MathUtils.clamp(offset+dy*Math.sqrt(1.002-u*u),-.00365,.00455),d);
-    });
-    for(const [w,r,d,c] of [[.203,.006,.0006,'#211d1a'],[.172,.0052,.00094,iris],[.094,.0029,.00128,'#0d1010']])
-      strip([disk(w,-r,d),disk(w,0,d),disk(w,r,d)],c,2.2);
-    const light=v=>disk(.026,v,.0016,.49-.065*s,.0019);
-    strip([light(-.0009),light(.0009)],'#f5f0e6',3);
+    const line=(v,d)=>ordered(34,t=>lid(t,v,d));
+    // One continuous surface. UV.y tracks the gap between the two
+    // lids so highlights and shadow terminate at the moving rim.
+    const start=body.uv.length;
+    const globe=span(8,t=>line(-.0044+.0096*t,.00052));
+    strip(globe,iris,2.2);
+    for(const [i,row] of globe.entries()){
+      const offset=start+2*i*row.length;
+      for(const [j,[,y,z]] of row.entries()){
+        body.uv[offset+2*j+1]=i/(globe.length-1);
+        // The visible surface blends into the skin at the corners.
+        // Keep the optical normal spherical across that transition.
+        const k=3*(offset/2+j),dy=(y-1.56825-lift)/.0092,dz=(z-.0319*s)/.0092;
+        const x=Math.sqrt(Math.max(.06,1-dy*dy-dz*dz)),len=Math.hypot(x,dy,dz);
+        body.n[k]=x/len;body.n[k+1]=dy/len;body.n[k+2]=dz/len;
+      }
+    }
     // Tear line, lower lid roll, upper lashes and the recessed fold.
-    strip([line(-.011,-.0016),line(-.007,.001),line(-.0041,.00115)],tone(skin,.81));
-    strip([line(-.0041,.00118),line(-.00354,.0011)],blend(skin,'#b76d59',.48));
-    strip([line(.0035,.00165),line(.0051,.00175)],tone(hair,.16));
-    strip([line(.005,.00168),line(.0067,.00135),line(.0105,-.0004)],tone(skin,.72));
-    strip([line(.0089,.00075),line(.0103,.00075)],tone(skin,.31));
+    strip([line(-.012,-.0003),line(-.009,.00012),line(-.007,.00039),line(-.0056,.00104),line(-.00445,.00108)],tone(skin,.98));
+    strip([line(-.00445,.0011),line(-.00405,.00081)],blend(skin,'#b96b5d',.48));
+    strip([line(.00397,.0009),line(.00535,.00157)],tone(hair,.12));
+    strip([line(.00531,.00157),line(.00655,.00158),line(.0082,.00081),line(.0094,.00032)],tone(skin,.69));
+    strip([line(.00935,.00043),line(.0101,.00036),line(.011,-.00013)],tone(skin,.48));
+    // Short, uneven lash tips grow out of the upper rim.
+    for(let i=0;i<23;i++){
+      const phase=Math.sin(face%137+19.81*i+s*.9);
+      const t=.19+.032*i+.009*phase;
+      const lashes=span(3,v=>{
+        const w=.006*(1-.95*v)*s;
+        const a=t+v*(.021*t+.008*phase);
+        const arc=.00485-.0011*Math.sin(v*3.1)+v*v*(.0017+.00077*phase);
+        return [a-w,a+w].map(u=>lid(u,arc,.00113+v*(.0026+.0011*phase)));
+      });
+      strip(lashes,tone(hair,.26+.08*phase),2.4);
+    }
     // Thicker towards the inner corner, breaking into small hairs at
     // the outer arch. Both layers have the same brow line.
-    const ridge=t=>1.5798+.0009*s+.0058*Math.sin(t*3.1)+.0014*t+.0007*Math.sin(t*8+face%7);
+    const ridge=t=>1.5793+.00072*s+(.0046+.00062*((face>>>12)%5))*Math.sin(t*3.1)+.0014*t+.0007*Math.sin(t*8+face%7);
     const brow=(r,d)=>ordered(30,t=>{
       const taper=(.1+Math.sin(t*Math.PI))**.4*(1.24-.67*t);
       return surface(ridge(t)+r*taper,s*(.011+.047*t),d);
     });
     strip([brow(-.005,-.0006),brow(-.003,.00055),brow(.0005,.00073),brow(.003,.0006),brow(.005,-.0005)],blend(hair,skin,.21),2.4);
     for(let j=0;j<46;j++){
-      const phase=Math.sin(j*36.12+face%83),a=(j+.45*phase)/46;
-      const stroke=(w,d)=>span(3,t=>{
+      const phase=Math.sin(j*36.12+face%83+s*.63),a=(j+.45*phase)/46;
+      const stroke=(w,d)=>span(4,t=>{
         const u=a+t*(.032+.1*a+.016*phase);
-        const y=ridge(u)+(.0068*t-.0032)*(1.14-.62*a)+.00125*phase;
-        return surface(y,s*(.011+.047*u)+w,d+.00065*Math.sin(Math.PI*t));
+        const y=ridge(u)+(.0067*t-.0031)*(1.14-.62*a)+.00115*phase;
+        return surface(y,s*(.011+.047*u)+w*(1-.8*t),d-.00065+.00139*Math.sin(Math.PI*t));
       });
       strip([stroke(-.00031*s,.00048),stroke(0,.0009),stroke(.00031*s,.00048)],tone(hair,.87+.43*phase),2.4);
     }
   }
   if(mask)return;
   const lip=(h,d)=>span(32,t=>{
-    const v=2*t-1,z=.024*v;
-    const bow=h>0 ? .00072*Math.exp(-((Math.abs(v)-.27)**2)/.023) : 0;
+    const v=2*t-1,z=(.023+.00055*((face>>>18)%6))*v;
+    const bow=h>0 ? .00125*Math.exp(-((Math.abs(v)-.27)**2)/.023) : 0;
     const corner=.0011-.00055*((face>>>11)%6);
     const y=1.492+corner*v*v+.00052*v-.00033*Math.cos(v*7)+(h+bow)*(1.01-v*v);
-    return surface(y,z,d*(1-v*v)+.00027);
+    return surface(y,z,d*(1-v*v)+.00031-.00048*v**8);
   });
-  const rose=blend(skin,'#833f3b',.31);
-  strip([lip(-.0075,-.0004),lip(-.005,.0018),lip(-.003,.0025),lip(-.0005,.0027)],tone(rose,.97));
-  strip([lip(-.0005,.0027),lip(.00036,.0029)],tone(rose,.23));
-  strip([lip(.00036,.0029),lip(.002,.0033),lip(.004,.0022),lip(.0058,-.0002)],tone(rose,.66));
+  const rose=blend(skin,'#823d37',.32);
+  // Fade the vermilion into the surrounding skin at both outer edges.
+  const vermilion=(rows,colour,fade)=>{
+    const start=body.c.length;
+    strip(rows,colour);
+    for(const [i,row] of rows.entries()){
+      for(let j=0;j<row.length;j++){
+        const amount=fade[i]*(1-(2*j/(row.length-1)-1)**6);
+        const c=blend(skin,colour,amount);
+        c.toArray(body.c,start+3*(i*row.length+j));
+      }
+    }
+  };
+  vermilion([lip(-.008,-.0004),lip(-.005,.00088),lip(-.003,.0017),lip(-.0005,.0015)],
+    tone(rose,.97),[0,.69,1,1]);
+  strip([lip(-.0005,.00164),lip(.00036,.00182)],tone(rose,.23));
+  vermilion([lip(.00036,.00182),lip(.002,.00205),lip(.004,.00135),lip(.0061,-.0002)],
+    tone(rose,.66),[1,1,.81,0]);
   for(const s of sides){
     const nostril=d=>span(14,t=>{
       const u=2*t-1;
-      return surface(1.521+.0019*s*u+d*Math.sqrt(1.006-u*u),.01*s+.0044*u,.0024);
+      return surface(1.5207+.0014*s*u+(d+.00081)*Math.sqrt(1.006-u*u),.0098*s+.00425*u,.00118);
     });
-    strip([nostril(-.0014),nostril(0),nostril(.0019)],tone(skin,.09));
+    strip([nostril(-.0026),nostril(-.0002),nostril(.0012)],tone(skin,.126));
   }
 }
 
