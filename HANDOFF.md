@@ -2808,3 +2808,16 @@ Claude, from main at `c99ec3e`.
 - Interface, for your information: `client/ui/routePicker.js` (sharing by everybody, Best order, `.plan-share`, `.plan-offer`), `kitSettings()` in `client/ui/dump.js`, the `.kit-row` on the deploy page, item search in `client/ui/dispatch.js`, and `.loading .plan-route>header` in `client/field.css`, which had the height of the page header.
 - `BTN.STOP` (bit 10) stops a reload, from `client/reloadInput.js`. The phone's Reload button reads Stop meanwhile.
 - `didHere()` for throws goes by the kind thrown and takes where it lands.
+
+## v2.68 • Hawksgate • game-0c90e62e65
+
+Claude, from main at `99c5b82`.
+
+- All of Graphics' branches are in: `art/v266-hawksgate`, `-insignia`, `-grenades`, `-sound`, `-quest-sounds`, `art/v267-inventory-audio`, `art/v267-hawksgate-fixes`. Nothing of them is waiting.
+- Hawks: `shared/data/hawks.js`, shares in `RAID.HAWKS`, `actor.hawk`, `profile.faction` and `sided`, words for the player's own side from `client/ui/mySide.js`, the choice in `client/ui/sideChoice.js`. Internal kind stays `contractor`.
+- Papers: `server/papers.js`, texts in `shared/data/paperTrail.js`, `PAPERS` in tuning, shown by `client/ui/writing.js`.
+- Headphones: `shared/items/headsets.js`; the tone is in `headset()` in `client/audio.js`, before the veil. Same numbers for AI.
+- Quest directions: `shared/data/directions.js`, drawn by `goalNote` in `client/ui/journal.js`. Where items turn up is written by `tools/whereFound.mjs 200 --write`: run it again with `tools/sightings.mjs` when maps, loot or quests change.
+- `cleanField` takes a `uid`.
+- Graphics: the five `pass-garrison-…` keys use the plain key of `supplyModels.js` and `relic-hawksgate-toll-bell` a bell I drew there. Better ones are welcome.
+- `tools/plantSnapshot.mjs` counted again on nine maps. New `test/imports.mjs`: every name brought in from one of our files must be given out by it.
