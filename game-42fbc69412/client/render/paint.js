@@ -1,3 +1,4 @@
+import {waymarks} from './waymarks.js';
 import {parade} from './parade.js';
 import {yardAprons} from './yardAprons.js';
 import {turbineApron} from './gallery.js';
@@ -269,7 +270,10 @@ export function paintFloor(map, z, exits) {
   if (!z) districtPaint(g,map,P);
   if(!z&&map.id==='checkpoint'){lanePaint(g,map,P);interiors(g,map,z,P)}
   if(!z&&map.id==='resort')icePaint(g,P);
-  if(!z&&map.id==='garrison'){g.save();g.scale(P,P);parade(g);g.restore()}
+  if(!z&&map.id==='garrison'){
+    waymarks(g,map,P,wall,at,MAT.OPEN);
+    g.save();g.scale(P,P);parade(g);g.restore();
+  }
   if(!z&&map.id==='blackpine'){
     const roll=makeRng(29082).next;
     g.save();g.scale(P,P);
@@ -307,7 +311,7 @@ export function paintFloor(map, z, exits) {
     g.save();g.scale(P,P);
     clipRoads(g,map);
     for (const m of map.marks) {
-      if(m.z || !['bus','coach','lorry','ambulance','groomer','dumper','skidder'].includes(m.kind))continue;
+      if(m.z || !['bus','coach','lorry','ambulance','surveyCoach','fieldWard','gateLorry','groomer','dumper','skidder'].includes(m.kind))continue;
       g.save();g.translate(m.x+m.w*.5,m.y+m.h*.5);
       const radius=m.w*.77;
       const oil=g.createRadialGradient(0,0,.38,0,0,radius);
@@ -389,7 +393,10 @@ function linework(g,map,z,wall,at,bounds) {
   if(!z&&["checkpoint","freight"].includes(map.id))streetPaint(g,map,1);
   interiors(g,map,z,P);
   if(!z&&map.id==='resort')icePaint(g,P);
-  if(!z&&map.id==='garrison')parade(g,bounds);
+  if(!z&&map.id==='garrison'){
+    waymarks(g,map,P,wall,at,MAT.OPEN,bounds);
+    parade(g,bounds);
+  }
 
 
 }

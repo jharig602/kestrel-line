@@ -192,9 +192,11 @@ export function buildDistrictGrid(meta){
    else a[y+dy][x+dx]=i%3?'o':'T';
   }
  }
- for(const [kind,[x,y]] of Object.entries(p.marks)){
-  const [name,W,H,mat]=icons[kind];
-  marks.push({id:kind,kind,x,y,w:W,h:H,mat,name,z:0});
+ // Quests and spawn references use the stable site ID, even with a district-specific model.
+ for(const [site,[x,y]] of Object.entries(p.marks)){
+  const kind=p.markKinds?.[site]??site;
+  const [name,W,H,mat]=icons[site];
+  marks.push({id:site,kind,x,y,w:W,h:H,mat,name,z:0});
   rect(x,y,W,H,(i,j,t)=>{if(kind!=='paddle')a[j][i]='v';safe[t]=1});
  }
  if(pine){protect(55,28,6);buildTowerDeck(def,floors)}
@@ -266,7 +268,7 @@ export function buildDistrictGrid(meta){
  p.spawns.forEach(([u,v],k)=>{
   const [x,y]=closest(u,v,2);
   const nearest=marks.slice().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
-  spawns.push({id:id+'-'+k,name:nearest.name,mark:nearest.kind,x:x+.5,y:y+.5,z:0,radius:1.05,featured:k===1});
+  spawns.push({id:id+'-'+k,name:nearest.name,mark:nearest.id,x:x+.5,y:y+.5,z:0,radius:1.05,featured:k===1});
   const side=focus.x0>x?1:-1;
   for(let d=-3;d<=3;d++)if(a[y+d]?.[x+3*side]==='.'&&!safe[(y+d)*w+x+3*side]){
    reserved.push([x+3*side,y+d]);a[y+d][x+3*side]=mine?'R':pine?'t':'s';
@@ -292,16 +294,16 @@ export function buildDistrictGrid(meta){
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)
   if(a[y][x]==='t'&&land.lines.some(l=>l.kind==='road'&&offLine(l.points,x,y)<l.r))a[y][x]='.';
  // A landmark that would stand in a road is put beside it, for the same reason only now.
- for(const m of marks)if(p.beside?.[m.kind]){
-  const [x,y]=p.beside[m.kind];
+ for(const m of marks)if(p.beside?.[m.id]){
+  const [x,y]=p.beside[m.id];
   rect(m.x,m.y,m.w,m.h,(i,j)=>a[j][i]='.');Object.assign(m,{x,y});
   rect(x,y,m.w,m.h,(i,j,t)=>{if(a[j][i]!=='.')throw Error('Occupied landmark: '+m.id);a[j][i]='v';safe[t]=1});
  }
  // Final landmark envelopes share the same dimensions in the renderer,
  // path grid and ray tests. Keep the seeded district beyond them stable.
- for(const m of marks)if(p.extensions?.[m.kind]){
+ for(const m of marks)if(p.extensions?.[m.id]){
   const {x:x0,y:y0,w:width,h:height}=m;
-  Object.assign(m,p.extensions[m.kind]);
+  Object.assign(m,p.extensions[m.id]);
   rect(m.x,m.y,m.w,m.h,(x,y)=>{
    if(x>=x0&&x<x0+width&&y>=y0&&y<y0+height)return;
    if(a[y][x]!=='.')throw Error('Occupied landmark extension: '+m.id);

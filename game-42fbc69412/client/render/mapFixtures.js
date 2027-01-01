@@ -25,7 +25,7 @@ function landmarks(map,add){
   };
   switch(map.id){
     case 'garrison':
-      for(const m of map.marks)if(m.kind==='statue'){
+      for(const m of map.marks)if(m.id==='statue'){
         for(const side of sides)lamp(m.x+m.w/2+side*2.51,m.y+m.h/2,.13,porcelain,5.4,.83,-side,0);
       }
       break;

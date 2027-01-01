@@ -1,4 +1,4 @@
-import {bronzeHawk,customsWall,gateLight} from './hawksgate.js';
+import {gateLight} from './hawksgate.js';
 import {roadSurface} from './roadLayout.js';
 import { returnLight } from './wallLight.js';
 import {traceProps} from './leftBehind.js';
@@ -447,7 +447,7 @@ export function placeLanterns(map, z, exits) {
     const [colour, r, power, up] = MARK_LIGHT[m.kind];
     // This point lights the approach in the baked night atlas. It sits
     // outside the footprint, so it cannot double as a visible lamp.
-    const vehicleLight=['lorry','coach','ambulance'].includes(m.kind);
+    const vehicleLight=['lorry','coach','ambulance','gateLorry','fieldWard','surveyCoach'].includes(m.kind);
     out.push({ x: m.x + m.w / 2, y: m.y + m.h + 0.3, z, colour, r, power, up, vehicleLight, shaded: !vehicleLight, mark: true });
   }
   if(!z&&map.id==='checkpoint'){
@@ -909,7 +909,6 @@ function* furnish(map, z, { props, glass, fence, wild, contacts }) {
   const gaps = !z ? dangerRim(map) : null;
   const boxes = new Map(map.containers.filter((c) => c.z === z).map((c) => [`${Math.floor(c.x)},${Math.floor(c.y)}`, c]));
   const taken = new Set();
-  if(!z&&map.id==='garrison')customsWall(props);
   if(!z && map.land && map.id!=='freight')outerProps(map,props,taken);
   if(!z&&map.id==='freight'){
     for(const x of [141,145])for(const j of [71,96])taken.add(j*f.w+x);
@@ -919,8 +918,7 @@ function* furnish(map, z, { props, glass, fence, wild, contacts }) {
   for (const m of map.marks) if ((m.z || 0) === z) {
     const begin=props.p.length;
     props.profile=monument[m.kind];
-    if(map.id==='garrison'&&m.kind==='statue')bronzeHawk(props,m);
-    else if(!(map.id==='freight'&&['gantry','shunter'].includes(m.kind))&&m.kind!=='paddle'&&!(map.id==='relay'&&m.kind==='dish'))landmark(props, m, !thawed(map));
+    if(!(map.id==='freight'&&['gantry','shunter'].includes(m.kind))&&m.kind!=='paddle'&&!(map.id==='relay'&&m.kind==='dish'))landmark(props, m, !thawed(map));
     refit(props,begin,props.profile);
     contacts.collect(props,begin,m.kind);
     props.profile=null;

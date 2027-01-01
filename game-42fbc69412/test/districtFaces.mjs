@@ -3,9 +3,9 @@ import {Builder} from '../client/render/surface.js';
 import {districtFace} from '../client/render/districtFaces.js';
 import {BOSSES} from '../shared/data/threat.js';
 
-const shown=new Set(['concierge','reed','forester','flint','registrar']);
+const shown=new Set(['concierge','reed','forester','flint','registrar','provost']);
 const signatures=new Set();
-for(const leader of [...Object.keys(BOSSES),'guard','contractor','scav']){
+for(const leader of new Set([...Object.keys(BOSSES),'provost','guard','contractor','scav'])){
   const geometry=new Builder(),bones=[];
   geometry.hang=joint=>bones.push(joint);
   const profile={leader,skin:'#c79a7a'};
@@ -44,4 +44,4 @@ for(const leader of [...Object.keys(BOSSES),'guard','contractor','scav']){
   console.log(leader,count,'vertices',i.length/3,'triangles');
 }
 assert.equal(signatures.size,shown.size);
-console.log('Five distinct faces verified with rig, triangle, normal, cornea and exclusion checks.');
+console.log(shown.size+' distinct faces verified with rig, triangle, normal, cornea and exclusion checks.');

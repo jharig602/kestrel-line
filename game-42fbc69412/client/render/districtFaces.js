@@ -1,4 +1,4 @@
-// Uncovered faces on the five named raid packets. Local coordinates are
+// Uncovered faces on named raid leaders. Local coordinates are
 // millimetres, with the nose along +X. Everything rides the original rig.
 import {THREE as T} from './surface.js';
 import {tailor} from './operatorClothing.js';
@@ -8,6 +8,7 @@ const subjects={
   reed:{hair:'#49372a',eyes:'#486461',breadth:.962,jaw:.99,chin:-1,tip:9,wing:17,brow:2,eye:33,open:3.55,mouth:28,smile:-.5,age:.97,beard:.42},
   forester:{hair:'#372823',eyes:'#68462d',breadth:1.028,jaw:1.06,chin:-3,tip:1,wing:21,brow:-1,eye:34,open:4.1,mouth:30,smile:-2,age:.76,beard:.99},
   flint:{hair:'#763f2b',eyes:'#80532b',breadth:1.048,jaw:1.04,chin:3,tip:-2,wing:20,brow:2,eye:32,open:4.4,mouth:30,smile:.7,age:.28,beard:.87},
+  provost:{hair:'#484944',eyes:'#47625e',breadth:1.008,jaw:1.02,chin:2,tip:6,wing:18,brow:-2,eye:32,open:3.8,mouth:26,smile:-1.7,age:.85,beard:.14},
   registrar:{hair:'#3b3029',eyes:'#444f45',breadth:1,jaw:1.06,chin:-1,tip:5,wing:17,brow:1,eye:31,open:3.95,mouth:24,smile:-2.5,age:.82,beard:.53}
 };
 
@@ -44,9 +45,9 @@ export function districtFace(body,{leader:id,skin,eye,mask,ear,helm}){
   const p=Object.hasOwn(subjects,id)&&subjects[id];
   if(!p||eye||mask||ear||helm)return false;
   const {fabric}=tailor(body,([,y])=>[1,2,soft(1.394,1.458,y)]);
-  const reed=id==='reed',flint=id==='flint',concierge=id==='concierge',forester=id==='forester',clerk=id==='registrar';
+  const reed=id==='reed',flint=id==='flint',concierge=id==='concierge',forester=id==='forester',clerk=id==='registrar',provost=id==='provost';
   const stubble=forester?15:flint?8:clerk?1:0;
-  const pigment=new T.Color(skin),hair=new T.Color(p.hair),sideburn=tint(hair,'#aba395',reed?.26:clerk?.16:.02);
+  const pigment=new T.Color(skin),hair=new T.Color(p.hair),sideburn=tint(hair,'#aba395',provost?.72:reed?.26:clerk?.16:.02);
   const width=(r,y)=>r*mix(p.jaw,p.breadth,soft(1459,1537,y));
   const mouthY=z=>1494+p.smile*(z/p.mouth)**2+.45*Math.sin(z*.15);
   const whiskers=(y,z)=>{
@@ -68,7 +69,7 @@ export function districtFace(body,{leader:id,skin,eye,mask,ear,helm}){
     const z=z0+depth*.43*Math.sin(a);
     // Malar arch, hollow below it, brow ridge and orbital socket.
     const cheekbone=(6+age*1.7)*cheek*bell(y0-1543,19);
-    const hollow=(reed?5.4:clerk?3.5:1.6)*bell(q-52,18)*bell(y0-1501,23);
+    const hollow=(reed?5.4:provost?4.7:clerk?3.5:1.6)*bell(q-52,18)*bell(y0-1501,23);
     const socket=(3.45+age*1.24)*bell(q-p.eye,19)*bell(y0-1567,13);
     const ridge=(4.5+age)*bell(q-29,23)*bell(y0-1584,7.5);
     const chin=(2.3-(reed?1.13:.53)*bell(q,6))*bell(q,28)*bell(y0-1456,12);
@@ -167,7 +168,7 @@ export function districtFace(body,{leader:id,skin,eye,mask,ear,helm}){
     if(p.age>.59)piece([lid(lower-8,.15,1),lid(lower-6.6,.51,1)],scale(eyeTone,.81));
     const brow=(h,project)=>line(18,t=>{
       const q=s>0?t:1-t,z=12+46*q;
-      const ridge=1579+p.brow+Math.sin(q*pi)*4.8+q*(concierge?-1.1:3.1)-4.75*q**5+1.17*s*soft(.16,.55,q);
+      const ridge=1579+p.brow+Math.sin(q*pi)*(provost?2.6:4.8)+q*(concierge?-1.1:3.1)-4.75*q**5+1.17*s*soft(.16,.55,q);
       const y=ridge+h*(1+Math.sin(q*pi)*.25-q*.86)+1.05*s+.47*Math.sin(q*48);
       return point(depthAt(y,z*s)+project,y,z*s);
     });
@@ -271,14 +272,17 @@ export function districtFace(body,{leader:id,skin,eye,mask,ear,helm}){
       const strand=clerk?tint(hair,pigment,.32):tint(hair,'#b8ae99',forester?.07*Math.cos(j*32)**4:.014);
       piece([edge(h-l,.0008,-.15),edge(h,.006,.87),edge(h+l,.0008,-.25)],strand);
     }
+  }
+  // The Provost keeps a narrow silver moustache over a clean jaw.
+  if(forester||flint||clerk||provost){
     for(const s of [-1,1]){
       const moustache=(k,depth)=>line(18,t=>{
-        const f=s>0?t:1-t,z=(.72+f*(clerk?27:32))*s;
-        const y=1509-(clerk?12:13)*f*f-k*(10.5-3.4*f)+.79*Math.cos(f*63);
+        const f=s>0?t:1-t,z=(.72+f*(provost?25:clerk?27:32))*s;
+        const y=provost?1507-5*f*f-k*(7.1-2*f)+.42*Math.cos(f*63):1509-(clerk?12:13)*f*f-k*(10.5-3.4*f)+.79*Math.cos(f*63);
         return point(depthAt(y,z)+depth+.5*Math.sin(f*77),y,z);
       });
       piece([moustache(1,-2),moustache(.85,5.3),moustache(.47,6.7),moustache(.1,5.2),moustache(-.52,-1.35)],hair,2,false,
-        (_,i,j)=>scale(hair,.89+.18*Math.sin(j*27.4-i*.42)));
+        (_,i,j)=>scale(provost?tint(hair,sideburn,.55+.22*Math.cos(j*7)):hair,.89+.18*Math.sin(j*27.4-i*.42)));
     }
   }
   return true;

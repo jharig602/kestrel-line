@@ -4,7 +4,7 @@ const stone='#938778',cap='#bfad90',base='#57544c',plaster='#c9b69b',oxide='#743
 const rock=new T.DodecahedronGeometry(.5,1),drum=new T.CylinderGeometry(.47,.5,1,12);
 const sides=[-1,1];
 // The concrete core lives on the walking grid. Course joints, parapets,
-// bronze gate numbers and roof lanterns are a single static prop batch.
+// bronze gate numbers and roof lanterns share the cutaway structure batch with the gates.
 export function customsWall(b){
  for(const [x,z,w,d] of ramparts){
   const cross=d>w,L=Math.max(w,d);

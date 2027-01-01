@@ -1363,13 +1363,13 @@ export const places={
         11
       ],
       "watertower": [
-        "Water Tower",
+        "Traverse Cistern",
         2,
         2,
         10
       ],
       "ambulance": [
-        "Field Ambulance",
+        "Garrison Ambulance",
         5,
         2,
         11
@@ -1381,7 +1381,7 @@ export const places={
         10
       ],
       "lorry": [
-        "Jackknifed Lorry",
+        "Duty Lorry",
         5,
         2,
         11

@@ -24,6 +24,8 @@ export const furniture={
   van:[22,39,21], wagon:[18,44,9], ward:[15,26,21], wheels:[20,48,14], wreck:[5,55,12]
 };
 export const monument={
+  bronzeHawk:[9,32,18],surveyCoach:[22,42,19],gateCistern:[5,45,18],
+  fieldWard:[22,36,20],datumStone:[9,29,13],gateLorry:[18,48,15],
   lorry:[18,48,15],bus:[22,42,19],shrine:[9,29,13],watertower:[5,45,18],
   helicopter:[17,44,16],statue:[9,32,18],scanner:[23,34,9],ambulance:[22,36,20],
   tram:[18,44,12],marquee:[12,31,12],shunter:[5,46,11],flatbed:[4,43,7],

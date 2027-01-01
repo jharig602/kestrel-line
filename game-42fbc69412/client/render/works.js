@@ -1,3 +1,4 @@
+import {customsWall} from './hawksgate.js';
 import {millLandings,millSeat} from './millLandings.js';
 import {galleryRail} from './galleryRail.js';
 import {millWheel} from './districtLandmarks.js';
@@ -155,6 +156,7 @@ export function structures(m){
   const at=(k,fn)=>{const a=mark(k);if(a){const start=b.p.length;b.profile=monument[k];fn(b,a.x+a.w/2,a.y+a.h/2);refit(b,start,b.profile);b.profile=null;}};
   for(const s of m.land?.spans||[])if(m.id==='checkpoint')riverBridge(b,s);else span(b,s,m.id==='quarry',m.id==='mill'?m.land.spans:null);
   switch(m.id){
+    case 'garrison':customsWall(b);break;
     case 'checkpoint':port(b);break;
     case 'freight':dockWorks(b);railPort(b,m);break;
     case 'mill':at('paddle',waterwheel);millLandings(b,m);break;

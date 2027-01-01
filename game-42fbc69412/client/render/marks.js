@@ -1,3 +1,4 @@
+import {garrisonLandmark} from './garrisonLandmarks.js';
 import {northernLandmark} from './northernLandmarks.js';
 import {districtLandmark} from './districtLandmarks.js';
 import {fieldLandmark} from './fieldLandmarks.js';
@@ -24,6 +25,8 @@ const SNOW = '#cfdae6';
 
 /** What light each gives off: colour, reach, power, and how high the glow sits. */
 export const MARK_LIGHT = {
+  bronzeHawk:[[1,.81,.45],8,.8,.6],surveyCoach:[[1,.61,.16],7,.87,2.45],gateCistern:[[1,.22,.1],8,1,4.82],
+  fieldWard:[[.32,.63,1],8,1,1.94],datumStone:[[.57,1,.9],5,.65,1.05],gateLorry:[[1,.86,.61],7,.86,.93],
   crusher:[[1,.41,.13],10,1.2,3],coreborer:[[.46,.78,1],9,1,4.1],hopper:[[1,.63,.2],9,1,3],
   dumper:[[1,.85,.58],11,1,2],cable:[[.2,.95,.85],9,.9,2],shaft:[[1,.23,.14],10,1,4.5],
   core:[[1,.7,.3],7,.85,1.3],bank:[[.28,.76,.93],8,1,2.6],
@@ -57,6 +60,7 @@ export const MARK_LIGHT = {
 };
 
 export function landmark(b, m, winter = true) {
+  if(garrisonLandmark(b,m,winter))return;
   if(['lorry','bus','coach','ambulance'].includes(m.kind))return roadLandmark(b,m,winter);
   const start=b.p.length;
   if(!model(b,m,winter))industrial(b,start,m.kind);

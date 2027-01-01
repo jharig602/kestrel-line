@@ -18,6 +18,7 @@ export const plans={
   lines:[['road',4,[2,68],[198,68]],['road',4,[100,2],[100,134]],['road',2,[44,35],[156,35]],['road',2,[44,101],[156,101]],['road',2,[44,35],[44,101]],['road',2,[156,35],[156,101]],['road',3,[80,54],[120,54]],['road',3,[80,82],[120,82]],['road',3,[80,54],[80,82]],['road',3,[120,54],[120,82]],
    ['road',2,[19,68],[19,44],[13,44]],['road',2,[184,68],[184,88]],
    ['trail',1,[144,8],[166,7],[184,24],[184,46]],['trail',1,[14,84],[10,104],[34,128],[58,128]]],
+  markKinds:{statue:'bronzeHawk',bus:'surveyCoach',watertower:'gateCistern',ambulance:'fieldWard',shrine:'datumStone',lorry:'gateLorry'},
   marks:{statue:[99,67],bus:[30,62],watertower:[12,46],ambulance:[110,74],shrine:[170,60],lorry:[165,75]},
   props:[['truck',86,77],['car',92,59],['car',113,58],['tank',185,112],['timber',12,20]],
   targets:'dorm union garage registry',cellar:'vaulted cold',under:[126,78],guard:'registry',haunts:'registry union',
