@@ -45,7 +45,7 @@ for(const gun of guns){
   assert.equal(c.shell,!!profile.hull);
   assert.equal(contactSound(gun,'metal').rate,profile.rate);
   assert(contactSound(gun,'metal').g>contactSound(gun,'snow').g);
-  if(action==='bolt'||action==='pump'){
+  if(action==='bolt'||action==='lever'||action==='pump'){
     const timing=manualCycles[id];
     assert.equal(c.delay,timing.eject);
     assert.equal(c.delay,GUNS[id].act[2]);

@@ -14,6 +14,10 @@ import { BONE_COUNT, weaponLengths, fittedArmLayout } from '../client/render/peo
 
 const map={id:'practice',w:18,h:18,floors:[{w:18,h:18,walls:makeGrid(18,18),surface:new Uint8Array(324).fill(4)}]};
 const material=new T.MeshStandardMaterial();
+function meshLever(mounts,bones){
+  const hinge=new T.Vector3(...mounts.lever), joint=bones[14];
+  return hinge.clone().applyQuaternion(joint.quaternion).add(joint.position).distanceTo(hinge)<1e-6;
+}
 const counts={};
 let models=0;
 for(const def of Object.values(WEAPONS)){
@@ -92,6 +96,14 @@ for(const def of Object.values(WEAPONS)){
     frame(cycle.eject);
     assert(stroke.position.x<-.03,id);
     if(kind==='pump')assert(left.x-palm(1).x>.075,id);
+    if(kind==='lever'){
+      assert(meshLever(model.mounts,bones),id+' pivot drift');
+      assert(bones[14].rotation.z>1 && stroke.rotation.x===0,id);
+      assert(palm(0).distanceTo(right)>.03,id+' firing hand');
+      assert(pool.cases[0].vh>1.8,id+' upward ejection');
+      frame(cycle.close);
+      assert(bones[14].position.length()<1e-6&&bones[14].rotation.z===0,id);
+    }
     if(kind==='bolt'){
       assert(Math.abs(stroke.rotation.x)>.7,id);
       assert(palm(0).distanceTo(right)>.03,id);

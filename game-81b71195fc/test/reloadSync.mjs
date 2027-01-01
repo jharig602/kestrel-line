@@ -38,10 +38,10 @@ for(const def of Object.values(WEAPONS)){
     heldWeapon(mesh,id,[],shape,1.2,.05,weaponLengths[id],true);
     model.mounts=mesh.mounts;
     model.look[11]=shape;
-    assert.equal(mesh.moving>0,!loose||wheel||hinge,id);
+    assert.equal(mesh.moving>0,!loose||wheel||hinge||action==='lever',id);
     frame({kind:loose?'shell':'reload',t:.42,pair:id==='shotgun-farm'});
     if(loose){
-      assert.equal(model.tools[1].name,wheel?'round':id==='shotgun-farm'?'pair':def.calibre==='20g'?'hull20':'shell');
+      assert.equal(model.tools[1].name,(wheel||action==='lever')?'round':id==='shotgun-farm'?'pair':def.calibre==='20g'?'hull20':'shell');
       if(wheel)assert(moving.position.z<-.05,id);
       if(hinge)assert(moving.rotation.z<-.45,id);
       frame({kind:'shell',t:.76});

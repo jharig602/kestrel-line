@@ -131,6 +131,10 @@ export function makeFx(scene,mobile=false) {
     },
 
     flash(p, power = 1, dir = null, def, quiet=false, z=fx.storey, remote=false) {
+      if(def?.hush){
+        if(dir!==null)powder.emit(p,dir,z,def,true,remote);
+        return;
+      }
       const f = flashes[nextFlash]; nextFlash = (nextFlash + 1) % FLASHES;
       f.fresh = true; f.t = 0.055; f.power = power; f.s.position.copy(p); f.s.scale.setScalar(r(0.95, 0.6) * power); f.s.material.rotation = r(6.28);
       if (dir !== null) powder.emit(p,dir,z,def,quiet,remote);
@@ -139,13 +143,13 @@ export function makeFx(scene,mobile=false) {
     brass:brass.observe, remoteBrass:brass.teammate,
     base: 0, storey: 0,
 
-    event(e, now, me) {
+    event(e, now, me, shotDef) {
       const y0 = e.z * FLOOR_H + heightAt(terrain,e.x,e.y), y = y0 + GUN_Y;
       if (e.kind === EVENT.SHOT) {
         if (tracers.length >= MAX_T) tracers.shift();
         const d = Math.hypot(e.x2 - e.x, e.y2 - e.y);
         if (d > 0.4) tracers.push({ x: e.x, z: e.y, x2: e.x2, z2: e.y2, y, rise:heightAt(terrain,e.x2,e.y2)-heightAt(terrain,e.x,e.y), fresh: true, t: 0, life: e.tracer ? 0.16 : 0.085, bright: e.tracer ? 1.5 : e.mine ? 0.75 : 1, d });
-        if (e.first && !e.mine) { const a = Math.atan2(e.y2 - e.y, e.x2 - e.x); fx.flash(V.set(e.x, y, e.y), 1, a, undefined, false, e.z, true); }
+        if (e.first && !e.mine) { const a = Math.atan2(e.y2 - e.y, e.x2 - e.x); fx.flash(V.set(e.x, y, e.y), 1, a, shotDef, false, e.z, true); }
       } else if (e.kind === EVENT.IMPACT) {
         const [c, soft] = DUST[e.mat] || [[0.62, 0.64, 0.68], 0.25];
         const metal = e.mat === MAT.SHEET || e.mat === MAT.FENCE;

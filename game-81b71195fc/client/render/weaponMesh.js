@@ -175,6 +175,8 @@ export function heldWeapon(body,id,parts,shape,y,z,len,articulate=false){
         }
       }
     }
+    // The fixed tube leaves the magazine joint free for the lever.
+    if(articulate && f.lever){f.mag=true;continue;}
     if(f.mag)for(const [u,v] of f.pts){
       left=Math.min(left,u);right=Math.max(right,u);low=Math.min(low,v);high=Math.max(high,v);
     }
@@ -183,6 +185,7 @@ export function heldWeapon(body,id,parts,shape,y,z,len,articulate=false){
   // The glass of whatever shines, measured from the gun bone. Its light starts there and nowhere else.
   body.mounts={};
   if(articulate){
+    if(id==='rifle-saddler')body.mounts.lever=[origin+218*scale,-19*depth,z];
     body.mounts.hold=holdPoints(faces,item,kind,origin,scale,depth,len,sidearm);
     // Model the part of the stationary barrel uncovered during slide travel.
     if(slide && body.bar)body.bar([origin+len-.082,y,z],[origin+len-.009,y,z],.014,'#555f65');

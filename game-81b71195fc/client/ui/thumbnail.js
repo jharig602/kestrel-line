@@ -1,3 +1,4 @@
+import {districtProfiles} from '../render/districtArms.js';
 import {frontierGun,magazineHost} from '../render/frontierKit.js';
 import {cartridgeCase} from '../render/cartridgeCases.js';
 import {supplyModel,supplyView} from '../render/supplyModels.js';
@@ -7,7 +8,7 @@ import { fieldModel, partModel, magazineModel } from './fieldModels.js';
 
 export function drawThumbnail(canvas,id,item,d){
   const host=d.type==='magazine'&&(d.gunId||magazineHost(id));
-  if(host&&frontierGun(host)){
+  if(host&&(frontierGun(host)||districtProfiles[host])){
     drawModel(canvas,magazineModel({...d,id,gunId:host}),.46,.23,true);
     return true;
   }

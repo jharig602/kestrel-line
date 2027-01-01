@@ -49,7 +49,7 @@ export const fieldArms={
 };
 const ink=0x151a1d, black=0x25282a, blue=0x39444d, gunmetal=0x535d62;
 const nickel=0x8a9190, alloy=0xa9afab, oil=0x78422b, amber=0xbb8b56;
-function workshop({faces,box,panel,stud,tube,studio,attach,sides}){
+export function workshop({faces,box,panel,stud,tube,studio,attach,sides}){
   // Cross sections are [distance, crown, toe, half width]. Power controls
   // the radius of the shoulders, from rounded sheet to a tightly folded lip.
   function loft(stations,color,material='satin',power=.52){

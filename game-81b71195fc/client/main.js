@@ -46,7 +46,7 @@ import { tension, bpmOf } from '../shared/sim/strain.js';
 import { BTN } from '../shared/sim/commands.js';
 import { beamWords, hasBeam, idlePart, nextBeam, nightSight } from '../shared/sim/beams.js';
 import { AMMO } from '../shared/items/ammo.js';
-import { playerWeapon, weapon, gunTag, modEffects } from '../shared/items/weapons.js';
+import { WEAPONS, playerWeapon, weapon, gunTag, modEffects } from '../shared/items/weapons.js';
 import { itemDef } from '../shared/items/registry.js';
 import { locate, everyItem, cashOn, WEAPON_SLOTS } from '../shared/items/inventory.js';
 import { fieldCues, workCues, gunCues, travelCues } from './actionAudio.js';
@@ -1242,8 +1242,8 @@ function renderOnce(now) {
 
   for (const e of pred.freshEvents) {
     if(e.kind===EVENT.HIT)view.physical.hit(e,me);
-    view.fx.event(e, now, me); if (e.kind === EVENT.SHOT) pace.note('shooting');
-    if (e.kind === EVENT.SHOT && e.first && !e.mine && !e.squadShot) {
+    let shotDef;
+    if (e.kind === EVENT.SHOT && e.first && !e.mine) {
       // Shot snapshots contain a muzzle position. Choose one visible
       // shooter instead of cycling every weapon in a tight squad.
       let shooter, best=1.45;
@@ -1252,8 +1252,14 @@ function renderOnce(now) {
         const muzzle=q.muzzle(), d=Math.hypot(muzzle.x-e.x,muzzle.z-e.y);
         if(d<best){best=d;shooter=q;}
       }
-      if(shooter && !shooter.remoteGun)shooter.fire(shooter.look[2]);
+      if(shooter){
+        const visibleDef=WEAPONS[shooter.look[2]];
+        if(visibleDef?.hush)shotDef=visibleDef;
+        if(!e.squadShot && !shooter.remoteGun)shooter.fire(shooter.look[2]);
+      }
     }
+    view.fx.event(e,now,me,shotDef);
+    if(e.kind===EVENT.SHOT)pace.note('shooting');
   }
   if (pred.freshEvents.length) {
     const { marker, hurt, impact } = confirmations(pred.freshEvents);

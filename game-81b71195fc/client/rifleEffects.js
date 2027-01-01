@@ -29,7 +29,8 @@ export const boltCycles = {
   'rifle-gannet':  {lift:.32, eject:.550, close:.91},
   'rifle-cirque':  {lift:.23, eject:.400, close:.67},
   'rifle-ash':     {lift:.28, eject:.475, close:.77},
-  // A lever, down and up again. Drawn as a short bolt until it has a motion of its own.
+};
+export const leverCycles = {
   'rifle-saddler': {lift:.17, eject:.292, close:.47},
 };
 export const pumpCycles = {
@@ -41,7 +42,7 @@ export const pumpCycles = {
   'shotgun-boar':   {lift:.08, eject:.167, close:.264},
   'shotgun-highwater': {lift:.17, eject:.342, close:.56},
 };
-export const manualCycles = {...boltCycles,...pumpCycles};
+export const manualCycles = {...boltCycles,...pumpCycles,...leverCycles};
 
 // The action runs at a fixed rate even when a different load or muzzle
 // changes the pitch of the report. Distances here are in the held rig's metres.

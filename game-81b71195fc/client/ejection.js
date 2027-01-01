@@ -1,4 +1,4 @@
-import { boltCycles, pumpCycles, firingCycle, caseProfiles } from './rifleEffects.js';
+import { leverCycles, boltCycles, pumpCycles, firingCycle, caseProfiles } from './rifleEffects.js';
 // Local cosmetic effects only. Coordinates follow the simulation (x,y,floor)
 // with height in world metres. The same contact drives the picture and sound.
 import { RELEASE, CYCLE, reloadTime } from './reloadMotion.js';
@@ -14,6 +14,7 @@ import { footSurface } from '../shared/world/day.js';
 export function mechanism(def){
   if(def.cylinder)return 'cylinder';
   if(!firingCycle(def.id))return 'hinge';
+  if(leverCycles[def.id])return 'lever';
   if(boltCycles[def.id])return 'bolt';
   if(pumpCycles[def.id])return 'pump';
   return 'auto';
@@ -39,7 +40,7 @@ export function casePool(limit,hit,random=Math.random) {
     const radius=profile?.radius ?? (shell?.016:def.sidearm?.009:.011);
     const length=profile?.length ?? (shell?.091:def.sidearm?.042:.069);
     const c={side:angle-a.aim,speed,
-      vh:loose?-.32:1.1+random()*1.05,tilt:random()*3,spin:14+random()*23,
+      vh:loose?-.32:(action==='lever'?1.84:1.1)+random()*1.05,tilt:random()*3,spin:14+random()*23,
       delay,life:11+random()*7,rest:false,bounces:0,
       def,shell,radius,length,climate};
     position(c,a,map,loose);

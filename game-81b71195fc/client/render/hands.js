@@ -1,6 +1,6 @@
 /** Hand targets in chest space. The simulation owns all clocks and outcomes. */
 import { CYCLE, PULL, RELEASE, SEAT, CLOSE, FEED, reloadTime } from '../reloadMotion.js';
-import { firingCycle, pumpCycles, boltCycles } from '../rifleEffects.js';
+import { firingCycle, leverCycles, pumpCycles, boltCycles } from '../rifleEffects.js';
 import { mechanism } from '../ejection.js';
 import { WEAPONS } from '../../shared/items/weapons.js';
 import { THREE, Builder, matrixAt } from './surface.js';
@@ -15,7 +15,7 @@ const pulse = (a,b,c,d,t) => smooth(a,b,t)*(1-smooth(c,d,t));
 const handle={
   'rifle-curlew':[.411,-.055,.092], 'rifle-thistle':[.410,-.055,.092],
   'rifle-gannet':[.410,-.065,.093], 'rifle-ash':[.32,-.029,.09],
-  'rifle-cirque':[.34,-.017,.091], 'rifle-saddler':[.40,-.095,.035]
+  'rifle-cirque':[.34,-.017,.091]
 };
 const TAU=2*Math.PI;
 const metal='#667887', ink='#273039', tape='#eee5c8', brass='#e4ae50', red='#ce4932';
@@ -170,6 +170,17 @@ export function makeHands(bones,layout) {
     // Rotate the bolt about the bore, not the centre of the pawn.
     stroke.position.set(-distance,-.05*Math.sin(turn),.05*(1-Math.cos(turn)));
   }
+  // One pivot drives the loop and the firing palm while the other
+  // hand supports the fore-end. Keep the sliding carrier independent.
+  function openLever(p,amount){
+    drive(.061*amount,0);
+    if(!p.mounts?.lever)return;
+    anchor.fromArray(p.mounts.lever);
+    mag.rotation.z=1.06*amount;
+    mag.position.copy(anchor).sub(local.copy(anchor).applyQuaternion(mag.quaternion));
+    local.copy(right.grip).applyQuaternion(mag.quaternion).add(mag.position);
+    R.copy(local).applyQuaternion(gun.quaternion).add(gun.position);
+  }
   function firePose(p,g,t){
     if(stroke){stroke.position.set(0,0,0);stroke.quaternion.identity();}
     const shot=p.cycling;
@@ -191,6 +202,10 @@ export function makeHands(bones,layout) {
     }
     const back=pump?eject+.019:bolt?eject+.48*(close-eject):eject+.005;
     const amount=locked?smooth(0,eject,s):pulse(lift, eject,back,close,s);
+    if(leverCycles[id]){
+      openLever(p,pulse(lift,eject,eject+.037,close,s));
+      return;
+    }
     const travel=pump?.098:bolt?.103:clock.travel;
     const angle=bolt?.86*pulse(lift-.042,lift,close,close+.046,s):0;
     drive(travel*amount,angle);
@@ -303,7 +318,8 @@ export function makeHands(bones,layout) {
           if(wheel)mag.position.z-=.076*open;
           point.copy(anchor).applyQuaternion(mag.quaternion).add(mag.position);
           point.x-=.019;point.y+=wheel?.002:.039;point.z-=.019;
-        }else point.set(boar?.427:.5,boar?-.063:-.115,.05);
+        }else if(action==='lever')point.set(.465,-.044,.077);
+        else point.set(boar?.427:.5,boar?-.063:-.115,.05);
         onGun(point);
         // Guide the nose in first, then press the base flush with the thumb.
         axis.set(hinge?-.066:-.043,hinge?.044:wheel?0:-.046,-.016)
@@ -311,7 +327,7 @@ export function makeHands(bones,layout) {
         other.copy(pouch).lerp(point.add(axis),smooth(.12,.42,feed));
         if(g.more)other.lerp(pouch,smooth(.8,1,feed));
         if(feed>=.1 && feed<FEED){
-          const propName=wheel?'round':g.pair?'pair':def?.calibre==='20g'?'hull20':'shell';
+          const propName=wheel||action==='lever'?'round':g.pair?'pair':def?.calibre==='20g'?'hull20':'shell';
           hold(L,propName,hinge?-.26:.18,wheel?-.4:0,1-.6*smooth(.57,FEED,feed));
           p.tools[1].quaternion.premultiply(gun.quaternion);
         }
@@ -338,19 +354,24 @@ export function makeHands(bones,layout) {
         const cycle=pulse(.68,PULL,CLOSE,.956,t);
         const pull=pulse(PULL,.837,.844,CLOSE,t);
         const pump=action==='pump', bolt=action==='bolt';
-        if(stroke && !p.cycling){
-          const travel=pump?.098:bolt?.103:firingCycle(id)?.travel||.06;
-          drive(travel*pull,bolt?.86*pulse(.749,PULL,.847,CLOSE,t):0);
-        }
-        const x=pump?.627:pistol?.361:bolt?.442:.454;
-        local.set(x-(pump?.146:pistol?.075:.109)*pull,pump?-.047:.027,bolt?.089:.026);
-        if (bolt) {
-          // The support hand braces the fore-end as the firing hand lifts
-          // the bolt, draws back and returns to the trigger.
+        if(action==='lever'){
+          if(stroke && !p.cycling)openLever(p,pull);
           other.lerp(L,smooth(SEAT,.762,t));
-          local.y+=.045*pulse(.747,PULL,.852,CLOSE,t);
-          R.lerp(onGun(local),cycle);
-        } else other.lerp(onGun(local),cycle);
+        }else{
+          if(stroke && !p.cycling){
+            const travel=pump?.098:bolt?.103:firingCycle(id)?.travel||.06;
+            drive(travel*pull,bolt?.86*pulse(.749,PULL,.847,CLOSE,t):0);
+          }
+          const x=pump?.627:pistol?.361:bolt?.442:.454;
+          local.set(x-(pump?.146:pistol?.075:.109)*pull,pump?-.047:.027,bolt?.089:.026);
+          if (bolt) {
+            // The support hand braces the fore-end as the firing hand lifts
+            // the bolt, draws back and returns to the trigger.
+            other.lerp(L,smooth(SEAT,.762,t));
+            local.y+=.045*pulse(.747,PULL,.852,CLOSE,t);
+            R.lerp(onGun(local),cycle);
+          } else other.lerp(onGun(local),cycle);
+        }
       }
       L.lerp(other,mix);
     } else if (k==='eat'||k==='drink'||k==='pills') {
