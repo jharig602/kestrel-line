@@ -34,12 +34,17 @@ function place(s) {
   }
   assert.fail('nowhere open');
 }
-/** How many of `n` looks away turn towards you within a few seconds. */
+/** How often they notice a visible segment without learning the hidden origin. */
 function turned(laser, minute, set = () => {}) {
   let n = 0; for (let k = 0; k < 6; k++) {
     const s = scene(laser, minute); place(s); set(s); const at = [s.you.x, s.you.y], back = [s.a.x, s.a.y]; let hit = false;
     for (let i = 0; i < 4 * SIM.HZ && !hit; i++) { Object.assign(s.you, { x: at[0], y: at[1], z: 0 }); Object.assign(s.a, { x: back[0], y: back[1] }); s.bot.state = s.bot.state === 'listen' ? 'listen' : 'idle'; s.bot.until = 1e9; s.bot.path = null; if (s.bot.glintAt === undefined) { s.bot.look = -Math.PI / 2; s.a.aim = -Math.PI / 2; } s.raid.world.tick += k; acceptCommands(s.raid, conn, [{ ...emptyCommand(i + 1, 0) }]); tickRaid(s.raid); hit = s.bot.glintAt !== undefined; }
-    if (hit) { n++; assert(Math.abs(Math.atan2(at[1] - back[1], at[0] - back[0]) - s.bot.look) < 0.5 || s.bot.target, 'towards where it comes from'); }
+    if (hit) {
+      n++;
+      assert.equal(s.bot.target,null);
+      assert(s.bot.scan && Math.abs(s.bot.scan.bearing + Math.PI/2) < .3, 'check the visible stretch of beam');
+      assert(Math.abs(Math.atan2(at[1]-back[1],at[0]-back[0])-s.bot.scan.bearing) > .7, 'no bearing to the hidden operator');
+    }
   }
   return n;
 }

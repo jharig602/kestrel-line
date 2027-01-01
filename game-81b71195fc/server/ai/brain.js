@@ -33,7 +33,7 @@ import { floorsApart } from '../../shared/world/maps/index.js';
 import { AIMING, ORDERS, SIM, SQUAD, MOVE, SOUND, RAID, STRAIN, BOT, HIRE, GLINT, AMBUSH, BOUNTY } from '../../shared/tuning.js';
 import { tension } from '../../shared/sim/strain.js';
 import { BTN } from '../../shared/sim/commands.js';
-import { STANCE, TEAM } from '../../shared/sim/actor.js';
+import { STANCE, TEAM, shoulderOf } from '../../shared/sim/actor.js';
 import { visibilityOf, SEEN } from '../../shared/sim/vision.js';
 import { crossFloorSight } from '../../shared/sim/portal.js';
 import { makeSound, NOISE } from '../../shared/sim/sound.js';
@@ -50,7 +50,8 @@ import { navFor, findPath, clearWalk, randomPoint } from './nav.js';
 import { sees, openWay, coverFrom, campFrom, lootFor, wayOut, flankOf, quietRoute, hidingPlaces, beatsFor, awayFrom, friendFor } from './tactics.js';
 import { pursue, clue, onTheHeels } from './pursuit.js';
 import { roughGround, effectOf } from './hazards.js';
-import { glints, gloom, goggled, shining } from './glints.js';
+import { glints, gloom, goggled, illuminated } from './glints.js';
+import { tucked as concealed } from '../../shared/world/boughs.js';
 import { through } from './murk.js';
 import { flushOut, throwFromHere, screen, stepWindup } from './lobs.js';
 import { aimFromShoulder } from '../../shared/sim/actor.js';
@@ -464,6 +465,7 @@ function setTarget(raid, bot, other) {
   const fresh = bot.target !== other.id;
   // Back in sight. Their aim starts again, exactly as if they had lost you altogether.
   if (bot.lost) { bot.lost = false; bot.onTarget *= 0.4; }
+  bot.scan = null;
   bot.target = other.id;
   // The same one again, a moment later: the gun was already up.
   const same = bot.foe && bot.foe.id === other.id && now(raid) - bot.foe.at < BOT.READY;
@@ -495,6 +497,14 @@ function alertSquad(raid, bot) {
   for (const mate of raid.bots) {
     if (mate === bot || !allied(mate, bot) || !mate.actor.alive || isDown(mate) || mate.target || running(mate) || mate.job?.kind === 'heal') continue;
     if (gap(mate.actor, bot.actor) > 30) continue;
+    // Several contacts can be called in the same tick. Keep moving to
+    // safety, and give a pursuit its normal two-second replanning window.
+    // Direct sight, hits and local danger still take priority over orders.
+    if (mate.path) {
+      if (mate.state==='cover' || mate.state==='rescue') continue;
+      const sameArea = mate.seen && mate.seen.z===bot.seen.z && gap(mate.seen,bot.seen)<5;
+      if ((mate.state==='hunt' || mate.state==='flank') && (sameArea || now(raid)<mate.repath)) continue;
+    }
     // Already in it, and doing something about it: now they know where, and that is all they needed.
     if (stands(raid, bot) && mate.kind !== 'scav' && mate.foe?.id === bot.target && inIt(raid, mate) && ['cover', 'hide', 'peek', 'pin', 'flank', 'hunt', 'fix'].includes(mate.state)) { mate.seen = { ...bot.seen }; mate.heardAt = now(raid); continue; }
     mate.seen = { ...bot.seen }; mate.errand = null; mate.spots = null; dropJob(mate); if (mate.state === 'fix') mate.state = 'idle';
@@ -819,6 +829,33 @@ function spots(raid, bot) {
 }
 const across = (a, o) => Math.hypot((a.x - o.x) * RAID.PICTURE, a.y - o.y);
 
+// The 4.5 m player awareness circle is not a second pair of eyes.
+// Keep peripheral cues at the sides, but require near contact behind.
+function perception(raid,bot,o,reach) {
+  const a=bot.actor, v=visibilityOf(raid.map,a,o);
+  if (v===SEEN.NONE) return v;
+  if (v===SEEN.AWARE && gap(a,o)>1.5 &&
+      (o.x-a.x)*Math.cos(a.aim)+(o.y-a.y)*Math.sin(a.aim)<0) return SEEN.NONE;
+  // The shared foliage rule assumes switched-on equipment is visible.
+  // For AI, check the unlit silhouette when the emitter itself is hidden.
+  if (!o.z && raid.map.land && !o.weapon?.dark && (o.weapon?.mods?.light || o.weapon?.mods?.laser)) {
+    const eye=shoulderOf(a);
+    const {x,y,vx,vy,stance,alive}=o;
+    if (concealed(raid.map,eye.x,eye.y,{x,y,vx,vy,stance,alive,weapon:{sinceShot:o.weapon.sinceShot}}) &&
+        !illuminated(raid,bot,o,reach ?? spots(raid,bot))) return SEEN.NONE;
+  }
+  return v;
+}
+
+// A glimpse starts a brief sweep of a sector. No identity, coordinates,
+// squad call or incoming-fire bonus until a person is actually recognised.
+const canScan = new Set(['idle','walk','investigate','search','camp','hide','loot']);
+function investigate(bot,t,bearing) {
+  if (bot.target || bot.job || t<bot.alertUntil || (bot.scan && t<bot.scan.until)) return;
+  if (!canScan.has(bot.state)) return;
+  bot.scan={ at:t, until:t+1.6, bearing:Math.round(bearing/.45)*.45 };
+}
+
 function sense(raid, bot) {
   const a = bot.actor;
   const t = now(raid);
@@ -841,7 +878,7 @@ function sense(raid, bot) {
     if (d <= far) far *= through(raid, o); // and so does fog, rain and snow
     if (raid.map.powerCuts && d<=far) far *= recognition(raid.map,o,raid.daylight);
     if (d > Math.min(far, blind)) { bot.notice.delete(o.id); continue; }
-    const v = visibilityOf(raid.map, a, o);
+    const v = perception(raid,bot,o,eyes);
     if (v === SEEN.NONE) { const n = bot.notice.get(o.id); if (n) bot.notice.set(o.id, n * 0.7); continue; }
 
     // Noticing takes time, more of it for somebody far off, low, or still.
@@ -859,16 +896,24 @@ function sense(raid, bot) {
     const firing = o.weapon?.sinceShot < .36 && (flash?.flare ?? flash?.loud ?? weapon(o.weapon.id).hush ?? 1) > .4;
     // How forgiving the map is ends where the shooting starts: whoever is firing at them is looked for in earnest.
     const firedOn = you && t - bot.alarmAt < BOT.STUNG && Math.abs(angleDelta(bearing, bot.incoming)) < BOT.STUNG_CONE;
-    // Whoever has a light on is behind it.
-    const lit = v === SEEN.SEEN && (o.weapon?.mods?.laser || o.weapon?.mods?.light) && shining(raid, o, goggled(raid, a)) ? 1 + GLINT.PLAIN * gloom(raid, a.z) : 1;
+    // A lit floor can draw attention without outlining the person holding the lamp.
+    const lit = v === SEEN.SEEN && (o.weapon?.mods?.laser || o.weapon?.mods?.light) && illuminated(raid,bot,o,eyes) ? 1 + GLINT.PLAIN * gloom(raid, a.z) : 1;
     const cue = Math.max(lit, incoming ? 1.65 : firing && v === SEEN.SEEN ? 1.38 : 1);
     const f = bot.foe, ready = you && f && f.id === o.id && t - f.at < BOT.READY && Math.hypot(f.x - o.x, f.y - o.y) < BOT.READY_ROOM ? 0.6 : 0;
     // Cloth delays initial recognition only. Never erase a known position.
     const rate = incoming || ready || bot.target===o.id ? 1 : recognitionRate(raid.map,o,d,speed);
-    const n = Math.min(1.2, Math.max(ready, bot.notice.get(o.id) || 0) +
+    // A peripheral cue can prompt a turn, never positive identification.
+    // A new quiet silhouette needs a second look even at arm's length.
+    const prior=bot.notice.get(o.id) || 0;
+    const firstGlimpse = !prior && !ready && !incoming && !firing && !firedOn;
+    const limit = v===SEEN.AWARE ? .55 : firstGlimpse ? .65 : 1.2;
+    const n = Math.min(limit, Math.max(ready, prior) +
       (THINK_EVERY * SIM.DT / bot.skill.react) * ease * cue * rate * arriving(raid, o) / (firedOn || you && firing && v === SEEN.SEEN && d < BOT.PLAIN ? 1 : Math.min(BOT.SLOW_EYES, mercy(raid, o, bot))));
     bot.notice.set(o.id, n);
-    if (n < 1) { if (n > 0.4 && !bot.target) bot.look = Math.atan2(o.y - a.y, o.x - a.x); continue; }
+    if (n < 1) {
+      if (n>.4 && !bot.target) investigate(bot,t,bearing);
+      continue;
+    }
     const score = d * (o.id === bot.target ? 0.6 : 1) * (incoming ? .5 : 1);
     if (score < bestScore) { bestScore = score; best = o; }
   }
@@ -1106,11 +1151,16 @@ function decide(raid, bot) {
         bot.corner = 0; if (n) n.until = t + 20; wait(raid, bot, raid.rng.range(...pace(bot).DUCK), 'hide'); bot.look = Math.atan2(bot.seen.y - a.y, bot.seen.x - a.x); return;
       }
       // Twice from the same corner is once more than is good for anybody.
-      if (n && bot.seen && hurt < 0.6 && ++bot.corner > BOT.SAME_CORNER && raid.rng.chance(bot.skill.craft)) {
-        bot.corner = 0;
-        if (raid.rng.chance(0.5) ? comeBack(raid, bot) : takeCover(raid, bot, bot.seen, BOT.COVER_FAR, { not: n.hide })) return;
+      if (n && bot.seen && hurt < 0.6 && bot.corner >= BOT.SAME_CORNER) {
+        bot.nook = null;
+        if (raid.rng.chance(bot.skill.craft) &&
+            (raid.rng.chance(0.5) ? comeBack(raid, bot) : takeCover(raid, bot, bot.seen, BOT.COVER_FAR, { not: n.hide }))) return;
+        // Hold the safe side when no better angle is available.
+        bot.look = Math.atan2(n.from.y-a.y,n.from.x-a.x);
+        wait(raid,bot,raid.rng.range(3,6),'listen');
+        return;
       }
-      if (n && t < n.until && hurt < 0.6 && canShoot(bot) && raid.rng.chance(0.5 + bot.skill.nerve * 0.5) && go(raid, bot, n.peek, 'peek', [n.peek])) { bot.look = Math.atan2(n.from.y - a.y, n.from.x - a.x); return; }
+      if (n && t < n.until && hurt < 0.6 && canShoot(bot) && raid.rng.chance(0.5 + bot.skill.nerve * 0.5) && go(raid, bot, n.peek, 'peek', [n.peek])) { bot.corner++; bot.look = Math.atan2(n.from.y - a.y, n.from.x - a.x); return; }
       bot.nook = null;
       // Got away, got their breath back. Some have had enough. Some come back for you.
       if (bot.seen && t - contact(bot) < 60 && hurt < 0.45 && canShoot(bot)) {
@@ -1364,7 +1414,13 @@ export function driveBot(raid, bot) {
   if (bot.employer) mayFire(raid, bot);
   // On their way after you, they do not stop for anybody.
   if (bot.employer) calledAway(raid, bot);
-  if (patrolDue(raid,bot,t)) { if (!bot.called) { sense(raid, bot); if (raid.players.size && !bot.job) glints(raid, bot, spots(raid, bot), THINK_EVERY, hear, hostile); } decide(raid, bot); }
+  if (patrolDue(raid,bot,t)) {
+    if (!bot.called) {
+      sense(raid,bot);
+      if (raid.players.size && !bot.job) glints(raid,bot,spots(raid,bot),THINK_EVERY,investigate,hostile);
+    }
+    decide(raid,bot);
+  }
 
   const w = a.weapon, def = w && weapon(w.id);
   let want = bot.look;
@@ -1446,6 +1502,14 @@ export function driveBot(raid, bot) {
   // from it. A sprint would otherwise keep the gun down.
   const alert = t < bot.alertUntil;
   const dashing = !!bot.path && (running(bot) || bot.called || bot.state === 'cover' && bot.dash);
+  if (bot.scan && (t>=bot.scan.until || alert || bot.target || bot.job ||
+      !canScan.has(bot.state))) bot.scan=null;
+  const scanning=bot.scan && !dashing && !bot.called && !(cmd.buttons & BTN.SPRINT);
+  if (scanning) {
+    const age=t-bot.scan.at;
+    want=age<.18 ? a.aim : bot.scan.bearing+.28*Math.sin((age-.18)*4.4);
+    if (cmd.mx || cmd.my) cmd.buttons |= BTN.WALK;
+  }
   if (alert && !bot.target && !dashing) {
     want = bot.incoming;
     cmd.buttons &= ~BTN.SPRINT;
@@ -1456,7 +1520,7 @@ export function driveBot(raid, bot) {
   if (o && o.alive && w && !dashing) {
     // Check only the current opponent between perception passes. If they
     // duck out of view, stop tracking and firing on this very tick.
-    if (!bot.lost && (!hostile(raid,a,o) || visibilityOf(raid.map,a,o) === SEEN.NONE)) bot.lost = true;
+    if (!bot.lost && (!hostile(raid,a,o) || perception(raid,bot,o) !== SEEN.SEEN)) bot.lost = true;
     want = bot.lost ? (alert ? bot.incoming : Math.atan2(bot.seen.y - a.y, bot.seen.x - a.x)) : aimAt(raid, bot, o, dt, cmd);
     const d = gap(bot.lost ? bot.seen : o, a);
     if (bot.state === 'fight') {
@@ -1518,7 +1582,7 @@ export function driveBot(raid, bot) {
   }
   // A stoppage waits for somebody to see to it. A gun off a dead player's body can come with one.
   if (w?.jam >= 9) cmd.buttons |= BTN.RELOAD;
-  const turn = bot.skill.turn * dt * (alert ? 1.26 : 1);
+  const turn = bot.skill.turn * dt * (alert ? 1.26 : scanning ? .55 : 1);
   cmd.aim = wrapAngle(a.aim + clamp(angleDelta(a.aim, want), -turn, turn));
   // Making for cover with their gun on you, sideways or backwards: at a jog, the same as you would.
   if (o && bot.state === 'cover' && bot.path && !a.leans && !(cmd.buttons & (BTN.ADS | BTN.CROUCH | BTN.WALK)) && (cmd.mx || cmd.my)
