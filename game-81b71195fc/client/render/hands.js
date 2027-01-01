@@ -85,7 +85,7 @@ export function armLayout(id,len) {
 
 export function makeArm([S,E,H,side],upper,lower) {
   const local=([x,y,z])=>new V(x,y-1,z);
-  const s=local(S),e=local(E),h=local(H);
+  const rest=local(S),s=rest.clone(),e=local(E),h=local(H);
   const u=e.clone().sub(s),v=h.clone().sub(e),a=u.length(),b=v.length();
   u.normalize(); v.normalize();
   const grip=h.clone(); grip.y-=.2;
@@ -94,13 +94,22 @@ export function makeArm([S,E,H,side],upper,lower) {
     bone.quaternion.setFromUnitVectors(from,tmp.subVectors(end,to).normalize());
     bone.position.copy(start).applyQuaternion(bone.quaternion).negate().add(to);
   }
-  return {goal,elbow,grip,solve() {
+  return {goal,elbow,grip,wrist:h,contact:new V(),solve(tuck=0,hold=0) {
+    // A far grip draws the shoulder blade forward before the elbow
+    // straightens. Preserve both arm lengths and the cuff seam.
+    s.copy(rest);
     dir.subVectors(goal,s);
+    if(side<0 && hold){
+      const reach=dir.length();
+      const advance=.032*hold*smooth(a+b-.043,a+b+.014,reach);
+      s.addScaledVector(dir,advance/Math.max(reach,.001));
+      dir.subVectors(goal,s);
+    }
     const d=Math.max(Math.abs(a-b)+.004,Math.min(a+b-.001,dir.length()));
     dir.normalize();
     goal.copy(s).addScaledVector(dir,d);
     // Bend down and out. Stay on this side of the chest even when reaching across.
-    pole.set(-.22,-1,side*.69);
+    pole.set(-.22,-1,side*(.69-.31*tuck));
     pole.addScaledVector(dir,-pole.dot(dir));
     if (pole.lengthSq()<.0001) pole.set(-1,0,0).addScaledVector(dir,dir.x);
     const along=(a*a-b*b+d*d)/(2*d);
@@ -122,6 +131,27 @@ export function makeHands(bones,layout) {
   const arms=layout.map((data,i)=>makeArm(data,bones[10+2*i],bones[11+2*i]));
   const [right,left]=arms, R=right.goal,L=left.goal;
   const tmp=new V(),point=new V(),other=new V(),offset=new V(),inv=new THREE.Quaternion();
+  // Keep each palm in the weapon frame through aim, recoil and the
+  // pump stroke. When the wrist leaves its socket, ease back into the
+  // forearm frame for the magazine, bolt, medical tools or the ground.
+  function finish(p){
+    for(let i=0;i<2;i++){
+      const arm=arms[i], hand=bones[16+i];
+      const hold=p.look?.[2] ? 1-smooth(.002,.075,arm.goal.distanceTo(arm.contact)) : 0;
+      const aim=hold*(p.shoulder||0)*(1-(p.fall||0));
+      arm.solve(aim,hold);
+      if(!i && bones[18]){
+        // The finger indexes along the frame at rest, takes up the
+        // trigger on aim and follows the shot even when firing from hip.
+        const pull=p.cycling ? (1-smooth(.035,.136,p.cycling.time))*hold : 0;
+        const curl=Math.max(aim*.77,pull);
+        bones[18].rotation.set(0,.55*curl,-.43*curl);
+      }
+      if(!hand)continue;
+      hand.quaternion.copy(bones[11+2*i].quaternion).slerp(gun.quaternion,hold);
+      hand.position.copy(arm.wrist).applyQuaternion(hand.quaternion).negate().add(arm.goal);
+    }
+  }
   // Convert a point on the moving leg back to chest space, before root scale,
   // prone and world transforms. Both arms then solve in the same local frame.
   function legTarget(part,side) {
@@ -222,7 +252,9 @@ export function makeHands(bones,layout) {
       head.rotation.z-=.23*mix;
     }
     for (const a of arms) a.goal.copy(a.grip).applyQuaternion(gun.quaternion).add(gun.position);
+    right.contact.copy(R);
     firePose(p,g,t);
+    left.contact.copy(L);
     // Plant the support palm in the direction of travel, including lateral
     // and reverse motion. Solve in chest space so breathing and the gun pose
     // do not drag it along. The firing hand stays on the weapon.
@@ -237,9 +269,9 @@ export function makeHands(bones,layout) {
     if (k==='sling') {
       // Release the fore-end and reach over the shoulder for the back sling.
       L.lerp(point.set(-.16,.19,-.26),pulse(.18,.43,.56,.83,t));
-      right.solve(); left.solve(); return;
+      finish(p); return;
     }
-    if (!g || mix<=0 || k==='draw') { right.solve(); left.solve(); return; }
+    if (!g || mix<=0 || k==='draw') { finish(p); return; }
     const reach=(hand,x,y,z,w=mix)=>hand.lerp(tmp.set(x,y,z),w);
     const hold=(hand,name,tilt=0,roll=0,scale=1)=>{
       const i=hand===R?0:1;
@@ -396,7 +428,7 @@ export function makeHands(bones,layout) {
         if (!legPart(g.part)) hand.y+=w*(ground(k) ? .79 : .167);
       }
     }
-    right.solve(); left.solve();
+    finish(p);
     for (let i=0;i<2;i++) if (p.tools[i]?.visible) p.tools[i].position.copy(arms[i].goal);
     if (shell && p.tools[1]?.visible) {
       // The palm sits in front of the wrist. Expose the rim between the

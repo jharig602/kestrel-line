@@ -164,6 +164,11 @@ export function studio(gl, profile) {
           if(closed)return;
         }
         actor.root.rotation.y = angle;
+        // Leave space ahead of long barrels as the inspection turns.
+        // Translate the orthographic camera along its right axis so
+        // clothing detail stays at a consistent scale through the turn.
+        const edge=actor.look?.[2] ? actor.muzzle().x : 0;
+        camera.position.x=Math.sign(edge)*Math.max(0,Math.abs(edge)-.81);
         const alpha = gl.getClearAlpha(), old = gl.getRenderTarget(), face = gl.getActiveCubeFace(), mip = gl.getActiveMipmapLevel();
         let ready;
         try {

@@ -102,6 +102,48 @@ export function meshFaces(target,faces,point,carried=false,bone=3,host,autoBevel
   }
 }
 
+// Sample the actual lower contour at the palm, including long faces
+// with neither endpoint near the grip. Only done when building a skin.
+function holdPoints(faces,item,kind,origin,scale,depth,len,sidearm){
+  if(sidearm)return {style:'cup'};
+  let stock=Infinity, bottom=Infinity, top=-Infinity;
+  const grip=item.mods.grip?.id;
+  for(const f of faces)for(const [u,v] of f.pts){
+    stock=Math.min(stock,origin+scale*u);
+    if(grip && f.part===grip){
+      bottom=Math.min(bottom,v);
+      top=Math.max(top,v);
+    }
+  }
+  const scoped=!!item.mods.optic;
+  // A folding bipod is a rest, not a handle. Find the centre of the
+  // stem below the shoe, avoiding rail clamps and angled top plates.
+  if(bottom<top && !/bipod|trestle/.test(grip)){
+    let rear=Infinity,front=-Infinity;
+    for(const f of faces)if(f.part===grip)for(const [u,v] of f.pts){
+      if(v>bottom+(top-bottom)*.56)continue;
+      rear=Math.min(rear,u); front=Math.max(front,u);
+    }
+    const x=origin+scale*(rear+front)*.5;
+    if((top-bottom)*depth>.086 && !/stop/.test(grip))
+      return {stock,scoped,style:'post',x:x-.033,y:bottom*depth+.047};
+    return {stock,scoped,style:'shelf',x:x-.02,y:bottom*depth-.02};
+  }
+  const compact=kind==='compact'||kind==='wire';
+  const x=Math.min(compact?.55:.625,origin+len-.104);
+  const section=(x-origin)/scale;
+  let sill=Infinity;
+  for(const {pts,mag,part} of faces){
+    if(mag || (part && part!==item.mods.handguard?.id))continue;
+    for(let i=0;i<pts.length;i++){
+      const [u,v]=pts[i], [a,b]=pts[(i+1)%pts.length];
+      if(u===a || (u-section)*(a-section)>0)continue;
+      sill=Math.min(sill,v+(section-u)*(b-v)/(a-u));
+    }
+  }
+  return {stock,scoped,style:'rail',x:x-.02,y:Math.max(-.078,Math.min(-.031,sill*depth))-.02};
+}
+
 // The rear hand is the invariant anchor. Preserve each original character
 // rig's length, including short sidearms, without stretching the attachment.
 export function heldWeapon(body,id,parts,shape,y,z,len,articulate=false){
@@ -141,6 +183,7 @@ export function heldWeapon(body,id,parts,shape,y,z,len,articulate=false){
   // The glass of whatever shines, measured from the gun bone. Its light starts there and nowhere else.
   body.mounts={};
   if(articulate){
+    body.mounts.hold=holdPoints(faces,item,kind,origin,scale,depth,len,sidearm);
     // Model the part of the stationary barrel uncovered during slide travel.
     if(slide && body.bar)body.bar([origin+len-.082,y,z],[origin+len-.009,y,z],.014,'#555f65');
     const u=slide?length*.49:portBack!==Infinity?(portBack+portFront)/2:grip+52;

@@ -55,11 +55,11 @@ const sealedHelmet=helm=>helm==='helm-lock'||helm==='helm-switchyard'||helm==='h
 const ownsFaceKit=helm=>sealedHelmet(helm)||(hasEquipment(helm)&&!fieldEquipment(helm));
 const HELM = { 'helm-patrol':'#846449', 'helm-liner': '#6e6655', 'helm-signals': '#56624a', 'helm-breaker': '#2f353c' };
 const BAG = { 'bag-courier':[.2,.49,.31,'#76504a'], 'bag-sling': [0.14, 0.26, 0.28, '#75654a'], 'bag-day': [0.18, 0.38, 0.31, '#4d5a49'], 'bag-line': [0.23, 0.48, 0.35, '#44505c'] };
-/** Hips, chest, head, gun, both legs, both arms, then the magazine and firing mechanism. */
+/** Hips, chest, head, gun, both legs, both arms, magazine, firing mechanism, palms and trigger finger. */
 const HIPS = 0, CHEST = 1, HEAD = 2, GUNS = 3, LEG = [4, 7];
 const HIP_Y = 0.865, THIGH = 0.41, SHIN = 0.4, HIP_Z = 0.095;
 const BIND = [[0, HIP_Y, 0], [0, 1, 0], [0.01, 1.45, 0], [0, 1.2, 0], ...[HIP_Z, -HIP_Z].flatMap((z) => [[0, HIP_Y, z], [0.012, HIP_Y - THIGH, z], [0, HIP_Y - THIGH - SHIN, z]]),
-  ...Array(4).fill([0,1,0]), [0,1.2,0], [0,1.2,0]];
+  ...Array(4).fill([0,1,0]), [0,1.2,0], [0,1.2,0], [0,1,0], [0,1,0], [.368,1.174,.083]];
 export const BONE_COUNT = BIND.length;
 
 /** Hard parts, and what every point of the body hangs from. */
@@ -126,9 +126,13 @@ const foreEndCenters={
   'smg-cutter':[223,98,1.137], 'smg-rattle':[221,98,1.137], 'smg-pipit':[213,98,1.137],
   'smg-kite':[220,98,1.133], 'smg-dart':[206,98,1.136], 'carbine-rook':[282,152,1.140]
 };
-export function fittedArmLayout(id,len=lengths[id]){
+export function fittedArmLayout(id,len=lengths[id],hold){
   const layout=armLayout(id,len);
-  if(foreEndCenters[id]){
+  if(hold?.style==='cup'){
+    layout[1][2]=[.344,1.131,.009];
+  }else if(hold && (hold.style!=='rail'||!foreEndCenters[id])){
+    layout[1][2]=[hold.x,1.2+hold.y,hold.style==='post'?.026:.038];
+  }else if(foreEndCenters[id]){
     const hand=layout[1][2];
     // Match heldWeapon's local grip and the palm's 20 mm wrist offset.
     const [center,trigger,height]=foreEndCenters[id];
@@ -140,9 +144,9 @@ export function fittedArmLayout(id,len=lengths[id]){
 
 // Curl the support fingers under the short handguard. Sculpt just this
 // patch at a finer spacing than the sleeve so the fingertips stay distinct.
-// All vertices stay on the support forearm during reloads and item use.
-function shortGrip(b,H,glove,held){
-  const palm=new Clay(.006);
+// The cuff stays on the forearm while the palm turns at the wrist.
+function shortGrip(b,H,glove,held,portrait){
+  const palm=new Clay(portrait ? .0045 : .008);
   const at=(x,y,z)=>[H[0]+x,H[1]+y,H[2]+z];
   const seam={...held,k:.0025};
   palm.slab(...at(.019,-.003,.001),.086,.049,.061,.021,glove,held);
@@ -154,13 +158,33 @@ function shortGrip(b,H,glove,held){
     palm.tube(root,knuckle,.012,.0107,glove,seam);
     palm.tube(knuckle,tip,.0107,.009,shade(glove,1.17),seam);
   }
-  palm.into(b,()=>[13]);
+  palm.into(b,()=>[17]);
 }
 
-// A low ready grip for the inspection still. Wrap the lower fingers
+// On a sidearm the support hand cups the shooting hand, below the
+// slide. On a front post the same fingers curl around a narrower stem.
+function wrapGrip(b,H,glove,held,portrait,cup){
+  const palm=new Clay(portrait ? .004 : .008);
+  const at=(x,y,z)=>[H[0]+x,H[1]+y,H[2]+z];
+  const seam={...held,k:.002},pad=shade(glove,.74);
+  palm.slab(...at(.013,0,-.005),.061,.077,.046,.02,glove,seam);
+  palm.tube(at(-.01,.005,-.004),at(.019,.035,-.004),.018,.015,glove,seam);
+  palm.tube(at(.019,.035,-.004),at(.066,.04,.005),.015,.01,glove,seam);
+  for(let j=0;j<4;j++){
+    const y=.026-.018*j,x=(cup?.064:.059)-[.003,0,.003,.011][j];
+    const knuckle=at(x,y-.003,.005);
+    const bend=at(x+.004,y-.005,cup?.039:.028);
+    palm.tube(at(.012,y,-.016),knuckle,.011,.0105,glove,seam);
+    palm.tube(knuckle,bend,.0105,.0095,shade(glove,1.17),seam);
+    palm.tube(bend,at(x-.016,y-.006,cup?.065:.052),.0095,.008,pad,seam);
+  }
+  palm.into(b,()=>[17]);
+}
+
+// Index the trigger finger at low ready. Wrap the lower fingers
 // around the grip and lay the index finger along the frame.
-function portraitGrip(b,H,colour,held,bone){
-  const hand=new Clay(.004);
+function triggerGrip(b,H,colour,held,portrait){
+  const hand=new Clay(portrait ? .004 : .008);
   const at=(x,y,z)=>[H[0]+x,H[1]+y,H[2]+z];
   const patch={...held,k:.002},cuff=shade(colour,.73);
   hand.slab(...at(.011,.003,.005),.065,.074,.058,.024,colour,patch);
@@ -175,7 +199,9 @@ function portraitGrip(b,H,colour,held,bone){
     else hand.tube(at(x,y-.002,.019),at(x+.001,y,-.013),.009,.008,cuff,patch);
     if(held!==SKINNED)hand.slab(...at(.022,y,.032),.02,.012,.006,.003,cuff,patch);
   }
-  hand.into(b,()=>[bone]);
+  // Skin the index separately past its first joint. Keep the palm
+  // and the three fingers below it seated while the index curls.
+  hand.into(b,(x,y,z)=>[16,18,ease(.359,.38,x)*ease(1.161,1.171,y)*ease(.052,.067,z)]);
 }
 
 const tone = new THREE.Color();
@@ -411,7 +437,7 @@ export function shape(look, me, portrait=false) {
   b.bone = GUNS;
   const tip = gun ? heldWeapon(b,gun,mods,look[11],y,gz,lengths[gun],true) : 0;
   const sleeve = cut === 'overalls' ? trim : coat, bare = !cast && !wear && soldier && !me && r.chance(0.22), fat = cut === 'puffer' ? 0.02 : cut === 'parka' ? 0.01 : 0, glove = hand?.c || (me || soldier ? '#2a2d30' : cast ? (r.chance(.5)?'#4b4236':skin) : r.chance(0.5) ? r.pick(HATS) : skin), held = glove === skin ? SKINNED : STUFF;
-  for (const [S,E,H,s] of fittedArmLayout(gun)) {
+  for (const [S,E,H,s] of fittedArmLayout(gun,lengths[gun],b.mounts?.hold)) {
     const a = new Clay();
     const mid = [E[0] + (H[0] - E[0]) * 0.72, E[1] + (H[1] - E[1]) * 0.72, E[2] + (H[2] - E[2]) * 0.72];
     const base=s===1 ? 10 : 12;
@@ -426,11 +452,13 @@ export function shape(look, me, portrait=false) {
     if (cut === 'puffer') for (const q of [0.25, 0.55, 0.85]) a.ball(S[0] + (E[0] - S[0]) * q, S[1] + (E[1] - S[1]) * q, S[2] + (E[2] - S[2]) * q, 0.092, 0.075, 0.092, sleeve, { k: 0.008 });
     a.ball(mid[0], mid[1], mid[2], 0.05 + fat, 0.05 + fat, 0.05 + fat, bare ? glove : shade(sleeve, 0.74), SEWN); a.tube(mid, H, 0.034, 0.036, glove, held);
     }
-    const cradled=s<0 && foreEndCenters[gun];
+    const style=b.mounts?.hold?.style;
     const fittedGlove=hand?.recovered||fieldEquipment(hand?.id);
-    if(portrait && !fittedGlove && gun && s>0)portraitGrip(b,H,glove,held,base+1);
-    else if(cradled || (portrait && gun && s<0 && !fittedGlove))shortGrip(b,H,glove,held);
-    else if(!fittedGlove){
+    if(gun){
+      if(s>0)triggerGrip(b,H,glove,held,portrait);
+      else if(style==='post'||style==='cup')wrapGrip(b,H,glove,held,portrait,style==='cup');
+      else shortGrip(b,H,glove,held,portrait);
+    }else if(!fittedGlove){
       a.slab(H[0] + 0.02, H[1] + 0.005, H[2], 0.09, 0.068, 0.062, 0.028, glove, held);
       a.tube([H[0], H[1] + 0.01, H[2]], [H[0] + 0.05, H[1] + 0.045, H[2] - s * 0.03], 0.015, 0.013, glove, SEWN);
     }
@@ -512,15 +540,15 @@ export function shape(look, me, portrait=false) {
       band(base+1,E,H,.62,.12,.112+fat*2,'#292e2d');
       if(me) {
         b.box(mid[0],mid[1]+.051+fat,mid[2],.033,.012,.061,'#867d61');
-        if(!portrait&&!cradled&&!fittedGlove)for(let k=0;k<3;k++)b.box(H[0]+.006+.019*k,H[1]+.036,H[2]+s*.012,.014,.011,.036,'#56554a');
+        if(!portrait&&!gun&&!fittedGlove)for(let k=0;k<3;k++)b.box(H[0]+.006+.019*k,H[1]+.036,H[2]+s*.012,.014,.011,.036,'#56554a');
       }
     }
-    if(fittedGlove)wearParcelGlove(b,base+1,H,s,cradled,hand.id);
+    if(fittedGlove)wearParcelGlove(b,gun?(s>0?16:17):base+1,H,s,!!gun,hand.id);
     else if(hand){
       b.bone=base+1;
       b.bar(mid,mid.map((v,j)=>v+(H[j]-v)*.3),.095,hand.c);
       b.box(mid[0],mid[1]+.045,mid[2],.045,.019,.072,hand.a);
-      if(!cradled)for(let k=0;k<=hand.i;k++)b.box(H[0]+.016*k,H[1]+.034,H[2],.014,.014,.05,hand.a);
+      if(!gun)for(let k=0;k<=hand.i;k++)b.box(H[0]+.016*k,H[1]+.034,H[2],.014,.014,.05,hand.a);
     }
     const line=new THREE.Vector3(...H).sub(new THREE.Vector3(...S)).normalize();
     a.into(b,(x,y,z)=>{
@@ -953,7 +981,9 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
   const soleAngles = new THREE.Euler(), soleRotation = new THREE.Quaternion(), ankleRotation = new THREE.Quaternion();
   const [hips, chest, head, gun] = bones, legs = LEG.map((k) => bones.slice(k, k + 3));
   const rig={bones,hips,chest,head,gun,legs};
-  root.add(body); body.add(hips, chest); chest.add(head, gun, ...bones.slice(10,14)); gun.add(bones[14],bones[15]);
+  root.add(body); body.add(hips, chest); chest.add(head, gun, ...bones.slice(10,14),bones[16],bones[17]); gun.add(bones[14],bones[15]);
+  bones[16].add(bones[18]);
+  bones[18].position.set(BIND[18][0],BIND[18][1]-1,BIND[18][2]);
   head.position.set(0.01, 0.45, 0); gun.position.set(0, 0.2, 0);
   legs.forEach(([thigh, shin, foot], k) => { thigh.position.z = k ? -HIP_Z : HIP_Z; hips.add(thigh); thigh.add(shin); shin.add(foot); shin.position.set(0, -THIGH, 0); foot.position.set(0, -SHIN, 0); });
   let visor, skeleton = new THREE.Skeleton(bones, BIND.map(([x, y, z]) => new THREE.Matrix4().makeTranslation(-x, -y, -z)));
@@ -968,6 +998,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
   }
   scene.add(root);
 
+  const butt=new THREE.Vector3();
   const p = {
     crawl:{ready:false,phase:0,amount:0},
     root, tools: [], look: null, tip: 0.8, walk: (look ? look[0] : 0) * 1.7, crouch: 0, prone: 0, fall: 0, kick: 0, legYaw: 0, lean: 0, z: -1, sensed: false, mesh: null, ghost: null, age: (look ? look[0] : 0) * 2.3,
@@ -991,7 +1022,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     if (p.ghost) root.remove(p.ghost);
     const id=(p.waiting ? STAND_IN[shownKind(l || PLAIN)] || STAND_IN.guard : l)?.[2];
     if(g.visor&&!visor)hinge();
-    p.armBind=fittedArmLayout(id);
+    p.armBind=fittedArmLayout(id,lengths[id],g.mounts?.hold);
     p.animate=makeHands(bones,p.armBind);
     p.tip = g.tip; p.mounts = g.mounts || {};
     root.scale.set(SCALE * g.wide, SCALE * g.tall, SCALE * g.wide);
@@ -1217,9 +1248,13 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     p.shoulder = damp(p.shoulder || 0, extra.ads && !action && !extra.reload && !a.sprinting ? 1 : 0, 16, dt);
 
     const sprint=p.carry, sway=Math.sin(p.walk*2)*.018*go*(1-p.shoulder*.8);
-    head.position.x+=p.shoulder*.047;
-    head.rotation.x-=p.shoulder*.14;
-    head.rotation.z-=p.shoulder*.075;
+    const hold=p.mounts.hold, pistol=hold?.style==='cup';
+    const aim=p.shoulder*(1-p.prone);
+    head.position.x+=aim*(pistol ? .034 : .057);
+    head.position.z=aim*(pistol ? .003 : .029);
+    head.position.y-=aim*(pistol ? .026 : hold?.scoped ? .048 : .067);
+    head.rotation.x+=aim*(pistol ? .06 : .24);
+    head.rotation.z-=aim*(pistol ? .057 : .124);
     chest.rotation.x+=sprint*Math.sin(p.walk)*.053;
 
     gun.rotation.set(0, sprint * (0.55 + Math.sin(p.walk) * 0.1) - chest.rotation.y, -(sprint * 0.5) + p.kick * 0.09 + p.lean + sway);
@@ -1228,9 +1263,33 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     // Let the stock settle with the shoulder between steps. Never
     // turn the barrel away from the aim heading or offset the camera.
     gun.rotation.x += shift * (.042 + run * .044) * (1 - p.shoulder);
-    if (studio && p.look[2] && !extra.ads) {
-      gun.rotation.set(.07, .32, -.58);
-      gun.position.set(-.04, .23, .024);
+    if(hold && studio && !extra.ads){
+      // Relaxed low ready. Keep the hands clear of chest pouches.
+      gun.rotation.set(.04,pistol ? .12 : .235,pistol ? -.39 : -.35);
+      if(pistol)gun.position.set(.113,.313,.013);
+      else gun.position.set(.13,.319,.127).sub(butt.set(hold.stock,-.04,.05).applyQuaternion(gun.quaternion));
+      // Drop the supporting shoulder and tip the head forward. The
+      // stock, arms and clothing follow this shared chest transform.
+      chest.rotation.z-=pistol ? .042 : .069;
+      chest.rotation.x+=.038;
+      chest.rotation.y+=.094;
+      head.position.x+=.021;
+      head.rotation.y-=.136;
+      head.rotation.z+=.022;
+    }else if(hold){
+      // Use the model's butt pad as the pivot. Short stocks pull the
+      // elbows back. A two-hand sidearm extends on the centre line.
+      const ready=(1-sprint)*(1-p.prone);
+      if(pistol){
+        gun.position.x+=ready*.079+aim*.148;
+        gun.position.y+=ready*.05+aim*.138;
+        gun.position.z+=aim*.011;
+      }else{
+        butt.set(hold.stock,-.04,.05).applyQuaternion(gun.quaternion);
+        gun.position.x+=ready*(.077-butt.x)+aim*.04;
+        gun.position.y+=ready*(.052-butt.y)+aim*.004;
+        gun.position.z+=ready*(.113-butt.z)+aim*.009;
+      }
     }
 
     carry(p,a,dt,supported && !extra.reload && !p.fall && Math.abs(peek)<.01,vx,vy,chest,head,gun);
