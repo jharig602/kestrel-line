@@ -14,9 +14,10 @@ import { footSurface } from '../shared/world/day.js';
  */
 
 import { MAT } from '../shared/sim/materials.js';
+import { release, contact } from './throwAudio.js';
 import { NOISE, WOUND } from '../shared/sim/sound.js';
 import { angleDelta } from '../shared/core/mathx.js';
-import { surfaceAt, indoors } from '../shared/world/floors.js';
+import { surfaceAt, indoors, SURFACES } from '../shared/world/floors.js';
 import { makeRng } from '../shared/core/rng.js';
 import { EARS } from '../shared/tuning.js';
 import { mechanism } from './ejection.js';
@@ -384,6 +385,11 @@ export function hearSnapshot(sounds, me, map, climate) {
   for (const ev of selectSounds(sounds, ac.currentTime)) hearWorld(ev, me, map, climate);
 }
 
+// The owner's release is confirmed locally and excluded from the world mix.
+export function throwRelease() {
+  if (ac) release(hiss,tone,ac.currentTime,place(.06,.69,11500,.045,soft));
+}
+
 /** Something the server says you heard. */
 export function hearWorld(ev, me, map, climate) {
   if (!ac) return;
@@ -396,6 +402,14 @@ export function hearWorld(ev, me, map, climate) {
   const muffle = (500 + 15000 * s * s) * behind;
   const t = ac.currentTime;
   switch (ev.kind) {
+    case NOISE.THROW:
+      release(hiss,tone,t,place(pan,.59*s,muffle,.065,soft));
+      break;
+    case NOISE.LAND: {
+      const material=footSurface(map.id,SURFACES[ev.tag>>4] || surface,climate);
+      contact(hiss,tone,t,place(pan,.82*s,muffle,.09,soft),ev.tag,material);
+      break;
+    }
     case NOISE.BLAST: detonation(ev.tag,pan,s); break;
     case NOISE.GUNSHOT: gunshot(ev.tag, map, ev, me, pan, Math.min(0.99, s), behind); break;
     case NOISE.FOOTSTEP: {

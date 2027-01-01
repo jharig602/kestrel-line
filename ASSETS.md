@@ -15,6 +15,7 @@ The file register covers the game used by the root index, including currently en
 
 | File or folder | Source and content | Creator or AI | License | Sale | Action |
 | --- | --- | --- | --- | --- | --- |
+| `client/{audio,main,raidMix,throwAudio}.js`, `shared/sim/{sound,grenades}.js`, `server/raid.js`, `test/throwAudio.js` | Kestrel Line v2.64. Original Web Audio synthesis and event timing for throws, contact and inventory drops. No added recordings or changes to sample banks. | OpenAI ChatGPT (Codex) for changes | unknown | unknown | HOLD |
 | `client/ui/keepsakes.js` and `client/art/loot2.webp` cells 0–6 | Seven original Line radio gifts drawn in Canvas code for this branch and packed into the existing atlas. No outside portraits, logos or reference images. | OpenAI ChatGPT (Codex), Chromium rasterization | unknown | unknown | HOLD |
 | `client/ui/menu.js`, `client/ui/raidAtlas.js`, `client/ui/waybill.js`, `client/ui/hud.js`, `client/main.js`, `client/style.css`, `shared/data/quests.js`, `shared/items/streamers.js` | Line 217 field guidance, ticket treatment, dialogue and collectible copy. Existing material separately covered below. | OpenAI ChatGPT (Codex) for this change | unknown | unknown | HOLD |
 | `check-assets.mjs` and regression tests | Project-specific inventory checker and gameplay checks | OpenAI ChatGPT (Codex) for this change | unknown | unknown | HOLD |

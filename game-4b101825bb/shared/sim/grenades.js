@@ -4,7 +4,7 @@ import { GRENADES, TYPES, throwKinds, effectOf, trajectory, along, cloudRadius, 
 import { consume, carriedGrids } from '../items/inventory.js';
 import { wallsOf } from '../world/floors.js';
 import { castRay, lineOfSight } from './grid.js';
-import { makeSound, NOISE } from './sound.js';
+import { makeSound, NOISE, CONTACT, landingSound } from './sound.js';
 import { damagePart } from './health.js';
 import { PART } from '../items/body.js';
 
@@ -15,7 +15,7 @@ export function toss(world,a,{kind,angle,distance},inv) {
   if (inv && !consume(carriedGrids(inv),'g-'+kind,1)) return 'No '+kind+' grenades';
   a.throwReady=world.tick+Math.ceil(SIM.HZ*.95);
   const path=trajectory(world.map,a,angle,distance);
-  (world.thrown ??= []).push({ ...path, kind, owner:a.id, start:world.tick, age:0 });
+  (world.thrown ??= []).push({ ...path, kind, owner:a.id, start:world.tick, age:0, released:false });
   return null;
 }
 
@@ -59,6 +59,19 @@ export function stepThrows(raid,practice) {
   const clouds=[];
   for (const g of world.thrown) {
     g.age=(world.tick-g.start)*SIM.DT;
+    // Only toss() sets this flag. Device pulses share the same effects
+    // array but never passed through a thrower's hands. Emit after tick reset.
+    if (g.released===false) {
+      g.released=true;
+      world.sounds.push(makeSound(NOISE.THROW,g.fromX,g.fromY,g.z,8,g.owner,world.tick));
+    }
+    // Placed sensors, beacons and smoke pots get a short set-down
+    // without a throw. Remote drone detonations never hit the ground.
+    if ((g.released || g.tool) && !g.landed && g.age>=g.flight) {
+      g.landed=true;
+      const shell=g.tool ? CONTACT.DROP : effectOf(g.kind)==='frag' ? CONTACT.FRAG : CONTACT.CAN;
+      world.sounds.push(landingSound(world,g,shell,g.blocked));
+    }
     const since=g.age-GRENADES[g.kind].fuse;
     if (since<0) continue;
     const effect=effectOf(g.kind);

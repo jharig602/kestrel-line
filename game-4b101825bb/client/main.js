@@ -59,7 +59,7 @@ import { installTouch, touchLayout } from './touch.js';
 import { remotePanel } from './ui/drones.js';
 import { throwControls, visibleClouds } from './ui/grenades.js';
 import { throwView } from '../shared/sim/grenades.js';
-import { NOISE } from '../shared/sim/sound.js';
+import { NOISE, soundsFor } from '../shared/sim/sound.js';
 import { interactionFocus,shownTarget } from './ui/interactionFocus.js';
 import { makeInput, buildCommand } from './input.js';
 import { watchSteamPads } from './steampad.js';
@@ -148,7 +148,7 @@ const throws = throwControls(touch?.throwButton,game,input,pred,view,
   args => {
     if (!training) return doing('throw',args);
     const err=rangeInput(['throw',args.kind,args.angle,args.distance]);
-    if (err) hud.say(err,'bad'); else sound.handling('throw');
+    if (err) hud.say(err,'bad'); else sound.throwRelease();
   }, msg=>hud.say(msg));
 input.cancelThrow = throws.cancel;
 /** How much help aiming gets, on a phone and on a controller alike. */
@@ -722,13 +722,14 @@ function onSnapshot(snap) {
 
 // --- keys -----------------------------------------------------------------------------------
 
-const instantSounds = {throw:'throw', drop:'drop', eject:'mag',
+const instantSounds = {eject:'mag',
   passSupply:'take', deployTool:'device', tow:'pull', lootPing:'radio'};
 async function doing(op, args) {
   const map=game.map, r=await net.ask(op,args);
   if (r.err) { sound.ui('bad'); hud.say(r.err,'bad'); }
   else if (game.mode==='raid' && map===game.map && !game.result && !game.watching) {
     if(op==='drone') sound.handling(args.do==='launch'?'device':'tick');
+    else if(op==='throw') sound.throwRelease();
     else if(Object.hasOwn(instantSounds,op)) sound.handling(instantSounds[op]);
   }
   return r;
@@ -1134,6 +1135,8 @@ function commandTick() {
     for(const ev of world.sounds) if(ev.kind===NOISE.BLAST) {
       const d=Math.hypot(ev.x-me.x,ev.y-me.y);
       sound.detonation(ev.tag,(ev.x-me.x)/Math.max(6,d),Math.min(1,12/Math.max(1,d)));
+    } else if(ev.kind===NOISE.LAND || ev.kind===NOISE.THROW) {
+      sound.hearSnapshot(soundsFor(world.map,me,[ev]),me,world.map,view.climate);
     }
     hands(me,cmd);
     if(training.sim.score.ended) {

@@ -24,7 +24,7 @@ import { BTN, held } from './commands.js';
 import { traverse } from './grid.js';
 import { isOpaque } from './materials.js';
 import { floorSoundCost } from './portal.js';
-import { wallsOf } from '../world/floors.js';
+import { wallsOf, surfaceAt, SURFACES } from '../world/floors.js';
 
 export const NOISE = {
   FOOTSTEP: 0,
@@ -38,6 +38,8 @@ export const NOISE = {
   WOUND: 8,
   DOOR: 9,
   POWER: 10,
+  THROW: 11,
+  LAND: 12,
 };
 
 // Only a sound and a rough direction travel to other players, never an actor ID or HP.
@@ -81,6 +83,18 @@ function stepVolume(actor, cmd) {
   if (actor.jogging) return SOUND.LOUD_JOG;
   if (cmd && held(cmd, BTN.WALK)) return SOUND.LOUD_SLOW;
   return SOUND.LOUD_WALK;
+}
+
+// Low bits describe the object and wall contact. Sample the floor before
+// listener jitter, so a nearby doorway cannot turn a wood impact into snow.
+export const CONTACT = { FRAG:0, CAN:1, DROP:2, GEAR:3, SOFT:4, WALL:8 };
+export function landingSound(world, point, object, blocked=false) {
+  const {x,y,z}=point;
+  const floor=Math.max(0,SURFACES.indexOf(surfaceAt(world.map,x,y,z)));
+  const radius=blocked ? 17 : [15,15,8,9,4][object];
+  const ev=makeSound(NOISE.LAND,x,y,z,radius,-1,world.tick);
+  ev.tag=(floor<<4) | (blocked ? CONTACT.WALL : 0) | object;
+  return ev;
 }
 
 let nextSoundId = 1;

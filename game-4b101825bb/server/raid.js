@@ -61,7 +61,7 @@ import { loadMap, mapDef, spawnPointIn } from '../shared/world/maps/index.js';
 import { makeSnapshot, packMate, S2C, EVENT } from '../shared/net/protocol.js';
 import { perceivedBy, visibilityOf, canTouch, SEEN } from '../shared/sim/vision.js';
 import { magShape } from '../shared/items/registry.js';
-import { soundsFor, makeSound, strideFor, NOISE, WOUND, audibility } from '../shared/sim/sound.js';
+import { soundsFor, makeSound, CONTACT, landingSound, strideFor, NOISE, WOUND, audibility } from '../shared/sim/sound.js';
 import { makeRng, randomSeed } from '../shared/core/rng.js';
 import { stopped } from '../shared/data/gunStory.js';
 import { applyMed, holdsStill, treats, usedUp, MED_FOR } from '../shared/sim/medicine.js';
@@ -1555,7 +1555,13 @@ function handleRequest(raid, conn, m, finishing) {
       const it = takeItem(ctx, m.uid);
       if (!it) return 'That is no longer there';
       gesture(raid,p,'drop');
-      dropItem(raid, it, a.x + Math.cos(a.aim) * 0.6, a.y + Math.sin(a.aim) * 0.6, a.z);
+      const id=dropItem(raid, it, a.x + Math.cos(a.aim) * 0.6, a.y + Math.sin(a.aim) * 0.6, a.z);
+      // Only completed transfers make a sound. Loose loot and dropped
+      // grenades remain ordinary inventory items, with no fuse or blast.
+      const type=itemDef(it.id).type;
+      const object=type==='grenade' ? CONTACT.DROP :
+        ['weapon','magazine','ammo','helmet','armour','attachment'].includes(type) ? CONTACT.GEAR : CONTACT.SOFT;
+      raid.world.sounds.push(landingSound(raid.world,raid.ground.get(id),object));
       refresh(raid, p);
       if (box) boxChanged(raid, p.open);
       return null;
@@ -2416,7 +2422,11 @@ export function tickRaid(raid) {
       }
     }
     for (const b of raid.bots) {
-      for (const s of soundsFor(raid.map, b.actor, sounds)) hear(raid, b, s, world.actors.get(byId.get(s.id).sourceId));
+      for (const s of soundsFor(raid.map, b.actor, sounds)) {
+        // Cosmetic cues. Keep bot reactions tied to existing sight and blast checks.
+        if (s.kind!==NOISE.THROW && s.kind!==NOISE.LAND)
+          hear(raid, b, s, world.actors.get(byId.get(s.id).sourceId));
+      }
     }
   }
 
