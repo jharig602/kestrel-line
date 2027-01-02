@@ -306,7 +306,7 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   return hits;
 }
 
-export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],board=null,channel=null,section,renderIcon,view=null,pings=[],bodyArea=null){
+export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],board=null,channel=null,section,renderIcon,view=null,pings=[],bodyArea=null,inv=null){
   const overlay=liveSurvey(map),conditions=h('small.survey-weather');
   let weather;
   exits=exits.map(e=>({...e}));
@@ -370,7 +370,7 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     'Possible boss spawn'+(areas[0]?.z?' · Floor '+(areas[0].z+1):'');
   const hint=h('p.boss-key',{},'☠  '+caption);
   if(board&&areas.length)board.side.append(hint);
-  const options={}, availability=h('div.order-group');
+  const options={inv}, availability=h('div.order-group');
   const exitList={el:h('div.exit-list',{},rally?.el,availability,note,cards),count:cards.length};
   const team=h('div.atlas-team',{'aria-label':'Center on squadmate'});
   const crew=new Map();

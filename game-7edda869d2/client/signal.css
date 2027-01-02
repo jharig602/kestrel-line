@@ -1018,3 +1018,18 @@ html body .menuscreen .page .two.tasks.journal {display:grid;grid-template-rows:
   .command .page .journal .job-row button.tk b {font-size:14px}
   .journal .sidepick {margin-bottom:3px}
 }
+
+.step-help{grid-column:1/-1;min-width:0;flex-basis:100%;text-align:left}
+.step-help button.step-toggle{background:transparent;border:0;color:#a6d8ce;font-size:13px;min-height:30px;padding:4px 0;letter-spacing:.02em;text-transform:none}
+.step-toggle::after{content:"  +"}
+.step-toggle[aria-expanded=true]::after{content:"  −"}
+.step-info{padding:10px 13px;border-left:2px solid #77b9ac;background:#101c21;color:#d7e2e0;font:14px/1.4 system-ui;overflow-wrap:anywhere;text-transform:none;letter-spacing:normal}
+.step-info>div{display:flow-root;margin-bottom:8px}
+.step-info strong{display:block;color:#e2be7f;font-size:12px;letter-spacing:.065em;text-transform:uppercase}
+.step-info img{height:35px;width:42px;object-fit:contain;vertical-align:middle;margin-right:8px}
+.step-info canvas[width="200"]{width:95px;float:left;margin-right:12px}
+.step-chart{max-width:270px;margin:6px auto}
+.step-chart .log-chart{position:relative}
+.step-chart .log-chart canvas{width:100%;display:block}
+.step-chart small{display:none}
+.order-step:has(.step-help){flex-wrap:wrap}

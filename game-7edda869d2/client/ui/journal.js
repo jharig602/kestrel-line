@@ -1,4 +1,3 @@
-import { directions } from '../../shared/data/directions.js';
 import { h } from './dom.js';
 import { EVIDENCE } from '../../shared/data/evidence.js';
 import { icon } from './icons.js';
@@ -101,7 +100,7 @@ export function goalNote(p,q,g,complete,stage){
     !complete&&give&&h('b',{},foundInGrids(deliveryGrids(p),g.item)+' available · raid finds only'),
     !complete&&needsExit(g)&&h('b',{},'Extract alive'),
     !complete&&stage==='new'&&h('small',{},'Accept first'),
-    !complete&&h('p.log-how',{},directions(g)));
+    !complete&&g.do==='give'&&h('small',{},'Any eligible raid find counts.'));
 }
 
 // Generate the same floor chart as the raid map, and only when requested.
@@ -117,6 +116,13 @@ export function journalMap(q){
     const index=sites.indexOf(s);
     if(on===index)return;
     buttons[index].setAttribute('aria-pressed','true');
+    showSite(view,s);
+  }},s.name+(s.label==='Map-wide'?'':' · '+s.label)));
+  controls.append(...buttons);
+  return h('section.log-locations',{},h('small',{},'Preview area'),controls,view);
+}
+
+export function showSite(view,s){
     const map=loadMap(s.map), point=s.spot||s.exit, z=point?.z||0;
     const {x,y,w,h:height}=bounds(map),k=pixelsPerMetre;
     const canvas=h('canvas',{width:w*k,height:height*k}),g=canvas.getContext('2d');
@@ -140,7 +146,4 @@ export function journalMap(q){
       frame.append(h('i',{style:'left:'+100*(px-x)/w+'%;top:'+100*(py-y)/height+'%'}));
     }
     view.append(frame,h('small',{},s.name+' · '+s.label+(point?' · Approximate area':' · No fixed marker')));
-  }},s.name+(s.label==='Map-wide'?'':' · '+s.label)));
-  controls.append(...buttons);
-  return h('section.log-locations',{},h('small',{},'Preview area'),controls,view);
 }

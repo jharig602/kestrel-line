@@ -1133,7 +1133,7 @@ function openChart(section){
     {rows:()=>game.rally,disabled:()=>game.dead||!!game.down,vote:id=>doing('suggestExit',{id})}:null;
   const rows=tasksHere(),list=!training&&game.fieldRoute?game.fieldRoute.chart(rows,game.pin):rows;
   paper.replaceChildren(mapSheet(game.map,pred.me,exitsNow(),list,game.mates,e=>{trackDestination(e);game.fieldRoute?.update(tasksHere());},
-    view.level?.floors,null,channel,section,icon,view,game.marks,game.returnBodyArea));
+    view.level?.floors,null,channel,section,icon,view,game.marks,game.returnBodyArea,game.inv));
 }
 
 // --- the command clock -----------------------------------------------------------------------------
