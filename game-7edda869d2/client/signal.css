@@ -1083,3 +1083,18 @@ html body .menuscreen .page .two.tasks.journal {display:grid;grid-template-rows:
 @media (min-width:701px) and (orientation:landscape) {
   .command .signal-home.with-squad .signal-scene .ready-rail {align-self:end;margin-bottom:clamp(4px,1.5vh,16px)}
 }
+
+/* Keep destructive controls separate from the large load targets. */
+.modal .card:has(.save-picker,.delete-review) {width:min(94vw,570px)}
+.modal .save-picker .new-career {margin:2px 0 12px}
+.modal .career-row,.modal .delete-actions {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch;margin-bottom:9px}
+.modal .career-row .career {min-width:0;margin:0;white-space:normal}
+.modal .career-row .career b,.modal .delete-who b {overflow-wrap:anywhere}
+.modal .career-row .remove-career,.modal .delete-review .erase-career {color:#ffb5a2;background:#301e20;border:1px solid #945450;padding:8px 14px}
+.modal .career-row .remove-career:hover,.modal .delete-review .erase-career:hover {background:#6c2b26;color:white}
+.modal .delete-who {display:grid;gap:4px;padding:12px 15px;background:#152d3b;border-left:3px solid #ebaa59}
+.modal .delete-who b {font:700 21px var(--title)}
+.modal .delete-who span {color:#bdd0d9;font-size:14px}
+.modal .delete-actions {grid-template-columns:1fr 1fr;margin:18px 0 0}
+.modal .delete-actions button,.modal .save-picker>.small,.modal .new-game>.small {min-height:38px}
+.modal .new-game>.small {margin-top:10px}

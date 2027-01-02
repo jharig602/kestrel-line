@@ -31,7 +31,8 @@ import { stockPanel } from './stock.js';
 import { dumpPanel, kitSettings, savedRules } from './dump.js';
 import { rotation,remaining,askPrice } from '../../shared/data/rotation.js';
 import { skillName } from '../../shared/data/training.js';
-import { recoveryPoints } from '../recovery.js';
+import { forgetHost } from '../invite.js';
+import { forgetRecovery, recoveryPoints } from '../recovery.js';
 import { keepFile, fileToOffer, refuseFile, tellMedals } from '../appSide.js';
 import { rankOf, nextRank, ranks } from '../../shared/data/ranks.js';
 import { cabinet } from './arcade.js';
@@ -64,7 +65,7 @@ import { itemDef, valueOf } from '../../shared/items/registry.js';
 import { wanted } from '../../shared/data/wanted.js';
 import { CURRENCIES, purse, rateOf } from '../../shared/data/money.js';
 import { packSave, readCopy, restore } from '../backup.js';
-import { careers, selectCareer } from '../careers.js';
+import { careers, selectCareer, planDeletion } from '../careers.js';
 import { keepSaves, stopServer, guestsHere, isAway } from '../solo.js';
 import { WEAPON_SLOTS, canGive, sizeOf, carriedWeight, carriedValue, everyItem, locate, topUpRoom } from '../../shared/items/inventory.js';
 import { tailorPage } from './tailor.js';
@@ -84,7 +85,7 @@ import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
 import { ui, handling, audio, setVolume, questSound } from '../audio.js';
 import { going, seats, crewFor } from '../../shared/data/crew.js';
 import { KIND_NAME, kindName } from '../kinds.js';
-import { readReport, reportDates } from './reportArchive.js';
+import { forgetReports, readReport, reportDates } from './reportArchive.js';
 import { updates } from './fieldNotes.js';
 import { statsPage } from './stats.js';
 import { passOn } from '../../shared/data/raidlog.js';
@@ -775,15 +776,61 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       stopServer();
       location.reload();
     }
-    modal(h('div.careers', {}, h('h3', {}, 'Saved games'), h('button.go',{onclick:backups},'Backup / Restore'),
-      h('p', {}, 'Both roles start at level 1 with starter gear. All unlocked secure cases carry over in this browser, including the Postmaster Case. Your current game stays saved.'),
-      list.map(({n,current,player})=>h('button.career', {disabled:current || !player, onclick:()=>open(n,false)},
-        h('b', {}, n + '  /  ' + (player?.name || 'Unavailable')),
-        h('span', {}, player && 'Level '+player.level+' · '+player.raids+' raids'),
-        h('em', {}, current ? 'Playing' : player ? 'Load' : ''))),
+    const describe=player=>player && [player.side,'Level '+player.level,player.raids+' raids'].filter(Boolean).join(' · ');
+    function confirmDelete(n) {
+      if(!canBackup())return note('Leave the squad before deleting a save.', 'bad');
+      const plan=planDeletion(localStorage,location.search,n);
+      if(!plan)return chooseGame();
+      const {current,shared,player}=plan;
+      const cancel=h('button',{onclick:chooseGame},'Cancel');
+      const erase=h('button.erase-career',{onclick:async()=>{
+        if(erase.disabled)return;
+        if(!canBackup() || localStorage.getItem(slot())!==p.token)return note('Leave the squad and reopen saved games.', 'bad');
+        const result=plan.remove();
+        if(result.err)return note(result.err,'bad');
+        erase.disabled=cancel.disabled=true;
+        if(current){
+          clearTimeout(pendingPoint);
+          settled=false;
+          stopServer();
+        }
+        modal(h('div.careers',{},h('h3',{role:'status'},'Removing save…')));
+        const cleanup=[];
+        if(globalThis.indexedDB){
+          cleanup.push(forgetHost(result.slot));
+          if(result.owner)cleanup.push(forgetRecovery(result.owner),forgetReports(result.owner));
+        }
+        const cleaned=await Promise.allSettled(cleanup);
+        if(cleaned.some(r=>r.status==='rejected')){
+          modal(h('div.careers',{},h('h3',{},'Save removed'),
+            h('p',{},'This browser could not clear all local backup, report or invite data.'),
+            h('button.go',{onclick:()=>location.reload()},'Continue')));
+          return;
+        }
+        if(current)location.reload();
+        else {chooseGame();note('Save '+n+' deleted','good');}
+      }},'Delete save');
+      modal(h('div.careers.delete-review',{},h('h3',{},'Delete save '+n+'?'),
+        h('div.delete-who',{},h('b',{},player?.name || 'Unavailable save'),h('span',{},describe(player))),
+        h('p',{},shared?'Another slot uses this character. Only this slot and its invite will be removed.':
+          'This permanently removes the character, gear, progress, raid history and recovery copies from this browser.'),
+        current && h('p',{},plan.next?'You’ll switch to '+plan.next.name+'.':'You’ll start over at Choose your side.'),
+        h('p.hint',{},'Unlocked secure cases stay available. Downloaded files and app backups are separate.'),
+        h('div.delete-actions',{},cancel,erase)));
+      cancel.focus({preventScroll:true});
+    }
+    modal(h('div.careers.save-picker', {}, h('h3', {}, 'Saved games'),
+      h('p', {}, 'Choose Viper or Hawk for a new game. Your current save stays here and unlocked secure cases carry over.'),
       h('button.go.new-career', {onclick:()=>modal(h('div.new-game',{},
         sideChoice(side=>open(next,true,side)),
-        h('button.small',{onclick:chooseGame},'Back to saved games')))}, 'Start new game')));
+        h('button.small',{onclick:chooseGame},'Back to saved games')))}, 'Start new game'),
+      list.map(({n,current,player})=>h('div.career-row',{},
+        h('button.career', {disabled:current || !player, onclick:()=>open(n,false)},
+          h('b', {}, n + '  /  ' + (player?.name || 'Unavailable')),
+          h('span', {}, describe(player)),
+          h('em', {}, current ? 'Playing' : player ? 'Load' : '')),
+        h('button.remove-career',{'aria-label':'Delete save '+n+' · '+(player?.name || 'Unavailable'),onclick:()=>confirmDelete(n)},'Delete'))),
+      h('button.small',{onclick:backups},'Backup / Restore')));
   }
   const gameButton = () => solo && h('button.game-slots', {onclick:chooseGame,disabled:!!sq}, 'New Game / Load');
   function saveCopy() {

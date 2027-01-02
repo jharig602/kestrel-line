@@ -79,3 +79,10 @@ export async function readReport(token,row){
   }catch{ /* An unreadable entry still has its original Stats summary. */ }
   return null;
 }
+
+export async function forgetReports(token){
+  for(const [at,row] of recent)if(row.token===token)recent.delete(at);
+  if(typeof indexedDB==='undefined')return;
+  const id=await owner(token);
+  await access('readwrite',store=>store.delete(IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER])));
+}
