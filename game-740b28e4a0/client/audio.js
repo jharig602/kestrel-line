@@ -2,6 +2,8 @@ import { headsetOf } from '../shared/items/headsets.js';
 import {motorCues} from './activityAudio.js';
 import { createQuestAudio } from './questAudio.js';
 import { manualCycles, fireContacts } from './rifleEffects.js';
+import {districtAudio} from './districtAudio.js';
+import {streetSites} from './streetSites.js';
 import { fieldAudio } from './fieldAudio.js';
 import { createMenuAudio } from './menuAudio.js';
 import { createFoley } from './foley.js';
@@ -52,7 +54,7 @@ export const audio = {
   landscape: savedLevel('kestrel.landscape',.12), boss: savedLevel('kestrel.boss',.17)
 };
 
-let weather, field, foley, wetGround = 0, snowCover = 0;
+let weather, field, district, foley, wetGround = 0, snowCover = 0;
 const motor=motorCues();
 export function motors(list,ear){
   if(!ac||ac.state!=='running')return;
@@ -139,6 +141,7 @@ export function wake(touch = false) {
   pressure=pressureMix(airBed.gain,soft.gain);
   weather=weatherAudio(ac,airBed,noiseBuf,mobile);
   field=fieldAudio(ac,airBed,mobile);
+  district=districtAudio(ac,airBed,soft,mobile,streetSites,hiss,tone);
   score=soundtrack(ac,out,audio);
   stock();
   // Decode once. Until then the complete procedural mix remains playable.
@@ -239,16 +242,21 @@ export function ambience(level) {
   }
   weather?.ambience(level);
   field?.reset();
+  district?.reset();
   foley?.reset();
   wetGround = snowCover = 0;
 }
 
+export function startledFlock(site,me){district?.scatter(site,me);}
 export function weatherSound(sky,inside,below,map,me){
   weather?.update(sky,inside,below);
   snowCover = map?.light==='dark' ? 0 : sky.deposits?.powder || 0;
   wetGround = map?.light === 'dark' ? 0 : Math.min(1, Math.max(
     sky.wet || 0, sky.rain || 0, sky.deposits?.water || 0, sky.climate?.moisture || 0));
-  if (map && me) field?.update(map,me,sky,inside,below);
+  if (map && me) {
+    field?.update(map,me,sky,inside,below);
+    district?.update(map,me,sky,inside,below,audio.handling);
+  }
 }
 
 /** A burst of filtered noise. The building block for almost everything. */
@@ -360,7 +368,15 @@ function gunshot(tag, map, at, ear, pan, near, behind = 1) {
     play('deep', air, { at:space.delay, g:.15*spec.push, rate:1.27-.18*spec.burn, wobble:.05 });
     hiss(t, .105+.064*spec.burn, {type:'bandpass',f:1130,f2:330,q:.8,g:.16,a:.006}, air);
   }
-  if (!quiet && !space.delay) { field.heard(t); pressure.hit(t,near); }
+  // Only a real audible report can set off a distant return. It follows the
+  // original obstructed, directional path, including its propagation delay.
+  if(!quiet&&!space.blocked&&space.delay>.05&&overlap>.41&&!mobile){
+    const canyon=map?.id==='quarry'||map?.id==='relay';
+    const time=spot.tunnel>.45?.081:canyon?.31:.18;
+    hiss(t+time,canyon?.96:.56,{type:'lowpass',f:620,f2:134,q:.73,g:.28*overlap,a:.037},air);
+  }
+  if(!quiet&&near>=.35){field.heard(t);district?.heard(t);}
+  if(!quiet&&!space.delay)pressure.hit(t,near);
 }
 
 export function footstep(surface, k, dest = null, {exposed=false, running=false, pan, crawl=false} = {}) {
@@ -488,6 +504,7 @@ export function hearWorld(ev, me, map, climate) {
     case NOISE.HANDLING: { const p = place(pan, 0.15 + s * 0.4, muffle, 0.03); for (let i = 0; i < 3; i++) hiss(t + i * 0.16 + Math.random() * 0.05, 0.1, { type: 'bandpass', f: 1200 + Math.random() * 900, q: 0.8, g: 0.35, a: 0.02 }, p); break; }
     case NOISE.WOUND: {
       const self = ev.tag & WOUND.SELF;
+      if(self)district?.wound();
       const level = ev.tag & WOUND.BREATH ? .34 : .62;
       wounded(ev.tag, self ? place(0, level, 8200, .02) : place(pan, level*s*behind, muffle, .07));
       break;

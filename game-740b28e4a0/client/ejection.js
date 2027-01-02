@@ -41,7 +41,7 @@ export function casePool(limit,hit,random=Math.random) {
     const length=profile?.length ?? (shell?.091:def.sidearm?.042:.069);
     const c={side:angle-a.aim,speed,
       vh:loose?-.32:(action==='lever'?1.84:1.1)+random()*1.05,tilt:random()*3,spin:14+random()*23,
-      delay,life:11+random()*7,rest:false,bounces:0,
+      delay,life:48+random()*22,rest:false,bounces:0,
       def,shell,radius,length,climate};
     position(c,a,map,loose);
     if(peer){

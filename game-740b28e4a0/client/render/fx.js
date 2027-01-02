@@ -2,6 +2,7 @@ import { brassBatch } from './brass.js';
 import {quick} from './temporalInputs.js';
 import {particleVertex,stain,tracerMaterial} from './impactLight.js';
 import { makePowder } from './powder.js';
+import {coldAir} from './coldAir.js';
 import {bootSteps} from './bootSteps.js';
 import {actorFlames} from './actorFlames.js';
 import {heightAt} from '../../shared/world/maps/grades.js';
@@ -92,6 +93,7 @@ export function makeFx(scene,mobile=false) {
     m.count = 0; m.frustumCulled = false; m.renderOrder = 0; m.userData.next = 0; scene.add(m); return m;
   };
   const splat = splatTexture(), blob = blobTexture();
+  const air=coldAir(mobile);
   const steps=bootSteps(scene,mobile,printTexture());
   const born=new THREE.InstancedBufferAttribute(new Float32Array(MAX_D),1);
   const blood=marks(flat.clone().setAttribute('born',born),stain(splat,clock));
@@ -119,10 +121,10 @@ export function makeFx(scene,mobile=false) {
 
     poseFlame:burning.pose,
     resolveFlames(now,inSight){burning.resolve(now,fx.storey,inSight);},
-    clearWeather(){shower.clear();steps.reset(null);},
+    clearWeather(){shower.clear();steps.reset(null);air.reset(null);},
     weather(level) {
       terrain=level.map;levelFloors=level.floors;
-      shower.reset(level);steps.reset(terrain);
+      shower.reset(level);steps.reset(terrain);air.reset(level.bare?null:terrain);
       fires=level.map.marks.filter(m=>m.kind==='bus' && !m.z && level.mood.snow>0)
         .map(m=>[m.x+m.w*.5+.96,m.y+m.h*.5]);
       vents = level.mood.snow > 0 ? level.vents : [];
@@ -183,9 +185,21 @@ export function makeFx(scene,mobile=false) {
     },
 
     /** A drip from somebody who is bleeding, so a wounded person leaves a trail. */
-    drip(x, y, z, big) { stamp(blood, x + r(0.2, -0.2), z * FLOOR_H + heightAt(terrain,x,y), y + r(0.2, -0.2), big ? r(0.42, 0.2) : r(0.2, 0.1)); },
-    breath(p, dir) { spark(p.x, p.y, p.z, Math.cos(dir) * 0.5, 0.15, Math.sin(dir) * 0.5, 1.1, 0.1, [0.85, 0.9, 1], 0.14, { g: -0.15, drag: 1.5, grow: 0.35 }); },
-    tread:steps.contact,
+    drip(x,y,z,big,vx=0,vy=0){
+      const drop=(u,v,size)=>stamp(blood,u,z*FLOOR_H+heightAt(terrain,u,v),v,size);
+      const u=x+r(.13,-.13),v=y+r(.13,-.13);
+      drop(u,v,big?r(.42,.2):r(.2,.1));
+      // A secondary bead sits behind the main stain on a moving heavy bleed.
+      const speed=Math.hypot(vx,vy);
+      if(big&&speed>.8){
+        const back=Math.min(.34,speed*.09)/speed;
+        drop(u-vx*back,v-vy*back,r(.135,.065));
+      }
+    },
+    tread(p,a,local,climb,dt){
+      steps.contact(p,a,local,climb,dt);
+      air.contact(p,a,local,dt);
+    },
     puff(x, y, z) { for (let i = 0; i < 2; i++) spark(x + r(0.15, -0.15), z * FLOOR_H + 0.06, y + r(0.15, -0.15), r(0.4, -0.4), r(0.5, 0.2), r(0.4, -0.4), 0.45, 0.13, [0.9, 0.94, 1], 0.28, { g: 1, drag: 2, grow: 0.3 }); },
 
     update(dt, focus, viewH, below=false,visible) {
@@ -225,6 +239,7 @@ export function makeFx(scene,mobile=false) {
       cold.fill(0,endParts,n);
       const stepStart=n;
       n=steps.write(n,dt,fx.storey,visible,pos,col,siz);
+      n=air.write(n,dt,fx.storey,visible,pos,col,siz);
       cold.fill(1,stepStart,n);
       geo.setDrawRange(0, n); for (const k of ['position', 'tint', 'size', 'cold']) geo.attributes[k].needsUpdate = true;
 

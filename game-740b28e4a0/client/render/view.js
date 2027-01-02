@@ -1,3 +1,4 @@
+import {airborne} from "./airborne.js";
 import {driftFrame} from './weatherFinish.js';
 import {fallPool} from './fallPool.js';
 import {tollPost} from './tollPost.js';
@@ -113,6 +114,7 @@ export function makeView(canvas) {
     gl, scene, cam, level: null, fx: makeFx(scene,touchLayout), sights: makeSights(scene), w: 1, h: 1, zoom: 1, zoomTo: 1, target: new THREE.Vector3(), eye: new THREE.Vector3(),
     physical:physicalCues(), people: new Map(), corpses: new Map(), loose: new Map(), looks: new Map(), me: null, standing: 0, sharp: touchLayout && window.devicePixelRatio > 1.24 ? .8 : 1, pace: 16,
   };
+  const air=airborne(scene,touchLayout);view.reportToAir=air.report;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v3 = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   // Manual modes own the internal scale. The browser canvas stays at its
@@ -291,6 +293,7 @@ export function makeView(canvas) {
     scene.add(view.level.root);
     initPeople(view.level.floors.map((f) => f.lamp));
     view.fx.setMap(view.level);
+    air.reset(view.level);
     standOn(0);
   }
   function standOn(z) {
@@ -433,6 +436,7 @@ export function makeView(canvas) {
     for (const p of [...view.people.values(), ...view.corpses.values()]) p.remove();
     for (const l of view.loose.values()) dropLoose(l);
     view.fx.clearWeather();
+    air.reset(null);
     U.uReflection.value?.dispose();U.uReflection.value=null;U.uSettled.value.set(0,0);
     view.physical.clear();
     releaseDrops(); view.people.clear(); view.corpses.clear(); view.loose.clear(); view.looks.clear();
@@ -556,7 +560,8 @@ export function makeView(canvas) {
     if (!view.level) return;
     if(toll){toll.visible=!me.z&&Math.hypot(toll.position.x-me.x,toll.position.z-me.y)<65;if(toll.visible)toll.userData.flicker(now);}
     const map = view.level.map;
-    view.level.controls(dt);
+    view.level.controls(dt,me);
+    air.update(dt,me,view.weather,view.climate,gentle,view.onFlock);
     driftFrame(U.uSnowDrift.value,dt,U.uStorm.value.y,U.uFront.value.x,gentle);
     U.uTime.value = now / 1000;
 

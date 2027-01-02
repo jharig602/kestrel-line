@@ -111,6 +111,7 @@ import { installDebug } from '../debug/dbg.js';
 const canvas = document.getElementById('view');
 const ui = document.getElementById('ui');
 const view = makeView(canvas);
+view.onFlock=sound.startledFlock;
 const pred = makePredictor();
 /** How smoothly this raid is running. Goes into the raid log at the end of it. */
 const pace = makePace(undefined, () => ({
@@ -731,6 +732,7 @@ function onSnapshot(snap) {
   pace.run('sound', () => {
     sound.motors(game.result?null:devices,pred.me);
     sound.hearSnapshot(snap.sounds, pred.me, game.map,view.climate);
+    if(snap.sounds?.some(e=>e.kind===NOISE.GUNSHOT&&e.strength>=.35))view.reportToAir();
     if (snap.tick % 4 < 2) sound.around(game.map, pred.me);
     sound.dull(pred.me.ears); sound.headset(game.result||game.dead?null:game.inv?.equip);
   });
@@ -1216,6 +1218,7 @@ function hands(me, cmd) {
     gamepad.rumble(Math.min(1, 0.12 + def.recoilPerShot * 9), 0.35, 60);
     const load = AMMO[w.firedAmmo || w.ammoId]?.loud || 1;
     const hushed = load === 1 ? quiet : modEffects(w, itemDef).loud * load < .6;
+    if(!hushed)view.reportToAir();
     pace.note('shooting'); pace.run('sound', () => sound.own.shot(gunTag(def.id, hushed), game.map, pred.me, view.climate));
   }
   trackGun(w, !!(cmd.buttons & BTN.FIRE), !!weapon(w.id).shellTime,!!(cmd.buttons & BTN.ADS),w.reloading?currentReload(me):null);
@@ -1238,7 +1241,7 @@ setInterval(() => pumpCommands(), Math.max(1, Math.floor(1000 / SIM.HZ / 2)));
 
 // --- the render clock --------------------------------------------------------------------------------
 
-let lastFrame = performance.now(), fpsT = 0, fpsN = 0, breath = 2, drip = 0, heart = 0;
+let lastFrame = performance.now(), fpsT = 0, fpsN = 0, drip = 0, heart = 0;
 
 function resize() { const w = Math.max(1, canvas.clientWidth), q = Math.max(1, canvas.clientHeight); if (w !== view.w || q !== view.h) view.resize(w, q); }
 
@@ -1390,9 +1393,8 @@ const travel=travelCues((me,level,crawl)=>{
 
 function body(me, dt) {
   travel(me,game.buttons,!!game.down);
-  if ((breath -= dt * (me.winded ? 2.4 : me.sprinting ? 1.7 : 1)) < 0) { breath = 2.6; if (!view.level.bare && game.map.light !== 'dark') view.fx.breath(view.me ? view.me.root.position.clone().setY(view.me.root.position.y + 1.65) : view.target, me.aim); }
   const parts = Object.values(pred.health || {}), bleed = Math.max(0, ...parts.map((q) => q.bleed || 0));
-  if (bleed && (drip -= dt) < 0) { drip = bleed === 2 ? 0.4 : 1.1; view.fx.drip(me.x, me.y, me.z, bleed === 2); }
+  if (bleed && (drip -= dt) < 0) { drip = bleed === 2 ? 0.4 : 1.1; view.fx.drip(me.x, me.y, me.z, bleed === 2, me.vx, me.vy); }
   const low = pred.health && (pred.health.thorax.hp / pred.health.thorax.max < 0.35 || pred.health.head.hp / pred.health.head.max < 0.4 || pred.health.neck.hp / pred.health.neck.max < 0.4);
   // One heart: what you hear, and what beats on screen. Quiet until it is telling you something.
   const every = 60 / bpmOf(me), tense = tension(me);

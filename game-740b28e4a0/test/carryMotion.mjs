@@ -33,6 +33,13 @@ function pose(pack){
   assert.equal(frame(0,0,false).lean,0);
   frame(0,Math.PI-.01);
   assert(Math.abs(frame(0,-Math.PI+.01).yaw)<.01);
+  p.age=2*Math.PI/.378;
+  for(let i=0;i<160;i++)frame(0);
+  assert(frame(0).lean<-.06,'idle gear check');
+  p.age=Math.PI/(2*1.14);p.chill=1;
+  assert(frame(0).lean<-.04,'chill');
+  p.shoulder=1;
+  assert(Math.abs(frame(0).lean)<.004,'presentation stops gesture');
   return swing.yaw;
 }
 assert(pose('bag-portage')<pose('bag-sling')*.7);

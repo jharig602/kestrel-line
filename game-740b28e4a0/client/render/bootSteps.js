@@ -100,7 +100,7 @@ export function bootSteps(scene,mobile,sole){
     // disturb the surface while its owner is still fully in view.
     if(local&&kind!==WATER){
       const m=prints[printIndex++%limit];
-      m.kind=kind;m.left=m.life=kind===SNOW?5.6:3.1;
+      m.kind=kind;m.left=m.life=kind===SNOW?12:3.6;
       const rise=(u,v)=>heightAt(ground,x+u*.5,y+v*.5)-heightAt(ground,x-u*.5,y-v*.5);
       m.matrix.set(.43*c,0,-.23*s,x, rise(.43*c,.43*s),1,rise(-.23*s,.23*c),h+.014,
         .43*s,0,.23*c,y, 0,0,0,1);
@@ -115,7 +115,9 @@ export function bootSteps(scene,mobile,sole){
     if(storey!==0||!visible){reset(ground);return n;}
     for(const m of prints){
       if(m.left<=0)continue;
-      m.left-=dt*(1+U.uSky.value.w*1.7+U.uSky.value.z);
+      // Loose snow scours away in a crosswind. Rain fills both mud and snow prints.
+      const drift=m.kind===SNOW?Math.max(0,U.uStorm.value.y-3)*.115:0;
+      m.left-=dt*(1+drift+U.uSky.value.w*2.4+U.uSky.value.z);
       if(m.left<=0)continue;
       const q=smoothstep(m.left/m.life,0,.78);
       const i=marks.count++;

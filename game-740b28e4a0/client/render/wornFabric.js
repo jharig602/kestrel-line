@@ -32,6 +32,14 @@ export const garmentWeather=/* glsl */`
     float exposedKit=(clothFace+wornGear)*shellTop*smoothstep(.43,.91,kFace.y);
     float polish=(kitPolish-.5)*wornGear;
     outgoingLight+=reflected*(.32*polish*glint+exposedKit*filmWet*(.03+.21*kitPolish)*(.35+.65*glint));
+    // Wind folds travel across loose sleeves and hems in garment coordinates.
+    // Use integrated phase for gust transitions and the reduced-motion flag.
+    float cuff=smoothstep(.14,.225,abs(vP.z));
+    float hem=1.-smoothstep(.02,.16,abs(vP.y-.93));
+    float windCloth=clothFace*open*max(cuff,hem)*uSnowDrift.z;
+    float ripple=sin(19.*vP.y+8.*vP.z-6.283185*uSnowDrift.x);
+    float darkWet=clothFace*open*uSky.z*(.095+.095*shellTop);
+    outgoingLight*=1.-darkWet+.115*ripple*windCloth;
     float dusting=open*uSky.w*exposedKit*smoothstep(.32,.7,kitPolish);
     vec3 frost=vec3(1.56,1.72,1.89)*min(.42,ambient);
     outgoingLight=mix(outgoingLight,frost,.55*dusting);

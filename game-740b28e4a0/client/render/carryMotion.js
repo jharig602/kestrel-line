@@ -1,6 +1,6 @@
 // A short inertial response in the body frame. Only the visible pack
 // model determines the load, never its inventory or the wearer's stats.
-import {THREE} from './surface.js';
+import {THREE,U} from './surface.js';
 import {ITEMS} from '../../shared/items/registry.js';
 import {angleDelta} from '../../shared/core/mathx.js';
 
@@ -8,10 +8,10 @@ const {clamp,damp,smoothstep}=THREE.MathUtils;
 const old=new THREE.Quaternion(),undo=new THREE.Quaternion();
 
 export function carryMotion(){
-  let ready=false,heading=0,x=0,y=0,forward=0,side=0,turn=0,load=0,pack,settle=0;
+  let ready=false,heading=0,x=0,y=0,forward=0,side=0,turn=0,load=0,pack,settle=0,idle=0;
   return (p,a,dt,active,vx,vy,chest,head,gun)=>{
     if(!active || dt<=0 || dt>.20){
-      ready=false;side=turn=forward=settle=0;
+      ready=false;side=turn=forward=settle=idle=0;
       return;
     }
     if(pack!==p.look?.[5]){
@@ -55,6 +55,20 @@ export function carryMotion(){
     head.rotation.z+=drive-.17*glance;
     head.rotation.x-=bank*.7;
     head.rotation.z-=settle*.42*free;
+    // Brief cold checks and an occasional glance down to the chest rig.
+    // Ease out immediately on movement, presentation or firing.
+    const calm=still*(1-smoothstep(p.shoulder||0,0,.35))*(1-smoothstep(Math.abs(yaw),.03,.23))*
+      (1-smoothstep(p.kick||0,0,.1));
+    idle=calm>.85?idle+dt:0;
+    const rest=U.uSnowDrift.value.w*calm*smoothstep(idle,.8,2.3);
+    const chill=rest*(p.chill||0)*smoothstep(Math.sin(p.age*1.14),.62,.97);
+    const tremor=chill*(Math.sin(p.age*26)*.017+Math.sin(p.age*35)*.008);
+    const check=rest*smoothstep(Math.cos(p.age*.378),.934,.991);
+    chest.rotation.x+=tremor+.033*check;
+    chest.rotation.z-=.042*chill+.065*check;
+    head.rotation.z-=.17*check+.036*chill;
+    head.rotation.x-=tremor*.55;
+    head.rotation.y+=.09*check;
     // Hold the solved gun matrix in body space. Both hands are solved
     // immediately afterwards against the corrected grip locations.
     undo.copy(chest.quaternion).invert().multiply(old);

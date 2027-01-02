@@ -1,5 +1,7 @@
 import { makeRng } from '../shared/core/rng.js';
 import { dock } from '../shared/world/maps/harbor.js';
+import {streetSites} from './streetSites.js';
+import {unpowered} from '../shared/world/controls.js';
 import { MAT } from '../shared/sim/materials.js';
 
 // Use the same banks, bridge spans, trunks and machinery the player sees.
@@ -22,6 +24,11 @@ export function fieldLevels(map, me, sky, inside, below) {
     group.weight += weight;
     group.dx += weight * dx;
   }
+  // Distant lakeshore behind the Lake Club, muted in winter.
+  if(map.id==='resort'&&!below&&sky.climate?.season!=='Winter'){
+    const club=map.zones?.find(q=>q.id==='outer-lake-club');
+    if(club)add(water,(club.x0+club.x1+1)/2,h,58);
+  }
   const mine = map.id === 'tunnels', basin = basins[map.id];
   if (!below || (mine && me.z===0)) {
     const river = streams.has(map.id);
@@ -37,12 +44,15 @@ export function fieldLevels(map, me, sky, inside, below) {
     }
   }
   const floor = me.z || 0;
+  if(!below&&!floor&&map.fittings&&land){
+    for(const p of streetSites(map))if(p.kind==='engine')add(motor,p.x,p.y,18);
+  }
   if (!below || mine || floor !== 0) {
-    for (const p of land?.props || []) if (p.type === 'transformer' && (p.z||0) === floor) add(motor,p.x,p.y,15);
+    for (const p of land?.props || []) if (p.type === 'transformer' && (p.z||0) === floor && !map.outage && !unpowered(map,p)) add(motor,p.x,p.y,15);
     for (const q of map.zones || []) {
       if ((q.z||0)!==floor || !machines.test(q.id)) continue;
       const cx = (q.x0 + q.x1 + 1)/2, cy = (q.y0 + q.y1 + 1)/2;
-      add(motor,cx,cy,20);
+      if(!map.outage&&!unpowered(map,{x:cx,y:cy,z:floor}))add(motor,cx,cy,20);
       if (mine && q.id.startsWith('pump')) add(sump,cx,cy,25);
     }
   }
@@ -53,8 +63,8 @@ export function fieldLevels(map, me, sky, inside, below) {
   const grove = 1 - Math.exp(-trees.weight/6);
   const layer = (group, gain) => ({ gain, pan: .72*Math.tanh(group.dx/(6*group.weight || 1)) });
   return {
-    river: layer(water, basin ? 0 : .00050 * air * (1-Math.exp(-water.weight/80))),
-    lap: layer(water, basin ? basin[1] * (mine && me.z===0 ? 1 : air) * (1-Math.exp(-water.weight/80)) : 0),
+    river: layer(water, basin || map.id==='resort' ? 0 : .00050 * air * (1-Math.exp(-water.weight/80))),
+    lap: layer(water, map.id==='resort'?.00085*air*water.weight:basin ? basin[1] * (mine && me.z===0 ? 1 : air) * (1-Math.exp(-water.weight/80)) : 0),
     pine: layer(trees, .00037 * air * grove * (.32 + .24*green + .44*unit((sky.wind||0)/8))),
     fan: layer(motor, .00038 * unit(motor.weight)),
     insects: layer(trees, season === 'Summer' ? .00016 * calm * grove * (1-day) * unit((degrees-8)/8) : 0),
@@ -192,7 +202,7 @@ export function fieldAudio(ac, dest, mobile) {
       if (!v) continue;
       if (kind==='lap') {
         const chop = Math.min(1,(sky.wind||0)/12);
-        v.s.playbackRate.setTargetAtTime(basins[map.id][0]+.1*chop,t,.48);
+        v.s.playbackRate.setTargetAtTime((basins[map.id]?.[0]??.84)+.1*chop,t,.48);
         level.gain *= .84+.28*chop+.16*Math.sin(.72*t);
       }
       v.volume.gain.setTargetAtTime(trim*level.gain,t,.35);

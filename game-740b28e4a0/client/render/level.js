@@ -1,3 +1,4 @@
+import {streetLife} from './streetLife.js';
 import { express } from './express.js';
 import {gateLight} from './hawksgate.js';
 import {approach,atEntrance} from './outlands.js';
@@ -321,6 +322,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       wild.build(group, opts, disposables);
       yield 'Fitting doors and fixtures';
       const moving=hardware(map,z,props,group,skin,disposables);
+      if(!z)level.street=streetLife(map,props,group,skin,moving,disposables,mobile);
       for(const m of moving)m.mesh.position.y+=heightAt(map,m.mesh.position.x,m.mesh.position.z);
       // Separate powered glass from opaque housings. One shared draw per
       // floor. UV.x is the photocell flag, UV.y is the per-circuit supply.
@@ -362,7 +364,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       level.lanterns.push(...lanterns);
     }
 
-    level.controls=dt=>updateControls(level,dt,bakeLight);
+    level.controls=(dt,me)=>{updateControls(level,dt,bakeLight);level.street?.(dt,me);};
 
     // Roofs. One shutter each: 1 is on, 0 is lifted off because you are under it.
     const plan = map.light === 'dark' ? { list: [], which: null } : buildings(map); level.vents = [];
