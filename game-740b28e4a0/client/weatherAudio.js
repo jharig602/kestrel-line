@@ -72,7 +72,7 @@ export function weatherAudio(ac,dest,noise,mobile){
   howl.output.connect(pan||dest);
   if(pan)pan.connect(dest);
   air.start();taps.start();
-  let nextAir=0,lastRoll=null,active=null;
+  let nextAir=0,lastRoll=null,active=null,sheltered;
   const move=(param,value,t,s=.29)=>param.setTargetAtTime(value,t,s);
   function ambience(level){
     const t=ac.currentTime;
@@ -128,7 +128,12 @@ export function weatherAudio(ac,dest,noise,mobile){
   }
   function update(sky,inside,below){
     const t=ac.currentTime;
-    if(t<nextAir)return;
+    const shelter=below ? 2 : inside ? 1 : 0;
+    const arrival=sky.thunder && sky.thunder.id!==lastRoll;
+    // Do not quantise a short thunder event or a doorway crossing to the
+    // mobile weather refresh interval. Steady-state work stays throttled.
+    if(t<nextAir && shelter===sheltered && !arrival)return;
+    sheltered=shelter;
     nextAir=t+(mobile?.18:.12);
     const mix=weatherLevels(sky,inside,below);
     move(wind.gain,trim*mix.air,t,.42);move(wind.hz,mix.airHz,t,.43);

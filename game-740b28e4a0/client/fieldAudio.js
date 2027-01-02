@@ -4,7 +4,7 @@ import { MAT } from '../shared/sim/materials.js';
 
 // Use the same banks, bridge spans, trunks and machinery the player sees.
 // Never scan actors, movement, containers or the state of a mission.
-const machines = /^(generators|pumps|pump-hall|turbines|compressor|boiler|engine|batteries|outer-power-yard|outer-generator-yard)$/;
+const machines = /^(generators|pumps|pump-hall|turbines|compressor|boiler|engine|batteries|power|rectifier|iceplant|cooling|switchgear|cold|outer-cold-store|outer-power-yard|outer-generator-yard)$/;
 // Rates and levels for still water. Use the same surface mask as the renderer,
 // subtracting the interior of Freight's drained graving dock.
 const basins = { freight:[.73,.00055], quarry:[.54,.00022], tunnels:[.46,.00032] };
@@ -36,10 +36,11 @@ export function fieldLevels(map, me, sky, inside, below) {
       }
     }
   }
-  if (!below || mine) {
-    for (const p of land?.props || []) if (p.type === 'transformer') add(motor,p.x,p.y,15);
+  const floor = me.z || 0;
+  if (!below || mine || floor !== 0) {
+    for (const p of land?.props || []) if (p.type === 'transformer' && (p.z||0) === floor) add(motor,p.x,p.y,15);
     for (const q of map.zones || []) {
-      if (q.z || !machines.test(q.id)) continue;
+      if ((q.z||0)!==floor || !machines.test(q.id)) continue;
       const cx = (q.x0 + q.x1 + 1)/2, cy = (q.y0 + q.y1 + 1)/2;
       add(motor,cx,cy,20);
       if (mine && q.id.startsWith('pump')) add(sump,cx,cy,25);
@@ -129,8 +130,10 @@ export function fieldTexture(kind, rng) {
 
 export function fieldAudio(ac, dest, mobile) {
   const rng = makeRng(24471), buffers = new Map(), voices = new Map();
-  const trim = mobile ? .63 : 1;
-  let next = 0, birdAt = 0, dripAt = 0;
+  // Unit-RMS textures were ~30 dB below even the calm wind bed.
+  // Bring nearby landmarks forward, still well under movement cues.
+  const trim = mobile ? 1.52 : 2.4;
+  let next = 0, birdAt = 0, dripAt = 0, lastFloor, sheltered;
   const jobs = [];
   for (const kind of Object.keys(lengths)) {
     if (kind === 'crow' || kind === 'drip') {
@@ -174,7 +177,9 @@ export function fieldAudio(ac, dest, mobile) {
   }
   function update(map, me, sky, inside, below) {
     const t = ac.currentTime;
-    if (t < next) return;
+    const shelter = below ? 2 : inside ? 1 : 0;
+    if (t < next && lastFloor === me.z && shelter === sheltered) return;
+    lastFloor = me.z; sheltered = shelter;
     next = t+(mobile ? .48 : .28);
     const levels = fieldLevels(map,me,sky,inside,below);
     for (const kind of ['river','lap','pine','fan','insects']) {

@@ -35,9 +35,9 @@ import { acoustics } from './acoustics.js';
 
 import { reportSpace, wallReturns } from './gunSpace.js';
 import { reportMix } from './reports.js';
-import { phoneMix, reflections } from './raidMix.js';
+import { phoneMix, reflections, pressureMix } from './raidMix.js';
 
-let mobile = false, selectSounds;
+let mobile = false, selectSounds, pressure;
 let ac = null, out = null, wet = null, soft = null, noiseBuf = null, veil = null, hush = null;
 function savedLevel(key,fallback) {
   const level = Number(globalThis.localStorage?.getItem(key) ?? fallback);
@@ -135,8 +135,10 @@ export function wake(touch = false) {
   for (const name of Object.keys(rooms)) { const g = ac.createGain(); g.gain.value = name === 'valley' ? 0.6 : 0; wet.connect(g); g.connect(rooms[name].into); rooms[name].mine = g; }
   soft = ac.createGain(); soft.connect(out);
   foley=createFoley(ac,soft,place,hiss,tone,play,audio.handling);
-  weather=weatherAudio(ac,soft,noiseBuf,mobile);
-  field=fieldAudio(ac,soft,mobile);
+  const airBed=ac.createGain(); airBed.connect(out);
+  pressure=pressureMix(airBed.gain,soft.gain);
+  weather=weatherAudio(ac,airBed,noiseBuf,mobile);
+  field=fieldAudio(ac,airBed,mobile);
   score=soundtrack(ac,out,audio);
   stock();
   // Decode once. Until then the complete procedural mix remains playable.
@@ -230,6 +232,11 @@ export function setVolume(v) { if (!Number.isFinite(v) || v<0 || v>1) return; au
 export function ambience(level) {
   // A last shot on the way out must not land in the next scene.
   lastCase = -1;
+  ringing=0; rangAt=0; mineLast=null;
+  if (ac) {
+    pressure?.reset(ac.currentTime);
+    selectSounds=phoneMix(mobile ? 1 : 3);
+  }
   weather?.ambience(level);
   field?.reset();
   foley?.reset();
@@ -276,9 +283,13 @@ function layer(dest, start, length, rate, gain, fade, offset = 0) {
   const src = ac.createBufferSource(), env = ac.createGain(), t = ac.currentTime + offset;
   src.buffer = reports;
   src.playbackRate.value = rate;
-  env.gain.setValueAtTime(gain, t);
-  env.gain.setValueAtTime(gain, t + fade);
-  const end = Math.min(length / rate, fade + .24);
+  // A compressed slice can start away from zero. Keep its attack, and
+  // always leave room for a release even when playback is accelerated.
+  const end = Math.min((Math.min(length,reports.duration-start)) / rate, fade + .24);
+  if (!(end > .004)) return;
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(gain,t+.0015);
+  env.gain.setValueAtTime(gain,t+Math.min(fade,end*.9));
   env.gain.exponentialRampToValueAtTime(.0001, t + end);
   src.connect(env); env.connect(dest);
   src.start(t, start, length);
@@ -349,8 +360,7 @@ function gunshot(tag, map, at, ear, pan, near, behind = 1) {
     play('deep', air, { at:space.delay, g:.15*spec.push, rate:1.27-.18*spec.burn, wobble:.05 });
     hiss(t, .105+.064*spec.burn, {type:'bandpass',f:1130,f2:330,q:.8,g:.16,a:.006}, air);
   }
-  if (!quiet && !space.delay) field.heard(t);
-  if (!quiet && !space.delay) { const dip = 1 - 0.75 * near; soft.gain.cancelAndHoldAtTime ? soft.gain.cancelAndHoldAtTime(t) : soft.gain.cancelScheduledValues(t); soft.gain.setTargetAtTime(dip, t, 0.004); soft.gain.setTargetAtTime(1, t + 0.12, 0.35); }   // the ear shuts, then opens
+  if (!quiet && !space.delay) { field.heard(t); pressure.hit(t,near); }
 }
 
 export function footstep(surface, k, dest = null, {exposed=false, running=false, pan, crawl=false} = {}) {
@@ -640,9 +650,7 @@ export function detonation(tag, pan, strength) {
           {at:.092 + i*.145 + Math.random()*.12, rate:.69 + Math.random()*.81, g:1-i*.24});
       }
     }
-    soft.gain.cancelScheduledValues(t);
-    soft.gain.setTargetAtTime(1-.9*k, t, .005);
-    soft.gain.setTargetAtTime(1, t+.18, .44);
+    pressure.hit(t,k,true);
   }
 }
 

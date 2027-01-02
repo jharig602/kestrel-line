@@ -89,3 +89,8 @@ for(const surface of ['road','grass','snow','wood','gravel','metal','tile','rock
   assert.equal(hits(1,true)-hits(1,false),1);
 }
 console.log('Field audio passed source placement, seasons, shot suppression, reset, phone cost and eight boot surfaces.');
+
+const mall={...map,id:'mall',zones:[{id:'iceplant',x0:20,x1:32,y0:25,y1:37,z:2}]};
+assert.equal(fieldLevels(mall,{...me,z:0},winter,true,false).fan.gain,0);
+assert(fieldLevels(mall,{...me,z:2},winter,true,true).fan.gain>0);
+assert.equal(fieldLevels(relay,{...me,z:1},winter,true,false).fan.gain,0);

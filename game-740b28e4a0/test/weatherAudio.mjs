@@ -100,3 +100,18 @@ for(const mobile of [true,false]){
   assert.equal(ac.sources.length,2+roll.length,'never replay a strike heard below');
 }
 console.log('Weather audio passed shelter, gust, roof signal, delayed thunder and mobile cost checks.');
+
+// Rain automation throttling must not swallow a one-frame thunder event.
+for(const mobile of [false,true]){
+  const ac=fakeContext(),noise=ac.createBuffer(1,88200,44100);
+  const skyMix=weatherAudio(ac,ac.createGain(),noise,mobile);
+  skyMix.update(shower,false,false);
+  ac.currentTime=.01;
+  skyMix.update(event.sample,false,false);
+  assert.equal(ac.sources[2].at,.01);
+  const before=ac.targets.length;
+  ac.currentTime=.02;
+  skyMix.update(event.sample,true,true);
+  assert(ac.targets.length>before);
+  assert.equal(ac.sources.length,mobile?4:5);
+}

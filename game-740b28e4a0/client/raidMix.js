@@ -53,3 +53,42 @@ export function reflections(ac, name, input, output) {
     filter.connect(echo); echo.connect(gain); gain.connect(output);
   }
 }
+
+// Keep the loudest report in a burst in control of the room. Replacing
+// its release with every quieter packet made the wind pulse between rounds.
+// Mechanical contacts get a shallower, shorter dip than the weather bed.
+export function pressureMix(ambient, detail) {
+  let peak = 0, until = -1, recovery = .35;
+  function hold(param, t) {
+    if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(t);
+    else {
+      const value = param.value;
+      param.cancelScheduledValues(t);
+      param.setValueAtTime(value, t);
+    }
+  }
+  function dip(param, depth, t, releaseAt, seconds) {
+    hold(param,t);
+    param.setTargetAtTime(1-depth,t,.006);
+    param.setTargetAtTime(1,releaseAt,seconds);
+  }
+  return {
+    hit(t, strength, blast = false) {
+      const depth = Math.min(1,Math.max(0,strength))*(blast ? .9 : .75);
+      const residual = peak*Math.exp(-Math.max(0,t-until)/recovery);
+      if (!Number.isFinite(depth) || depth < .025 || depth < residual) return;
+      const end = t+(blast ? .18 : .12);
+      if (depth === peak && end <= until) return;
+      peak = depth; until = end; recovery = blast ? .44 : .35;
+      dip(ambient,depth,t,end,recovery);
+      dip(detail,depth*.57,t,t+(blast ? .115 : .075),recovery*.62);
+    },
+    reset(t) {
+      peak = 0; until = -1;
+      for (const param of [ambient,detail]) {
+        hold(param,t);
+        param.setTargetAtTime(1,t,.055);
+      }
+    }
+  };
+}
