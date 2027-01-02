@@ -670,3 +670,6 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `root/review/v271-tasks/desktop-tasks.jpg` | Game review screenshot | Kestrel Line | unknown | unknown | HOLD | `8b3ee662e8829308` |
 | `root/review/v271-tasks/phone-tasks.jpg` | Game review screenshot | Kestrel Line | unknown | unknown | HOLD | `1ee83985894a7e84` |
 | `tools/lanternCheck.html` | Local menu rendering check with temporary profiles and deployment checks | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `18f2f704dc40a935` |
+| `root/review/v272/before-room.mp4` | Game review capture | Kestrel Line | unknown | unknown | HOLD | `da18840ba36099eb` |
+| `root/review/v272/before-snow.mp4` | Game review capture | Kestrel Line | unknown | unknown | HOLD | `f8576a70b0797a78` |
+| `root/review/v272/before-street.mp4` | Game review capture | Kestrel Line | unknown | unknown | HOLD | `5006af00606206e6` |
