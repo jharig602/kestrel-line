@@ -80,6 +80,8 @@ export function tollRelation(raid,a,b) {
   if(!guard||!active(t,raid))return;
   const other=guard===a?b:a,p=trader(raid,other);
   if(!p)return;
+  // A toll never clears a local's existing outlaw status or a guard's.
+  if(other.team===guard.team&&(raid.outlaws?.has(other.id)||raid.outlaws?.has(guard.id)))return;
   const key=group(p);
   if(t.angry.has(key))return true;
   if(t.paid.has(key)||free(p))return false;
@@ -115,13 +117,13 @@ export function tollTick(raid,p) {
   const t=raid.toll;
   if(p.over||!p.actor.alive||!active(t,raid)){if(p.tollNotice&&p.tollNotice!=='null')tell(p,null);return;}
   const d=distance(t,p.actor),k=group(p);
-  if(d>15||!canTouch(raid.map,p.actor,t,15)||p.tollDeclined||t.angry.has(k)||t.paid.has(k)||free(p)){if(p.tollNotice&&p.tollNotice!=='null')tell(p,null);return;}
+  if(raid.outlaws.has(p.actor.id)||d>15||!canTouch(raid.map,p.actor,t,15)||p.tollDeclined||t.angry.has(k)||t.paid.has(k)||free(p)){if(p.tollNotice&&p.tollNotice!=='null')tell(p,null);return;}
   const price=tollPrice(p);
   tell(p,{price,items:choices(p,price),from:t.from,to:t.to});
 }
 export function tollAsk(raid,p,m) {
   const t=raid.toll,key=group(p);
-  if(!active(t,raid)||distance(t,p.actor)>15||!canTouch(raid.map,p.actor,t,15)||t.angry.has(key)||p.over)return 'No toll offer here';
+  if(!active(t,raid)||raid.outlaws.has(p.actor.id)||distance(t,p.actor)>15||!canTouch(raid.map,p.actor,t,15)||t.angry.has(key)||p.over)return 'No toll offer here';
   if(t.paid.has(key)||free(p))return 'Your squad may pass';
   if(m.do==='leave'){p.tollDeclined=true;tell(p,null);return null;}
   if(p.last?.buttons&(BTN.ADS|BTN.FIRE|BTN.SPRINT))return 'Lower your weapon and stop first';

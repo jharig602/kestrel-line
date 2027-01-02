@@ -181,7 +181,16 @@ function arriving(raid, o) {
 }
 
 /** Is this where somebody has only just come in? Contractors on their rounds leave it be for a while. */
+// The tunnel insertions and platform remain clear of roaming enemies for
+// the opening minute, including routes that merely pass through them.
+export function tunnelArrival(raid, bot, p, margin=0) {
+  if(raid.mapId!=='tunnels'||raid.world.tick*SIM.DT>=60||bot.actor.kind==='player'||bot.employer)return false;
+  const stop=raid.map.land?.railway?.stop;
+  return stop&&stop.z===p.z&&gap(stop,p)<13+margin ||
+    raid.map.spawns.some(s=>(s.z||0)===(p.z||0)&&gap(s,p)<13+margin);
+}
 function arrivals(raid, bot, p) {
+  if(tunnelArrival(raid,bot,p))return true;
   if (bot.kind !== 'contractor') return false;
   for (const q of raid.players.values()) if (gap(q.cameIn, p) < RAID.ARRIVAL_ROOM && (raid.world.tick - q.startTick) * SIM.DT < RAID.ARRIVAL_ROOM_SECONDS) return true;
   return false;
@@ -231,6 +240,16 @@ function go(raid, bot, goal, state, path = null) {
   if (bot.employer && strays(raid, bot, goal, state)) return false;
   path ||= findPath(navFor(raid.map), bot.actor, goal, roughGround(raid, bot));
   if (!path) return false;
+  if(raid.mapId==='tunnels'&&now(raid)<60&&bot.actor.kind!=='player'&&!bot.employer){
+    // A bot already on the edge of a protected zone may walk out, but no
+    // path can enter (or re-enter) it from the ordinary network.
+    let outside=!tunnelArrival(raid,bot,bot.actor,1);
+    for(const p of path){
+      if(tunnelArrival(raid,bot,p,1)){if(outside)return false;}
+      else outside=true;
+    }
+    if(tunnelArrival(raid,bot,goal,1))return false;
+  }
   Object.assign(bot, { path, step: 0, goal, state, repath: now(raid) + 2, stuck: 0 });
   return true;
 }
@@ -1557,11 +1576,16 @@ export function driveBot(raid, bot) {
   }
 
   // --- moving along a route ---------------------------------------------------------
+  // Direct section paths and smoothed paths use the same boundary. Keep
+  // aiming and combat decisions independent of this movement restriction.
+  if(bot.path?.[bot.step]&&tunnelArrival(raid,bot,bot.path[bot.step],1)&&!tunnelArrival(raid,bot,a,1)){
+    bot.path=null;bot.until=t+1;
+  }
   if (bot.path && bot.state !== 'fight' && bot.state !== 'fix') {
     const nav = navFor(raid.map);
     if ((raid.world.tick + bot.phase) % 4 === 0) {
       for (let k = Math.min(bot.path.length - 1, bot.step + 5); k > bot.step; k--) {
-        if (bot.path[k].z === a.z && clearWalk(nav, a, bot.path[k])) { bot.step = k; break; }
+        if (bot.path[k].z === a.z && !tunnelArrival(raid,bot,bot.path[k],1) && clearWalk(nav, a, bot.path[k])) { bot.step = k; break; }
       }
     }
     const p = bot.path[bot.step];

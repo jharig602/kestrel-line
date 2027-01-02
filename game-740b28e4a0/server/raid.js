@@ -363,7 +363,7 @@ function quietSpot(raid, minDist, opts = {}) {
     const p = randomPoint(nav, raid.rng, k < 12 ? opts : {});
     if (!p) continue;
     const near = [...raid.players.values()].some((q) => q.actor.alive && Math.hypot(q.actor.x - p.x, q.actor.y - p.y) < minDist);
-    const taken = !raid.players.size && nearEntry(raid,p);
+    const taken = (!raid.players.size||raid.mapId==='tunnels'&&raid.world.tick*SIM.DT<60) && nearEntry(raid,p);
     if (near || taken) continue;
     if (opts.local && raid.bots.some(b => b.actor.alive && b.actor.z === p.z &&
         Math.hypot(b.actor.x-p.x, b.actor.y-p.y) < (k >= 28 ? 4 : b.kind === 'scav' ? RAID.LOCALS_APART : 12))) continue;
@@ -488,7 +488,7 @@ function joinLocal(raid, lead, clearance) {
   const nav = navFor(raid.map), l = lead.actor;
   for (let k = 0; k < 16; k++) {
     const p = randomPoint(nav, raid.rng, { near: l, range: 3.5 });
-    if (!p || p.z !== l.z || Math.hypot(p.x - l.x, p.y - l.y) < 1 || !clearWalk(nav, l, p) || !raid.players.size && nearEntry(raid, p)) continue;
+    if (!p || p.z !== l.z || Math.hypot(p.x - l.x, p.y - l.y) < 1 || !clearWalk(nav, l, p) || (!raid.players.size||raid.mapId==='tunnels'&&raid.world.tick*SIM.DT<60) && nearEntry(raid, p)) continue;
     if ([...raid.players.values()].some((q) => q.actor.alive && Math.hypot(q.actor.x - p.x, q.actor.y - p.y) < clearance)) continue;
     if (!lead.squad) { lead.squad = raid.nextSquad++; raid.squads.set(l.id, lead.squad); }
     const local = spawnBot(raid, 'scav', p, lead.squad, { leader: lead });

@@ -23,5 +23,5 @@ for (const [id, [slot, kind, effect]] of Object.entries(foundWear)) {
 }
 const steps = (id) => footstepLoudness({ stance: 0, sprinting: false, vx: 2, vy: 0, inv: { equip: { feet: id && { id } } } }, { mx: 1, my: 0, buttons: 0, speed: 1 });
 assert(steps('st-boots') < steps(null) || steps(null) === 0);
-assert.equal(Object.values(ITEMS).filter(isWear).length, 25 + Object.keys(foundWear).length);
+assert.equal(Object.values(ITEMS).filter(isWear).length, 28 + Object.keys(foundWear).length);
 console.log(Object.keys(foundWear).length, 'found things can be worn');
