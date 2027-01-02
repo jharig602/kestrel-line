@@ -1147,12 +1147,25 @@ function decide(raid, bot) {
       if (frighten(raid, bot, BOT.EMPTY) && bolt(raid, bot, bot.seen)) return;
       if (getAway(raid, bot, bot.seen)) return;
     }
-    if (bot.windup || flushOut(raid, bot, () => false)) return;
+    // Don't start another throw or wait out the exposure timer with an unusable gun.
+    // Prefer the corner we just stepped out from over a fresh dash across the room.
+    if (dry && !empty && !bot.windup && bot.seen && t >= (bot.reloadCoverAt ?? 0)) {
+      bot.reloadCoverAt = t + .9;
+      const n = bot.nook;
+      const back = n && t < n.until && gap(a, n.hide) < 3 && !sees(raid, n.hide, bot.seen)
+        && clearWalk(navFor(raid.map), a, n.hide) && go(raid, bot, n.hide, 'cover', [n.hide]);
+      if (back || takeCover(raid, bot, bot.seen, BOT.COVER_NEAR, {safe:true, keep:[Math.max(1, d-2),d+10]})) {
+        if (back) bot.dash = false;
+        shout(raid, bot, SHOUT.RELOAD);
+        return;
+      }
+    }
+    if (bot.windup || (!dry && flushOut(raid, bot, () => false))) return;
     // Smoke first, if there is any, and off behind it.
     if (hurt > BOT.PULL_BACK && !posted(bot) && t - bot.pulledAt > 12 && screen(raid, bot, () => { if (a.alive) pullBack(raid, bot); })) return;
     if (hurt > BOT.PULL_BACK && raid.rng.chance(BOT.PULLS) && (bot.kind === 'scav' ? frighten(raid, bot, 0.25) && bolt(raid, bot, bot.seen) : pullBack(raid, bot))) return;
-    if ((dry || hurt > 0.55) && raid.rng.chance(0.5) && bot.seen) {
-      if (takeCover(raid, bot, bot.seen, hurt > 0.55 ? 13 : BOT.COVER_NEAR)) { if (dry) shout(raid, bot, SHOUT.RELOAD); return; }
+    if (!dry && hurt > 0.55 && raid.rng.chance(0.5) && bot.seen) {
+      if (takeCover(raid, bot, bot.seen, 13)) return;
     }
     // Out for a burst, back in again. Only somebody with a corner to work can do it.
     if (t > bot.duckAt && bot.seen) {
@@ -1476,15 +1489,50 @@ function aimAt(raid, bot, o, dt, cmd) {
   return aimFromShoulder(a, x, y) + err + (miss ? Math.atan2(miss, gap(o, a)) * (a.id % 2 ? 1 : -1) : 0);
 }
 
-function squadInTheWay(raid, bot, angle, dist, wild = 0) {
+function squadInTheWay(raid, bot, angle, dist, wild = 0, from = bot.actor) {
   for (const o of raid.world.actors.values()) {
     // Somebody on the ground is as much in the way as anybody: a round does not go over them.
     if (o === bot.actor || !o.alive || o.z !== bot.actor.z || hostile(raid, bot.actor, o)) continue;
-    const dx = o.x - bot.actor.x, dy = o.y - bot.actor.y;
+    const dx = o.x - from.x, dy = o.y - from.y;
     const along = dx * Math.cos(angle) + dy * Math.sin(angle);
-    if (along > 0 && along < dist && Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle)) < 0.6 + along * wild) return true;
+    if (along > 0 && along < dist && Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle)) < 0.6 + along * wild) return o;
   }
   return false;
+}
+
+// Give a crossing teammate a moment. If they stop in front, try a short
+// lateral step with a clear lane. Keep checking the actual muzzle every tick.
+function makeRoom(raid, bot, blocker, target, cmd, t) {
+  const a = bot.actor;
+  cmd.mx = cmd.my = 0;
+  if (bot.blocker !== blocker.id || t - bot.blockedAt > .15) {
+    bot.blocker = blocker.id;
+    bot.moveAt = t + .18 + bot.skill.react * .3;
+    bot.lane = null;
+  }
+  bot.blockedAt = t;
+  if (leaning(raid, bot) || a.z !== target.z) return;
+  if (t >= bot.moveAt) {
+    bot.moveAt = t + .45;
+    bot.lane = null;
+    if (atOdds(raid, a, blocker) || !sees(raid, a, blocker)) return;
+    const d = gap(a, target) || 1, dx = (target.x-a.x)/d, dy = (target.y-a.y)/d;
+    const offset = dx*(blocker.y-a.y) - dy*(blocker.x-a.x);
+    const side = Math.abs(offset) > .1 ? -Math.sign(offset) : a.id % 2 ? 1 : -1;
+    for (const k of [side, -side]) {
+      const p = {x:a.x-dy*k*1.5, y:a.y+dx*k*1.5, z:a.z};
+      if (bot.home && !holds(raid, bot, p) || bot.employer && strays(raid, bot, p, 'fight') ||
+          tunnelArrival(raid, bot, p, 1) || !clearWalk(navFor(raid.map), a, p) || !sees(raid, p, target)) continue;
+      const bearing = Math.atan2(target.y-p.y,target.x-p.x);
+      if (!squadInTheWay(raid, bot, bearing, gap(p,target), 0, p)) { bot.lane = p; break; }
+    }
+  }
+  if (!bot.lane) return;
+  const dist = gap(a, bot.lane);
+  if (dist > .12) {
+    cmd.mx = (bot.lane.x-a.x)/dist;
+    cmd.my = (bot.lane.y-a.y)/dist;
+  }
 }
 
 // Only defer routine planning. Motion, sounds, wound timers and combat still run every tick.
@@ -1511,7 +1559,11 @@ function patrolDue(raid, bot, t) {
 // Stagger discretionary reloads, including commands issued on the same tick.
 // Empty guns and stoppages always get immediate service.
 function canTopUp(raid, bot) {
-  if (!bot.squad || bot.actor.weapon.mag <= 2) return true;
+  if (bot.actor.weapon.mag <= 2) return true;
+  // A brief break in sight is often a second peek. Hold the angle with
+  // the rounds left unless solid cover separates us from the last sighting.
+  if (bot.seen && ['pin','peek','hunt','cover','flank'].includes(bot.state) && now(raid) - bot.seen.at < 2.2 && sees(raid, bot.actor, bot.seen)) return false;
+  if (!bot.squad) return true;
   return !raid.bots.some(m => m !== bot && allied(m, bot) && m.actor.alive && !m.gone &&
     !isDown(m) && bot.actor.z === m.actor.z && gap(m.actor, bot.actor) < 15 &&
     (m.actor.weapon?.reloading > 0 || m.reloadTick === raid.world.tick));
@@ -1680,7 +1732,8 @@ export function driveBot(raid, bot) {
       const fx = Math.cos(want), fy = Math.sin(want);
       const ideal = def.pellets > 1 ? 6 : def.family === 'sniper rifle' ? 31
         : def.family === 'LMG' ? 24 : def.calibre === '9mm' || def.family === 'SMG' ? 13 : 20;
-      const push = d < ideal * 0.35 ? -0.8 : t < bot.anchor ? 0 : d > ideal * 1.3 && !(bot.home && !holds(raid, bot, a)) ? 0.7 * bot.skill.nerve : 0, side = t < bot.anchor ? 0.25 : 0.9;
+      const servicing = w.mag === 0 || w.reloading > 0 || w.jam > 0;
+      const push = d < ideal * 0.35 ? -0.8 : servicing || bot.lost || t < bot.anchor ? 0 : d > ideal * 1.3 && !(bot.home && !holds(raid, bot, a)) ? 0.7 * bot.skill.nerve : 0, side = t < bot.anchor ? 0.25 : 0.9;
       cmd.mx = fx * push - fy * bot.strafe * side;
       cmd.my = fy * push + fx * bot.strafe * side;
       if (bot.crouch) cmd.buttons |= BTN.CROUCH;
@@ -1691,8 +1744,11 @@ export function driveBot(raid, bot) {
     const onIt = Math.abs(angleDelta(a.aim, want)) < 0.09 + 0.25 / Math.max(1, d);
     const fresh = !bot.lost && bot.notice.get(bot.target) >= 1 && t - bot.seen.at < 0.4;
     if (w.justFired && o.kind === 'player') shotAt(raid, o);
+    const ready = fresh && onIt && w.mag > 0 && !w.reloading && !w.jam;
+    const blocker = ready && squadInTheWay(raid, bot, a.aim, d);
+    if (blocker && bot.state === 'fight') makeRoom(raid, bot, blocker, o, cmd, t);
     if (bot.rest > 0) bot.rest -= dt;
-    else if (fresh && onIt && w.mag > 0 && !w.reloading && !squadInTheWay(raid, bot, a.aim, d)) {
+    else if (ready && !blocker) {
       const auto = w.mode === FIRE_MODE.AUTO, threes = w.mode === FIRE_MODE.BURST;
       if (bot.burst <= 0) bot.burst = auto ? Math.max(2, raid.rng.int(...bot.skill.burst) + bot.style.burst - (d > 25 ? 1 : 0)) + (d < 8 && o.kind !== 'player' ? 3 : 0) : threes ? def.burst : 1;
       if (auto && bot.burst > 3 && lowOnRounds(bot)) bot.burst = 2;
@@ -1727,7 +1783,7 @@ export function driveBot(raid, bot) {
     if (a.reserve !== 0) bot.reloadTick = raid.world.tick;
   }
 
-  a.leans = leaning(raid, bot);
+  a.leans = !!w && w.mag > 0 && !w.reloading && !w.jam && !(cmd.buttons & BTN.RELOAD) && leaning(raid, bot);
   if (a.leans) {
     cmd.buttons = cmd.buttons & ~(BTN.CROUCH | BTN.SPRINT) | BTN.ADS;
     if (bot.state === 'fight') cmd.mx = cmd.my = 0;
