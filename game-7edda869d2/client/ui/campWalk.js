@@ -22,7 +22,7 @@ const height=(x,y)=>{
 };
 const distance=(p,[x,y])=>Math.hypot(x-p.x,y-p.y);
 
-export function campWalk({onRange,root,canvas,stage,projection,rigs,p,state,points,select,want,ask,sq,blocked}){
+export function campWalk({onRange,upgrades,root,canvas,stage,projection,rigs,p,state,points,select,want,ask,sq,blocked}){
   const {origin,east,south,up,frame}=projection;
   const basic=mapRigs();
   rigs??=basic;
@@ -97,6 +97,17 @@ export function campWalk({onRange,root,canvas,stage,projection,rigs,p,state,poin
     const pin=h('button.walk-pin',{'data-walk':id,title:'Walk to '+names[id],'aria-label':'Walk to '+names[id],onclick:()=>go(...stop,id)},h('i'),h('span',{},names[id]));
     pins.push({id,mark,pin});map.append(pin);
   }
+  function showUpgrades(ready){
+    for(const {id,pin} of pins){
+      const can=!!ready?.has(id);
+      const label=names[id]+(can?' · Upgrade ready':'');
+      pin.classList.toggle('upgrade-ready',can);
+      pin.querySelector('span').textContent=label;
+      pin.title='Walk to '+label;
+      pin.setAttribute('aria-label',pin.title);
+    }
+  }
+  showUpgrades(upgrades);
   function resize(){
     W=wrap.clientWidth;H=wrap.clientHeight;
     if(!W||!H)return;
@@ -409,7 +420,8 @@ export function campWalk({onRange,root,canvas,stage,projection,rigs,p,state,poin
   mode(!state.campDesk);
   if(state.walkTub){state.walkTub=false;wrap.walkToTub();}
   requestAnimationFrame(tick);
-  function refresh(squad){
+  function refresh(squad,ready){
+    showUpgrades(ready);
     if(sq&&squad)Object.assign(sq,squad);
     self=sq?.members.find(m=>m.you);
     dress(me,mine());

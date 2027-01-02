@@ -185,7 +185,7 @@ async function play(name, dress, seed) {
     insure.click(); await beat(); await beat();
   }
   const label = (e) => `${e.tag}.${e.className.replace(/ /g, '.')} "${(e.textContent || e.title).slice(0, 40)}"`;
-  for (const tab of ['deploy', 'stash', 'traders', 'flea', 'tasks', 'bivouac', 'stats']) { last = tab; menu.go(tab); await beat(); await beat(); read(where()); assert(ui.querySelector('.page').textContent.length > 20, `${where()} has something on it`); }
+  for (const tab of ['deploy', 'stash', 'traders', 'flea', 'tasks', 'bivouac', 'stats', 'record']) { last = tab; menu.go(tab); await beat(); await beat(); read(where()); assert(ui.querySelector('.page').textContent.length > 20, `${where()} has something on it`); }
   // The Bivouac keeps its page when the save changes. It must then say what a new page would.
   if (name === 'ready') {
     menu.go('bivouac'); await beat(); await beat();
@@ -204,7 +204,7 @@ async function play(name, dress, seed) {
     }
   }
   // First every different button there is, page by page; then anything, in any order.
-  const TABS = ['tasks', 'bivouac', 'deploy', 'stash', 'traders', 'flea', 'stats'];
+  const TABS = ['tasks', 'bivouac', 'deploy', 'stash', 'traders', 'flea', 'stats', 'record'];
   for (const tab of TABS) for (let n = 0; n < 45; n++, clicks++) {
     if (n === 1 && tab === 'flea') { const t = ui.querySelector('.grid .item .fir')?.closest('.item'); t?.onpointerdown({ button: 0, shiftKey: true, preventDefault() {} }); }   // picks something to put on the board
     // There are more things for sale than there are presses here.

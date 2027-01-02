@@ -1123,13 +1123,14 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       return statsPage(st.stats,st.look,{archived,reviewRaid,redraw:()=>{ui('click');draw();},save:saveLog,copy:copyLog,picture:savePicture,prepare:()=>go('deploy')});
     },
 
-    bivouac() {
-      setHost(base, draw);
-      const s=p.stats, gun=p.inv.equip.primary || p.inv.equip.secondary || p.inv.equip.sidearm;
+    record() {
+      setHost(base,draw);
+      const s=p.stats;
       const scav=st.side==='scav', mine=p.sides[st.side], lvl=levelAs(p,st.side), rec=([a,b])=>h('div.rec',{},h('span',{},a),h('b',{},b)), rate=(r)=>{const n=r.out+r.died+r.missing;return n?`${Math.round(100*r.out/n)}%`:'-';};
       const life=scav ? [['Reputation',p.scav.rep],['Borrowed kit',coatOf(p).name],['Wait for the next',minutes(coatOf(p).wait)]] : [];
       const next=nextRank(lvl);
-      const record=h('div.record', {}, h('h3', {}, 'You'), sidePick(),
+      return h('div.record.scroll',{},h('div.profile-columns',{},
+        h('section.profile-career',{},h('h3',{},p.name),sidePick(),
         h('button.service-rank',{onclick:()=>modal(h('div.rank-list',{},h('h3',{},scav?'The Weasels · Ranks':ownSide()+' Division · Ranks'),
           h('p.hint',{},scav?'Local crews hold the Line with borrowed gear. Keep what you extract and protect fellow Weasels to build trust.':ownSides()+' cross the Line on covert assignments. Bring your own kit and extract to bring it home.'),
           ranks.map(([min,name])=>h('div'+(name===rankOf(lvl)?'.current':min>lvl?'.future':''),{},h('span',{},'Lv '+min),name,h('small',{},levelXp(min).toLocaleString('en')+' XP')))))},
@@ -1139,13 +1140,19 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           [['Raids',mine.raids],['Got out',`${mine.out} (${rate(mine)})`],['Kills',mine.kills]].map(rec),
           scav && h('p.hint', {}, 'Below zero, locals attack on sight. Killing a friendly Weasel costs 2 rep. Weasel extracts and paid Viper exits earn 1. Maren’s tasks also rebuild trust.'),
           !scav && h('h3', {}, 'Skills'), !scav && Object.entries(SKILLS).map(([id, k]) => { const l = skillLevel(p.skills[id] || 0, id); return h('div.skill', {}, h('span', {}, k.name), h('i', {}, h('u', { style: `width:${l * 10}%` })), h('em', {}, l)); }),
-          h('h3', {}, 'Record, both together'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
-          h('h3', {}, 'Name'), nameBox(), gameButton(), solo && h('button.small',{onclick:backups},'Backup / Restore'), solo && copies(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } }));
+        ),
+        h('section',{},h('h3', {}, 'Both careers'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
+          h('button.small',{onclick:()=>go('stats')},'Raid records ›'),honorsButton()),
+        h('section',{},h('h3', {}, 'Name'), nameBox(), gameButton(), solo && h('button.small',{onclick:backups},'Backup / Restore'), solo && copies(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } }))));
+    },
+    bivouac() {
+      setHost(base,draw);
+      const gun=p.inv.equip.primary || p.inv.equip.secondary || p.inv.equip.sidearm;
       // The same shelter, the same squad: only what is written on the page changes.
       const key=JSON.stringify([p.token,sq?.code,sq?.members.find(m=>m.you)?.seat,trail.length,trail.at(-1)?.tab,trail.at(-1)?.station]);
       const bench=gun && (()=>openBench(base,gun.uid));
-      if(lodge?.key===key && page.contains(lodge.root) && lodge.root.refresh(p,sq,record,bench))return lodge.root;
-      const root=bivouac(p,st,want,record,base.range,bench,care.panel,()=>Date.now()+clockSkew,shelter,playCabinet,service,()=>desk('Workshop'),findStock,
+      if(lodge?.key===key && page.contains(lodge.root) && lodge.root.refresh(p,sq,bench))return lodge.root;
+      const root=bivouac(p,st,want,base.range,bench,care.panel,()=>Date.now()+clockSkew,shelter,playCabinet,service,()=>desk('Workshop'),findStock,
         {ask,sq,blocked:()=>!!(box||inbox||preview||dom.style.display==='none')});
       lodge={key,root};
       return root;

@@ -760,7 +760,7 @@ section.loading:before {bottom:auto;height:clamp(102px,33dvh,400px);background:l
 .id-plate div small {color:#314450;font:500 11px/1.5 var(--title);text-transform:uppercase;flex-shrink:0}
 .id-plate span {text-align:right;overflow-wrap:anywhere}
 .menu .about:has(.id-plate) {max-width:min(270px,85vw);padding:7px}
-.camp .record .service-rank {display:flex;align-items:center;gap:11px;width:100%;border:1px solid #617782;border-left:3px solid #fbbb64;background:linear-gradient(120deg,#2a414a,#11212b);text-align:left;padding:12px;margin:10px 0}
+.record .service-rank {display:flex;align-items:center;gap:11px;width:100%;border:1px solid #617782;border-left:3px solid #fbbb64;background:linear-gradient(120deg,#2a414a,#11212b);text-align:left;padding:12px;margin:10px 0}
 .service-rank i {display:grid;place-items:center;background:linear-gradient(#ffe3a6,#e69641);color:#17222c;clip-path:polygon(0 0,100% 0,100% 74%,50% 100%,0 74%);width:36px;height:40px;flex-shrink:0;padding-bottom:4px;font:700 18px var(--title)}
 .service-rank span {flex:1}
 .service-rank span b {font:600 21px var(--title);color:#ffcd87;text-transform:uppercase}

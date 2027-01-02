@@ -35,7 +35,7 @@ const groups = [
     ['skills','Check skills','Bivouac','levels progress training'],
     ['stats','Review raid history','Records','record stats statistics performance'],
     ['honors','View achievements','Records','pins medals rewards challenges'],
-    ['record','Name and profile','Bivouac','rename rank records'],
+    ['record','Name and profile','You','rename rank records skills volume backup'],
     ['saves','Saved games & backups','Deploy','load new game save backup restore transfer'],
     ['settings','Change settings','Settings','controls bindings volume music sound audio movement display touch controller']
   ]],

@@ -10,6 +10,7 @@ const paths={
   traders:'M3 7h17l-4-4M21 17H4l4 4M20 7l-4 4M4 17l4-4',
   tasks:'M8 5H4v16h16V5h-4M8 3h8v4H8zM8 13l3 3 5-6',
   bivouac:'M2 19 12 3l10 16zM8 19l4-7 4 7M5 9H2m20 0h-3',
+  record:'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9M3 21v-2c0-7 18-7 18 0v2z',
   stats:'M4 17v-5m5 5V6m6 11V9m5 8V3M2 21h20',
   mail:'M2 5h20v14H2zM2 6l10 8L22 6',
   search:'M16 16l6 6M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
@@ -32,7 +33,7 @@ export function symbol(id) {
   return h('i.ui-symbol',{'aria-hidden':'true',style:masks.get(id)});
 }
 export const destinations=[
-  ['deploy','Deploy'],['stash','Stash'],['traders','Trade'],['tasks','Tasks'],['bivouac','Bivouac'],['stats','Records']
+  ['deploy','Deploy'],['stash','Stash'],['traders','Trade'],['tasks','Tasks'],['bivouac','Bivouac'],['stats','Records'],['record','You']
 ];
 export function menuBar({tab,panel,money,alerts,mail,updates,select,find,settings,wallet,badge}){
   const active=tab==='flea'?'traders':tab;
@@ -43,7 +44,7 @@ export function menuBar({tab,panel,money,alerts,mail,updates,select,find,setting
       const current=active===id;
       const count=id==='tasks'?badge(alerts.tasks.size,'jobs available, to deliver or to report'):id==='bivouac'?badge(alerts.build.size,'upgrades ready'):null;
       return h('button'+(current?'.on':''),{'data-tab':id,onclick:()=>select(id),'aria-current':current?'page':'false',
-        title:id==='traders'?'Handlers and Line Exchange':id==='stats'?'Statistics and achievements':name},
+        title:id==='traders'?'Handlers and Line Exchange':id==='record'?'Your profile and ranks':id==='stats'?'Statistics and achievements':name},
         symbol(id),h('span',{},name),count);
     }),capFor('next')),
     h('div.utilities',{},utility('open-finder','Find','search',find),updates,mail,
