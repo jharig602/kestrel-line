@@ -2,14 +2,19 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gearSheets,gearTiles,borrowed} from '../client/ui/gearIcons.js';
 import {ITEMS} from '../shared/items/registry.js';
+import {SMART_GLASSES} from '../shared/items/smartGlasses.js';
+import {supplyModel} from '../client/render/supplyModels.js';
 import {equipmentIds} from '../client/render/equipment.js';
 
 // Stable identity and exact coverage, including the original borrowed art.
 const extras=['rig-quay','helm-patrol','bag-courier','med-cadet','med-dawn'];
 const expected=Object.values(ITEMS).filter(d=>equipmentIds.includes(d.id)||extras.includes(d.id)||d.type==='drone'||
   (d.lineSupply&&['mod','wearable','utility','med','grenade','case'].includes(d.type)));
-assert.equal(expected.length,168);
-assert.deepEqual(new Set(gearTiles.keys()),new Set(expected.map(d=>d.id)));
+assert.equal(expected.length,171);
+// New smart eyewear has dedicated procedural models, including inventory thumbnails.
+const modeled=new Set(SMART_GLASSES.map(d=>d.id));
+for(const id of modeled)assert(supplyModel(id).length>0,id);
+assert.deepEqual(new Set(gearTiles.keys()),new Set(expected.filter(d=>!modeled.has(d.id)).map(d=>d.id)));
 const used=new Set();
 for(const [file,[width,height]] of gearSheets){
   const buf=readFileSync(new URL('../client/art/'+file+'.webp',import.meta.url));

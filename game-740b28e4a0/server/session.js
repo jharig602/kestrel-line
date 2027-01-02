@@ -59,8 +59,8 @@ const online = new Map();
 const profileOf = (id) => loadProfile(id);
 /** Milliseconds other people get with your body before what is insured on it is sent home. */
 const PICKED_OVER = 90000;
-function closeBodies(raid) {
-  settleRaidBodies(raid,loadProfile,p=>{saveProfile(p);online.get(p.id)?.flushSave?.();});
+function closeBodies(raid,closed=false) {
+  settleRaidBodies(raid,loadProfile,p=>{saveProfile(p);online.get(p.id)?.flushSave?.();},closed);
 }
 function returnToBody(p,player,raid) {
   const body=takeReturnBody(p,raid);
@@ -388,6 +388,7 @@ function deploy(conn, m) {
 
   const hooks = { onEnd: ended, onProgress: progressed, payToll }, { raid, squad, total, reset, leaderId, crew, party = 1 } = m.squad ? squads.enter(p.id, { ...hooks, late: scav }) : { raid: openRaid(m.map, { ...hooks, late: scav && !m.shared, shared: !!m.shared, level: levelAs(p, side) }), squad: null };
   raid.payToll=payToll;
+  raid.onClose=closeBodies;
   if (total || (!squad && m.countdown && !raid.players.size && !raid.world.tick))
     assemble(raid,total || 1,reset || (()=>{}),leaderId ?? p.id);
   conn.raid = raid;
@@ -420,8 +421,8 @@ function deploy(conn, m) {
   player.tasks = quests.fieldTasks(p, side, raid.mapId);
   for (const kinds of [...quests.eventsWanted(p, side, raid.mapId), ...(scav ? [] : missionEvents(p))]) promise(raid, kinds);
   const commit=()=>{
+    returnToBody(p,player,raid);
     if(!scav) {
-      returnToBody(p,player,raid);
       player.entryWorth=carriedValue(player.inv);
       player.entryGear=Object.values(player.inv.equip).filter(Boolean).map(it=>({uid:it.uid,id:it.id,worth:valueOf(it)}));
       p.lastKit=capture(p.inv,'Previous deployment');
@@ -492,6 +493,7 @@ function resume(conn,p) {
   const level = levelAs(p,'contractor');
   const raid = nextRaid(t,{onEnd:ended,onProgress:progressed},level);
   raid.payToll=payToll;
+  raid.onClose=closeBodies;
   const arrival = landing(raid,t.kind);
   conn.raid = raid;
   const player = joinRaid(raid,conn,p.name,{

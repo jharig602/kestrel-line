@@ -5,10 +5,11 @@ import { mapIds } from '../shared/world/maps/index.js';
 // A living raid owns the corpse. The save owns only a marker until we can
 // move the surviving items out of that corpse. Never copy loot into a save.
 const sources = new Map();
+const list=x=>Array.isArray(x)?x:[];
 export function itemTree(item) {
   if (!item || typeof item !== 'object') return [];
-  return [item, ...(item.pack?.items || []).flatMap(e=>itemTree(e.item)),
-    ...(item.keys || []).flatMap(itemTree), ...(item.funds || []).flatMap(e=>itemTree(e.item)),
+  return [item, ...list(item.pack?.items).flatMap(e=>itemTree(e?.item)),
+    ...list(item.keys).flatMap(itemTree), ...list(item.funds).flatMap(e=>itemTree(e?.item)),
     ...Object.values(item.mods || {}).flatMap(itemTree), ...itemTree(item.magazine)];
 }
 export function mendReturnBody(r, seen, sound) {
@@ -26,9 +27,14 @@ export function rememberBody(p, player, result, insured) {
   if (!corpse?.grid || !['killed','missing'].includes(result.how)) return;
   const seed=(raid.seed ^ Math.imul(player.actor.id,0x5f3759df))>>>0, rng=makeRng(seed);
   const killer=raid.bots.find(b=>b.actor.id===player.killerId);
+  // A known NPC's face and team can return in ordinary population seats.
+  // Never reproduce a real player's character or copy anyone's equipment.
+  const killerTeam=killer&&['scav','contractor'].includes(killer.kind)&&!killer.employer?
+    [killer,...raid.bots.filter(b=>b!==killer&&killer.squad&&b.squad===killer.squad&&b.kind===killer.kind&&!b.employer)].slice(0,5)
+      .map(b=>({name:b.actor.name,face:b.actor.face,kind:b.kind,hawk:!!b.actor.hawk})):null;
   p.returnBody={map:raid.mapId,x:corpse.x,y:corpse.y,z:corpse.z||0,seed,
     looks:structuredClone(corpse.looks),fall:structuredClone(corpse.fall),items:[],pending:true,
-    name:player.name,camp:rng.chance(.4),killer:killer?.actor.kind==='contractor'?killer.actor.name:null};
+    name:player.name,camp:rng.chance(.4),killer:killerTeam?.[0]?.name||null,killerTeam};
   const excluded=new Set([...insured,...(p.rivals||[]).map(r=>r.gun?.uid).filter(Boolean)]);
   sources.set(p.id,{raid,corpseId:result.corpseId,record:p.returnBody,excluded});
 }
@@ -53,12 +59,18 @@ export function settleBody(p) {
       const moved=takeItem(ctx,it.uid,true);
       if(moved){for(const part of itemTree(moved))part.fir=false;record.items.push(moved);}
     }
+    // A chosen pack may still contain an item left to the old raid. If
+    // it could not be moved safely, select another actual remaining item.
+    for(const it of ordered)if(record.items.length<keep){
+      const moved=takeItem(ctx,it.uid,true);
+      if(moved){for(const part of itemTree(moved))part.fir=false;record.items.push(moved);}
+    }
     source.raid.bodyChanged?.(source.corpseId);
   }
   record.pending=false;sources.delete(p.id);return true;
 }
-export function settleRaidBodies(raid, load, save) {
-  if ([...raid.players.values()].some(p=>!p.over)) return;
+export function settleRaidBodies(raid, load, save, closed=false) {
+  if (!closed&&[...raid.players.values()].some(p=>!p.over)) return;
   for (const [id,source] of sources) if(source.raid===raid){
     const p=load(id);
     if(p&&settleBody(p))save(p);

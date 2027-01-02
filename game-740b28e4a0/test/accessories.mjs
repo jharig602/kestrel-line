@@ -12,16 +12,18 @@ import { practice } from '../client/practice.js';
 const files=new Map();
 useStore({read:k=>files.get(k),write:(k,v)=>files.set(k,v)});
 const deals=itemsWhere(d=>d.modeled||d.reserve);
-assert.equal(deals.filter(d=>d.type!=='drone').length,154);
+assert.equal(deals.filter(d=>d.type!=='drone').length,157);
 assert.equal(deals.filter(d=>d.type==='drone').length,6);
 for (const d of deals) {
   const p=newProfile('Tester');
   p.money=500000;
+  const trader=d.smart?'marchetti':'vessel';
+  if(d.smart){p.traders[trader].rep=1;p.money=1000000;}
   if(d.lineSupply && d.rarity){
-    assert.match(buy(p,'vessel',d.id,1),/loyalty/);
-    p.traders.vessel={rep:6,spent:700000};
+    assert.match(buy(p,trader,d.id,1),/loyalty/);
+    p.traders[trader]={rep:6,spent:700000};
   }
-  assert.equal(buy(p,'vessel',d.id,1),null,d.id);
+  assert.equal(buy(p,trader,d.id,1),null,d.id);
   if(d.slot==='optic') assert(RAID.SPOTS_WITH[d.id]);
   if(d.slot==='light') assert(d.beam[0]>0 && d.beam[0]<1 && d.beam[1]>0);
 }

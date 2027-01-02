@@ -13,7 +13,7 @@ import { bountyOf, shown } from '../shared/data/rivals.js';
 import { makeRng } from '../shared/core/rng.js';
 import { ITEMS, itemDef, makeItem } from '../shared/items/registry.js';
 import { WEAPONS } from '../shared/items/weapons.js';
-import { everyItem, stow } from '../shared/items/inventory.js';
+import { everyItem, stow, takeItem } from '../shared/items/inventory.js';
 import { spawnBot, removeBot } from './raid.js';
 
 export { shown };
@@ -30,8 +30,12 @@ export function gotAway(p, player, killerId, left, ids) {
   r.times++; r.map = raid.mapId; r.wait = RIVAL.WAIT;
   r.level = Math.min((player.actor.level || 1) + RIVAL.ABOVE, Math.max(r.level || 0, a.level || 1) + RIVAL.LEARNS);
   r.worn = Object.fromEntries(WORN.map((k) => [k, a.inv.equip[k]?.id]).filter(([, id]) => id)); r.weapon ||= a.weapon?.id || null;
-  const gun = !ours && !r.gun && SLOTS.map((k) => player.inv.equip[k]).find((it) => it && left.includes(it) && !ids.includes(it.uid));
-  if (gun) { const { pack, ...it } = structuredClone(gun); r.gun = { ...it, fir: false }; }
+  const candidate = !ours && !r.gun && SLOTS.map((k) => player.inv.equip[k]).find((it) => it && left.includes(it) && !ids.includes(it.uid));
+  // The rival takes ownership of this specific gun. Even in an open raid,
+  // it cannot remain in the searchable original body as a second copy.
+  const body=raid.ground.get('c'+player.actor.id);
+  const gun=candidate&&body?.grid&&takeItem({loot:body.grid},candidate.uid,true);
+  if (gun) { const { pack, ...it } = gun; r.gun = { ...it, fir: false }; raid.bodyChanged?.(body.id); }
   if (!known) { p.rivals.push(r); while (p.rivals.length > RIVAL.MOST) p.rivals.splice(Math.max(0, p.rivals.findIndex((q) => !q.gun && q !== r)), 1); }
   // Until the raid is over for everybody, somebody may still get them.
   (raid.grudges ||= new Map()).set(a.id, [...(raid.grudges.get(a.id) || []), { profileId: player.profileId, id: r.id }]);

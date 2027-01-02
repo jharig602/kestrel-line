@@ -26,7 +26,7 @@ const home = () => { does('leave'); };
 
 // Killed, and they got out with it. Nearly always; how often is RIVAL.ESCAPES.
 let tries = 0, got = 0, uid = null, foe = null;
-for (; tries < 60; tries++) { p.rivals = []; const { raid, me, gun } = start(), b = viper(raid); killedBy(raid, me, b); if (p.rivals.length) { got++; uid = gun; foe = { name: b.actor.name, face: b.actor.face, level: b.actor.level, worn: b.actor.inv.equip.body?.id }; assert.deepEqual([c.result.r.detail.rival.sure, c.result.r.detail.rival.took], [true, true]); assert(!holds(p.inv, gun) && !p.returns.some((r) => r.items.some((it) => it.uid === gun))); } home(); if (got && tries > 39) break; }
+for (; tries < 60; tries++) { p.rivals = []; const { raid, me, gun } = start(), b = viper(raid); killedBy(raid, me, b); if (p.rivals.length) { got++; uid = gun; foe = { name: b.actor.name, face: b.actor.face, level: b.actor.level, worn: b.actor.inv.equip.body?.id }; assert.deepEqual([c.result.r.detail.rival.sure, c.result.r.detail.rival.took], [true, true]); assert(!holds(p.inv, gun) && !p.returns.some((r) => r.items.some((it) => it.uid === gun))); const corpse=raid.ground.get('c'+me.actor.id);assert(![...everyItem({loot:corpse.grid})].some(it=>it.uid===gun));assert(!p.returnBody?.items.some(it=>it.uid===gun)); } home(); if (got && tries > 39) break; }
 assert(got / (tries + 1) > RIVAL.ESCAPES - 0.25 && got / (tries + 1) < 0.97, `${got} of ${tries + 1}`);
 if (!p.rivals.length) for (;;) { const { raid, me, gun } = start(), b = viper(raid); killedBy(raid, me, b); if (p.rivals.length) { uid = gun; foe = { name: b.actor.name, face: b.actor.face, level: b.actor.level, worn: b.actor.inv.equip.body?.id }; home(); break; } home(); }
 // `mend` makes a new list each time, so look it up each time.

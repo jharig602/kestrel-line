@@ -32,10 +32,10 @@ export function tollSite(map,seed,protectedAt=()=>false) {
       const side=[1,-1].find(s=>{
         const c=pt(-7,7*s),d=pt(7,7*s);
         return walk(c)&&walk(d)&&clearWalk(nav,a,c)&&clearWalk(nav,c,d)&&clearWalk(nav,d,b)&&
-          [pt(-3,-2.4*s),pt(3,-2.4*s),pt(-2,-5*s),pt(3,-5*s),pt(0,-4.7*s)].every(p=>walk(p)&&!protectedAt(p)&&clearWalk(nav,p,center));
+          [pt(0,-2.4*s),pt(3,-2.4*s),pt(-2,-5*s),pt(3,-5*s),pt(0,-4.7*s)].every(p=>walk(p)&&!protectedAt(p)&&clearWalk(nav,p,center));
       });
       if(!side)continue;
-      const slots=[pt(-3,-2.4*side),pt(3,-2.4*side),pt(-2,-5*side),pt(3,-5*side)];
+      const slots=[pt(0,-2.4*side),pt(3,-2.4*side),pt(-2,-5*side),pt(3,-5*side)];
       const near=p=>map.zones.filter(q=>!q.z).map(q=>[q,Math.hypot((q.x0+q.x1)/2-p.x,(q.y0+q.y1)/2-p.y)]).sort((a,b)=>a[1]-b[1])[0]?.[0]?.name;
       sites.push({...center,dx,dy,side,slots,from:near(pt(-18,0)),to:near(pt(18,0))});
     }

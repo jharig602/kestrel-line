@@ -55,13 +55,13 @@ export function startClock() {
     while (accum >= SIM.DT && steps < SIM.MAX_CATCHUP_TICKS) {
       for (const raid of raids) {
         // One broken raid must not take every other one down with it.
-        try { const t = performance.now(); tickRaid(raid); spent(raid, performance.now() - t); } catch (e) { console.error(`[raid] ${raid.id} failed`, e); raids.delete(raid); for (const p of raid.players.values()) p.conn.close('raid error'); }
+        try { const t = performance.now(); tickRaid(raid); spent(raid, performance.now() - t); } catch (e) { console.error(`[raid] ${raid.id} failed`, e); raids.delete(raid); raid.onClose?.(raid,true); for (const p of raid.players.values()) p.conn.close('raid error'); }
       }
       accum -= SIM.DT;
       steps++;
     }
     // Debt beyond the cap is written off. Repaying it is how one stall becomes a stutter.
     if (accum > SIM.DT * SIM.MAX_CATCHUP_TICKS) { for (const raid of raids) if (raid.cost) raid.cost.lost += accum; accum = 0; }
-    for (const raid of raids) if (raidExpired(raid)) { raids.delete(raid); console.log(`[raid] ${raid.id} closed`); }
+    for (const raid of raids) if (raidExpired(raid)) { raids.delete(raid); raid.onClose?.(raid,true); console.log(`[raid] ${raid.id} closed`); }
   }, Math.max(1, Math.floor(1000 / SIM.HZ / 2)));
 }
