@@ -17,6 +17,31 @@ The M1 to M3 sections below are history: their "known gaps" have since been clos
 
 ---
 
+## v2.69 recovery on gpt/v269
+
+The owner supplied Claude’s handoff at `7d42edb`. The first recovery commit `8b517bb` also includes `art/v268-live-map-perimeter` at `3828dfa`. Follow issue [#129](https://github.com/jharig602/kestrel-line/issues/129), especially comments [8292810410](https://github.com/jharig602/kestrel-line/issues/129#issuecomment-8292810410), [8293448980](https://github.com/jharig602/kestrel-line/issues/129#issuecomment-8293448980) and [8295022064](https://github.com/jharig602/kestrel-line/issues/129#issuecomment-8295022064).
+
+### Verification
+
+All 556 test scripts passed under Node 24. The asset register accounts for 1,703 files. Existing HOLD entries still require commercial review. Collision measurements include the final mall lawn and west entrance at `6a165a6`. The live survey, border and approach checks now distinguish enclosed Tram Depot and Tunnels from the nine outdoor districts. The seasonal map shows local snow and moisture on exposed surfaces. Roads, buildings and vegetation extend beyond the playable area. Signed mine and sniper crossings remain lethal.
+
+A fresh local game in WebKit offered Hawk and Viper, accepted Hawk after closing and reopening the chooser and displayed all 11 map buttons within their container at 1280 × 760, 844 × 390 and 390 × 844.
+
+### Work by job
+
+1. **Tracks.** Visible prints and blood fade with time. Snow and wind cover or scour outdoor tracks while sheltered traces fade normally. Rail bed snow reacts to the same weather. The paired Blackpine balance check is in progress.
+2. **Lantern Arcades.** The level 8 district has three floors, 38 rooms, 95 containers, six starts, five exits and seven quests. The Floorwalker patrols all three floors with four guards. Boss frequency matches Summit Relay at 90%. The final collision build yielded 18 extractions in 48 simulated raids (37.5%, target about 40%) using `node tools/playtest.mjs 48 mall --kit good --level 16`. There were no deaths in the first minute. Thirty deaths comprised 13 to contractors, five to scavengers, eight to guards and four to the boss.
+3. **Train 217.** The train appeared in 1,230 of 10,000 Freight Yard seeds. The whistle announces a free stop lasting 90 seconds. Two baggage cases attract competitors. The stationary cars provide cover.
+4. **Ride On.** Going home is the default. Contractors can continue to a common unlocked stop. Weasels can travel home. The same host runs both raids with the host tab open. Automated tests covered the host riding on, going home or staying behind, plus reconnects, stored transfers, equipment, medical state, companions, extraction credit, insurance and per-leg records. The tram links the Depot, Kestrel Crossing and Lantern Arcades. Extra stops award 20%, 40% and 60% more XP. Eligible crates and ammunition boxes with space have a 15%, 27.75% and 38.59% chance of an extra premium roll. Both bonuses stop growing at three extra stops.
+5. **Blackouts.** Guards switch on fitted lamps in affected circuits. Partners use normal routes to regroup beyond 3.5 m, checking every 1.2 seconds outside combat. Existing beam detection applies.
+6. **Trophy wall.** Extracting a boss’s own gun or a weapon won back from a rival fills its slot in the Bivouac. Older saves start with an empty wall.
+7. **Treatment.** The HUD identifies a missing supply using the same priorities as the heal action.
+8. **Gun support.** Stationary aiming within 0.82 m of a sill or low obstacle reduces spread 22% and limits turning to 2.4 radians per second for players and AI.
+9. **Fire bottles.** Vessel sells them at tier four for 14,800 mk. The three-metre fire lasts 12 seconds outside, 15 indoors, five in heavy rain and six in heavy snow. It uses incendiary damage, light and AI avoidance.
+10. **Visual details.** Fallen poses, spreading blood, Motorman and Floorwalker faces, depot cars, workshop grates, signs, wires and survey images are on the branch.
+
+This is a development branch. The owner has not authorized a production release.
+
 ## v2.69 - in work (branch `claude/v269`, not published)
 
 - **Tram Depot** (`tram`, level 2, 12 minutes, the owner approved the plan): `shared/world/maps/tramDepot.js`, models in `client/render/tramDepot.js`, `test/tramDepot.mjs`. Two to four Vipers or Hawks, 3 to 7 Weasels, the Motorman (`motorman`) in about 45 % of raids. Six quests, four of them one story (Tram Seventeen). Good gear gets out in 65 % of 48 simulated raids, starting gear at level 2 in 83 % of 36. Overhead picture: `tools/recon.js` with the floor open.
@@ -1305,9 +1330,3 @@ by the new Stove. Five levels of kit, three limb repairs, and you cannot move du
 - Server time about a tenth more.
 - Put on top of ChatGPT's v1.68 and v1.69 (field operations, raid graphics, country beyond the edge) without a conflict. A jammed gun taken off a dead player would never have fired again for an enemy. Fixed.
   Enemies do not feel its cold and blood loss. Its blizzard blinds both sides alike.
-
-### v2.69 recovery on gpt/v269
-
-The seasonal map uses local snow cover, moisture and the time of year. Buildings and other sheltered areas keep their original surfaces. The landscape now continues beyond the playable boundary with roads, trees and buildings. Players can still cross the signed mine and sniper lines. Warnings and lethal hazards stay active.
-
-Restored from the owner's ZIP of claude/v269-tram at 7d42edb, incorporating art/v268-live-map-perimeter at 3828dfa. Source notes are on issue 129, including comments 8292810410, 8293448980 and 8294865446. Work in progress, pending integrated testing.
