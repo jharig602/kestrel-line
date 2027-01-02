@@ -51,7 +51,7 @@ export const audio = {
   handling: savedLevel('kestrel.handling',.85),
   soundtrack: savedLevel('kestrel.soundtrack',1),
   ...Object.fromEntries(['deploy','results'].map(k=>[k,savedLevel('kestrel.'+k,savedLevel('kestrel.music',.35))])),
-  landscape: savedLevel('kestrel.landscape',.12), boss: savedLevel('kestrel.boss',.17)
+  environment: savedLevel('kestrel.environment',1), boss: savedLevel('kestrel.boss',.17)
 };
 
 let weather, field, district, foley, wetGround = 0, snowCover = 0;
@@ -76,7 +76,7 @@ export function fireContact(e,me){
   if(d<2)foley?.burn(dx/3,1-d/2);
 }
 export const rangeImpact=(...args)=>foley?.target(...args);
-let score, cue='lobby', theme=null, close=1;
+let environmentBus, score, cue='lobby', theme=null, close=1;
 export function syncMusic() { score?.select(cue);score?.lair(theme,close); }
 /** A boss's own music, a live event's, or null. */
 export function lair(id,near=1) { theme=id;close=near;score?.lair(id,near); }
@@ -89,6 +89,7 @@ function volumeFor(key,value) {
   if (!Number.isFinite(value)) return;
   audio[key]=Math.max(0,Math.min(1,value));
   localStorage.setItem('kestrel.'+key,audio[key]);
+  if(key==='environment'){environmentBus?.gain.setTargetAtTime(audio.environment,ac.currentTime,.04);return;}
   if(key==='handling'){foley?.level(audio.handling);return;}
   score?.levelsChanged();
   syncMusic();
@@ -96,7 +97,6 @@ function volumeFor(key,value) {
 export function setBus(key,v) {
   if(Object.hasOwn(audio,key) && key!=='volume')volumeFor(key,v);
 }
-export const setLandscape=v=>volumeFor('landscape',v);
 export const setMusic=v=>volumeFor('music',v);
 
 /** Browsers only allow sound after a click, so this is called from the first one. */
@@ -137,7 +137,11 @@ export function wake(touch = false) {
   for (const name of Object.keys(rooms)) { const g = ac.createGain(); g.gain.value = name === 'valley' ? 0.6 : 0; wet.connect(g); g.connect(rooms[name].into); rooms[name].mine = g; }
   soft = ac.createGain(); soft.connect(out);
   foley=createFoley(ac,soft,place,hiss,tone,play,audio.handling);
-  const airBed=ac.createGain(); airBed.connect(out);
+  // Separate trims so gunfire ducking can recover without undoing a mute.
+  environmentBus=ac.createGain();
+  environmentBus.gain.value=audio.environment;
+  environmentBus.connect(out);
+  const airBed=ac.createGain(); airBed.connect(environmentBus);
   pressure=pressureMix(airBed.gain,soft.gain);
   weather=weatherAudio(ac,airBed,noiseBuf,mobile);
   field=fieldAudio(ac,airBed,mobile);
@@ -209,7 +213,6 @@ function play(key, dest, { at = 0, g = 1, rate = 1, wobble = 0.035 } = {}) {
 export function around(map, me) {
   if (!ac) return;
   const here = acoustics(map, me.x, me.y, me.z);
-  score?.indoor(here.inside);
   for (const name of Object.keys(rooms)) rooms[name].mine.gain.setTargetAtTime((here[name] || 0) * 0.8, ac.currentTime, 0.12);
 }
 /** What is worn over the ears colours everything: bass, voice range, treble, and how loud. Flat without one. */

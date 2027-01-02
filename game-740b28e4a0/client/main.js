@@ -702,7 +702,7 @@ function enterRaid(m) {
   game.fieldRoute.update(tasksHere());
   game.joined = true;
   pace.start();
-  sound.musicScene(game.map.id);
+  sound.musicScene('raid');
   sound.ambience(game.map.light === 'dark' ? 0.05 : 0.16);
   const near = game.map.marks.find((k) => k.id === game.map.spawns.find((s) => s.id === m.from)?.mark);
   hud.say(pred.me.sector?`${game.map.name} · Snipers beyond the amber line · Stay inside`:`${game.map.name}, ${near ? `by the ${near.name}` : 'somewhere quiet'}. ${mapDef(m.map).minutes} minutes.`);
@@ -859,7 +859,7 @@ function watching(m) {
   if (game.mode !== 'raid' || !game.dead && !game.result && !game.watching) return;
   const leave = async () => { game.watching = game.result = null; await net.ask('leave'); setMode('menu'); menu.go('stash'); };
   if (m.id === null) { toast('Nobody is left out there'); leave(); return; }
-  sound.musicScene(game.map.id);
+  sound.musicScene('raid');
   game.watching = { id: m.id, name: m.name, from: null, to: null, now: null, at: 0 }; game.result = null; game.box = null;
   adoptSelf(pred, m.id, 0, 0); trackGun(null); nearest = null; targets.reset(); hud.show(true); touch?.sync();
   showOver(watchBar(m, { next: () => net.ask('watch'), leave }));

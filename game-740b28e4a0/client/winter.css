@@ -954,8 +954,8 @@ section.loading::before {inset:0 0 auto;height:max(45dvh,33.333vw);background:li
 .mix-line output {text-align:right;color:#bbecdf;font:13px var(--mono)}
 .mix-line button {padding:4px;font-size:14px;min-height:34px}
 .mix-line button[aria-pressed=true] {border-color:#f3b558;color:#ffcb82;background:#3b2e21}
-.mix-line:nth-child(-n+2) span {color:#ffca7d}
-.mix-board.silent .mix-line:nth-child(n+3) span {color:#9caeba}
+.mix-line:nth-child(-n+3) span {color:#ffca7d}
+.mix-board.silent .mix-line:nth-child(n+4) span {color:#9caeba}
 .settings p {font:13px/1.45 system-ui;color:#b4cbd7}
 .settings-input button {display:block;width:100%;margin:8px 0;min-height:38px}
 .camp .module-row {width:100%;display:grid;grid-template-columns:1fr auto;text-align:left;gap:4px;margin-bottom:6px;background:#0f202c;padding:10px}

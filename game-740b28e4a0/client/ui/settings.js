@@ -9,10 +9,11 @@ import { stepsRow } from './firstSteps.js';
 import { faults } from '../faults.js';
 
 const channels=[
-  ['volume','Game volume',.7],['handling','Gear / actions',.85],['soundtrack','All music',1],
+  ['volume','Game volume',.7],['handling','Gear / actions',.85],['environment','Environment',1],
+  ['soundtrack','All music',1],
   ['music','Menu and Bivouac',.35],
   ['deploy','Loading into raid',.35],['results','Raid results',.35],
-  ['landscape','In raid',.12],['boss','Bosses / Events',.17]
+  ['boss','Bosses / Events',.17]
 ];
 function mixer() {
   const pane=h('div.mix-board');
