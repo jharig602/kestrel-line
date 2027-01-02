@@ -10,12 +10,14 @@ import { modelKey } from './armory.js';
 import { artPending } from './lootArt.js';
 
 export function menuWarm(shelter) {
-  let working, selected, profile, icons, timer, idle, districtTimer, cell, owner;
+  let working, selected, profile, icons, timer, idle, districtTimer, shelterTimer, cell, owner;
   const queued = new Map(), prepared = new Set();
   const active = () => !!profile && !document.hidden;
   function stop() {
     profile = selected = null;
     clearTimeout(timer);
+    clearTimeout(shelterTimer);
+    shelterTimer = null;
     clearTimeout(districtTimer);
     if (idle != null) globalThis.cancelIdleCallback?.(idle);
     timer = idle = null;
@@ -82,6 +84,15 @@ export function menuWarm(shelter) {
           } catch (error) { console.warn('Map preview unavailable',error); }
         }, 800);
       }
+    }
+    if (shelter?.warm && shelterTimer == null && profile !== p) {
+      shelterTimer = setTimeout(() => {
+        shelterTimer = null;
+        if (!active()) return;
+        // Fetch the controller and rigs without mounting actors or controls.
+        Promise.all([import('./campWalk.js'), import('../render/campWalkers.js')]).catch(()=>{});
+        shelter.warm(profile).catch(()=>{}); // On failure, opening the camp retries.
+      }, 350);
     }
     if (profile === p) return;
     profile = p;

@@ -26,7 +26,7 @@ const tile = (layer, repeat) => {
   return tex;
 };
 
-function build(scene,levels,keep,halos) {
+function* build(scene,levels,keep,halos) {
   const rng=makeRng(711), main=new Builder(), glow=new Builder();
   const cylinder=keep(new T.CylinderGeometry(1,1,1,16));
   const sphere=keep(new T.SphereGeometry(1,14,9));
@@ -64,6 +64,7 @@ function build(scene,levels,keep,halos) {
   else floor(42,42,LAYER.snow,'#a5bbcf',-.46,[8,7]);
   floor(24,12.4,LAYER.wood,'#f5ece2',0,[3.15,1.77]);
   box(0,-.51,1.6,24.14,.49,12.48,'#352822');
+  yield;
   // Snowbound approach. Use the same fir geometry and needle cards as the maps.
   const grove=new Wild();
   for(const sign of pair){
@@ -99,6 +100,7 @@ function build(scene,levels,keep,halos) {
   }else for(let n=0;n<11;n++)grove.add('fir',n*2.78-13.9,-17.36-rng.next()*2,-.5,{size:1.2,tall:1.35});
   const trash=[];
   grove.build(scene,{},trash,m=>m); trash.forEach(keep);
+  yield;
   const weeds=makeRng(1749);
   for(const side of pair)for(let j=0;j<15;j++){
     const x=side*weeds.range(12.55,13.57),z=weeds.range(-10,9.8);
@@ -187,6 +189,7 @@ function build(scene,levels,keep,halos) {
   light(6.62,3.88,-12.16,0xffdaa6,15,8.59);
   light(-6.83,1.88,-4.941,0xffac67,2.85,3.03);
   light(-4.21,1.64,5.61,0x52b1d7,1.34,2.55);
+  yield;
   rooms({box,bar,tube,lit,round,shine,light},levels,rng);
   // A woven runner, brass edging and a boot tray under the entrance light.
   box(0,.012,6.49,1.64,.016,2.35,'#613c2f');
@@ -215,6 +218,7 @@ function build(scene,levels,keep,halos) {
     lit(x,.78,8.24,.19,.28,.19);box(x,1.06,8.24,.28,.06,.28,iron);
     shine(x,.9,8.24,.87);
   }
+  yield;
   stations({box,bar,tube,lit,round,shine},levels);
   // A restored cabinet facing the open wall.
   const cx=-4.31, cz=4.956;
@@ -263,15 +267,20 @@ function build(scene,levels,keep,halos) {
     }
   };
   const neon=(a,b,w,c)=>glow.limb([a[0],a[1],a[2]+.042],[b[0],b[1],b[2]+.042],w,c);
+  yield;
   prizes({box,bar,tube,round,lit,shine,flag,neon},levels.display);
+  yield;
   mesh(main.build(),workFinish(keep));
   mesh(glow.build(),new T.MeshBasicMaterial({vertexColors:true}),false);
 }
 
-async function picture(gl,levels,w) {
+const yieldMenu = () => new Promise(resolve=>setTimeout(resolve,0));
+async function picture(gl,levels,w,current) {
   // The surfaces a little at a time, or the page would stand still for a second the first time.
-  for(let steps=materialSteps(),since=performance.now();!steps.next().done;)if(performance.now()-since>12){
-    await new Promise(resolve=>setTimeout(resolve,0));since=performance.now();
+  for(let steps=materialSteps(),since=performance.now();!steps.next().done;)if(performance.now()-since>5){
+    await yieldMenu();
+    if(!current())return null;
+    since=performance.now();
   }
   const wide=levels.grounds, span=wide?90:frame, height=wide?46:high;
   const h=Math.round(w*height/span);
@@ -290,7 +299,12 @@ async function picture(gl,levels,w) {
   const result=document.createElement('canvas');result.width=w;result.height=h;
   const g=result.getContext('2d');
   try {
-    build(scene,levels,keep,halos);
+    for(const _ of build(scene,levels,keep,halos)){
+      await yieldMenu();
+      if(!current())return null;
+    }
+    await yieldMenu();
+    if(!current())return null;
     const rt=keep(new T.WebGLRenderTarget(w,h,{samples:wide?0:2,colorSpace:T.SRGBColorSpace}));
     rt.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
     const data=g.createImageData(w,h);
@@ -300,6 +314,7 @@ async function picture(gl,levels,w) {
       try {gl.setRenderTarget(rt);programs=gl.compileAsync(scene,cam);}
       finally {gl.setRenderTarget(old,face,mip);}
       await programs;
+      if(!current())return null;
     }
     let ready;
     try {
@@ -311,6 +326,7 @@ async function picture(gl,levels,w) {
       gl.setRenderTarget(old,face,mip);
     }
     await ready;
+    if(!current())return null;
     if(!data.data[3] || gl.getContext().isContextLost()) throw Error('Camp frame unavailable');
     g.putImageData(data,0,0);
     g.save();g.translate(0,h);g.scale(1,-1);g.drawImage(result,0,0);g.restore();
@@ -362,27 +378,36 @@ async function picture(gl,levels,w) {
   return {result,points,projection:{origin,east:axis(1,0,0),south:axis(0,0,1),up:axis(0,1,0),frame:span,rotation:cam.quaternion.clone()}};
 }
 
-export function shelterRenderer(gl) {
+export function shelterRenderer(gl, bake=picture) {
+  // A click can adopt an in-flight background frame. Only a finished canvas
+  // is retained, never a second renderer or a second copy of the grounds.
   let cache;
-  const render = async (canvas,p,onReady)=>{
+  function frameFor(p,grounds,background) {
     const display=games.filter(g=>visiblePrize(p,g.id)).map(g=>g.id);
-    const grounds=!!onReady;
     const w=grounds?(innerWidth<900?2160:3240):(innerWidth<900?1210:1870);
     const key=JSON.stringify([w,p.stations,display]);
-    if(cache?.key!==key) {
-      const levels={...p.stations,display,grounds}, previous=cache?.ready;
-      const job=cache={key};
-      job.ready=Promise.resolve(previous).catch(()=>{}).then(()=>new Promise(resolve=>setTimeout(resolve,0)))
-        .then(()=>cache===job ? picture(gl,levels,w) : null);
+    if(cache?.key===key){
+      if(!background)cache.background=false;
+      return cache;
     }
-    const job=cache;
-    let photo;
-    try {photo=await job.ready;}
-    catch(error) {
-      if(cache===job) cache=null;
-      throw error;
-    }
-    if(!photo || !canvas.isConnected) return null;
+    const levels={...p.stations,display,grounds}, previous=cache?.ready;
+    const job=cache={key,background};
+    const current=()=>cache===job;
+    job.ready=Promise.resolve(previous).catch(()=>{}).then(yieldMenu)
+      .then(()=>current() ? bake(gl,levels,w,current) : null)
+      .then(photo=>{
+        job.finished=true;
+        return current() ? photo : null;
+      }).catch(error=>{
+        if(current())cache=null;
+        throw error;
+      });
+    return job;
+  }
+  const render = async (canvas,p,onReady)=>{
+    const grounds=!!onReady, job=frameFor(p,grounds,false);
+    const photo=await job.ready;
+    if(!photo || cache!==job || !canvas.isConnected) return null;
     const {result,points}=photo;
     if(grounds){
       // The desk gets a lodge crop. The walk camera can roam the full render.
@@ -399,6 +424,10 @@ export function shelterRenderer(gl) {
     canvas.getContext('2d').drawImage(result,0,0);
     onReady?.(photo.projection);
     return points;
+  };
+  render.warm=p=>frameFor(p,true,true).ready;
+  render.cancelWarm=()=>{
+    if(cache?.background && !cache.finished)cache=null;
   };
   // The loadout viewer borrows the same context only while open.
   render.walkers = async projection => (await import('./campWalkers.js')).campWalkers(gl,projection);

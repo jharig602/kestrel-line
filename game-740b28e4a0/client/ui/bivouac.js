@@ -160,9 +160,11 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
   function select(id,again=false) {
     // A station chosen during the first bake must stay open when it finishes.
     if(!again && stage.isConnected && stage.hasAttribute('aria-busy'))state.campDesk=true;
-    if(!again && !directory.hidden)toggleIndex(false);
+    if(!again && !directory.hidden && !automaticIndex)toggleIndex(false);
     if(inCorner(id)){state.corner=id;id='corner';}
     state.station=id;
+    if(automaticIndex)for(const button of directory.querySelectorAll('[data-target]'))
+      button.setAttribute('aria-pressed',String(button.dataset.target===id));
     focusStation();
     const chosen=[...menu.children].find(el=>el.value===id);
     if(!again)requestAnimationFrame(()=>{if(chosen?.isConnected && state.station===id)
@@ -269,11 +271,15 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
     if(e.key==='Escape'){e.stopPropagation();toggleIndex(false);}
   }});
   const browse=h('button.browse-base',{'aria-expanded':'false',onclick:()=>toggleIndex(directory.hidden)},'All stations');
-  function toggleIndex(on){
+  let automaticIndex=false;
+  function toggleIndex(on,automatic=false){
+    if(automaticIndex && !automatic)return;
+    automaticIndex=automatic && on;
+    browse.disabled=automaticIndex;
     directory.hidden=!on;
-    browse.textContent=on?'Back to shelter':'All stations';
+    browse.textContent=automaticIndex?'Preparing shelter…':on?'Back to shelter':'All stations';
     browse.setAttribute('aria-expanded',String(on));
-    if(!on){browse.focus({preventScroll:true});return;}
+    if(!on){if(!automatic)browse.focus({preventScroll:true});return;}
     const labels={craft:'Craft items',build:'Build & upgrade',record:'Profile & ranks',skills:'Skills',corner:'Weasel Corner',arcade:'Night Shift'};
     const names=new Map(STATIONS.map(k=>[k.id,k.name]));
     directory.replaceChildren(...[
@@ -282,10 +288,10 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
       ['Recovery',['infirmary','stove','pantry','water','tub']],
       ['Other stations',['intel','radio','miner','arcade']]
     ].map(([title,ids])=>h('section',{},h('h3',{},title),ids.map(id=>
-      h('button',{'data-target':id,'aria-pressed':String(id===state.station),onclick:()=>{toggleIndex(false);select(id);}},
+      h('button',{'data-target':id,'aria-pressed':String(id===state.station),onclick:()=>select(id)},
         labels[id]||names.get(id), (ready.has(id)||(id==='corner'&&readyCorner>0))&&h('small',{},'Ready'))))));
     directory.scrollTop=0;
-    directory.querySelector('button')?.focus({preventScroll:true});
+    if(!automatic)directory.querySelector('button')?.focus({preventScroll:true});
   }
   const step=(dir)=>menu.scrollBy?.({left:dir*menu.clientWidth*.75});
   const dock=h('div.lodge-dock',{},h('button',{'aria-label':'Previous stations',onclick:()=>step(-1)},'‹'),
@@ -337,30 +343,49 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
   // Mount controls independently of the expensive lighting pass. A completed
   // frame replaces only the ground and rigs, preserving the route and squad.
   let walker, projection, people=false, lost=false;
-  const walking=walk && import('./campWalk.js').then(({campWalk})=>{
-    if(!root.isConnected)return;
-    const ground=cabin(document.createElement('canvas'),{...levels,grounds:true},null,p);
-    return walker=campWalk({...walk,root,canvas,stage,projection:ground,p,state,select,want});
-  }).catch(error=>{lost=true;console.warn('Walking is unavailable',error);});
-  // The illustrated view stays usable while the 3D frame loads, or if it fails.
+  const controller=walk && import('./campWalk.js').catch(error=>{
+    lost=true;console.warn('Walking is unavailable',error);
+  });
+  async function startWalk() {
+    if(!controller)return;
+    const module=await controller;
+    if(!module || !root.isConnected)return;
+    if(!walker){
+      const ground=projection || cabin(document.createElement('canvas'),{...levels,grounds:true},null,p);
+      walker=module.campWalk({...walk,root,canvas,stage,projection:ground,p,state,select,want});
+    }
+    if(!projection)return;
+    walker(projection);
+    if(shelter.walkers && !people){
+      people=true;
+      const rigs=await shelter.walkers(projection);
+      if(root.isConnected)walker({},rigs);
+      else rigs.dispose();
+    }
+  }
+  // A cached frame goes straight to both the desk and the walk controller.
+  // Keep the previous frame during upgrades. When a player beats the first
+  // frame, offer real stations immediately. Only illustrate on render failure.
   const scene=()=>JSON.stringify([levels,games.filter(g=>visiblePrize(p,g.id)).map(g=>g.id)]);
-  let shown;
+  let shown, generation=0;
   function photograph() {
     shown=scene();
-    if(!shelter)return;
-    // Something was built. The old picture stays up until the new one is there.
-    const first=illustrated||!projection;
-    if(first)stage.setAttribute('aria-busy','true');
-    // A cached frame resolves before the next task. Skip painting the
-    // placeholder entirely in that case, including on return from the range.
-    const fallback=first && setTimeout(()=>{
-      if(!canvas.isConnected) return;
+    if(!shelter){startWalk().catch(error=>console.warn('Walking is unavailable',error));return;}
+    const version=++generation;
+    const first=!projection;
+    if(first){
+      stage.setAttribute('aria-busy','true');
+      if(directory.hidden)toggleIndex(true,true);
+    }
+    const fallback=()=>{
+      if(version!==generation || !canvas.isConnected || projection || illustrated)return;
       illustrated=true;
       cabin(canvas,levels,state.station,p);
-    },0);
-    shelter(canvas,p,basis=>{projection=basis;}).then(async points=>{
-      if(!points) return;
-      clearTimeout(fallback);
+      startWalk().catch(error=>console.warn('Walking is unavailable',error));
+    };
+    shelter(canvas,p,basis=>{if(version===generation)projection=basis;}).then(async points=>{
+      if(version!==generation || !root.isConnected)return;
+      if(!points){fallback();return;}
       illustrated=false;
       if(points.arcade) {
         cabinet.style.left=points.arcade[0]+'%'; cabinet.style.top=points.arcade[1]+'%';
@@ -373,14 +398,16 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
         pin.style.left=x+'%';pin.style.top=y+'%';
       }
       stage.classList.add('camp-3d');focusStation();
-      if(walking && projection){
-        const upgrade=await walking;
-        if(!upgrade||!root.isConnected)return;
-        upgrade(projection);
-        if(shelter.walkers && !people){people=true;upgrade({},await shelter.walkers(projection));}
-      }
-    }).catch(error=>console.warn('Shelter view unavailable',error))
-      .finally(()=>stage.removeAttribute('aria-busy'));
+      if(automaticIndex)toggleIndex(false,true);
+      await startWalk();
+    }).catch(error=>{
+      fallback();
+      console.warn('Shelter view unavailable',error);
+    }).finally(()=>{
+      if(version!==generation)return;
+      if(automaticIndex)toggleIndex(false,true);
+      stage.removeAttribute('aria-busy');
+    });
   }
   photograph();
   state.built=built;
