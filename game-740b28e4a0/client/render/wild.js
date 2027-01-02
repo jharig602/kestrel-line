@@ -11,6 +11,8 @@ import {leaves,lindens} from './linden.js';
  */
 
 import { THREE, Builder, surface, matte, matrixAt } from './surface.js';
+import {circleFits} from '../../shared/sim/grid.js';
+import {BODY} from '../../shared/tuning.js';
 import { DECK } from '../../shared/sim/deck.js';
 import { MAT, isSolid } from '../../shared/sim/materials.js';
 import { surfaceAt } from '../../shared/world/floors.js';
@@ -283,8 +285,9 @@ function juniper(seed, R, snow=.55) {
     for(let i=0;i<n;i++){
       const a=turn+(i+rng.range(-.3,.3))*6.283/n;
       const len=R*[1.08,.67,.46][k]*rng.range(.75,1.15);
-      const height=.137+k*.132+.039*Math.sin(seed+2*a);
-      bough(b,rng,{a,y:height,len,drop:.21-.19*k,wide:.202+.046*Math.cos(a+seed),
+      const lobe=Math.sin(seed+2*a);
+      const height=.148+k*.103+.042*lobe+.024*Math.sin(7*a);
+      bough(b,rng,{a,y:height,len,drop:.086-.089*k+.146*lobe,wide:.245+.052*Math.cos(a+seed),
         dark:.78+k*.21+.11*Math.cos(a*3),snow,steps:k===2?1:2});
       if(k===0&&!(i%3))stick(b,[0,-.048,0],[Math.cos(a)*len*.47,height-.022,Math.sin(a)*len*.47],.034,.013,BARK);
     }
@@ -292,45 +295,71 @@ function juniper(seed, R, snow=.55) {
   return b.build();
 }
 
-// Red-osier shoots share a root below grade. Grow paired, pointed leaves
-// along the forks, with a gap between each pair. There is no base mesh.
+// One small spray per fork. The left strip is opaque for bare winter wood.
+let spray;
+function dogwoodTexture(){
+  if(spray)return spray;
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,50,7,28);
+  g.strokeStyle='#997451';g.lineWidth=3;
+  g.beginPath();g.moveTo(15,64);g.quadraticCurveTo(60,58,105,64);g.stroke();
+  const rng=makeRng(214);
+  for(let i=0;i<7;i++){
+    const side=i%2?1:-1;
+    g.save();g.translate(21+11*i,62);
+    g.rotate(i===6?.1:side*rng.range(.78,1.24));
+    g.scale(i===6?36:46-i*1.6,12+rng.next()*5);
+    g.beginPath();g.moveTo(0,0);
+    g.bezierCurveTo(.24,-1.29,.65,-1.24,1,0);
+    g.bezierCurveTo(.57,.89,.28,1.47,0,0);
+    g.fillStyle=['#99a47f','#bcc398','#d5d5b0','#b7c397','#ece2b0','#c3ce9f','#fff1bf'][i];g.fill();
+    g.fillStyle='#1b382875';g.beginPath();g.moveTo(0,0);
+    g.bezierCurveTo(.28,1.47,.57,.89,1,0);g.fill();
+    g.fillStyle='#fff5c788';g.fillRect(0,-.043,.91,.086);g.restore();
+  }
+  spray=new THREE.CanvasTexture(c);spray.colorSpace=THREE.SRGBColorSpace;
+  spray.anisotropy=4;return spray;
+}
+
 function thicket(seed,H,n) {
   const b=new Builder(),rng=makeRng(seed),leaves=makeRng(seed+412);
-  const along=(a,z,t)=>a.map((v,i)=>v+t*(z[i]-v));
-  function shoot(a,z,angle,pairs) {
-    for(let j=0;j<pairs;j++){
-      const t=(j+.5)/pairs;
-      const [x,y,w]=along(a,z,t);
-      for(const side of [-1,1]){
-        const q=angle+side*leaves.range(.69,1.48)+j*1.57;
-        const dx=Math.cos(q),dz=Math.sin(q);
-        const len=leaves.range(.095,.171)*(1.14-.51*t);
-        const half=len*leaves.range(.21,.33),lift=leaves.range(-.16,.85);
-        const exposure=.54+.68*y/H+.14*side;
-        const tone=mix(LEAF,BUD,leaves.range(.06,.28)+t*.49).map(c=>c*exposure);
-        const blade=(s,r,k)=>vert(b,x+dx*s*len-dz*r*half,
-          y+len*(lift*s+.09*Math.abs(r)+.06*r),w+dz*s*len+dx*r*half,
-          -dx*lift-dz*r*.48,1,-dz*lift+dx*r*.48,tone.map(v=>v*k));
-        const base=blade(0,0,.51),l=blade(.48,1,.82),tip=blade(1,0,1.12),r=blade(.41,-1,.65);
-        b.i.push(base,l,tip,base,tip,r);
-        tagLeaf(b,base,leaves.next());
+  function shoot(start,end,angle,count){
+    for(let j=0;j<count;j++){
+      const t=(j+.74)/count,side=j%2?1:-1;
+      const [x,y,z]=start.map((v,i)=>v+(end[i]-v)*t);
+      const a=angle+side*leaves.range(.46,1.57);
+      const dx=Math.cos(a),dz=Math.sin(a);
+      const len=leaves.range(.21,.31)*(.8+.25*H),width=len*leaves.range(.72,1);
+      const slope=leaves.range(-.42,.53),roll=leaves.range(-.61,.61);
+      const first=b.p.length/3;
+      for(const u of [0,1])for(const v of [0,1]){
+        const s=(u-.09)*len,r=(v-.5)*width;
+        const tone=mix(LEAF,BUD,.09+.28*u+.12*t).map(k=>k*(.52+.56*y/H+.29*u));
+        const index=vert(b,x+dx*s-dz*r,y+s*slope+r*roll,z+dz*s+dx*r,
+          -dx*slope+dz*roll,1,-dz*slope-dx*roll,tone);
+        b.uv[2*index]=.11+.89*u;b.uv[2*index+1]=v;
       }
+      b.i.push(first,first+1,first+2,first+1,first+3,first+2);
+      tagLeaf(b,first,leaves.next(),true);
     }
   }
+  // Uneven groups of arching stems. Short outside shoots fill the skirt.
   for(let i=0;i<n;i++){
-    const q=seed+i*2.4+rng.range(-.36,.36),span=rng.range(.16,.62)*H;
-    const dx=Math.cos(q),dz=Math.sin(q),h=H*rng.range(.57,1)-span*.23;
-    const wood=mix(RED,BARK,rng.range(.54,.95));
-    const a=[dx*.04,-.069,dz*.04],joint=[dx*span*.44,h*.49,dz*span*.44];
+    const q=seed+i*2.4+rng.range(-.36,.36);
+    const spread=rng.range(.17,.69),span=spread*H*(1+.15*Math.sin(seed+q*2));
+    const dx=Math.cos(q),dz=Math.sin(q),h=H*(rng.range(.85,1)-spread*.59);
+    const wood=mix(RED,BARK,rng.range(.51,.89));
+    const a=[dx*.073,-.061,dz*.073],joint=[dx*span*.39,h*.65,dz*span*.39];
     const bend=.077*Math.sin(seed+q*3);
     const end=[dx*span+dz*bend,h,dz*span-dx*bend],fork=q+rng.range(.63,1.6)*(i%2?1:-1);
-    const tip=[joint[0]+Math.cos(fork)*.19,h*.84,joint[2]+Math.sin(fork)*.19];
-    stick(b,a,joint,.013,.008,wood);
+    const tip=[joint[0]+Math.cos(fork)*.19,h*rng.range(.66,1.06),joint[2]+Math.sin(fork)*.19];
+    stick(b,a,joint,.015,.008,wood);
     stick(b,joint,end,.008,0,wood);
     stick(b,joint,tip,.006,0,wood);
-    shoot(a,joint,q-.64,1);
-    shoot(joint,end,q,3);
-    shoot(joint,tip,fork,2);
+    shoot(a,joint,q-.64,2);
+    shoot(joint,end,q,4);
+    shoot(joint,tip,fork,3);
   }
   return deciduousMesh(b,true);
 }
@@ -447,8 +476,8 @@ export class Wild {
     for (const { geo, kind, at } of this.beds.values()) {
       const big = kind==='linden'||kind === 'fir' || kind === 'birch';
       const broadleaf=kind==='grove'||kind==='linden'||kind==='birch';
-      const leafy = broadleaf||kind === 'fir' || kind === 'juniper';
-      mats[kind] ||= skin(matte({ side: kind === 'stone' ? THREE.FrontSide : THREE.DoubleSide, ...(leafy ? { map: broadleaf?leaves():sprigTexture(), alphaTest: 0.32, alphaToCoverage: true } : {}) }), { ...opts, veil: big, sway: kind !== 'stone', glint: !this.bare });
+      const leafy = kind==='thicket'||broadleaf||kind === 'fir' || kind === 'juniper';
+      mats[kind] ||= skin(matte({ side: kind === 'stone' ? THREE.FrontSide : THREE.DoubleSide, ...(leafy ? { map: kind==='thicket'?dogwoodTexture():broadleaf?leaves():sprigTexture(), alphaTest: 0.32, alphaToCoverage: true } : {}) }), { ...opts, veil: big, sway: kind !== 'stone', glint: !this.bare });
       const flags=mats[kind].defines;
       if(kind==='linden'||kind==='grove')flags.LINDEN=1;
       if(flags.LINDEN||kind==='birch'||kind==='thicket')flags.DECIDUOUS=1;
@@ -481,13 +510,19 @@ export class Wild {
  */
 export function undergrowth(map, wild) {
   const f = map.floors[0], at = (x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? MAT.ROCK : f.walls.cells[y * f.w + x]);
+  // A player must fit at each shrub root. Decorative offsets near walls
+  // and hotel beds can cross into the next cell even on open turf.
+  const plant=(kind,x,y,up,options)=>{
+    if(f.deck[Math.floor(y)*f.w+Math.floor(x)]===DECK.SOLID&&circleFits(f.walls,x,y,BODY.RADIUS))
+      wild.add(kind,x,y,up,options);
+  };
   for(const {x,y,r} of map.land?.brush||[]){
     const a=r*6.283,dx=Math.cos(a),dy=Math.sin(a);
-    wild.add('juniper',x,y,0,{size:1.42+.24*r,tall:2.44+.33*r,r});
-    wild.add('thicket',x+.19*dy,y-.19*dx,0,{size:1.71,tall:2.22+.56*r});
+    plant('juniper',x,y,0,{size:1.42+.24*r,tall:2.44+.33*r,r});
+    plant('thicket',x+.19*dy,y-.19*dx,0,{size:1.71,tall:2.22+.56*r});
     for(const sign of [-1,1]){
       const u=x+sign*.64*dx,v=y+sign*.64*dy;
-      wild.add(sign===1?'juniper':'thicket',u,v,0,{size:1.12,tall:1.62+.31*hash(u,v)});
+      plant(sign===1?'juniper':'thicket',u,v,0,{size:1.12,tall:1.62+.31*hash(u,v)});
       wild.add('grass',u+.19*dy,v-.19*dx,0,{size:1.4});
     }
   }
@@ -507,9 +542,9 @@ export function undergrowth(map, wild) {
       const roll=hash(x+83,y),u=x+.34+.31*hash(y,x),v=y+.42;
       const band=.47+.32*Math.sin(x*1.67)+.21*Math.cos(x*.48-y*.37);
       if(roll<band*(y===17?1.04:y===16?.63:.21)){
-        wild.add('thicket',u,v,0,{size:1.88,tall:.88});
-        wild.add('juniper',u-.26,v+.13,0,{size:1.54,tall:.98});
-        if(roll<.32)wild.add('thicket',u+.35,v-.41,0,{size:1.41,tall:1.21});
+        plant('thicket',u,v,0,{size:1.88,tall:.88});
+        plant('juniper',u-.26,v+.13,0,{size:1.54,tall:.98});
+        if(roll<.32)plant('thicket',u+.35,v-.41,0,{size:1.41,tall:1.21});
         continue;
       }
     }
@@ -536,8 +571,8 @@ export function undergrowth(map, wild) {
       wild.add('grass',px+u*.32,py+v*.32,0,{size:s*.69,tall:height*.54});
       if(!alpine)wild.add('grass',px-v*.24,py+u*.24,0,{size:s*.55});
     }
-    else if (by.length && k < 0.42) wild.add('juniper', px, py, 0, { size: s, tall: height * 0.85 });
-    else if (k < (by.length ? 0.66 : 0.3)) wild.add('thicket', px, py, 0, { size: s, tall: by.length ? height : height * 0.75 });
+    else if (by.length && k < 0.42) plant('juniper', px, py, 0, { size: s, tall: height * 0.85 });
+    else if (k < (by.length ? 0.66 : 0.3)) plant('thicket', px, py, 0, { size: s, tall: by.length ? height : height * 0.75 });
     else if (k < 0.92) {
       wild.add('grass', px, py, 0, { size: s, tall:height });
       if (k < 0.8) {

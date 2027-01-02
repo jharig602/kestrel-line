@@ -78,6 +78,19 @@ export const windSway=/* glsl */`
   // Rotate back into local space without applying the instance scale twice.
   vec2 localWind=vec2(dot(instanceMatrix[0].xz,windDir),dot(instanceMatrix[2].xz,windDir));
   localWind*=inversesqrt(max(.0001,dot(localWind,localWind)));
-  transformed.xz += localWind*bendWind + (.6*localWind+.8*vec2(-localWind.y,localWind.x))*flutterWind;
+  vec2 driftWind=localWind*bendWind + (.6*localWind+.8*vec2(-localWind.y,localWind.x))*flutterWind;
+  #if defined(UNDERSTORY) && !defined(BLADE)
+    // Only the viewed body parts these branches. Never reveal another player.
+    // Replace the wind displacement within its existing culling margin.
+    vec2 deltaBrush=originWind-uBrush.xy;
+    if(uBrush.z>.5 && dot(deltaBrush,deltaBrush)<4.) {
+      vec2 awayBrush=deltaBrush+instanceMatrix[0].xz*position.x+instanceMatrix[2].xz*position.z;
+      float touchBrush=1.-smoothstep(.035,.46,dot(awayBrush,awayBrush));
+      vec2 partBrush=vec2(dot(instanceMatrix[0].xz,awayBrush),dot(instanceMatrix[2].xz,awayBrush));
+      partBrush*=inversesqrt(.004+dot(partBrush,partBrush));
+      driftWind=mix(driftWind,partBrush*travelWind,touchBrush);
+    }
+  #endif
+  transformed.xz+=driftWind;
 }
 `;

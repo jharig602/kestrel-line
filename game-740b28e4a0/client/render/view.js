@@ -430,6 +430,7 @@ export function makeView(canvas) {
     if(site&&view.level){toll=tollPost(view.level.map,site,view.level.floors[0].lamp);scene.add(toll);}
   };
   view.unload = () => {
+    U.uBrush.value.z=0;
     view.setToll(null);
     if (!view.level) return;
     keep();
@@ -560,6 +561,7 @@ export function makeView(canvas) {
     if (!view.level) return;
     if(toll){toll.visible=!me.z&&Math.hypot(toll.position.x-me.x,toll.position.z-me.y)<65;if(toll.visible)toll.userData.flicker(now);}
     const map = view.level.map;
+    U.uBrush.value.set(me.x,me.y,gentle||me.z||me.dead||me.gone?0:1);
     view.level.controls(dt,me);
     air.update(dt,me,view.weather,view.climate,gentle,view.onFlock);
     driftFrame(U.uSnowDrift.value,dt,U.uStorm.value.y,U.uFront.value.x,gentle);

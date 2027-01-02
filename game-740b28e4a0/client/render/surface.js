@@ -64,6 +64,7 @@ export const U = {
   uSurvey: { value: 0 },
   uNight: { value: 0 },
   uGrade: { value:0 },
+  uBrush: { value: new THREE.Vector3() },
   uMe: { value: new THREE.Vector4(0, 0, 0, 1) },
   uShown: { value: new Float32Array(MOST_SHOWN * 4) }, uShownCount: { value: 0 }, // people the crowns and roofs open for
   uBeam: { value: new THREE.Vector4() },
@@ -1475,7 +1476,7 @@ export function surface(mat, { lamp, fogged = true, ground = null, country = 0, 
     if(country===2 && banks)s.uniforms.uBankShape=banks;
     Object.assign(s.uniforms, U, { uLamp: lamp, uDim: dim, uLayer: { value: layer }, uLid: lid }, ground ? { uBase: ground.base, uSnow: ground.snow, uMarks: { value: marks }, uHasPool:{value:ground.pool?1:0}, uPool:ground.pool||ground.base, uLines:ground.lines, uRegion:ground.region, uStorey:ground.storey } : {});
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec2 vFaceUV;\n#ifdef ROAD_JOIN\nattribute float roadJoin; varying float vJoin;\n#endif\n#ifdef APPROACH\nattribute vec2 approach; varying vec2 vApproach;\n#endif\n#ifdef RIM\nvarying vec3 vP; varying float vKind;\n#endif\n#ifdef ROOF\nvarying vec2 kColour;\n#endif\n#ifdef SWAY\nuniform float uTime; uniform vec4 uStorm,uFront;\n#endif')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec2 vFaceUV;\n#ifdef ROAD_JOIN\nattribute float roadJoin; varying float vJoin;\n#endif\n#ifdef APPROACH\nattribute vec2 approach; varying vec2 vApproach;\n#endif\n#ifdef RIM\nvarying vec3 vP; varying float vKind;\n#endif\n#ifdef ROOF\nvarying vec2 kColour;\n#endif\n#ifdef SWAY\nuniform float uTime; uniform vec4 uStorm,uFront; uniform vec3 uBrush;\n#endif')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef ROOF
         kColour = uv;
