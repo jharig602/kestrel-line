@@ -3,7 +3,7 @@ import { markedOrder, arcLabel, anywhereQuest, storyQuest, taskTally, questTone 
 import { h } from './dom.js';
 import { objectivePlace } from '../../shared/world/floors.js';
 import { mapDef } from '../../shared/world/maps/index.js';
-import { quest, questsFor, goalText } from '../../shared/data/quests.js';
+import { questsFor, goalText } from '../../shared/data/quests.js';
 import { itemDef } from '../../shared/items/registry.js';
 import { knows } from '../../shared/data/traders.js';
 import { whose } from '../../shared/data/sides.js';
@@ -80,13 +80,12 @@ export function mapTasks(p, route, open, alerts = new Map(), global=route, state
     const {level,task,step} = access[side];
     const status = step && whose(p,side).quests[step.id];
     const ready = status && step.goals.every((g,i)=>status.g[i]>=(g.n||1));
-    const required = quest((['mill','blackpine'].includes(map.id) ? routes.freight : ['quarry','garrison'].includes(map.id)?routes.resort:routes[map.id])[side]);
     const verb = ready ? 'Report back' : status ? 'Continue' : 'Take';
     const state = !task ? 'done' : ready ? 'ready' : status ? (alerts.get(step.id)==='Hand in'?'delivery':'active') : level<step.level?'shut':'new';
     return h('button.route-job.gate', {'data-job':state,disabled:!step || (!status && level<step.level),onclick:()=>open(step)},
       h('span.job-line',{},role(side), h('strong',{},level>=map.level?'Level met ✓':'Level '+level+' / '+map.level)),
-      h('span.job-title',{},required.name, whose(p,side).quests[required.id]?.s==='done' && ' ✓'),
-      h('span.job-note',{},!task ? 'Job complete' :
+      h('span.job-title',{},task ? task.name : 'Reach level '+map.level),
+      h('span.job-note',{},!task ? 'No remaining route tasks' :
         level<step.level && !status ? step.name+' at level '+step.level : verb+' · '+step.name+' ›'));
   };
   const row = ({q,side,goals},isNew) => h('button.route-job',{'data-job':isNew?'new':alerts.get(q.id)==='Hand in'?'delivery':'active',onclick:()=>open(q)},
@@ -109,9 +108,9 @@ export function mapTasks(p, route, open, alerts = new Map(), global=route, state
   for(const mode of ['Story','Location'])picker.append(h('button',{value:mode,onclick:()=>groupBy(mode)},mode));
   groupBy(state.routeGrouping||'Story');
   return h('section.route-work',{'aria-label':'Tasks for '+map.name},
-    locked.length>0 && h('div.route-label',{},map.name+' · Level '+map.level, h('span',{},'Route locked')),
+    locked.length>0 && h('div.route-label',{},map.name+' · Level '+map.level, h('span',{},access.scav.open ? ownSide()+' locked' : 'Route locked')),
     locked.length>0 && h('div.job-grid',{},locked.map(gate)),
-    !access.scav.open && h('p.route-help',{},'Complete the earlier routes and report back. Weasels can also use any route your Viper opens.'),
+    !access.scav.open && h('p.route-help',{},'Complete the earlier routes and report back. Weasels can also use any route your '+ownSide()+' opens.'),
     access.scav.open && h('div.route-label',{},'On this map',taskTally(active)),
     more.length ? [picker,groups] :
       access.scav.open && h('button.route-empty',{onclick:()=>open(null)},'No objectives here · View all tasks ›'),

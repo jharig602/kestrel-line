@@ -879,7 +879,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
               if (card && strip.scrollWidth>strip.clientWidth) strip.scrollLeft=card.offsetLeft-strip.offsetLeft+(card.offsetWidth-strip.clientWidth)/2;
             }
           }, h('span.route-code',{'aria-hidden':'true'}, String(index+1).padStart(2,'0')), h('b',{},m.name),
-          h('span.map-info',{},shut?(Math.max(access.contractor.level,access.scav.level)>=m.level?'Task required':'Locked · Level '+m.level):!access.contractor.open?'Weasel only':m.minutes+' min',
+          h('span.map-info',{},shut?(Math.max(access.contractor.level,access.scav.level)>=m.level?'Task required':'Locked · Level '+m.level):!access.contractor.open?'Weasel access':m.minutes+' min',
             !shut && taskTally(local,true,localOffers.some(t=>storyQuest(t.q)))),
           h('span.foes', {}, threatText(m)[0]));
         }))),work());
@@ -924,7 +924,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         starts:mayChoose(p)?[
           h('button.start.choose-side',{onclick:()=>askSide(true)},h('b',{},'Choose your side'),h('span',{},'Viper or Hawk · Before your first raid'))
         ]:[
-          sq ? squadGo(sq, { act: squadDo, shut: scavSquad ? !access.scav.open : !access.contractor.open, now: mailNow }) : h('button.start', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Deploy as '+ownSide()), h('span', {}, access.contractor.open?'Your own kit · Lv '+lvl:'Locked · Check map tasks')),
+          sq ? squadGo(sq, { act: squadDo, shut: scavSquad ? !access.scav.open : !access.contractor.open, now: mailNow }) : h('button.start', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Deploy as '+ownSide()), h('span', {}, access.contractor.open?'Your own kit · Lv '+lvl:access.contractor.level<def.level?'Reach level '+def.level:'Task · '+access.contractor.step.name)),
           !solo && !sq && h('button.start.lan', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it')),
           !sq && h('button.start.scav', { disabled: !access.scav.open || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Deploy as Weasel'), h('span', {}, coatLine())),
           !sq && access.scav.open && seeCoat()
