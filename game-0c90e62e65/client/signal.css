@@ -231,7 +231,7 @@
   .signal-home .signal-links {flex-wrap:wrap;padding:0 4vw var(--foot,12px)}
   .signal-home .signal-links .game-slots {margin-left:0}
   .touch .ready-go::before {content:'Rotate to landscape to play';font:600 16px var(--title);text-align:center;color:var(--gold)}
-  .touch .signal-home .ready-go .start {display:none}
+  .touch .signal-home .ready-go .start:not(.choose-side) {display:none}
 }
 .ready-pack .insignia {align-content:center}
 .signal-home .ready-go .start:not(.lan):not(.scav) {padding-block:clamp(7px,1.45vh,16px)}
@@ -857,3 +857,50 @@ button.scale-switch:is(:hover,:focus-visible){color:#fff1d5;border-color:#eeb864
 /* The borrowed kit for the next Weasel raid, to look at before going. */
 .signal-home .next-coat {width:100%;min-height:36px;margin:4px 0 0;padding:5px 12px;font:600 14px var(--title);color:#b5eae0;background:#0c1c24;border-color:#3d6663}
 .signal-home .sq-coat .next-coat {margin:0}
+
+/* Use complete cells so new regions without a pin never land off the map. */
+.station-view .region:not(.cards) .maps {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;place-items:center;gap:10px;padding:36px 12px 52px;min-height:340px}
+.station-view .region:not(.cards) .maps .map {position:relative;inset:auto;transform:none;min-width:0;max-width:100%;overflow-wrap:anywhere;justify-content:center;min-height:44px}
+.station-view .region:not(.cards) .maps .map:disabled {opacity:.93;color:#e6e8e2;background-color:#172a31}
+.station-view .region.cards .maps {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));max-height:none;overflow:visible}
+.station-view .region.cards .maps .map {min-width:0;max-width:100%}
+@media(min-width:961px){
+  .station-view .region:not(.cards) .map.garrison {grid-area:1/1}
+  .station-view .region:not(.cards) .map.blackpine {grid-area:1/2}
+  .station-view .region:not(.cards) .map.relay {grid-area:1/3}
+  .station-view .region:not(.cards) .map.tunnels {grid-area:1/4}
+  .station-view .region:not(.cards) .map.mill {grid-area:2/1}
+  .station-view .region:not(.cards) .map.tram {grid-area:2/2}
+  .station-view .region:not(.cards) .map.resort {grid-area:2/3}
+  .station-view .region:not(.cards) .map.quarry {grid-area:2/4}
+  .station-view .region:not(.cards) .map.checkpoint {grid-area:3/1}
+  .station-view .region:not(.cards) .map.freight {grid-area:3/2}
+  .station-view .region:not(.cards) .map.mall {grid-area:3/3}
+}
+@media(max-width:960px){
+  .station-view .region:not(.cards) .maps {grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:6px;max-height:none;overflow:visible}
+  .station-view .region:not(.cards) .maps .map:before {display:none}
+  .modal:has(.side-choice) {max-height:94dvh;overflow:auto}
+  .side-choice .side-card {padding:8px;gap:3px}
+  .side-choice .side-card canvas {width:52px!important;height:52px!important}
+  .signal-home .ready-rail:has(.choose-side) {order:-1;display:flex;flex-direction:column}
+  .signal-home .raid-starts:has(.choose-side) {order:-1}
+}
+.trophy-wall {margin:10px 0;border:1px solid #70654d;background:#191f20;color:#e9dac1;padding:10px}
+.trophy-wall summary {cursor:pointer;font-weight:700;letter-spacing:.06em}
+.trophy-slots {display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+.trophy-slot {display:grid;text-align:center;padding:6px;gap:3px;background:repeating-linear-gradient(#292622 0 8px,#302d26 9px 10px)}
+.trophy-slot img,.trophy-slot .empty-rail {width:100%;height:54px;object-fit:contain;filter:drop-shadow(1px 3px 3px #090909)}
+.trophy-slot .empty-rail {background:#77726266;clip-path:polygon(4% 50%,26% 37%,32% 40%,34% 36%,54% 36%,55% 30%,58% 30%,60% 40%,73% 40%,73% 46%,96% 46%,96% 52%,57% 52%,56% 73%,47% 73%,48% 53%,38% 55%,33% 72%,27% 72%,29% 56%,23% 56%,4% 74%)}
+/* Keep walking and looting while deciding. Use Exits under pointer lock. */
+.rail-desk {
+  position:fixed; z-index:45; top:max(10%,env(safe-area-inset-top)); left:50%;
+  transform:translateX(-50%); width:max-content; max-width:92vw;
+  border:1px solid #98855c; background:#101819ed; color:#ffdda2;
+  box-shadow:0 3px 16px #0008; padding:6px; text-align:center;
+  pointer-events:auto; font-size:clamp(12px,1.1vw,16px);
+}
+.rail-desk strong {display:block; padding:0 4px 4px}
+.rail-desk button {min-height:40px; background:#263634; color:#ede8db; padding:4px 10px; font:inherit; cursor:pointer}
+.rail-desk button[aria-pressed=true] {color:#131f1c; background:#a1d8bc; font-weight:bold}
+.rail-desk[hidden], .rail-desk [hidden] {display:none!important}

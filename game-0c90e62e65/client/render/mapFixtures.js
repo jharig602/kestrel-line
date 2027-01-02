@@ -72,6 +72,9 @@ function landmarks(map,add){
       for(const i of sides)for(const j of sides)
         lamp(128+i*1.8,56+j*1.8,2.12,[1,.106,.037],3.66,.51);
       break;
+    case 'mall':
+      for(const [x,y] of [[90,76],[130,76],[110,63],[110,89]])lamp(x,y,3.4,warm,8,.84);
+      break;
     case 'tram':
       // Green shades on rods between the tracks, and one bulb left burning in every car.
       for(const [x,y] of PENDANTS)lamp(x+.5,y,2.4,warm,8.4,.9);

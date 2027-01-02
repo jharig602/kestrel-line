@@ -62,7 +62,7 @@ export const precipitation=(a,b,age,t)=>clamp(mix(a,b,fallBlend(age,b>a))*
 // A repeating five-minute snow and meltwater budget. Build once per region.
 // Starting from the previous summer gives January its actual snowpack.
 // The table is independent of client frame rate, player count and join time.
-const profiles={garrison:[10,7],checkpoint:[8,0],blackpine:[5.5,1],mill:[8.5,2],freight:[9,3],quarry:[6,4],resort:[2,5],relay:[-1.6,6]};
+const profiles={mall:[8.8,8],garrison:[10,7],checkpoint:[8,0],blackpine:[5.5,1],mill:[8.5,2],freight:[9,3],quarry:[6,4],resort:[2,5],relay:[-1.6,6]};
 const hours=24*DAYS,cache=new Map();
 function random(x){
  let k=Math.imul(x^(x>>>16),0x7feb352d);
@@ -71,7 +71,7 @@ function random(x){
 // The weather comes in systems, as it does outside: high cloud, hours of steady rain or snow, a grey mild spell,
 // a cold front with the worst of it, then wind, showers and clear cold air, and quiet days until the next one.
 // The same system crosses every district, the mountains in the west first. Hours each one is behind them:
-const BEHIND={relay:0,resort:2,quarry:5,blackpine:7,mill:9,checkpoint:11,garrison:12,freight:14};
+const BEHIND={mall:13,relay:0,resort:2,quarry:5,blackpine:7,mill:9,checkpoint:11,garrison:12,freight:14};
 const YEAR_H=24*DAYS,SYSTEMS=86;
 const systems=Array.from({length:SYSTEMS},(_,i)=>{
  const at=(i+.5+(random(i*53+7)-.5)*.62)*YEAR_H/SYSTEMS;

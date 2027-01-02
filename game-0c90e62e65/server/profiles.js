@@ -5,6 +5,7 @@ import { soundRivals } from '../shared/data/rivals.js';
 import { BIVOUAC, rung } from '../shared/tuning.js';
 import { logOf } from '../shared/data/dispatch.js';
 import { chapter } from '../shared/data/line.js';
+import {mendWall} from './trophies.js';
 import { BOSSES } from '../shared/data/threat.js';
 import { mendCrew } from './crewList.js';
 import { settleLockers } from './lockers.js';
@@ -64,7 +65,7 @@ const blank = () => ({
   /** Who sleeps in the Bunk Room. shared/data/crew.js. */
   crew: [],
   /** Clothes: bought once, and never lost. shared/data/clothing.js. */
-  bosses: [], wardrobe: newWardrobe(),
+  bosses: [], trophies:mendWall(), wardrobe: newWardrobe(),
   /** 'hawk', or null for a Viper. Chosen once, before the first raid: shared/data/hawks.js. */
   faction: null, sided: false,
   /** How many people were stopped with each gun, either role, and which gun they are being asked to try. server/strange.js */
@@ -209,6 +210,7 @@ export function mend(p) {
   // debrief can still prove individual boss IDs on a pre-checklist save.
   const ids=Array.isArray(p.bosses)?p.bosses:
     list(p.last?.stats?.kills).filter(k=>k?.kind==='boss').map(k=>k.boss);
+  p.trophies=mendWall(p.trophies);
   p.bosses=Object.keys(BOSSES).filter(id=>ids.includes(id));
   p.crew = mendCrew(p);
   if(p.crew.length||Array.isArray(c.crew)){

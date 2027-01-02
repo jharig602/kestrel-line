@@ -786,14 +786,14 @@ export const RAID = {
    * kinder. Measured with tools/playtest.mjs; measure again after changing a map or anything enemies do.
    */
   /** How many guards are with a boss, in all. A pair of bosses has two fewer. The map says where some of them stand; the rest are found room beside the boss. */
-  GUARDS: { checkpoint: 4, tram: 2, freight: 5, mill: 5, blackpine: 5, resort: 5, quarry: 5, garrison: 6, relay: 6, tunnels: 6 },
+  GUARDS: { mall: 4, checkpoint: 4, tram: 2, freight: 5, mill: 5, blackpine: 5, resort: 5, quarry: 5, garrison: 6, relay: 6, tunnels: 6 },
   /** Whoever is paid to hold a place makes less of the map's allowance for you: this power of it. Their guns and hands are everybody's. */
   UNFORGIVING: { boss: 0.5, guard: 0.75 },
   /** A boss has the run of a building. Guards keep RING metres round them, up to OUT past the walls; every ROUND seconds they all move on, STAIRS of the time to another floor. FLOOR: how often it is the one their post is on. None of them within EXIT metres of a way out. */
   HAUNT: { RING: [3.5, 9], OUT: 4, ROUND: [25, 60], STAIRS: 0.35, FLOOR: 0.65, EXIT: 9 },
-  THREAT: { checkpoint: [[6, 8], 0.45, 3.4], tram: [[2, 4], 0.45, 3.4], freight: [[8, 11], .46, 4.6], mill: [[8, 12], .46, 5], blackpine: [[9, 13], .5, 5], resort: [[9, 12], 0.55, 2.9], quarry: [[8, 10], .75, 2.6], garrison: [[8, 10], .8, 2.4], relay: [[10, 12], 0.9, 2.1], tunnels: [[7, 12], 0.9, 1.8], else: [[4, 4], 0.5, 1] },
+  THREAT: { mall: [[10,13], .55, 2.9], checkpoint: [[6, 8], 0.45, 3.4], tram: [[2, 4], 0.45, 3.4], freight: [[8, 11], .46, 4.6], mill: [[8, 12], .46, 5], blackpine: [[9, 13], .5, 5], resort: [[9, 12], 0.55, 2.9], quarry: [[8, 10], .75, 2.6], garrison: [[8, 10], .8, 2.4], relay: [[10, 12], 0.9, 2.1], tunnels: [[7, 12], 0.9, 1.8], else: [[4, 4], 0.5, 1] },
   /** How many of the contractor teams are Hawks, by map. All of them in their own town. */
-  HAWKS: { checkpoint: 0.2, tram: 0.35, freight: 0.25, mill: 0.25, blackpine: 0.3, resort: 0.35, quarry: 0.4, garrison: 1, relay: 0.45, tunnels: 0.4, else: 0.3 },
+  HAWKS: { mall: .45, checkpoint: 0.2, tram: 0.35, freight: 0.25, mill: 0.25, blackpine: 0.3, resort: 0.35, quarry: 0.4, garrison: 1, relay: 0.45, tunnels: 0.4, else: 0.3 },
   /** Seconds that a scavenger's first stray burst into another one counts as one accident. */
   STRAY: 1.2,
   /** Contractors come in teams this size, as far as the head count goes round. The same people as ever: just not one at a time. */
@@ -1299,7 +1299,7 @@ export const GLINT = {
  * Tracks in the snow (server/tracks.js). A print EVERY metres where more than COVER of the ground is white, the last KEEP of them, gone after LASTS seconds in dry weather and
  * after BURIED in the heaviest snowfall. Enemies read one from SPOT metres, if it is at least READ deep by then. Players see them up to SIGHT metres off, SEND at a time.
  */
-export const TRACKS = { EVERY: 1.5, COVER: 0.12, KEEP: 1600, LASTS: 300, BURIED: 55, SPOT: 6, READ: 0.3, SIGHT: 24, SEND: 40 };
+export const TRACKS = { EVERY: 1.5, COVER: 0.12, KEEP: 1600, LASTS: 300, BURIED: 55, DRIFT: 40, WIND_START: 4, WIND_FULL: 12, SPOT: 6, READ: 0.3, SIGHT: 24, SEND: 40 };
 export const BURN = { SECONDS: 3, EVERY: 0.5, DAMAGE: 4 };
 export const HUNT = { AFTER: 9, SEARCH: 30, MOST: 150, DRIPS: [4, 1.6], KEEP: 600, SPOT: 9, APART: 7, WATCH: [1.5, 3.5], SOUND: 0.7, CAUTION: 1.5, TOGETHER: 60, WARM: 25, CAREFUL: 9 };
 
@@ -1391,3 +1391,14 @@ export const SQUAD = {
 
 /** How long a raid on this map is next to an ordinary one. Times told in seconds for an ordinary raid (STAY.BOX, RAID.LATE) are multiplied by it. */
 export const pace = (map) => Math.min(1, map.durationTicks / (RAID.DURATION * SIM.HZ));
+
+export const REST_GUN = { REACH:.82, MAX_SPEED:.08, TURN:2.4, SPREAD:.78 };
+export const DARK_PATROL = { REGROUP:3.5, CHECK:1.2 };
+// Seconds from raid start, except ENTRY/STAND/LEAVE (durations in seconds).
+export const TRAIN = {
+  CHANCE: 1/8, WINDOW: [6*60,16*60], ENTRY: 40, STAND: 90, LEAVE: 20,
+  NOTICE: 15, SEARCH: 2.5, ROUNDS: 30, OPEN_HALF_LENGTH: 5.8, OPEN_HALF_WIDTH: 1.28,
+  TRAM_ARRIVAL: 6*60, TRAM_STAND: 90
+};
+// A stop is an extra raid played without returning to the Bivouac.
+export const RIDE = { XP: .20, PREMIUM: .15, MAX_BONUS_LEGS: 3, PLATFORM: 6, CLEAR: 27 };

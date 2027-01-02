@@ -28,7 +28,7 @@ for(const id of mapIds()){
   const b=new Builder();
   landmarkDetail(b,loadMap(id));
   // The mill wheel carries its own buckets and pins since art pass 14.
-  if(id==='mill'||id==='garrison'||id==='tram'){ // Hawksgate's are in garrisonLandmarks.js, the depot's in tramDepot.js
+  if(id==='mill'||id==='garrison'||id==='tram'||id==='mall'){ // Hawksgate's are in garrisonLandmarks.js, the depot's in tramDepot.js
 assert(!b.p.length);continue;}
   assert(b.p.length>0&&b.p.length===b.n.length&&b.c.every(Number.isFinite),id);
   assert(b.p.every(Number.isFinite)&&b.i.every(i=>i>=0&&i<b.p.length/3),id);

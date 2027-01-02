@@ -1,5 +1,6 @@
 import { fillArms } from './armsLoot.js';
 import { categoryPick, weightOf, premium } from './lootOdds.js';
+import { RIDE } from '../shared/tuning.js';
 import { districtFind, specialty } from './reserves.js';
 import { inZone } from '../shared/world/floors.js';
 import { approach, evidenceSites } from '../shared/world/evidenceSites.js';
@@ -234,11 +235,19 @@ export function restockedAreas(map,seed){
 
 /** The fourth argument is no longer used: it was the keepsakes somebody lacked. */
 export function fillContainer(c, rng, danger = 1, _ = null, region = null) {
-  if (!c.arms || !region) return fillBox(c, rng, danger, region);
-  // Rolled as the box it was first, so that every other box in the raid stays as it was.
-  const was = fillBox({ ...c, arms: null }, rng, danger, region);
-  return fillArms(c, region.seed, region.mapId, danger, was.items.map((e) => e.item).filter((it) => itemDef(it.id).rarity === 4 || itemDef(it.id).evidence));
+  const box = fillBox(c.arms && region ? { ...c, arms: null } : c, rng, danger, region);
+  if (c.arms && region) {
+    // Rolled as the box it was first, so every other box stays as it was.
+    return fillArms(c, region.seed, region.mapId, danger, box.items.map((e) => e.item).filter((it) => itemDef(it.id).rarity === 4 || itemDef(it.id).evidence));
+  }
+  // A separate stream leaves all original contents, mission drops and other rolls intact.
+  if (region?.stops && !c.locked && !c.evidence && !c.drop && !c.rations && (c.kind==='crate' || c.kind==='ammobox')) {
+    const extra = localStream(region.seed ^ 0x217d, c.id);
+    if (extra.chance(rideOdds(region.stops))) addToGrid(box,premium(extra,'military',RIDE.PREMIUM));
+  }
+  return box;
 }
+export const rideOdds = stops => 1 - (1 - RIDE.PREMIUM) ** Math.min(stops, RIDE.MAX_BONUS_LEGS);
 function fillBox(c, rng, danger, region) {
   const g = makeInvGrid(c.gw, c.gh);
   const [lo, hi, baseTable] = TABLES[c.kind];
@@ -371,6 +380,7 @@ const BOSS = {
   assay:{weapon:'rifle-foolsgold',body:'rig-quartermaster',helmet:'helm-breaker',bag:'bag-freight',ammo:'50-ball',carry:[['l-geode',1],['l-goldbar',.45]]},
   echo:{weapon:'carbine-callsign',body:'rig-revetment',helmet:'helm-patrol',bag:'bag-day',ammo:'556-tip',carry:[['l-radio',1],['l-crypto',.5]]},
   provost:{weapon:'rifle-boulder',body:'rig-revetment',helmet:null,bag:'bag-day',ammo:'762-ap',carry:[['key-registry',.5],['l-crest',1],['l-crypto',.45]]},
+  floorwalker:{weapon:'smg-tug',body:'rig-quartermaster',helmet:null,bag:'bag-courier',ammo:'9mm-steel',carry:[['l-whistle',1],['pass-mall-bank',1]]},
   motorman:{weapon:'shotgun-patrol',body:'rig-stoker',helmet:null,bag:'bag-courier',ammo:'12g-buck',carry:[['l-whistle',1],['l-railclock',.35]]},
   registrar: { weapon: 'rifle-registrar', body: 'rig-quartermaster', helmet: null, bag: 'bag-line', ammo: '762-ap', carry: [['key-registry', 0.5], ['doc-ledger', 0.6], ['l-goldbar', 0.6], ['mod-scope', 0.5]] },
   concierge: { weapon: 'smg-roomservice', body: 'rig-quartermaster', helmet: null, bag: 'bag-line', ammo: '45-core', carry: [['key-suite', 0.5], ['doc-photo', 0.6], ['l-goldbar', 0.7], ['mod-can', 0.6], ['l-brandy', 1]] },

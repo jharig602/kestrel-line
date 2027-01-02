@@ -65,7 +65,12 @@ export function siteExits(def) {
 }
 
 // Shared by the HUD and the authority. Scavengers ride for free.
-export function exitState(e, elapsed, role, money) {
+export function exitState(e, elapsed, role, money, map) {
+  if(e.require?.power && map?.fixtures){
+    const breaker=map.fixtures.panels.find(p=>p.serviceExit);
+    if(map.outage||!breaker||map.changed.has(breaker.id))
+      return {cost:0,wait:0,blocked:'Restore power in the Ice Plant'};
+  }
   const q=e.require || {}, cost=role==='scav'?0:q.fee||0;
   const wait=Math.max(0,Math.ceil((q.after||0)-elapsed));
   const blocked=wait ? 'Opens in '+Math.floor(wait/60)+':'+String(wait%60).padStart(2,'0')

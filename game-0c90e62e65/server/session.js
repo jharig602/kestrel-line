@@ -1,3 +1,4 @@
+import { canContinue, checkpoint, leg, validCheckpoint, landing, nextRaid, restoreParty } from './journey.js';
 import { chooseSide } from '../shared/data/hawks.js';
 import { prepare } from './preparation.js';
 import { actions, protect, recordRun, rememberItems } from './logistics.js';
@@ -9,6 +10,7 @@ import { saveKit, applyKit, capture, kitQuote } from './loadouts.js';
 import { settleContracts, board, missionEvents } from './contracts.js';
 import { closest } from '../shared/data/closest.js';
 import { GUNS } from './strange.js';
+import {takeTrophies} from './trophies.js';
 import * as rivals from './rivals.js';
 import { cameHome } from '../shared/data/gunStory.js';
 import { promise } from './errands.js';
@@ -92,6 +94,7 @@ export function hello(conn, m) {
   if (p.fleaOffers.length) boardChanged(conn);
   const live = raidWith(p.id);
   if (live && rejoin(live, p.id, conn)) conn.raid = live;
+  else if (validCheckpoint(p)) resume(conn,p);
   squads.back(p.id);
 }
 
@@ -114,7 +117,7 @@ function push(conn, objective = false) {
     t: S2C.PROFILE, objective,
     p: {
       logistics:p.logistics, pastimes:p.pastimes, token: p.id, name: p.name, money: p.money, xp: p.xp, inv: p.inv, stash: p.stash, traders: p.traders, quests: p.quests,
-      faction:p.faction,sided:p.sided,bosses:p.bosses,rivals:(p.rivals||[]).map(rivals.shown),postmaster:p.postmaster,loadouts:p.loadouts,lastKit:p.lastKit, builds: p.builds || {}, stations: p.stations, parts: p.parts, workouts:p.workouts, needsSoak:p.needsSoak, skills: p.skills, wardrobe: p.wardrobe, body: p.body, scav: p.scav, coat: coatShown(p), miner: p.miner, crew: p.crew, sides: p.sides, insured: p.insured, stats: p.stats, last: p.last || null, mail: p.mail || [], mailSeen: p.mailSeen || 0,
+      faction:p.faction,sided:p.sided,bosses:p.bosses,trophies:p.trophies,rivals:(p.rivals||[]).map(rivals.shown),postmaster:p.postmaster,loadouts:p.loadouts,lastKit:p.lastKit, builds: p.builds || {}, stations: p.stations, parts: p.parts, workouts:p.workouts, needsSoak:p.needsSoak, skills: p.skills, wardrobe: p.wardrobe, body: p.body, scav: p.scav, coat: coatShown(p), miner: p.miner, crew: p.crew, sides: p.sides, insured: p.insured, stats: p.stats, last: p.last || null, mail: p.mail || [], mailSeen: p.mailSeen || 0,
       ration:p.ration,buybackCount:p.buyback.length, haul: p.haul, returns: p.returns, insureCost: eco.insuranceQuote(p),
     },
     now: Date.now(),
@@ -244,6 +247,7 @@ export function ask(conn, m) {
   const answer = (err, data) => conn.send({ t: S2C.ANSWER, i: m.i, err: err || undefined, data });
   if (!p || typeof m.op !== 'string') return answer('Not signed in');
 
+  if (p.ride && !conn.raid) return answer('In transit · Reconnect to the next stop');
   if (m.op === 'campWalk') return answer(null,squads.campWalk(conn,m));
   if (m.op === 'here') {
     const me = conn.raid?.players.get(conn.id);
@@ -359,7 +363,7 @@ squads.useSquads({ persist:saveProfile, reach: (id) => online.get(id), load: (id
 
 function deploy(conn, m) {
   const p = conn.profile;
-  if (conn.raid) return 'Already deployed';
+  if (conn.raid || p.ride) return 'Already deployed';
   if (!mapIds().includes(m.map)) return 'No such place';
   const scav = m.role === 'scav', side = scav ? 'scav' : 'contractor';
   const why = (m.squad && squads.whyNot(p.id, m.map, scav ? 'scav' : 'pmc')) || cannot(p, m.map, scav);
@@ -463,6 +467,80 @@ function loseRaidStatus(it) {
   if (it.magazine) loseRaidStatus(it.magazine);
 }
 
+/** The worker already clocks every active raid, including private ones with no
+ * host character in them. Keep the squad in one instance independently of who
+ * hosted, and let people left behind play out the first clock. */
+function resume(conn,p) {
+  const t = p.ride;
+  const level = levelAs(p,'contractor');
+  const raid = nextRaid(t,{onEnd:ended,onProgress:progressed},level);
+  const arrival = landing(raid,t.kind);
+  conn.raid = raid;
+  const player = joinRaid(raid,conn,p.name,{
+    arrival, pendingVisits:structuredClone(t.visits), inv:structuredClone(p.inv),
+    role:'pmc', profileId:p.id, level, perks:perksOf(p), wear:wornLook(p),
+    post:postRun(p,raid.mapId), squad:t.count>1 ? t.group : null
+  });
+  player.raidRef = raid;
+  player.journey = leg(t.id,t.stops);
+  player.entryWorth = carriedValue(player.inv);
+  player.entryGear = Object.values(player.inv.equip).filter(Boolean).map(it=>({uid:it.uid,id:it.id,worth:valueOf(it)}));
+  player.lightRun = !player.inv.equip.body;
+  player.evidenceNeeded = quests.evidenceNeeded(p,'contractor');
+  player.tasks = quests.fieldTasks(p,'contractor',raid.mapId);
+  for (const kinds of [...quests.eventsWanted(p,'contractor',raid.mapId),...missionEvents(p)]) promise(raid,kinds);
+  restoreParty(raid,player,t);
+  raid.onFell = rivalFell;
+  if (!t.counted) {
+    p.stats.raids++;
+    p.sides.contractor.raids++;
+    t.counted=true;
+    saveProfile(p);
+  }
+  record.began(p,player,{map:t.map});
+  conn.flushSave?.();
+  if (online.get(p.id)!==conn) player.awayAt=raid.world.tick || 1;
+  else conn.send({t:S2C.NOTE,soft:true,text:`Journey ${t.id} · Leg ${player.journey.leg} · +${player.journey.bonus}% XP`});
+}
+
+// XP and the raid log are per stop. Cash, jobs requiring extraction and the
+// inventory stay on the passenger until the final ride home.
+function transfer(p,player,r) {
+  const conn=player.conn;
+  checkpoint(p,player,r);
+  const gains=player.gains || {};
+  for (const [k,f] of Object.entries(TRAINING)) gains[k]=f({...r.stats,seconds:r.seconds});
+  credit(p.skills,gains);
+  p.xp+=r.stats.xp;
+  for (const s of [p.stats,p.sides.contractor]) tally(s,r.how,r.stats.kills.length,r.stats.looted);
+  comeBack(p,player,r);
+  saveProfile(p);
+  record.ended(p,player,r);
+  conn.flushSave?.();
+  // The old raid may still send sounds or updates while the new one opens.
+  // Leave the score line for squad history, but detach the transport.
+  player.conn={id:conn.id,send(){},close(){}};
+  player.awayAt=player.raidRef.world.tick || 1;
+  conn.raid=null;
+  if (conn.profile===p) push(conn);
+  resume(conn,p);
+}
+
+function settleJourney(p,r,held) {
+  for (const proof of held) {
+    const prior={role:'pmc',map:proof.map,seconds:proof.seconds,stats:{...proof.stats,xp:0},
+      detail:{via:proof.via},how:r.how};
+    const passenger={role:'pmc',transferTeam:proof.team,lightRun:proof.lightRun,inv:{equip:{}},
+      contributed:proof.contributed,teamHaul:proof.teamHaul,courier:{stage:proof.stage},
+      bossCredit:new Set(proof.bossCredit),guardCredit:proof.guardCredit,
+      rescued:proof.rescued?[{outcome:'extracted'}]:[]};
+    settleContracts(p,passenger,prior);
+    recordRun(p,prior);
+    r.stats.xp+=prior.stats.xp;
+    r.bounties.push(...prior.bounties);
+  }
+}
+
 /** A raid is over for one person. Work out what they keep and tell them the whole story. */
 function ended(player, r) {
   const p = loadProfile(player.profileId);
@@ -471,6 +549,13 @@ function ended(player, r) {
   const story = r.detail.story || null; delete r.detail.story;
   let haulIds, objective = false;
   const out = r.how === 'extracted';
+  if (player.journey) {
+    r.journey=player.journey;
+    r.stats.xp+=Math.round(r.stats.xp*player.journey.bonus/100);
+  }
+  if (canContinue(p,player,r)) return transfer(p,player,r);
+  const held=p.ride?.held || [];
+  delete p.ride;
   const scav = player.role === 'scav';
   const side = scav ? 'scav' : 'contractor', who = whose(p, side), before = levelOf(who.xp), rep = p.scav.rep;
 
@@ -479,6 +564,7 @@ function ended(player, r) {
   p.money += r.detail.banked;
   const fee=out&&!scav?Math.min(p.money,r.detail.fee||0):0;
   if (out) {
+    takeTrophies(p,player);
     if (r.detail.stop) p.money += r.detail.stop.money;
     for (const k of ['primary', 'secondary', 'sidearm']) if (player.inv.equip[k]) cameHome(player.inv.equip[k]);
     if (scav) {
@@ -496,6 +582,10 @@ function ended(player, r) {
     // Places you reached count now that you are back, for whichever side you went as.
     const onGoal = () => { objective = true; };
     quests.settleHeld(p, player.pendingVisits, onGoal);
+    for (const prior of held) {
+      quests.progress(p,'extract',{map:prior.map,via:prior.via},[],side,onGoal);
+      quests.progress(p,'leave',{map:prior.map,shots:prior.stats.shots,seconds:prior.seconds,worth:prior.stats.looted},[],side,onGoal);
+    }
     quests.progress(p, 'extract', { map: r.map, via: r.detail.via }, [], side, onGoal);
     quests.progress(p, 'leave', { map: r.map, shots: r.stats.shots, seconds: r.seconds, worth: r.stats.looted }, [], side, onGoal);
   } else {
@@ -532,6 +622,7 @@ function ended(player, r) {
   settleContracts(p,player,r);
   r.role=player.role;
   recordRun(p,r);
+  if (held.length) settleJourney(p,r,held);
   if(r.bounties?.length)objective=true;
   who.xp += r.stats.xp;
   for (const s of [p.stats, p.sides[side]]) tally(s, r.how, r.stats.kills.length, r.stats.looted);

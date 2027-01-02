@@ -19,6 +19,7 @@ const packets=[
   ["echo",[17,"boss","rifle-signal","helm-patrol","rig-revetment","bag-day","echo",1,["mod-reflex"],1527348856,null,null,[null,null,null,null,null]]],
   ["assay",[169,"boss","rifle-pike","helm-breaker","rig-quartermaster","bag-freight","assay",1,[],3958466493,null,null,[null,null,null,null,null]]],
   ["provost",[211,"boss","rifle-boulder",null,"rig-revetment","bag-day","provost",1,[],1846203377,null,null,[null,null,null,null,null]]],
+  ["floorwalker",[1,"boss","smg-tug",null,"rig-quartermaster","bag-courier","floorwalker",1,[],1846203377,null,null,[null,null,null,null,null]]],
   ["motorman",[1,"boss","shotgun-patrol",null,"rig-stoker","bag-courier","motorman",1,[],1846203377,null,null,[null,null,null,null,null]]],
   ["registrar",[1,"boss","rifle-registrar",null,"rig-quartermaster","bag-line","registrar",1,[],2652441447,null,null,[null,null,null,null,null]]]
 ];

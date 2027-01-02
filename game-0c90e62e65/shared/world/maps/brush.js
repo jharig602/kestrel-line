@@ -17,7 +17,7 @@ export function plantBrush(map){
  };
  for(const q of [...map.spawns,...map.extracts,...map.containers,...map.posts,...land.entries])
   if(!q.z)avoid(q.x,q.y,q.radius?5:3);
- const limit={garrison:14,checkpoint:37,freight:22,mill:45,blackpine:94,resort:54,quarry:24,relay:35}[id];
+ const limit={mall:16,garrison:14,checkpoint:37,freight:22,mill:45,blackpine:94,resort:54,quarry:24,relay:35}[id];
  for(let k=0;k<3*w*h&&brush.length<limit;k++){
   const x=rng.int(3,w-4),y=rng.int(3,h-4),i=y*w+x;
   if(mask[i]||land.surface[i]||f.surface[i]||id==='blackpine'&&Math.hypot((x-104)/1.45,y-25)<19)continue;

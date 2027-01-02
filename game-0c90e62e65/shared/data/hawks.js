@@ -20,7 +20,7 @@ export const wearsHawk = (wear) => wear?.[5] === 'hawk';
 export const sideWord = (kind, hawk) => (kind === 'scav' ? 'Weasel' : hawk ? 'Hawk' : 'Viper');
 
 /** Once, before the first raid. A save that has been anywhere stays what it is. */
-export const mayChoose = (p) => !p.sided && !p.xp && !p.stats?.raids && !p.scav?.xp;
+export const mayChoose = (p) => !p.faction && !p.sided && !p.xp && !p.stats?.raids && !p.scav?.xp;
 export function chooseSide(p, side) {
   if (!mayChoose(p)) return 'You have already chosen a side';
   if (side !== 'viper' && side !== 'hawk') return 'Choose Viper or Hawk';

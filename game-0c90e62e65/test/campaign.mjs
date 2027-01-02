@@ -29,7 +29,7 @@ for(const step of STORY){
   assert(turnIn(p,step.id));
 }
 // Hawksgate and the Tram Depot have a story of their own, in districtJobs.js.
-assert.deepEqual(destinations,new Set(mapIds().filter(id=>!['garrison','tram'].includes(id))));
+assert.deepEqual(destinations,new Set(mapIds().filter(id=>!['garrison','tram','mall'].includes(id))));
 for(const t of TRADERS){
   p.traders[t.id].met=true;
   const side=QUESTS.filter(k=>!k.chapter && k.from===t.id);

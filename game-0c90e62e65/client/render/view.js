@@ -23,6 +23,7 @@ import { dropSpan, droppedItem, releaseDrops } from './drops.js';
  */
 
 import { stairPose } from '../../shared/world/flights.js';
+import {trail} from './trail.js';
 import { THREE, U, FLOOR_H, WALL_H, surface, matte, Builder } from './surface.js';
 import { lightsAt } from './spotlights.js';
 import { clearSky } from '../weather.js';
@@ -84,6 +85,7 @@ export function makeView(canvas) {
   gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
+  const drawTrail=trail(scene);
   const cam = new THREE.PerspectiveCamera(LOOK.fov, 1, 5, 120);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 1); scene.add(sun, sun.target);
@@ -427,7 +429,7 @@ export function makeView(canvas) {
     releaseDrops(); view.people.clear(); view.corpses.clear(); view.loose.clear(); view.looks.clear();
     if (view.me) { view.me.remove(); view.me = null; }
     forgetPeople();
-    scene.remove(view.level.root); view.level.dispose(); view.level = null;
+    drawTrail(null); scene.remove(view.level.root); view.level.dispose(); view.level = null;
   };
 
   /** Taken, or left behind. Off the screen is not enough: the graphics chip keeps its shape until told. */
@@ -559,6 +561,7 @@ export function makeView(canvas) {
     const climb=stairPose(map,me);
     const eyeDeck=me.z*FLOOR_H+heightAt(map,me.x,me.y)+(climb?.offset||0);
     U.uGrade.value=eyeDeck;
+    drawTrail(map,view.tracks,me.z);
     view.fx.base = eyeDeck; view.fx.storey = me.z;
 
     // --- camera ---

@@ -23,7 +23,7 @@ export function rollBox(raid, c, rng) {
   // A long crossing can take more time than the first thirst interval.
   // These lockers can be depleted by earlier visitors like all other loot.
   if (c.rations) { const g = makeInvGrid(c.gw, c.gh); for (const id of ['l-water', 'l-rusks']) addToGrid(g, makeItem(id, { fir: true })); return g; }
-  return c.soft ? fillFurniture(c, raid.seed, raid.mapId) : fillContainer(c, rng, raid.map.danger, null, { mapId: raid.mapId, seed: raid.seed, map: raid.map });
+  return c.soft ? fillFurniture(c, raid.seed, raid.mapId) : fillContainer(c, rng, raid.map.danger, null, { mapId: raid.mapId, seed: raid.seed, map: raid.map, stops: raid.stops });
 }
 /** Every box of the raid decided, those already open left as they are. */
 export function decide(raid) {

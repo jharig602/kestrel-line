@@ -1,4 +1,6 @@
+import { express } from './express.js';
 import {gateLight} from './hawksgate.js';
+import {approach,atEntrance} from './outlands.js';
 import {roadSurface} from './roadLayout.js';
 import { returnLight } from './wallLight.js';
 import {traceProps} from './leftBehind.js';
@@ -177,7 +179,9 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       snowShoulders(map,z,ground.snow.value);
       bakeReturn(map,z,ground.snow.value);
       disposables.push(tex, ground.base.value, ground.snow.value);
-      mesh(deckGeometry(map, z), skin({ map: tex }, { ground, glint: !bare && z === 0 && map.light !== 'dark' }), { cast: z > 0 });
+      const deck=deckGeometry(map,z), finish=skin({map:tex},{ground,glint:!bare&&!z&&map.light!=='dark'});
+      if(deck.roadJoin)finish.defines.ROAD_JOIN=1;
+      mesh(deck,finish,{cast:z>0});
 
       for (const id of WALLS) {
         yield 'Building walls';
@@ -210,6 +214,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
         for(const r of relayStations(map).values())if(r.z===z)dispatchRadio(props,r);
       }
       if(!z)for(const q of map.land?.cover||[])coverModel(props,q);
+      if(!z)level.rail=express(map,props,mesh,skin,group,disposables);
       if(!z&&map.land?.trams){
         tramHall(props,map);
         signage(props,mesh,skin,disposables,map.land.trams.map(t=>['TRAM  '+t.n,t.x+t.w/2,.14,t.y+t.h+.16,2.3,.42,'#5e2a25']),false);
@@ -271,16 +276,32 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
         const land = new Builder();
         const {sheet:terrain,afloat,shorelineWater}=country(map,wild,hash,land);
         yield 'Preparing ground cover';
-        sectors(terrain,skin({}, { country: !outdoors?3:hasRiver(map.id,map.land)?2:1, glint:!bare&&outdoors }),false);
+        const terrainSkin=skin({}, { country: !outdoors?3:hasRiver(map.id,map.land)?2:1, glint:!bare&&outdoors });
+        if(terrain.approach)terrainSkin.defines.APPROACH=1;
+        sectors(terrain,terrainSkin,false);
         if(map.id==='checkpoint'){
-          const distant=new Builder();horizon(distant,wild);
-          sectors(distant,skin({},{}));
+          const distant=new Builder();horizon(distant,wild,land);
+          const valleySkin=skin();
+          valleySkin.defines.EXTERIOR=1;
+          sectors(distant,valleySkin);
         }
         yield 'Preparing shoreline';
         shoreline(map,land,wild,props,hash,shorelineWater);
         boundary(map,props,land,mesh,skin,disposables,hash,afloat);
-        if(!land.empty) sectors(land,skin({}, { grime:true }));
-        if (outdoors) { undergrowth(map, wild); if (!bare) banked(map, snow); }
+        if(!land.empty){
+          const surround=skin({}, {grime:true});
+          if(outdoors)surround.defines.EXTERIOR=1;
+          sectors(land,surround);
+        }
+        if (outdoors) {
+          undergrowth(map,wild);
+          for(const [key,bed] of wild.beds){
+            if(!['grass','juniper','thicket'].includes(bed.kind))continue;
+            bed.at=bed.at.filter(([m])=>!atEntrance(map,m.elements[12],m.elements[14]));
+            if(!bed.at.length)wild.beds.delete(key);
+          }
+          if(!bare)banked(map,snow);
+        }
       }
       if(!snow.empty){
         const cover=skin({}, {glint:!bare && outdoors,bank:bare});
@@ -513,6 +534,11 @@ export function groundCells(map,z) {
     else if (s === 'road' && map.light !== 'dark') snow[i] = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const m = f.walls.cells[(y + dy) * f.w + x + dx]; return m && m !== MAT.VOID && m !== MAT.FENCE; }) ? 105 : 40;
     base[i] = finishCode(map,z,x,y,LAYER[k]);
   }
+  if(!z&&map.land?.entries)for(let i=0;i<n;i++){
+    if(surface[i]===0&&(f.openAir[i]||!f.deck[i])&&atEntrance(map,i%f.w+.5,Math.floor(i/f.w)+.5)){
+      base[i]=LAYER.road;snow[i]=40;
+    }
+  }
   return {base,snow};
 }
 function groundMaps(map,z) {
@@ -733,6 +759,18 @@ export function deckGeometry(map, z) {
     }
   }
   if(pit)roundQuarryDeck(map,b);
+  // Blend the road mouth over the rounded end of the playable road.
+  // The deck has metre-spaced vertices on the contoured outdoor maps.
+  if(!z&&map.land?.heights&&map.land.entries&&map.light!=='dark'){
+    for(let i=0;i<b.p.length;i+=3){
+      const x=b.p[i],y=b.p[i+2],d=Math.min(x,y,map.w-x,map.h-y);
+      if(d>=5)continue;
+      const edge=approach(map,x,y,null,5);
+      if(edge>=.6)continue;
+      b.roadJoin??=new Uint8Array(b.p.length/3);
+      b.roadJoin[i/3]=Math.round(255*Math.min(1,.6-edge)*Math.min(1,(5-d)/2.5));
+    }
+  }
   return b;
 }
 

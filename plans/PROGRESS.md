@@ -1305,3 +1305,9 @@ by the new Stove. Five levels of kit, three limb repairs, and you cannot move du
 - Server time about a tenth more.
 - Put on top of ChatGPT's v1.68 and v1.69 (field operations, raid graphics, country beyond the edge) without a conflict. A jammed gun taken off a dead player would never have fired again for an enemy. Fixed.
   Enemies do not feel its cold and blood loss. Its blizzard blinds both sides alike.
+
+### v2.69 recovery on gpt/v269
+
+The seasonal map uses local snow cover, moisture and the time of year. Buildings and other sheltered areas keep their original surfaces. The landscape now continues beyond the playable boundary with roads, trees and buildings. Players can still cross the signed mine and sniper lines. Warnings and lethal hazards stay active.
+
+Restored from the owner's ZIP of claude/v269-tram at 7d42edb, incorporating art/v268-live-map-perimeter at 3828dfa. Source notes are on issue 129, including comments 8292810410, 8293448980 and 8294865446. Work in progress, pending integrated testing.

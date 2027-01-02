@@ -1,3 +1,5 @@
+import { services } from '../shared/world/rail.js';
+import { ticket, railTick, serviceNotice } from './train.js';
 import { hawkTeam, hawkLook, wearsHawk } from '../shared/data/hawks.js';
 import {fallVisual} from './fallVisual.js';
 import { shotDirection } from './shotDirection.js';
@@ -65,11 +67,12 @@ import { magShape } from '../shared/items/registry.js';
 import { soundsFor, makeSound, CONTACT, landingSound, strideFor, NOISE, WOUND, audibility } from '../shared/sim/sound.js';
 import { makeRng, randomSeed } from '../shared/core/rng.js';
 import { stopped } from '../shared/data/gunStory.js';
-import { applyMed, holdsStill, treats, usedUp, MED_FOR } from '../shared/sim/medicine.js';
+import { applyMed, holdsStill, treats, usedUp } from '../shared/sim/medicine.js';
 import { healthOf } from '../shared/data/recovery.js';
 import { makeHealth, damagePart, injuries, workOf, breathOf, BLEED } from '../shared/sim/health.js';
 import { stress, settle, needs, deafen, clearEars, tension, handsOf, thirsty, hungry, worthEating, swallow } from '../shared/sim/strain.js';
-import { kindOf, sameRegion, partName } from '../shared/items/body.js';
+import { triage, autoHeal, treatmentHint } from '../shared/sim/triage.js';
+import { sameRegion, partName } from '../shared/items/body.js';
 import { PARTS } from '../shared/items/armour.js';
 import { weapon } from '../shared/items/weapons.js';
 import { nextRepack } from '../shared/items/repack.js';
@@ -176,6 +179,7 @@ export function createRaid(mapId, seed = randomSeed(), opts = {}) {
   raid.rustle = (bot) => rustle(raid, bot);
   raid.refresh = (p) => refresh(raid, p);
   raid.onHit = (target, p, record, dir) => hitTaken(raid, target, p, record, dir);
+  raid.services=opts.populate||opts.events?services(mapId,seed,world.ticksLeft/SIM.HZ):[];
   if (opts.populate) populate(raid);
   if(opts.populate||opts.events)raid.queue=schedule(raid);
   return raid;
@@ -215,6 +219,13 @@ export function spawnBot(raid, kind, at, squad, { home = null, leader = null, bo
   actor.skill = Math.min(10, Math.round(level * BOT.LEARNED));
   actor.training = trainingOf(Object.fromEntries(Object.entries(SKILLS).map(([k, s]) => [k, s.per * actor.skill ** 2])));
   wearKit(actor);
+  if (kind==='boss' && actor.weapon)actor.weapon.trophy={boss:bossId,uid:actor.weapon.uid};
+  if (kind==='guard' && actor.weapon) {
+    const w=actor.weapon;
+    w.mods ||= {};
+    w.mods.light ||= makeItem('mod-dawn',{fir:true});
+    w.dark=true;
+  }
   // A boss is not a bigger damage sponge everywhere - just harder to put down with one burst.
   if (kind === 'boss') for (const p of PARTS) { const q = actor.health.parts[p]; q.max *= 1.7; q.hp = q.max; }
   const bot = makeBot(actor, { kind, squad, home, leader, rng: raid.rng });
@@ -610,7 +621,7 @@ function dropItem(raid, item, x, y, z) {
 // ---------------------------------------------------------------------------
 
 /** Make the actor's armour and gun be the ones in its inventory. Same objects, not copies. */
-function wearKit(actor) {
+export function wearKit(actor) {
   const e = actor.inv.equip;
   actor.loadout = { body: e.body, helmet: e.helmet };
   if (!actor.hand || !e[actor.hand]) actor.hand = WEAPON_SLOTS.find(slot => e[slot]) || 'primary';
@@ -738,18 +749,18 @@ function pickSpawn(raid,role) {
 }
 
 /** Put somebody in the raid. `inv` null means issue a kit; see exitsFor for which ways out are theirs. */
-export function joinRaid(raid, conn, name, { inv = null, coat = null, post = null, role = 'pmc', scavRep=0, profileId = null, level = 1, perks = {}, grade = 0, finds = 0, body = null, squad = null, wear = null } = {}) {
+export function joinRaid(raid, conn, name, { arrival = null, pendingVisits = [], inv = null, coat = null, post = null, role = 'pmc', scavRep=0, profileId = null, level = 1, perks = {}, grade = 0, finds = 0, body = null, squad = null, wear = null } = {}) {
   // A squad comes in by the same way, side by side, and has the same ways out.
   const mates = squad ? [...raid.players.values()].filter((q) => q.squad === squad) : [], first = mates[0];
   const group = first ? raid.map.spawns.find((s) => s.id === first.spawnId) : pickSpawn(raid,role);
-  let [x, y, z] = spawnPointIn(raid.map, group, raid.rng);
+  let [x, y, z] = arrival ? [arrival.x,arrival.y,arrival.z] : spawnPointIn(raid.map, group, raid.rng);
   const sector=sectorFor(raid.map,role);
   const nav = sectorNav(raid.map,sector), at = { x, y, z };
   for (let k = 0; k < 60 && mates.some((q) => Math.hypot(q.actor.x - x, q.actor.y - y) < 0.8); k++) {
     const p = randomPoint(nav, raid.rng, { near: at, range: 1.2 + k * 0.03 }); if (p && p.z === z && clearWalk(nav, at, p)) ({ x, y } = p);
   }
   const kit = inv || coat?.inv || issueKit(raid.rng, role === 'scav' ? 'scav' : 'contractor', grade, finds);
-  charge(everyItem({ inv: kit }));
+  if(!arrival)charge(everyItem({ inv: kit }));
   if (role === 'scav') { kit.secure = null; if (perks.pockets) [kit.pockets.w, kit.pockets.h] = perks.pockets; }
 
   const actor = addActor(raid.world, makeActor({
@@ -769,7 +780,7 @@ export function joinRaid(raid, conn, name, { inv = null, coat = null, post = nul
   const player = {
     conn, actor, name, role, profileId, perks, squad, place: SQUAD.COLOURS.map((_, n) => n).find((n) => !mates.some((q) => q.place === n)) || 0, side: first ? first.side : -actor.id, inv: kit, spawnId: group.id,
     // Pending objectives belong to this body until extraction, even across reconnects.
-    post, pendingVisits: [], snapshotHeld: false,
+    post, pendingVisits, snapshotHeld: false,
     /** Commands received but not yet consumed by a tick. The jitter buffer. */
     queue: [],
     /** Repeated when the queue runs dry: a late packet should not freeze you mid-stride. */
@@ -845,6 +856,8 @@ function greet(raid, p) {
   p.dirty = true;
   p.knownGround.clear();
   p.knownFalls?.clear();
+  p.railNote=null;
+  for(const s of raid.services)serviceNotice(raid,p,s,raid.world.tick/SIM.HZ);
   p.knownLooks.clear();
 }
 
@@ -869,7 +882,7 @@ export function leaveRaid(raid, conn, { linger = false } = {}) {
   const p = raid.players.get(conn.id);
   if (!p) return;
   if (linger && !p.over && p.actor.alive) {
-    p.awayAt = raid.world.tick; p.last = emptyCommand(p.actor.lastSeq, p.actor.aim); p.queue = [];
+    p.awayAt = raid.world.tick || 1; p.last = emptyCommand(p.actor.lastSeq, p.actor.aim); p.queue = [];
     return;
   }
   if (p.actor.alive) { removeActor(raid.world, p.actor.id); raid.drivers.delete(p.actor.id); }
@@ -1098,36 +1111,8 @@ function finishEating(raid, p, act) {
   fieldChanged(raid, p, act.boxId);
 }
 
-// Raid priority is separate from Bivouac care. Compare injury type first,
-// then body location, then remaining health within a tier.
-const TRIAGE = ['heavy-bleed', 'light-bleed', 'wounded', 'blacked', 'fracture'];
-// Feet are a separate priority even though kits can treat an entire leg.
-const BODY_PRIORITY = { head: 0, neck: 1, thorax: 2, thigh: 3, calf: 3, hand: 4, foot: 5 };
-const bodyPriority = (part) => BODY_PRIORITY[kindOf(part)] ?? 6;
-function triage(h) {
-  const share = (part) => h.parts[part].hp / h.parts[part].max;
-  return injuries(h).sort((a, b) => TRIAGE.indexOf(a.kind) - TRIAGE.indexOf(b.kind)
-    || bodyPriority(a.part) - bodyPriority(b.part) || share(a.part) - share(b.part));
-}
-
 /** Seconds of painkillers left below which another one is not wasted. */
 const BUFF_LEFT = 15;
-
-/** Pick the first treatable injury. An explicitly chosen item limits the search to that item. */
-function autoHeal(p, h = p.actor.health, selected = null) {
-  const list = triage(h);
-  if (!list.length) return null;
-  const meds = new Map();
-  for (const it of selected ? [selected] : everyItem({ inv: p.inv })) {
-    if (!meds.has(it.id) && itemDef(it.id).fixes && !usedUp(it)) meds.set(it.id, it.uid);
-  }
-  for (const { kind, part } of list) {
-    for (const id of MED_FOR[kind]) {
-      if (meds.has(id)) return { uid: meds.get(id), part };
-    }
-  }
-  return null;
-}
 
 function finishHeal(raid, p, act) {
   const ctx = fieldContext(raid, p, act.boxId, act.uid);
@@ -1360,6 +1345,7 @@ function handleRequest(raid, conn, m, finishing) {
   if (m.op === 'mark') return mark(raid, p, m);
   if (m.op === 'order') return order(raid, p, m);
   if (isDown(p)) return 'You are down. All you can do is hold on';
+  if(m.op==='ticket')return ticket(raid,p,m);
   if(p.action?.kind==='backpack'&&!['close','cancel'].includes(m.op))return 'Finish changing backpacks or cancel first';
   if(p.action?.kind==='transfer'&&!['move','take','takeAll','drop','cancel','close','lootPing'].includes(m.op))
     return 'Finish moving loot or cancel the queue';
@@ -1588,7 +1574,7 @@ function handleRequest(raid, conn, m, finishing) {
       }
       const pick = autoHeal(p);
       if (pick) return startHeal(raid, p, pick.uid, pick.part);
-      if (m.wounds) return injuries(a.health).length ? 'Nothing you carry will help' : 'Nothing to treat';
+      if (m.wounds) return treatmentHint(a.health,p.inv) || 'Nothing to treat';
       // Nothing to treat, or nothing to treat it with. The same button sees to the rest of you.
       const food = snack(p);
       return food ? startEating(raid, p, food) : 'Nothing you carry will help';
@@ -1892,7 +1878,7 @@ function payOff(raid, p) {
 /** Why an extraction is not available right now, or null. */
 export function extractBlocked(raid, p, e) {
   const elapsed = (raid.map.durationTicks - raid.world.ticksLeft) * SIM.DT;
-  return exitState(e,elapsed,p.role,p.perks.money == null ? Infinity : p.perks.money + cashOn(p.inv)).blocked;
+  return exitState(e,elapsed,p.role,p.perks.money == null ? Infinity : p.perks.money + cashOn(p.inv),raid.map).blocked;
 }
 
 // Measure overlapping time at a live exit. Keep each player's proof until
@@ -2232,7 +2218,7 @@ function broadcastSnapshots(raid) {
   const poses=gestures(raid);
   const slow = raid.world.tick % 4 < 2;
   for (const p of raid.players.values()) {
-    if (p.awayAt) continue;
+    if (p.awayAt || p.over&&p.continueTo) continue;
     // Yourself, or whoever you are watching now that you are out of it. They are in your squad, so it is nothing you were not told.
     const was = p.watching, v = eyesOf(raid, p); if (was && !p.watching) continue;
     // Their line is full. What is true now can wait until there is room and be true then; what they heard and what hit them is kept.
@@ -2462,6 +2448,7 @@ export function tickRaid(raid) {
     }
   }
 
+  if(raid.services.length)railTick(raid,finish,closeBox,stopAction);
   if (world.phase === 'over') for (const p of raid.players.values()) if (!p.over && p.actor.alive) finish(raid, p, 'missing');
 
   raid.snapAccum += NET.SNAPSHOT_HZ / SIM.HZ;

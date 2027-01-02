@@ -14,7 +14,7 @@ const cache = new WeakMap();
 const NEIGHBOURS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -1, 1.42], [-1, 1, 1.42], [-1, -1, 1.42]];
 
 export function navFor(map) {
-  map = map.baseMap || map; // Patrols can operate closed doors.
+  map = map.trainCover ? map : (map.baseMap || map); // Patrols can operate doors, never cross a standing coach.
   if (cache.has(map)) return cache.get(map);
   const { w, h } = map;
   const n = w * h;
@@ -198,7 +198,7 @@ export function randomPoint(nav, rng, { zone = null, near = null, range = 0 } = 
 // AI sight lines and contractor pathfinding unchanged.
 const localGraphs=new WeakMap();
 export function sectorNav(map,sector){
-  map = map.baseMap || map; // Patrols can operate closed doors.
+  map = map.trainCover ? map : (map.baseMap || map); // Patrols can operate doors, never cross a standing coach.
   const full=navFor(map);
   if(!sector)return full;
   if(localGraphs.has(map))return localGraphs.get(map);

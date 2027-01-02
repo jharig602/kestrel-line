@@ -1,3 +1,4 @@
+import {REST_GUN} from '../tuning.js';
 import { ACTION } from '../tuning.js';
 /**
  * The firing state machine: trigger, cooldown, magazine, reload, recoil.
@@ -276,7 +277,7 @@ export function spreadOf(actor, cmd, ammoId = actor.weapon?.ammoId) {
   if (actor.winded) spread += 0.02;
   if (hungry(actor)) spread += NEEDS.WEAK_SWAY;
 
-  return spread;
+  return actor.rested && held(cmd,BTN.ADS) ? spread*REST_GUN.SPREAD : spread;
 }
 
 /** Where the muzzle is: forward of the body, so a round does not spawn inside the shooter. */

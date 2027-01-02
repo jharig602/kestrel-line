@@ -57,5 +57,5 @@ for (const id of mapIds()){
 }
 // The user asked for the boxes in the corners to go. What was in them is in the furniture.
 assert(inside>230&&moved>180&&changed>60,[inside,moved,changed].join());
-assert.equal(keys,50);
+assert.equal(keys,55);
 console.log({moved,changed,hist,clues,keys,total});

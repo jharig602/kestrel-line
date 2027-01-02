@@ -40,6 +40,7 @@ export function missionEvents(p,now=Date.now()) {
   return posted(p,now).filter(({m,key})=>m[7]?.events&&!(p.contracts?.[m[0]]?.key===key&&p.contracts[m[0]].progress>=m[3])).map(({m})=>m[7].events);
 }
 export function squadReport(player) {
+  if(player.transferTeam)return player.transferTeam;
   if(!player.squad)return [];
   const raid=player.raidRef;
   // A quicker teammate can already be back in the lobby. Keep only a public

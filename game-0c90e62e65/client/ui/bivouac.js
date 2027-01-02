@@ -11,6 +11,7 @@ import { STATIONS } from '../../shared/data/traders.js';
 import { CORNER, handedIn, inCorner } from '../../shared/data/projects.js';
 import { partsFound } from '../../shared/items/inventory.js';
 import { cabin } from './cabin.js';
+import {trophyWall} from './trophyWall.js';
 import { icon } from './icons.js';
 import { ROMAN, TOP, workFor } from '../../shared/data/stationLevels.js';
 import { mined } from '../../shared/data/miner.js';
@@ -320,7 +321,7 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
   overview.append(h('div.camp-head',{},browse,upgrades,cornerUps,progress,visibility,meter),
     h('div.camp-view',{},stage,zoom,directory),dock);
   marks();
-  aside.append(detail,record);
+  aside.append(detail,trophyWall(p.trophies),record);
   select(state.station || 'build');
   const root=h('div.camp',{},overview,aside);
   function celebrate() {

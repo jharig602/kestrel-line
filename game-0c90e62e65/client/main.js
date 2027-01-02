@@ -1,3 +1,4 @@
+import { railDesk } from './ui/railDesk.js';
 import { directMove } from './menuAudio.js';
 import { readTracks, ageTracks } from './tracks.js';
 import { reloadInput } from './reloadInput.js';
@@ -134,6 +135,7 @@ const toasts = h('div.toasts');
 const toast = (text, cls = '', ms = 3600) => { const n = h(`div${cls ? `.${cls}` : ''}`, {}, text); toasts.append(n); setTimeout(() => n.remove(), ms); };
 const fieldKit = makeFieldKit(figure(), () => closeBag(), touchLayout);
 const hud = makeHud(ui, fieldKit);
+const railwayUI=railDesk(ui,game,args=>net.ask('ticket',args),sound.railSound,text=>hud.say(text));
 const bag = fieldKit.el, paper = h('div'), over = h('div'), pause = h('div');
 const shelter = shelterRenderer(view.gl);
 const menu = makeMenu(ui, { shelter, ask: (op, a) => net.ask(op, a), note: toast, onDeploy: deploy, onMake: makeLobby, onVisit: (code, how) => visit(code, () => localStorage.getItem(SLOT), how), onRange: enterRange, onControls: () => touch?.edit(), onPad: openPads, solo: isSolo(), slot: () => SLOT });
@@ -188,6 +190,7 @@ for (const e of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener
 const showOver = (...page) => { over.firstChild?.dispose?.(); over.replaceChildren(...page); };
 let cameraOffline=false;
 function setMode(mode) {
+  railwayUI.reset();
   cameraOffline=false;
   reloadButton(0); trackWork(null); trackField(null); trackGun(null); travel(null);
   sound.dull(0); sound.headset(null);
@@ -394,6 +397,7 @@ const net = connect({
     },
     [S2C.NOTE]: (m) => {
       if(m.lair!==undefined){sound.lair(m.lair,m.close);return;}
+      if(m.service){railwayUI.note(m.service,pred.me);return;}
       if(m.tracks){readTracks(game.tracks||=[],m,performance.now());return;}
       if(m.stay){game.stay=m.stay;if(game.mode==='raid')refreshOrders();return;}
       if(m.squallEnd)game.squallEnd=m.squallEnd;
@@ -463,7 +467,7 @@ const net = connect({
       if(m.ledger)m.r.ledger=m.ledger;
       void archiveReport(menu.p?.token,m.recordAt,m.r,fieldChanges,goalLine);
       game.result = m.r; game.dead = m.r.how !== 'extracted';
-      input.active = false; input.release(); closeBag(true); pause.replaceChildren(); paper.replaceChildren(); touch?.sync();
+      railwayUI.reset(); input.active = false; input.release(); closeBag(true); pause.replaceChildren(); paper.replaceChildren(); touch?.sync();
       setTimeout(() => {
         if (game.result !== m.r) return;
         document.body.classList.remove('raid'); hud.show(false);
@@ -784,8 +788,9 @@ function tap(what, down) {
   if (!down || game.mode !== 'raid' || !input.active) return;
   switch (what) {
     case 'bag': if (game.bagOpen) closeBag(); else openBag(); break;
-    case 'map': if(paper.firstChild)paper.replaceChildren();else {closeBag();openChart();} break;
+    case 'map': if(gamepad.live()&&railwayUI.switchTrip())break; if(paper.firstChild)paper.replaceChildren();else {closeBag();openChart();} break;
     case 'exits':
+      if(railwayUI.switchTrip())break;
       if (!game.bagOpen && !paper.firstChild && !pause.firstChild && !game.dead && !game.down) hud.toggleExits();
       break;
     // On the keys food has one of its own. A controller and a phone have one button for both.
@@ -1011,6 +1016,7 @@ function findNearest() {
   const radio=game.courier;
   if(radio?.stage===1 && radio.id && !radio.closed)
     consider(radio.id,radio.x,radio.y,radio.z,'Dispatch radio','Transmit · 6s',null,null,{height:1.7});
+  for(const c of game.coachCases||[])consider(c.id,c.x,c.y,c.z,c.name,game.searched.has(c.id)?'Open':'Search');
   for (const c of game.map.containers) {
     const job=game.courier?.id===c.id?game.courier:null;
     const pickup=!training&&(game.stay?.find(q=>q.box===c.id)?.name.split(' · ')[0]||game.fieldRoute?.pickups.get(c.id));
@@ -1071,7 +1077,7 @@ function exitsNow() {
   const bonus=game.incident?.exit&&game.map.extracts.find(e=>e.id===game.incident.exit);
   const list=bonus?[{...bonus,name:'Emergency · '+bonus.name,require:null},...game.extracts.filter(e=>e.id!==bonus.id)]:game.extracts;
   return list.map((e) => {
-    return { ...e, pinned:game.pin===e.id, ...exitState(e,elapsed,game.role,(menu.p?.money??0)+(game.inv?cashOn(game.inv):0)) };
+    return { ...e, pinned:game.pin===e.id, ...exitState(e,elapsed,game.role,(menu.p?.money??0)+(game.inv?cashOn(game.inv):0),game.map) };
   });
 }
 function trackDestination(e) {
@@ -1117,7 +1123,7 @@ function openChart(section){
     {rows:()=>game.rally,disabled:()=>game.dead||!!game.down,vote:id=>doing('suggestExit',{id})}:null;
   const rows=tasksHere(),list=!training&&game.fieldRoute?game.fieldRoute.chart(rows,game.pin):rows;
   paper.replaceChildren(mapSheet(game.map,pred.me,exitsNow(),list,game.mates,e=>{trackDestination(e);game.fieldRoute?.update(tasksHere());},
-    view.level?.floors,null,channel,section,icon));
+    view.level?.floors,null,channel,section,icon,view));
 }
 
 // --- the command clock -----------------------------------------------------------------------------
@@ -1325,6 +1331,7 @@ function renderOnce(now) {
   me.gear = eyes ? null : game.inv?.equip; if (eyes) me.nvg = false;
   me.clouds ??= visibleClouds(grenades);
   if (game.tracks?.length) ageTracks(game.tracks, now); view.tracks = game.tracks || [];
+  if(!training)railwayUI.draw(view,Math.max(0,game.total-pred.ticksLeft)*SIM.DT,covered()||game.dead||game.down||game.result);
   pace.run('draw', () => view.draw(me, others, cursor, dt, now));
   if(!training&&!game.result) sound.weatherSound(view.weather,view.inside,
     game.map.light==='dark'||me.z===game.map.basement,game.map,me);

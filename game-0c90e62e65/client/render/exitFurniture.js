@@ -5,6 +5,7 @@ import {THREE,matrixAt} from './surface.js';
 const rust='#954524',cream='#eee3c5',slate='#31414b',iron='#19242b',oak='#724327',zinc='#aebbb9',
   worn='#607172',brass='#c88d39',red='#ae3525',amber='#f3af35',pine='#305949',blue='#2c6180';
 const routes={
+  mall:{coach:['road',amber,'city'],ring:['arm',slate,'shunt'],forest:['trail',blue,'compass'],loop:['mail',red,'parcel'],service:['shaft',pine,'exhaust']},
   tram:{front:['road',red,'city'],west:['arm',amber,'shunt'],east:['arm',blue,'shunt'],steam:['shaft',rust,'exhaust']},
   garrison:{
     'g-north':['arm',red,'customs'],'g-south':['mail',brass,'parcel'],

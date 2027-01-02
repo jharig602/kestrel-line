@@ -1,3 +1,4 @@
+import {approachFinish} from './approachFinish.js';
 import {exposedMaterials} from './exposedMaterials.js';
 import {fillBasins,puddleReflection,soakHollows} from './puddles.js';
 import {MOST_SHOWN,showing, over} from './apertures.js';
@@ -88,6 +89,12 @@ export const U = {
 
 const list = (a) => a.map((v) => Number(v).toFixed(2)).join(',');
 const HEAD = /* glsl */`
+#ifdef ROAD_JOIN
+varying float vJoin;
+#endif
+#ifdef APPROACH
+varying vec2 vApproach;
+#endif
 uniform vec4 uWindow; uniform sampler2D uVis; uniform sampler2D uLamp; uniform sampler2D uDetail; uniform sampler2D uCloud;
 uniform vec2 uSettled; uniform vec4 uYear,uClimate,uSky,uStorm,uFront; uniform float uGrade, uNight, uSurvey, uRegionID; uniform vec2 uSize; uniform vec4 uMe; uniform vec4 uBeam; uniform vec3 uTorch; uniform vec4 uTubes; uniform vec4 uFlash[${FLASHES}]; uniform float uTerrain; uniform float uDim; uniform float uTime;
 uniform vec2 uFocus; uniform vec4 uHaze; uniform float uIn; uniform float uLid; uniform sampler2DArray uMat; uniform float uLayer;
@@ -561,9 +568,15 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
             *smoothstep(12.,14.,vW.z)*(1.-smoothstep(99.,102.,vW.z));
           float yard=(1.-smoothstep(.9,4.6,uSize.y-vW.z+1.3*(big-.5)))
             *smoothstep(182.,186.,vW.x)*(1.-smoothstep(243.,246.,vW.x));
-          port=1.;
-          pave=max(quay,yard)*(1.-smoothstep(.13,.35,max(marks.r,marks.g))*marks.a);
+          pave=max(quay,yard);
+          port=pave;
+          pave*=1.-smoothstep(.13,.35,max(marks.r,marks.g))*marks.a;
         }
+        // Feather the first metres of road into the same asphalt on
+        // both sides. Keep the interior and the exit stencils intact.
+        #ifdef ROAD_JOIN
+          if(base==1.||base==5.||base==0.)pave=max(pave,vJoin*(1.-smoothstep(.2,.46,max(marks.r,marks.g))*marks.a));
+        #endif
       #else
         pave=smoothstep(.03,.89,-vFaceUV.y+.35*(mid-.5))*step(vFaceUV.y,-.001);
         port=smoothstep(1.02,1.25,-vFaceUV.y);
@@ -579,10 +592,14 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
         stone*=clamp(.83+.32*mid+.79*(grit.a-.5)+.48*(fleck.a-.5),.46,1.58);
         stone*=1.-.29*joint*port;
         stone*=1.-.23*uClimate.x;
-        float weight=pave*(1.-.46*uYear.z);
+        // Worn chips catch light even where glare hides the larger cracks.
+        float chipField=texture2D(uDetail,vW.xz*.83+driftUV*.19).r;
+        stone*=.72+.56*chipField;
+        float weight=pave*(1.-mix(.22,.46,port)*uYear.z);
         a.rgb=mix(a.rgb,stone,weight);
         kSlope=mix(kSlope,.21*vec2(grit.a-fleck.a,grit.a-.5),weight);
         kRough=mix(kRough,.78,weight);
+        ${approachFinish}
       }
     }
   #endif
@@ -1373,6 +1390,17 @@ const FOG = /* glsl */`
   // texture used for interaction, beams, actors and roof removal untouched.
   vec2 edge = seen * mix(vec2(.7),vec2(1.),smoothstep(vec2(0.),vec2(.85),seen));
   c = mix(mix(hidden, dimmed, edge.g), c, edge.r*uDim);
+  // The tactical mask clamps to the last playable texel. Fade its
+  // stretched stripes into soft ambient light on scenery alone. Actors,
+  // rooms, interactables and the actual visibility lookup are unchanged.
+  #if defined(EXTERIOR) || defined(APPROACH) || defined(SWAY) || defined(STONE)
+    vec2 offMap=max(-vW.xz,vW.xz-uSize);
+    float rimBlend=smoothstep(.0,3.6,max(offMap.x,offMap.y))*(1.-uIn);
+    vec3 ambientEdge=gl_FragColor.rgb*vec3(.84,.88,.93);
+    c=mix(c,ambientEdge,rimBlend);
+    seen.g=mix(seen.g,1.,rimBlend);
+    v=mix(v,.84,rimBlend);
+  #endif
   // Ground fog: lies low, thickens with distance, and glows where a lamp is in it.
   // People are never fogged. This is weather, and the server has already decided who you see.
   float far = smoothstep(5.0, 30.0, distance(vW.xz, uFocus)), low = exp(-max(vW.y-uGrade, 0.) * .62);
@@ -1450,10 +1478,16 @@ export function surface(mat, { lamp, fogged = true, ground = null, country = 0, 
     if(country===2 && banks)s.uniforms.uBankShape=banks;
     Object.assign(s.uniforms, U, { uLamp: lamp, uDim: dim, uLayer: { value: layer }, uLid: lid }, ground ? { uBase: ground.base, uSnow: ground.snow, uMarks: { value: marks }, uHasPool:{value:ground.pool?1:0}, uPool:ground.pool||ground.base, uLines:ground.lines, uRegion:ground.region, uStorey:ground.storey } : {});
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec2 vFaceUV;\n#ifdef RIM\nvarying vec3 vP; varying float vKind;\n#endif\n#ifdef ROOF\nvarying vec2 kColour;\n#endif\n#ifdef SWAY\nuniform float uTime; uniform vec4 uStorm,uFront;\n#endif')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec2 vFaceUV;\n#ifdef ROAD_JOIN\nattribute float roadJoin; varying float vJoin;\n#endif\n#ifdef APPROACH\nattribute vec2 approach; varying vec2 vApproach;\n#endif\n#ifdef RIM\nvarying vec3 vP; varying float vKind;\n#endif\n#ifdef ROOF\nvarying vec2 kColour;\n#endif\n#ifdef SWAY\nuniform float uTime; uniform vec4 uStorm,uFront;\n#endif')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef ROOF
         kColour = uv;
+        #endif
+        #ifdef APPROACH
+        vApproach=approach;
+        #endif
+        #ifdef ROAD_JOIN
+        vJoin=roadJoin;
         #endif
         #ifdef RIM
         vP = position; vKind = uv.x;
@@ -1596,6 +1630,8 @@ export class Builder {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    if(this.roadJoin)g.setAttribute('roadJoin',new THREE.Uint8BufferAttribute(this.roadJoin,1,true));
+    if(this.approach)g.setAttribute('approach',new THREE.Float32BufferAttribute(this.approach,2));
     g.setIndex(this.i);
     return g;
   }

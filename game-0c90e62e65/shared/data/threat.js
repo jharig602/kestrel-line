@@ -3,7 +3,7 @@ import { RAID } from '../tuning.js';
 import { makeRng } from '../core/rng.js';
 
 export const BOSSES = { registrar: 'The Registrar', concierge: 'The Concierge', warden: 'The Tunnel Warden',
-  switcher:'The Switchman', reed:'Reed Vale', flint:'Flint Vale', forester:'The Forester', assay:'The Assayer', echo:'Echo', provost:'The Provost', motorman:'The Motorman' };
+  switcher:'The Switchman', reed:'Reed Vale', flint:'Flint Vale', forester:'The Forester', assay:'The Assayer', echo:'Echo', provost:'The Provost', floorwalker:'The Floorwalker', motorman:'The Motorman' };
 
 // Keep story targets on their quest maps. The other five crews travel
 // clockwise every three real days. Freeze the selection at raid creation.
@@ -13,7 +13,7 @@ export const tourDays=3*86400000;
 // Invert the patrol schedule for the checklist without building eight maps.
 export function bossLocation(id,now=Date.now()){
   const i=crews.findIndex(ids=>ids.includes(id));
-  if(i<0)return {registrar:'checkpoint',concierge:'resort',warden:'tunnels',provost:'garrison',motorman:'tram'}[id];
+  if(i<0)return {registrar:'checkpoint',concierge:'resort',warden:'tunnels',provost:'garrison',motorman:'tram',floorwalker:'mall'}[id];
   return circuit[(i+Math.floor(now/tourDays))%circuit.length];
 }
 export function patrol(def,now=Date.now()){

@@ -50,6 +50,7 @@ export function comeAgain(raid, people) {
   const { x, y, z } = seat.actor, { leader, orders, leaveAt, squad, home } = seat; removeBot(raid, seat);
   const bot = spawnBot(raid, 'contractor', { x, y, z }, squad, { leader, home, level: r.level, name: r.name, face: r.face, grade: RIVAL.GRADE, fit: (inv) => dress(inv, r) });
   if (orders !== undefined) bot.orders = orders; if (leaveAt !== undefined) bot.leaveAt = leaveAt;
+  if(r.gun)for(const it of everyItem({inv:bot.actor.inv}))if(it.uid===r.gun.uid)it.trophy={uid:it.uid,rival:player.profileId};
   bot.rival = { id: r.id, profileId: player.profileId, side: player.side, gun: r.gun?.uid || null, bounty: bountyOf(r) }; raid.rival = bot;
   return { bot, player, r: shown(r) };
 }

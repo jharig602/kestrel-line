@@ -12,7 +12,7 @@ for(const id of mapIds()){
   assert.deepEqual([m.w,m.h],regions[id].slice(0,2),id+' briefing dimensions');
   assert.equal(nav.open.length,nav.walk.reduce((n,i)=>n+i,0),id+' stranded cells');
   for(const p of [...m.spawns,...m.extracts])assert(nav.main[indexOf(nav,p.x,p.y,p.z||0)],id+' '+p.id);
-  assert(m.land.sites.length>=(['garrison','tram'].includes(id)?4:7) && /* a small town behind a wall */ m.land.sites.length<=20);
+  assert(m.land.sites.length>=(['garrison','tram','mall'].includes(id)?4:7) && /* a small town behind a wall */ m.land.sites.length<=20);
   // Include the links inside the legacy districts and their service roads.
   if(!m.land.entries)for(const {kind,points} of m.land.lines){
     if(kind==="water"||kind==="alcove")continue;
@@ -25,7 +25,7 @@ for(const id of mapIds()){
     }
   }
   // Hawksgate's streets are laid out by the town itself.
-  const turn=id==='mill',mask=['garrison','tram'].includes(id)?[]:turn?roadMask(id,m.h,m.w):roadMask(id,m.w,m.h);
+  const turn=id==='mill',mask=['garrison','tram','mall'].includes(id)?[]:turn?roadMask(id,m.h,m.w):roadMask(id,m.w,m.h);
   for(let i=0;i<mask.length;i++){
     const x=i%m.w,y=Math.floor(i/m.w);
     if(x<m.land.W&&(turn?y>=m.h-m.land.H:y<m.land.H))continue;

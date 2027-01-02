@@ -1,3 +1,4 @@
+import { treatmentHint, autoHeal } from '../../shared/sim/triage.js';
 import { nextRepack } from '../../shared/items/repack.js';
 import { objectiveHud } from './objectiveHud.js';
 import { cap } from './padGlyph.js';
@@ -251,7 +252,11 @@ export function makeHud(root, fieldKit) {
       const aches = !(me.pain > 0) && !s.practice && troubles({ parts: hl }, !!(me.weapon && weapon(me.weapon.id)?.sidearm)).length > 0 && painkillers(s.inv);
       if (aches) tags.push([(s.key?.('heal') ? 'Hold '+s.key('heal') : touchLayout ? 'Pills' : 'J')+' for painkillers', 'key']);
       const heal = s.key?.('heal') || (touchLayout ? 'Heal' : 'H');
-      if (hurt) tags.push([heal+' to treat', 'key']);
+      if (hurt) {
+        const missing=treatmentHint({parts:hl},s.inv);
+        if(missing)tags.push([missing,'warn']);
+        if(!missing||autoHeal({inv:s.inv},{parts:hl}))tags.push([heal+' to treat','key']);
+      }
       else if (Math.min(me.food, me.water) < NEEDS.LOW) tags.push([(s.key?.('heal') || touchLayout ? heal : 'E')+(me.water <= me.food ? ' to drink' : ' to eat'), 'key']);
       // Injury badges have a separate row so activity notices cannot hide them.
       const priority={bad:0,key:1,warn:2,good:3};

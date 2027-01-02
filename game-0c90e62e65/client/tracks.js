@@ -1,8 +1,9 @@
 // What the host says is on the ground in front of you (server/tracks.js). The renderer draws the list: {x,y,z,dir,kind:'step'|'blood',deep,fade}, fade from 0, fresh, to 1, gone.
 const MOST = 400;
 export function readTracks(list, m, now) {
-  for (const t of list) t.rate = m.fill / 1000;
-  for (const [kind, x, y, z, dir, deep, fade] of m.tracks) list.push({ x, y, z, dir, kind: kind ? 'blood' : 'step', deep, fade, rate: m.fill / 1000, at: now });
+  ageTracks(list,now);
+  for (const t of list) t.rate = (t.fixed||m.fill) / 1000;
+  for (const [kind, x, y, z, dir, deep, fade, fixed] of m.tracks) list.push({ x, y, z, dir, kind: kind ? 'blood' : 'step', deep, fade, fixed, rate: (fixed||m.fill) / 1000, at: now });
   if (list.length > MOST) list.splice(0, list.length - MOST);
   return list;
 }

@@ -1,7 +1,8 @@
 import { incline } from '../../shared/sim/anatomy.js';
 import { markOn, levelAt, tooWild } from './marks.js';
 import {flightAt} from '../../shared/world/flights.js';
-import { recognition, overlaps } from '../../shared/world/controls.js';
+import {DARK_PATROL} from '../../shared/tuning.js';
+import { unpowered, recognition, overlaps } from '../../shared/world/controls.js';
 import { recognitionRate } from './camouflage.js';
 import { itemDef } from '../../shared/items/registry.js';
 /**
@@ -1493,6 +1494,24 @@ function canTopUp(raid, bot) {
     (m.actor.weapon?.reloading > 0 || m.reloadTick === raid.world.tick));
 }
 
+// Pair active guards by stable spawn order. Keep patrols within their post,
+ // leave an engaged guard alone, and use normal pathfinding through doorways.
+export function darkPatrol(raid,bot,t) {
+  const a=bot.actor,w=a.weapon,off=unpowered(raid.map,a);
+  if(w?.mods?.light) {
+    w.dark=!off;
+    w.lit=off?'on':'aim';
+  }
+  if(!off||bot.target||bot.job||!canScan.has(bot.state)||t<(bot.pairCheck||0))return;
+  bot.pairCheck=t+DARK_PATROL.CHECK;
+  const guards=raid.bots.filter(b=>b.kind==='guard' && b.squad===bot.squad && !b.gone && b.actor.alive && !isDown(b));
+  const i=guards.indexOf(bot);
+  if(i<1||!(i%2))return;
+  const leader=guards[i-1],goal=leader.actor;
+  if(goal.z===a.z && gap(a,goal)>DARK_PATROL.REGROUP)
+    go(raid,bot,{x:goal.x,y:goal.y,z:goal.z},'investigate');
+}
+
 /** One tick of one bot. Returns its command. */
 export function driveBot(raid, bot) {
   const a = bot.actor, t = now(raid), dt = SIM.DT;
@@ -1519,6 +1538,7 @@ export function driveBot(raid, bot) {
       if (raid.players.size && !bot.job) glints(raid,bot,spots(raid,bot),THINK_EVERY,investigate,hostile);
     }
     decide(raid,bot);
+    if(bot.kind==='guard')darkPatrol(raid,bot,t);
   }
 
   const w = a.weapon, def = w && weapon(w.id);

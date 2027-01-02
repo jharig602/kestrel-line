@@ -11,10 +11,10 @@
  * determinism by running the same command stream twice and comparing bit for bit.
  */
 
-import { MOVE, BODY, SIM } from '../tuning.js';
+import { MOVE, BODY, SIM, REST_GUN } from '../tuning.js';
 import { STANCE, STANCE_SPEED } from './actor.js';
 import { BTN, held } from './commands.js';
-import { isOpaque } from './materials.js';
+import { isOpaque, MAT } from './materials.js';
 import { castRay, circleFits, resolveCircle } from './grid.js';
 import { wrapAngle, angleDelta } from '../core/mathx.js';
 
@@ -82,7 +82,18 @@ export function stepActor(actor, cmd, grid, dt = SIM.DT) {
     return actor;
   }
 
-  actor.aim = wrapAngle(cmd.aim); actor.aiming = !!held(cmd, BTN.ADS);
+  actor.aiming = !!held(cmd, BTN.ADS);
+  const still = actor.aiming && actor.weapon && !actor.fallen && !actor.health?.down &&
+    actor.stance!==STANCE.PRONE && !cmd.mx && !cmd.my && Math.hypot(actor.vx,actor.vy)<REST_GUN.MAX_SPEED;
+  // Aiming away from the sill breaks contact after the last supported step.
+  const support = angle => {
+    const hit=castRay(grid,actor.x,actor.y,Math.cos(angle),Math.sin(angle),REST_GUN.REACH);
+    return hit.hit && (hit.mat===MAT.LOW || hit.mat===MAT.GLASS);
+  };
+  const turn=REST_GUN.TURN*dt;
+  actor.aim=wrapAngle(still && support(actor.aim)
+    ? actor.aim+Math.max(-turn,Math.min(turn,angleDelta(actor.aim,cmd.aim))) : cmd.aim);
+  actor.rested=!!still && support(actor.aim);
 
   // --- stance ------------------------------------------------------------------
   const want = requestedStance(cmd);

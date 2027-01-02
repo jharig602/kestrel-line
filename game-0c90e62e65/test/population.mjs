@@ -6,7 +6,7 @@ import { navFor, indexOf, findPath } from '../server/ai/nav.js';
 import { RAID, SQUAD } from '../shared/tuning.js';
 import { itemDef } from '../shared/items/registry.js';
 
-const headcount = { checkpoint:[6,8], tram:[2,4], freight:[8,11], mill:[8,12], blackpine:[9,13], resort:[9,12], quarry:[8,10], garrison:[8,10], relay:[10,12], tunnels:[7,12] };
+const headcount = { checkpoint:[6,8], tram:[2,4], mall:[10,13], freight:[8,11], mill:[8,12], blackpine:[9,13], resort:[9,12], quarry:[8,10], garrison:[8,10], relay:[10,12], tunnels:[7,12] };
 for(const id of mapIds()){
   const [least,most]=headcount[id],seen=new Set();
   for(let seed=1;seed<=200;seed++)seen.add(roll(loadMap(id),seed));

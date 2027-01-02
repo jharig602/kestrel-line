@@ -1,3 +1,4 @@
+import {mayChoose} from '../../shared/data/hawks.js';
 import {factionBadge} from './factionBadge.js';
 import { scaleEquippedArt } from './equipmentGrid.js';
 import {symbol} from './navigation.js';
@@ -19,7 +20,8 @@ export function stationPage(title, back, ...content) {
 // Use the same briefing, live vitals, cooldowns and squad actions as the raid
 // planner. The key art is scenery. The equipment shown here comes from the save.
 export function lobby({ lineup,p,lvl,gun,selected,sq,scavSquad,panel,briefing,inspect,gunsmith,links,actions,starts,openTask }) {
-  const side=p.faction==='hawk'?'Hawk':'Viper';
+  const choosing=mayChoose(p);
+  const side=choosing?'Contractor':p.faction==='hawk'?'Hawk':'Viper';
   const { local:active,localOffers:available,anywhere,access }=selected;
   const job = active[0] || anywhere[0] || available[0] || selected.anyOffers[0];
   const locked = !(scavSquad?access.scav:access.contractor).open;
@@ -44,7 +46,7 @@ export function lobby({ lineup,p,lvl,gun,selected,sq,scavSquad,panel,briefing,in
         summary),
       h('aside.ready-rail',{},
         h('div.rail-body',{},h('section.ready-pack',{},
-          h('header',{},factionBadge(scavSquad?'Weasel':side),h('div',{},h('small',{},scavSquad?'Weasel · Borrowed kit':side+'   /   '+rankOf(lvl)+'   ·   Lv '+lvl),h('strong',{},p.name))),
+          h('header',{},!choosing&&factionBadge(scavSquad?'Weasel':side),h('div',{},h('small',{},scavSquad?'Weasel · Borrowed kit':side+'   /   '+rankOf(lvl)+'   ·   Lv '+lvl),h('strong',{},choosing?'Choose your side':p.name))),
           weapon,!scavSquad&&h('div.ready-tools',{},gear,inspect,gun && h('button',{onclick:gunsmith},'Gunsmith'))),
         h('section.ready-go',{},actions)),
         h('section.ready-go.raid-starts',{},starts))),

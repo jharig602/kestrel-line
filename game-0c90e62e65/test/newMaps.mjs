@@ -7,9 +7,9 @@ import {QUESTS,SCAV_QUESTS} from '../shared/data/quests.js';
 import {taskPin} from '../client/ui/courier.js';
 import {assignments} from '../server/longRoutes.js';
 import {plans} from '../shared/world/maps/plans.js';
-assert.equal(mapIds().length,10);
+assert.equal(mapIds().length,11);
 for(const id of mapIds()){
- if(!loadMap(id).land?.entries||id==='tram')continue; // one building, test/tramDepot.mjs
+ if(!loadMap(id).land?.entries||['tram','mall'].includes(id))continue; // one building, test/tramDepot.mjs
  const m=loadMap(id),n=navFor(m),door=new Map();
  const main=p=>n.main[indexOf(n,p.x,p.y,p.z||0)];
  for(const p of m.land.entries)if(main(p))door.set(p.k,(door.get(p.k)||0)+1);

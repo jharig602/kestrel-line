@@ -291,6 +291,38 @@ trams('curtains','maren',4,'s4','Curtains',
   'Every night to the Old Platform, and never on the sheet. There is a strap in it put up low enough for a child to hold.',
   search('paint'),search('tram-17'),search('archive'));
 
+// The last night of the thirty children. The last clue is at the platform
+// even on nights when the train never stops here.
+const lantern=district('mall');
+lantern('window-coats','vessel',8,'line05','Made to Measure',
+  'Search the big window in the Department Store in the north-west. Then call at the Tailor, across the West Arcade, for the order book.',
+  'Thirty coats in that window. Every hem turned up, with room to let it down again.',
+  search('store'),search('tailor'));
+lantern('toy-bill','marchetti',8,'line05','One Receipt',
+  'Try the Toy Shop beside the north entrance. Follow the work order upstairs to the Toy Workshop above Furniture Hall.',
+  'One bill for thirty toys. They each chose their own. Somebody made a list in crayon.',
+  search('toys'),search('toyworks'));
+lantern('matinee','ridgeway',8,'line05','The Late Matinée',
+  'Search the Cinema Foyer east of the north entrance. Take the stairs there and look through the Lantern Cinema above.',
+  'Thirty seats taken. The ticket girl drew stars on the stubs so they could see them in the dark.',
+  search('foyer'),search('cinema'));
+lantern('lights-low','halvard',8,'line05','A Light Left On',
+  'Go down from Furniture Hall to the Night Shelter. Search it, then restore the power in the Ice Plant next door.',
+  'Thirty little beds, turned down and empty. They left together, before the ice had set.',
+  search('shelter'),restore('iceplant'));
+lantern('last-trace','vessel',8,'line05','All Aboard',
+  'Find the list in the Security Office above Goods Hall. Cross the Winter Garden and walk north to Arcade Halt.',
+  'Train 217. Thirty on, thirty off at the far end. The conductor knew them all by name.',
+  search('security'),visit('garden'),visit('halt'));
+lantern('last-orders','maren',8,'s8','Last Orders',
+  'Search the Food Market in the north-east, then take the stairs by the cinema to the Food Court above the market.',
+  'A bag of rolls, an apple and a flask for each of them. A long way to go.',
+  search('market'),search('foodcourt'));
+lantern('cold-store','maren',8,'s8','Cold Store',
+  'Check the lorries in the Goods Yard, east of the shops. Search Goods Hall through the dock doors and go downstairs to the Goods Cellar.',
+  'No more deliveries after midnight. Even the driver went with them.',
+  search('yard'),search('goods'),search('cellar'));
+
 export const districtJobs=jobs;
 
 // A second main story advances alongside Train 217. Keep its numbering,

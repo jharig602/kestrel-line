@@ -60,6 +60,18 @@ export function crewPosts(map, bosses, guards, rng) {
 export const chiefOf = (raid, bot) => raid.bots.find((b) => b.kind === 'boss' && b.squad === bot.squad && b.actor.alive);
 /** The boss moves on to another part of the building, and everybody who is not busy goes along. */
 export function moveOn(raid, bot, t) {
+  if (bot.home.id==='floorwalker') {
+    // Finish each leg before changing floors again. The guard ring is rebuilt
+    // at the new destination, so the whole detail takes the stairs.
+    if (bot.actor.z!==bot.home.z || gap(bot.actor,bot.home)>6) return;
+    const tour=['store','fashion','cinema','foodcourt','security','goods','cellar','iceplant','shelter','furniture','garden'];
+    const id=tour[(tour.indexOf(bot.home.area.id)+1)%tour.length];
+    const room=raid.map.zones.find(q=>q.id===id), area={...room,street:false,floors:[room.z]};
+    const at=roomIn(raid.map,area,raid.rng,room.z);
+    bot.roundAt=t+raid.rng.range(...RAID.HAUNT.ROUND);
+    if(at){bot.home={...bot.home,...at,area};gather(raid,bot)}
+    return;
+  }
   const area = bot.home.area, away = raid.rng.chance(RAID.HAUNT.STAIRS) ? null : bot.actor.z, at = roomIn(raid.map, area, raid.rng, area.floors.includes(away) ? away : null);
   bot.roundAt = t + raid.rng.range(...RAID.HAUNT.ROUND); if (!at) return;
   bot.home = { ...bot.home, x: at.x, y: at.y, z: at.z }; gather(raid, bot);
@@ -69,7 +81,7 @@ export function gather(raid, boss) {
   const h = boss.home, men = raid.bots.filter((b) => b !== boss && (b.kind === 'guard' || b.kind === 'boss') && b.home && b.squad === boss.squad && b.actor.alive);
   men.sort((a, b) => (b.kind === 'boss') - (a.kind === 'boss')); const second = men[0]?.kind === 'boss' && !h.forest ? ring(raid.map, indoors(h.area), h, 1, raid.rng) : [];
   const spots = h.forest ? around(raid, h, men.length) : [...second, ...ring(raid.map, h.area, h, men.length - second.length, raid.rng, second)];
-  men.forEach((b, i) => { if (spots[i]) b.home = { ...b.home, x: spots[i].x, y: spots[i].y, z: spots[i].z }; });
+  men.forEach((b, i) => { if (spots[i]) b.home = { ...b.home, area:h.area, x: spots[i].x, y: spots[i].y, z: spots[i].z }; });
 }
 /** The same in the open, where there are no walls to keep to. */
 function around(raid, at, n) {

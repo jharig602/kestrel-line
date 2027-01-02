@@ -645,3 +645,27 @@ export function detonation(tag, pan, strength) {
     soft.gain.setTargetAtTime(1, t+.18, .44);
   }
 }
+
+// The distant whistle carries to the entire district. Brake shoes and the
+// compressor are local to the platform. Use the effects bus and its limiter.
+export function railSound(kind,phase,distance){
+  if(!ac||ac.state!=='running')return;
+  const t=ac.currentTime,near=Math.max(0,1-distance/55);
+  if(phase==='approach'||phase==='leaving'){
+    const p=place(0,.18+.23*near,2100+near*2500,.4,soft);
+    if(kind==='train'){
+      for(const f of [243,316,413]){
+        hiss(t,2.6,{type:'bandpass',f:f*.96,f2:f,q:31,g:.77,a:.23},p);
+        tone(t+.07,2.32,f,f*.984,.076,p,'triangle');
+      }
+      hiss(t,2.75,{f:1570,f2:350,g:.075,a:.29},p);
+    }else for(const delay of [0,.24])for(const f of [1116,1682,2391])tone(t+delay,.95,f,f*.999,.073,p);
+  }
+  if(!near)return;
+  const p=place(0,.55*near,3370,.15,soft);
+  if(phase==='standing')hiss(t,1.7,{type:'bandpass',f:2040,f2:590,q:.93,g:.26,a:.08},p);
+  if(phase==='moving'||phase==='leaving'||phase==='approach'){
+    hiss(t,1.35,{f:158,g:.7,a:.08},p);
+    for(const d of [0,.141,.59,.731])hiss(t+d,.17,{type:'bandpass',f:580,f2:151,g:.34},p);
+  }
+}

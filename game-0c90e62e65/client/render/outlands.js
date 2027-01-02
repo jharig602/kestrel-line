@@ -1,26 +1,41 @@
 // Exterior scenery only. Distances are measured outwards from a map side.
 // Curves begin tangent to the last stretch of paving on the playable deck.
 import {bandAt} from '../../shared/world/border.js';
+import {roadZ} from './valley.js';
 import {roll} from './wild.js';
 
 const roads={
  garrison:[['N',100.5,9,-1],['S',100.5,9,1],['E',68.5,9,-1],['W',68.5,9,1]],
- checkpoint:[['N',131.5,5,1],['S',127.5,7,-1]],
+ checkpoint:[['N',130.5,7,1],['S',127.5,7,-1]],
  freight:[['S',67.5,7,1],['E',143.5,3,-1],['W',145.5,7,1]],
- mill:[['N',34.5,5,-1],['N',138.5,5,1],['E',72.5,7,1],['S',42.5,7,1],['S',114.5,5,-1],['W',79.5,9,-1]],
- resort:[['S',98.5,9,1]],relay:[['W',85.5,5,-1]]
+ mill:[['N',34.5,7,-1],['N',138.5,7,1],['E',72.5,7,1],['S',42.5,7,1],['S',114.5,7,-1],['W',79.5,9,-1]],
+ resort:[['S',98.5,9,1]],relay:[['W',85.5,7,-1]]
 };
 const bend=d=>.012*d*d/(1+.026*d);
 const smooth=x=>Math.min(1,Math.max(0,x))**2*(3-2*Math.min(1,Math.max(0,x)));
-export function approach(map,x,y){
+export function approach(map,x,y,profile,reach=1){
  let best=20;
+ if(map.id==='checkpoint'&&(x<=reach||x>=map.w-reach)){
+   const offset=y-roadZ(x);
+   best=Math.min(best,Math.abs(offset)-4.6);
+   if(profile){profile.offset=offset;profile.width=9.2;}
+ }
  for(const [side,centre,width,sign] of roads[map.id]||[]){
    const d=side==='N'?-y:side==='S'?y-map.h:side==='E'?x-map.w:-x;
-   if(d< -1)continue;
+   if(d< -reach)continue;
    const a=side==='N'||side==='S'?x:y;
-   best=Math.min(best,Math.abs(a-centre-sign*bend(Math.max(0,d)))-width*.5);
+   const offset=a-centre-sign*bend(Math.max(0,d)),edge=Math.abs(offset)-width*.5;
+   if(edge<best){
+     best=edge;
+     if(profile){profile.offset=offset;profile.width=width;}
+   }
  }
  return best;
+}
+// The first road knot may be several metres inside the boundary. Fill
+// that short gap visually, without touching the host's surface cells.
+export function atEntrance(map,x,y){
+ return Math.min(x,y,map.w-x,map.h-y)<4.5 && approach(map,x,y,null,4.5)<0;
 }
 export function yard(map,x,y){
  return map.id==='freight'&&(y>11&&y<103&&(x<=1||x>=map.w-1)||y>=map.h-1&&x>182&&x<246);
@@ -62,12 +77,21 @@ export function outskirts(map,b,hash,sample){
     if(s===sign&&d%12===4){
       const a=p.h+4.33;
       box(x,p.h-.27,y,.17,4.72,.17,wood);
-      box(x,a-.24,y,.92,.12,.92,metal);
-      for(const v of sides)box(x+v*.3,a-.12,y,.13,.29,.13,dark);
+      const along=side==='N'||side==='S';
+      box(x,a-.24,y,along?1.42:.16,.12,along?.16:1.42,metal);
+      for(const end of sides){
+        const dx=along?end*.57:0,dy=along?0:end*.57;
+        rod([x,a-.79,y],[x+dx,a-.22,y+dy],.054,metal);
+        box(x+dx,a-.12,y+dy,.099,.225,.099,'#96a9a0');
+      }
+      box(x,a-.27,y,.21,.063,.21,dark);
       if(last){
         const [X,A,Y]=last;
-        const mid=[(x+X)/2,(a+A)/2-.52,(y+Y)/2];
-        rod(last,mid,.034,dark);rod(mid,[x,a,y],.034,dark);
+        for(const end of sides){
+          const dx=along?end*.57:0,dy=along?0:end*.57;
+          const at=t=>[X+(x-X)*t+dx,A+(a-A)*t+.084-2.1*t*(1-t),Y+(y-Y)*t+dy];
+          for(let i=0;i<6;i++)rod(at(i/6),at((i+1)/6),.026,dark);
+        }
       }
       last=[x,a,y];
     }else{
@@ -185,7 +209,11 @@ export function exteriorPlant(map,wild,hash,X,Y,up,wet,d,lane){
  // thin grass, leaving the silhouettes of warning signs unobstructed.
  const patch=roll(X*.32,Y*.23)+.36*roll(Y*.69,X*.48);
  if(belt||lane<1.9||d<2.7){
-   if(k<.43+patch*.29)wild.add('grass',X,Y,up-.024,{size:.78+r*.97,tall:.56+s*.62});
+   const swale=roll(X*1.54+19,Y*1.31-67);
+   if(k<.48+patch*.32+swale*.25){
+     const size=.66+r*.64+.31*swale;
+     wild.add('grass',X,Y,up-.024,{size,tall:size*(.42+s*.34)});
+   }
    return;
  }
  if((sites(map)[id]||[]).some(([x,y])=>Math.abs(x-X)<7&&Math.abs(y-Y)<5))return;
@@ -195,7 +223,10 @@ export function exteriorPlant(map,wild,hash,X,Y,up,wet,d,lane){
  }
  const grove=id==='blackpine'||id==='resort';
  if(!front&&d>3.8&&patch>-.32&&k<(grove?.15:.102)+patch*.08){
-   wild.tree(X,Y,up-.16,true);
+   // Use the full branch and leaf meshes where the raid camera can
+   // approach a crown. Keep the lighter groves for the distant hills.
+   wild.tree(X,Y,up-.16,d>9+r*4);
+   if(d<13&&s<.63)wild.add('juniper',X,Y,up-.043,{size:.8+r*.62,tall:.64+r*.37});
  }else if(k<(d>17?.15:.43)+patch*.14){
    const kind=s<.25?'stone':s<.54?'grass':s<.8?'juniper':'thicket';
    const size=.71+1.29*r;

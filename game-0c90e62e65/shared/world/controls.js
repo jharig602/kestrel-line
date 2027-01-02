@@ -75,6 +75,15 @@ export function fixtures(map) {
   }
   for (const d of doors) d.depth=.20; // matches the physical shutter ribs
   for (const obj of [...doors,...panels]) byId.set(obj.id,obj);
+  if (map.id==='mall') {
+    // A shutter with a release bar on the vault side. Locate the two fixtures
+    // geometrically so an extra doorway never changes which circuit is wired.
+    const vault=map.zones.find(q=>q.id==='vault'), plant=map.zones.find(q=>q.id==='iceplant');
+    const gate=doors.find(d=>d.z===vault.z&&d.horizontal&&d.y===vault.y1+.5&&d.x>vault.x0&&d.x<vault.x1);
+    gate.key='pass-mall-bank';
+    const main=panels.find(p=>p.z===plant.z&&p.x>plant.x0&&p.x<plant.x1&&p.y>plant.y0&&p.y<plant.y1);
+    main.serviceExit=true;
+  }
   const layout = {doors,panels,byId};
   layouts.set(map,layout);
   return layout;
@@ -127,8 +136,10 @@ export function recognition(map,target,daylight) {
 
 export function raidMap(baseMap) {
   const floors=baseMap.floors.map(f=>({...f,walls:{...f.walls}}));
-  return {...baseMap,baseMap,floors,grid:floors[0].walls,fixtures:fixtures(baseMap),
+  const live={...baseMap,baseMap,floors,grid:floors[0].walls,fixtures:fixtures(baseMap),
     changed:new Set(),powerCuts:0,outage:null,revision:0};
+  if(baseMap.id==='mall')for(const d of live.fixtures.doors)if(d.key)setControl(live,d,true);
+  return live;
 }
 
 // Copy only a touched floor. The cached survey, other raids and warm-up

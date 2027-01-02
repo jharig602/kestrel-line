@@ -1,3 +1,4 @@
+import {outdoors} from './murk.js';
 /**
  * A team of contractors was fighting somebody, and now they cannot see them. What they do about it. It is the same whoever it
  * was: you, a scavenger or another team. Written here as if it were you.
@@ -30,7 +31,7 @@ export function bleedOn(raid, p) {
   if (!worst) return;
   const list = raid.blood ||= [], last = p.dripped, every = worst === BLEED.HEAVY ? HUNT.DRIPS[1] : HUNT.DRIPS[0];
   if (last && last.z === a.z && gap(last, a) < every) return;
-  p.dripped = { x: a.x, y: a.y, z: a.z, at: now(raid), who: a.id, squad: p.conn ? null : p.squad, deep: worst === BLEED.HEAVY ? 1 : 0.45, filled: raid.filled || 0 }; list.push(p.dripped);
+  p.dripped = { sheltered: !outdoors(raid.map,a), x: a.x, y: a.y, z: a.z, at: now(raid), who: a.id, squad: p.conn ? null : p.squad, deep: worst === BLEED.HEAVY ? 1 : 0.45, filled: raid.filled || 0 }; list.push(p.dripped);
   if (list.length > HUNT.KEEP) list.splice(0, list.length - HUNT.KEEP);
 }
 

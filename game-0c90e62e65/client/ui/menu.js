@@ -921,7 +921,9 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             h('button',{onclick:openKitSettings,title:'How much Kit up packs and Unpack leaves on you'},'Kit settings')),
           !scavSquad && (p.insureCost || hasCoverage) && knows(p, 'marchetti') && h('button.ins', { title:'Pay once per item. Coverage lasts until loss. Insure returned gear again.', disabled: !p.insureCost, onclick: () => want('insure', {}, 'cash') }, !p.insureCost && insuranceMark(), p.insureCost ? `Insure gear · ${mk(p.insureCost)}` : 'Insured until lost'),
         ],
-        starts:[
+        starts:mayChoose(p)?[
+          h('button.start.choose-side',{onclick:()=>askSide(true)},h('b',{},'Choose your side'),h('span',{},'Viper or Hawk · Before your first raid'))
+        ]:[
           sq ? squadGo(sq, { act: squadDo, shut: scavSquad ? !access.scav.open : !access.contractor.open, now: mailNow }) : h('button.start', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Deploy as '+ownSide()), h('span', {}, access.contractor.open?'Your own kit · Lv '+lvl:'Locked · Check map tasks')),
           !solo && !sq && h('button.start.lan', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it')),
           !sq && h('button.start.scav', { disabled: !access.scav.open || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Deploy as Weasel'), h('span', {}, coatLine())),
@@ -1144,8 +1146,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   const nextMeet = () => TRADERS.find((t) => !knows(p, t.id) && t.meet.of.every((id) => knows(p, id)));
   /** Somebody new knows your name. Said once, in the words of whoever vouched for you. */
   /** A new game: Viper or Hawk, before anything else. Closed without an answer, it is asked again next time. */
-  function askSide() {
-    if (!p || box || asked === p.token || dom.style.display === 'none' || !mayChoose(p)) return;
+  function askSide(manual=false) {
+    if (!p || box || (!manual && asked === p.token) || dom.style.display === 'none' || !mayChoose(p)) return;
     asked = p.token;
     modal(sideChoice(async (side) => { const r = await want('side', { side }, 'good'); if (!r.err) { closeModal(); note('You are a ' + ownSide(), 'good'); } }));
   }
@@ -1280,7 +1282,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     refreshFlea() {
       if (st.tab === 'flea' && dom.style.display !== 'none') loadFlea();
     },
-    show(on) { if (!on) {lodge=null;if(trail.length){trail=[];stashFilter={};}st.panel=null;retireLineup();} closePreview();dom.style.display = on ? '' : 'none'; if (on) { draw(); checkMail(); autoBackup(); } else { closeMenu(); closeBench(); closeModal(); closeMail(); hideTip(); } },
+    show(on) { if (!on) {lodge=null;if(trail.length){trail=[];stashFilter={};}st.panel=null;retireLineup();} closePreview();dom.style.display = on ? '' : 'none'; if (on) { draw(); askSide(); checkMail(); autoBackup(); } else { closeMenu(); closeBench(); closeModal(); closeMail(); hideTip(); } },
     profile(np, now) {
       const met = p && p.id === np.id && TRADERS.filter((t) => !knows(p, t.id) && knows(np, t.id))[0];
       const sewn = p && p.id === np.id && !knowsTailor(p) && knowsTailor(np);

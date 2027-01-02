@@ -1,13 +1,49 @@
 import { MAT } from '../sim/materials.js';
 
+export const PAD=13, MINES=1, SNIPERS=2;
+
 const sectors = {
+  mall:[1,5,1,1],
   garrison:[1,1,1,1], tram:[6,6,6,6], checkpoint:[1,0,6,0], freight:[1,2,2,6], mill:[7,7,7,7], blackpine:[0,7,0,7],
   resort:[5,3,3,5], quarry:[4,7,4,4], relay:[1,5,5,1], tunnels:[4,6,4,6]
 };
 const longSides={freight:[1,2,2,0],relay:[5,5,5,1]};
 const sides=map=>map.land&&longSides[map.id]||sectors[map.id];
 const directions = [[0,-1],[1,0],[0,1],[-1,0]];
+// Rebuilt districts use a single row of VOID instead of the old fence.
+// Only these dry stretches open. Each range runs along a side, inclusive,
+// with the notice on the shoulder where a road crosses the line.
+const crossings={
+  mall:[['W',66,78,72,SNIPERS],['E',86,98,92,MINES]],
+  garrison:[['W',45,57,51,SNIPERS],['E',82,94,88,SNIPERS]],
+  checkpoint:[['N',45,57,51,SNIPERS],['E',27,39,33,MINES],['W',84,95,90,MINES]],
+  freight:[['W',122,134,128,MINES],['S',62,73,63,SNIPERS]],
+  mill:[['N',29,39,30,SNIPERS],['S',109,120,119,MINES]],
+  blackpine:[['N',200,211,205,MINES],['S',48,60,54,MINES],['S',173,185,179,MINES]],
+  resort:[['N',95,107,101,SNIPERS],['S',68,80,74,SNIPERS]],
+  quarry:[['N',47,59,53,MINES],['E',82,94,88,SNIPERS]],
+  relay:[['W',57,69,63,SNIPERS],['W',103,115,109,SNIPERS]]
+};
+function districtSites(map){
+  const {w,h,grid}=map,sites=[],protectedPoints=[...map.extracts,...map.spawns];
+  for(const [side,from,to,post,type] of crossings[map.id]){
+    const [dx,dy]=directions['NESW'.indexOf(side)];
+    const x=dx?(dx>0?w-1:0):post,y=dy?(dy>0?h-1:0):post;
+    // Fail closed if a later layout moves a quay, exit or spawn here.
+    let clear=true;
+    for(let t=from-post;t<=to-post;t++){
+      const u=x+t*Math.abs(dy),v=y+t*Math.abs(dx),i=v*w+u,j=i-dy*w-dx;
+      if(grid.cells[i]!==MAT.VOID||grid.cells[j]!==MAT.OPEN||!map.floors[0].deck[j]||
+        map.land.overWater?.[j]||protectedPoints.some(p=>
+          Math.hypot(p.x-u-.5,p.y-v-.5)<5+(p.radius||0))){clear=false;break;}
+    }
+    if(clear)sites.push({x,y,dx,dy,kind:type-1,rock:false,from,to});
+  }
+  return sites;
+}
 export function boundarySites(map) {
+  if(map.grid?.border?.sites)return map.grid.border.sites;
+  if(map.land?.entries&&Object.hasOwn(crossings,map.id))return districtSites(map);
   if(!sides(map)) return [];
   const {w,h,grid:{cells}}=map, used=new Uint8Array(w*h), result=[];
   const at=(x,y)=>x<0||x>=w||y<0||y>=h ? MAT.VOID : cells[y*w+x];
@@ -77,11 +113,23 @@ export function dangerRim(map) {
 // A bounded extension of the ground floor. The source grid remains intact
 // for signage and pathfinding. No building, inland fence, upper floor or
 // unrelated shore is opened. Each byte holds a hazard and distance band.
-export const PAD=13, MINES=1, SNIPERS=2;
 export function installBorder(map){
   const {w,h,grid}=map;
-  if(!sides(map)?.some(k=>k<2))return;
+  const district=map.land?.entries&&Object.hasOwn(crossings,map.id);
+  if(!district&&!sides(map)?.some(k=>k<2))return;
   const W=w+2*PAD,H=h+2*PAD,field=new Uint8Array(W*H),queue=[];
+  if(district){
+    // Extrude straight out, never sideways into adjacent water or exits.
+    const sites=districtSites(map);
+    for(const {x,y,dx,dy,from,to,kind} of sites){
+      for(let t=from;t<=to;t++)for(let d=0;d<PAD;d++){
+        const u=dx?x+dx*d:t,v=dy?y+dy*d:t;
+        field[(v+PAD)*W+u+PAD]=(d<<2)|(kind+1);
+      }
+    }
+    grid.border={field,W,H,sites};
+    return;
+  }
   const seed=(x,y,kind)=>{
     const i=(y+PAD)*W+x+PAD;
     if(!field[i]){field[i]=kind;queue.push(i);}

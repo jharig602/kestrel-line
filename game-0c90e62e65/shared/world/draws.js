@@ -7,6 +7,7 @@
 export const DRAWS = {
   garrison: {star:['registry','vaulted','garage'],prize:true,known:'Command Hall, the Muster Vault and Transit Depot',quiet:['pumps','boiler','laundry','westpost','northpost']},
   checkpoint: { star: ['customs'], prize: true, known: 'Customs Hall and its seized goods', quiet: ['flats', 'bazaar', 'posthouse', 'rectory', 'motorpool', 'stable'] },
+  mall: {star:['store','cinema','garden'],known:'the ice rink under the glass roof',quiet:['shelter','cellar','toyworks','iceplant']},
   tram: { star: ['hall'], known: 'the six trams in the Tram Hall', quiet: ['lamps', 'platform', 'power', 'archive'] },
   freight: { star: ['bridge', 'hold', 'dock'], prize: true, known: 'the ship in Dry Dock 9', quiet: ['boatyard', 'diesel', 'net', 'distillery'] },
   mill: { star: ['mill'], known: 'Paper Machine Hall', quiet: ['vaulted', 'clinic', 'mail'] },
@@ -22,6 +23,7 @@ export const DRAWS = {
  */
 const COLD = Object.fromEntries(Object.entries({
   // Measured on v2.69.
+  mall: 'iceplant shelter cellar toyworks foodcourt security cinema games bank vault plough radios glasshouse fashion',
   tram: 'control archive lamps platform steam tram-2 tram-6 tram-9 tram-11 tram-17 workshop power sand paint',
   // Measured the same way on v2.68.
   garrison:'comms-level-3 tavern-level-2 registry-level-3 eastpost union-level-3 southpost pumps comms-level-2 vaulted print-level-2 bank-level-2 stores-level-2 registry-level-2 cold dorm-level-3 union-level-2 northpost',
@@ -46,6 +48,7 @@ export const atStar = (map, c) => map.zones.some((q) => isStar(map, q.id) && ins
 export const SPECIALTIES = {
   garrison:{'registry-level-3':['seal','pen'],'print-level-2':['mapcase','caliper']},
   checkpoint: {'print-level-4':['stamp','pen'],custody:['camera','seal']},
+  mall: { toyworks:['scarf','fob'], security:['headset','camera'] },
   tram: { archive: ['punch', 'fob'], lamps: ['redlamp', 'pitlamp'] },
   freight: {'bridge-level-3':['bearing','manifest'],'switchman-level-2':['redlamp','punch']},
   mill: {'mill-level-4':['pen','seal'],vaulted:['mapcase','caliper']},

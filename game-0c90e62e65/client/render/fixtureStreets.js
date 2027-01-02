@@ -6,6 +6,7 @@ import {heightAt} from '../../shared/world/maps/grades.js';
 import {DECK} from '../../shared/sim/deck.js';
 
 const routes={
+  mall:[[22,22],[46,22],[81,22],[117,22],[155,22],[187,22],[204,22],[35,135],[61,135],[156,135]],
   garrison:[[11,68],[37,68],[58,68],[79,68],[120,68],[143,68],[164,68],[190,68],
     [100,11],[100,28],[100,46],[100,89],[100,110],[100,126],[44,42],[44,88],[156,46],[156,93],[70,35],[133,101]],
   checkpoint:[
@@ -55,6 +56,7 @@ const trail=['shepherd',3.73,.83,7.5,.82,[1,.57,.254]];
 const ice=['cobra',5.16,1.18,10.7,1.08,[.763,.921,1]];
 function type(id,x,y){
   switch(id){
+    case 'mall':return x>185?industrial:heritage;
     case 'garrison':return x<24||x>176?industrial:heritage;
     case 'checkpoint':return x<91&&y<68?heritage:highway;
     case 'freight':return y>92?highway:industrial;

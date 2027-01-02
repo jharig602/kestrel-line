@@ -2,6 +2,11 @@
 // and searching it says so (shared/world/furniture.js).
 export const roles={
   pew:{
+    'mall/cinema':'Lantern cinema seat',
+    'mall/west':'West gallery bench',
+    'mall/east':'East gallery bench',
+    'mall/north':'North entrance bench',
+    'mall/south':'South entrance bench',
     'tram/tram-2':'Depot bench',
     'tram/tram-4':'Depot bench',
     'tram/tram-6':'Depot bench',
@@ -18,6 +23,8 @@ export const roles={
     'resort/lobby':'Lobby seating',
   },
   machine:{
+    'mall/iceplant':'Chiller workbench',
+    'mall/plough':'Plough workbench',
     'tram/paint':'Depot workbench',
     'tram/workshop':'Depot workbench',
     'tram/boiler':'Depot boiler',
@@ -61,6 +68,10 @@ export const roles={
     'tunnels/compressor':'Air compressor',
   },
   desk:{
+    'mall/foyer':'Ticket counter',
+    'mall/tailor':'Sewing desk',
+    'mall/jeweller':'Jeweller’s counter',
+    'mall/bank':'Bank counter',
     'tram/ticket':'Ticket counter',
     'tram/dispatch':'Dispatch desk',
     'checkpoint/print-level-2':'Typesetting desk',
@@ -94,6 +105,18 @@ export const roles={
     'relay/weather-level-2':'Forecast desk',
   },
   rack:{
+    'mall/store':'Coat display',
+    'mall/toys':'Toy shelves',
+    'mall/market':'Grocer’s shelves',
+    'mall/goods':'Freight racks',
+    'mall/fashion':'Clothes racks',
+    'mall/toyworks':'Toy parts drawers',
+    'mall/vault':'Deposit boxes',
+    'mall/cellar':'Goods shelving',
+    'mall/service':'Service shelves',
+    'mall/fuel':'Petrol station supplies',
+    'mall/carpark':'Car boot',
+    'mall/yard':'Delivery lorry',
     'tram/lost':'Depot shelving',
     'tram/sand':'Depot shelving',
     'tram/archive':'Depot shelving',
@@ -134,6 +157,7 @@ export const roles={
     'tunnels/reserves':'Emergency ration shelves',
   },
   bunk:{
+    'mall/shelter':'Shelter cot',
     'tram/lockers':'Drivers’ bunk',
     'checkpoint/flats':'Flat bed',
     'checkpoint/flats-level-2':'Apartment bed',
@@ -162,6 +186,7 @@ export const roles={
     'tunnels/refuge-b':'Tunnel refuge cot',
   },
   ward:{
+    'mall/chemist':'Dispensing cabinet',
     'checkpoint/isolation':'Isolation bed',
     'freight/netaid':'Infirmary bed',
     'freight/clinic':'Rail clinic bed',
@@ -173,6 +198,9 @@ export const roles={
     'relay/aid':'Aid station stretcher',
   },
   screen:{
+    'mall/radios':'Radio bench',
+    'mall/games':'Arcade cabinet',
+    'mall/security':'Security monitor',
     'tram/power':'Switch cabinet',
     'tram/control':'Signal desk',
     'freight/bridge-level-3':'Wheelhouse display',
@@ -197,6 +225,8 @@ export const roles={
     'tunnels/pump-hall-level-2':'Pressure gauges',
   },
   meal:{
+    'mall/cafe':'Café table',
+    'mall/foodcourt':'Food court table',
     'tram/canteen':'Canteen table',
     'freight/union':'Union canteen table',
     'freight/waiting':'Waiting room table',
@@ -207,6 +237,7 @@ export const roles={
     'quarry/canteen':'Miners canteen table',
   },
   ski:{
+    'mall/sports':'Ski counter',
     'blackpine/outfit':'Canoe rental stand',
     'blackpine/nursery':'Nursery seedling bench',
     'resort/lift':'Lift station equipment',
@@ -219,6 +250,8 @@ export const roles={
     'relay/parachute':'Parachute storage rack',
   },
   plant:{
+    'mall/flowers':'Flower stand',
+    'mall/glasshouse':'Glasshouse planters',
     'blackpine/seed':'Seed storage bench',
     'blackpine/seed-level-2':'Germination bench',
     'resort/glasshouse':'Winter garden planter',

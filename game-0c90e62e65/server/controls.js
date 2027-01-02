@@ -1,3 +1,4 @@
+import { unpacked } from '../shared/items/inventory.js';
 import { ACTION, SIM } from '../shared/tuning.js';
 import { shutOut } from './ai/brain.js';
 import { S2C } from '../shared/net/protocol.js';
@@ -15,6 +16,10 @@ export function controlError(raid,a,{id,active,restart,manual}) {
   if (map.changed.has(id)===active) return 'Already switched';
   const handle=handleAt(d,a);
   if (!handle || !inSector(a.sector,handle) || !canTouch(map,a,handle,ACTION.REACH)) return 'Out of reach';
+  if (d.key&&!active&&a.y>=d.y) {
+    const inv=raid.players.get(a.id)?.inv||a.inv;
+    if(!inv||![...unpacked({inv})].some(it=>it.id===d.key&&it.left>0))return 'Bank Vault · Bank Pass required';
+  }
   if (active && d.kind==='door') {
     for (const other of raid.world.actors.values())
       if (other.alive && overlaps(d,other)) return 'Stand clear of the doorway';

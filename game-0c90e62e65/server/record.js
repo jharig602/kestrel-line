@@ -83,10 +83,18 @@ const gear = (inv) => {
 
 /** On the way in. Written straight away, so a raid somebody closed the page on still shows up. */
 export function began(p, player, m) {
-  player.recordAt = Date.now();
+  const last = recent(p).at(-1);
+  // Rebuilding a lost transfer resumes its unfinished row, including after a worker restart.
+  if (player.journey && last?.how === 'unfinished' && last.journey?.id === player.journey.id &&
+      last.journey.leg === player.journey.leg && last.map === m.map) {
+    player.recordAt = last.at;
+    return;
+  }
+  player.recordAt = Math.max(Date.now(), (last?.at || 0) + 1);
   // The last one was cut off, and the time in it still counts.
   const c = clockOf(p); if (c.now) writeJson(clockFile(p), { ...c, cut: c.cut + c.now, now: 0 });
   keep(p, [...recent(p), {
+    ...(player.journey && { journey: player.journey }),
     at: player.recordAt, map: m.map, role: player.role, how: 'unfinished', rules: RULES, build: BUILD, mercy: mercyOn(mapDef(m.map)),
     touch: !!m.touch, level: levelAs(p, player.role), took: gear(player.inv), kills: [],
   }]);
@@ -104,6 +112,7 @@ export function ended(p, player, r) {
   if (!row) return;
   const s = r.stats, d = r.detail, f = player.fight, one = (x) => Math.round(x * 10) / 10;
   Object.assign(row, {
+    ...(r.journey && { journey: r.journey }),
     how: r.how, seconds: Math.round(r.seconds), gaveUp: !!d.gaveUp, away: !!d.away, exit: d.via || null,
     by: r.how === 'killed' && (d.by || !d.bled) ? { kind: d.own ? 'self' : d.by?.kind || 'unknown', boss: d.by?.boss || null, ...(d.by?.hawk ? { hawk: true } : {}), ...(d.by?.mate ? { mate: true } : {}), gun: d.weapon, ammo: d.ammo, part: d.part, metres: d.metres, bled: !!d.bled, cover: !!d.throughCover, seen: d.own || !!f.seen } : null,
     kills: s.kills.map((k) => ({ kind: k.kind, ...(k.hawk ? { hawk: true } : {}), t: Math.round(k.t), m: Math.round(k.metres), gun: k.weapon })),

@@ -1364,6 +1364,18 @@ export const places={
       "Avalanche Post"
     ]
   },
+  "mall": {
+    "id":"mall", "name":"Lantern Arcades", "danger":3, "level":8, "minutes":25, "light":"dusk",
+    "blurb":"The shops circle a frozen garden. Cross the ice in seconds, or take the gallery and watch the doors below.",
+    "names":{}, "icons":{},
+    "gates":[
+      {"id":"coach","name":"Coach Road","kind":"gate","radius":1.9,"require":null},
+      {"id":"ring","name":"Ring Road","kind":"gate","radius":1.9,"require":null},
+      {"id":"forest","name":"Forest Gate","kind":"trail","radius":1.9,"require":null},
+      {"id":"loop","name":"Tram Loop","kind":"gate","radius":1.9,"require":{"fee":4500}},
+      {"id":"service","name":"Service Tunnel","kind":"gate","radius":1.9,"require":{"power":true}}
+    ]
+  },
   "tunnels": {
     "id": "tunnels",
     "name": "Tunnel Complex",

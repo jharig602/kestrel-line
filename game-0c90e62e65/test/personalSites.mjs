@@ -27,7 +27,7 @@ function geometry(builder,c,r){
 for(const mapId of mapIds()){
   const map=loadMap(mapId),sites=personalSites(map),radios=relayStations(map),nav=navFor(map);
   // Nothing anybody is asked to fetch lies in Hawksgate yet.
-  assert((sites.size||['garrison','tram'].includes(mapId))&&radios.size>=3);
+  assert((sites.size||['garrison','tram','mall'].includes(mapId))&&radios.size>=3);
   assert.equal(personalSites({baseMap:map}),sites);
   assert.equal(relayStations({baseMap:map}),radios);
   for(const s of sites.values()){

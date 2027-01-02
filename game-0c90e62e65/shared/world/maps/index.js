@@ -1,3 +1,4 @@
+import { railway } from "../rail.js";
 import { giveShapes } from '../solids.js';
 import {arrangeRoomLoot} from '../roomLoot.js';
 import {furnish,unbox,openPockets} from '../furniture.js';
@@ -13,6 +14,7 @@ import { compileMap } from '../floors.js';
 import { BODY, MOVE, SIM, RAID } from '../../tuning.js';
 import {places} from './places.js';
 import {buildDistrictGrid} from './district.js';
+import {lantern} from './lantern.js';
 import {tramDepot} from './tramDepot.js';
 import {regions} from './longRaids.js';
 
@@ -20,7 +22,7 @@ const cache=new Map(), definitions=new Map();
 export function mapIds(){return Object.keys(places)}
 export function mapDef(id){
   if(!Object.hasOwn(places,id))return null;
-  if(!definitions.has(id))definitions.set(id,id==='tram'?tramDepot(places[id]):buildDistrictGrid(places[id]));
+  if(!definitions.has(id))definitions.set(id,id==='mall'?lantern(places[id]):id==='tram'?tramDepot(places[id]):buildDistrictGrid(places[id]));
   return definitions.get(id);
 }
 
@@ -31,6 +33,7 @@ export function loadMap(id){
   const map=compileMap(def);
   map.active=regions[id][3];
   map.land=def.land;
+  map.land.railway=railway(id); map.land.tramway=railway(id,"tram");
   map.land.towns=map.land.sites;
   map.land.roads=map.land.lines.filter(l=>l.kind==='road'||l.kind==='gallery').map(l=>l.points);
   map.land.rail=map.land.lines.find(l=>l.kind==='rail')?.points;

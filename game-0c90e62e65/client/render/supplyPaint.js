@@ -1,5 +1,11 @@
 // District finish and pattern within each silhouette family. IDs stay stable across registry reorders.
 export const paintIndex={
+ 'pass-mall-department-store':[10,0],
+ 'pass-mall-ice-plant':[10,1],
+ 'pass-mall-toy-workshop':[10,2],
+ 'pass-mall-security-office':[10,3],
+ 'pass-mall-bank':[10,4],
+ 'relic-lantern-matinee-token':[10,5],
  'pass-checkpoint-courtyard-apartments':[0,0],
  'pass-checkpoint-dispensary':[0,1],
  'pass-checkpoint-motor-pool':[0,2],

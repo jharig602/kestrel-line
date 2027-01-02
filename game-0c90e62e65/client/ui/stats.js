@@ -95,7 +95,7 @@ export function statsPage(data, st, { redraw, save, copy, picture, prepare, arch
     return h(`div.raid${r.how === 'extracted' ? '.out' : ''}${open ? '.open' : ''}`, {},
       h('div.raid-entry',{},
         h('button.raid-row',report?{'aria-haspopup':'dialog',onclick:e=>reviewRaid(r,e.currentTarget)}:summary,
-          h('b',{},ended(r),h('small',{},report?'Full report  ›':open?'Hide summary':'Summary  ⌄')), h('span', {}, `${place(r.map)}${r.role === 'scav' ? ', as a Weasel' : ''}`), h('span', {}, done ? clock(r.seconds) : ''), h('span', {}, done ? `${r.kills.length} kill${r.kills.length === 1 ? '' : 's'}` : ''), h('span', {}, done ? mk(r.found) : ''), h('em', {}, day(r.at))),
+          h('b',{},ended(r),h('small',{},report?'Full report  ›':open?'Hide summary':'Summary  ⌄')), h('span', {}, `${place(r.map)}${r.role === 'scav' ? ', as a Weasel' : ''}`, r.journey && h('small', {}, `Journey ${r.journey.id} · Leg ${r.journey.leg}${r.journey.bonus ? ' · +'+r.journey.bonus+'% XP' : ''}`)), h('span', {}, done ? clock(r.seconds) : ''), h('span', {}, done ? `${r.kills.length} kill${r.kills.length === 1 ? '' : 's'}` : ''), h('span', {}, done ? mk(r.found) : ''), h('em', {}, day(r.at))),
         report&&h('button.raid-summary',{...summary,title:'Show or hide raid summary','aria-label':'Summary · '+place(r.map)+' · '+day(r.at)},open?'−':'+')),
       open && detail(r));
   };

@@ -81,7 +81,20 @@ async function play(name, dress, seed) {
   const conn = { id: `c${seed}${name}`, rtt: 0, close() {}, send(m) { m = JSON.parse(JSON.stringify(m)); if (m.t === S2C.PROFILE) setImmediate(() => { try { menu.profile(m.p, m.now); } catch (e) { faults.push(e); } }); if (m.t === S2C.ANSWER) { setImmediate(() => { waiting.get(m.i)?.(m); waiting.delete(m.i); }); } } };
   const send = (op, a = {}) => new Promise((ok) => { asked.add(op); waiting.set(++i, (m) => { if (m.err) { const k = `${op}: ${m.err}`; said.set(k, (said.get(k) || 0) + 1); assert.notEqual(m.err, 'That did not work', `${where()}: ${op}`); assert.notEqual(m.err, 'Unknown request', op); } ok(m); }); ask(conn, { ...a, i, op }); });
   const menu = makeMenu(ui, { ask: send, note: (t) => { notes.push(t); if (WRONG.test(t)) faults.push(new Error(`note: ${t}`)); }, onDeploy: (o) => { const s = menu.loading(o); ui.append(s.el); read(`${where()}: the loading screen`, s.el); s.off?.(); s.el.remove(); }, onVisit: async () => 'No squad has that number', onControls() {}, onPad() {}, onRange() {}, solo: seed % 2 === 0, slot: () => 'kestrel.token' });
-  menu.show(true); hello(conn, { token: p.id, name: '' }); await beat(); await beat();
+  menu.show(name!=='new'); hello(conn, { token: p.id, name: '' }); await beat(); await beat();
+  if(name==='new'){
+    // A solo hello can arrive while the boot screen still covers the menu.
+    menu.show(true);
+    assert(ui.querySelector('.side-card.hawk'));
+    ui.querySelector('.modal .x').click();
+    ui.querySelector('.choose-side').click();
+    ui.querySelector('.side-card.hawk').click();
+    await beat(); await beat();
+    assert.equal(menu.p.faction,'hawk');
+    assert.match(ui.querySelector('.start').textContent,/Deploy as Hawk/);
+    menu.show(false); menu.show(true);
+    assert(!ui.querySelector('.choose-side'));
+  }
   if(name==='ready'){
     // These routes share the same tab. The pane must change even when we
     // started in Stash, or the destination stays hidden on narrow screens.

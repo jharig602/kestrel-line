@@ -29,6 +29,7 @@ export const ARCS = [
     'h-beacon': 'With the people holding their breath out of the way, I can hear what is underneath.' } },
   { id: 'whistle', name: 'A Gap in the Tune', from: 'halvard', parts: ['f-uplink', 'district-voices', 'district-static', 'a-teeth', 'f-last'], leads: {
     'district-voices': 'There was somebody whistling behind that birthday message. I know the tune.', 'district-static': 'I have been listening for my driver. I got rain instead.' } },
+  { id: 'lantern', name: 'A Ticket for Each', from: 'vessel', parts: ['district-window-coats','district-toy-bill','district-matinee','district-lights-low','district-last-trace'] },
   { id: 'seventeen', name: 'Tram Seventeen', from: 'vessel', parts: ['district-lost-tickets', 'district-sand', 'district-power', 'district-platform'], leads: {
     'district-sand': 'Thirty parcels, and not a coat in any of them. So where are the coats?', 'district-power': 'Wool under the sand, and somebody paying for heat.', 'district-platform': 'Somebody was keeping a tram warm down there. I should like to know for whom.' } },
   { id: 'supper', name: 'A Long Table', from: 'maren', parts: ['s1', 's2', 's4', 's6', 's8', 's10', 's11', 's12'] },

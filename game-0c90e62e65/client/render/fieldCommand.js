@@ -13,6 +13,7 @@ const profiles=new Map([
   ['forester',{trim:['#3b482d','#a89861'],cut:'long'}],
   ['warden',{trim:['#453429','#d69c49'],cut:'parka'}],
   ['provost',{trim:['#26313f','#c3b27e'],cut:'long'}],
+  ['floorwalker',{trim:['#352333','#dcb467'],cut:'long'}],
   ['motorman',{trim:['#26333a','#c19a4c'],cut:'overalls'}],
   ['switcher',{trim:['#303638','#e4debd'],cut:'long'}]
 ]);

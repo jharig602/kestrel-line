@@ -5,6 +5,7 @@ import { makeRng } from '../../shared/core/rng.js';
 // Centre, width, length, heading in quarter turns, stencil. These are
 // paint on existing roads. They don't change cover, routes or visibility.
 const sites = {
+  mall:[[50,22,7,20,1,'ARCADES'],[148,22,7,20,1,'GOODS'],[64,135,8,15,1,'TRAM']],
   // Use the arch order for the brass tallies, moving each sign in from the wall.
   garrison:gates.map(([x,y,cross,name])=>cross
     ?[x+(x<100?9.5:-9.5),y,7,13,x<100?1:-1,name]
