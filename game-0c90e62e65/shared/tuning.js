@@ -1299,7 +1299,7 @@ export const GLINT = {
  * Tracks in the snow (server/tracks.js). A print EVERY metres where more than COVER of the ground is white, the last KEEP of them, gone after LASTS seconds in dry weather and
  * after BURIED in the heaviest snowfall. Enemies read one from SPOT metres, if it is at least READ deep by then. Players see them up to SIGHT metres off, SEND at a time.
  */
-export const TRACKS = { EVERY: 1.5, COVER: 0.12, KEEP: 1600, LASTS: 300, BURIED: 55, DRIFT: 40, WIND_START: 4, WIND_FULL: 12, SPOT: 6, READ: 0.3, SIGHT: 24, SEND: 40 };
+export const TRACKS = { EVERY: 1.5, COVER: 0.12, KEEP: 1600, LASTS: 300, BURIED: 55, DRIFT: 40, WIND_START: 4, WIND_FULL: 12, SPOT: 4, READ: 0.3, SIGHT: 24, SEND: 40 };
 export const BURN = { SECONDS: 3, EVERY: 0.5, DAMAGE: 4 };
 export const HUNT = { AFTER: 9, SEARCH: 30, MOST: 150, DRIPS: [4, 1.6], KEEP: 600, SPOT: 9, APART: 7, WATCH: [1.5, 3.5], SOUND: 0.7, CAUTION: 1.5, TOGETHER: 60, WARM: 25, CAREFUL: 9 };
 

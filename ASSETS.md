@@ -467,7 +467,7 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/long/mall.webp` | Lantern Arcades aerial survey rendered from the district with tools/recon.js | OpenAI ChatGPT (Codex), existing materials under review | unknown | unknown | HOLD | `d7ee4344dada0c44` |
 | `client/recon/long/tram-levels.webp` | Tram Depot floor cutaways rendered from the district with tools/recon.js | OpenAI ChatGPT (Codex), existing materials under review | unknown | unknown | HOLD | `ecddd41f813feed9` |
 | `client/recon/long/tram.webp` | Tram Depot aerial survey rendered from the district with tools/recon.js | OpenAI ChatGPT (Codex), existing materials under review | unknown | unknown | HOLD | `c775bf4a050dcd2f` |
-| `root/plans/PROGRESS.md` | Team development notes and test results | Kestrel Line contributors | unknown | unknown | HOLD | `f85f8f145527319b` |
+| `root/plans/PROGRESS.md` | Team development notes and test results | Kestrel Line contributors | unknown | unknown | HOLD | `ba95bfa729a06f69` |
 | `root/plans/lantern-arcades.png` | Owner-supplied mall plan in Claude’s v2.69 handoff | Kestrel Line contributors | unknown | unknown | HOLD | `c613b22471fd70be` |
 | `client/art/fieldwork.webp` | Asphalt, snow, lake, shoal, timber, rusty plate, concrete, brick, forest floor, granite, gravel, needles, roof seams, tile, leather and canvas | OpenAI ImageGen and Codex, text prompt and WebP conversion | unknown | unknown | HOLD | `5948172c5b1eaf78` |
 | `client/art/hardware.webp` | Tread plate, brushed steel, cargo ribs, hazard paint, rubber, wet glass, enamel, louvres, bark, end grain, pine, slate, rope, webbing, cardboard and rug | OpenAI ImageGen and Codex, text prompt and WebP conversion | unknown | unknown | HOLD | `516e2606254de37e` |
@@ -607,7 +607,7 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
 | `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `8b735954dbe18bec` |
 | `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `23623aad58e1d0a1` |
-| `shared/*.js` | Game rules and common helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `68b65ec0ece3a4d0` |
+| `shared/*.js` | Game rules and common helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `87759d12cb645d5a` |
 | `shared/core/*.js` | Math and random number helpers. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d124a27f39829469` |
 | `shared/data/*.js` | Stories, contacts, lore, gameplay data and rewards. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d4c8573076448d5d` |
 | `shared/items/*.js` | Item, weapon and inventory libraries, gift credits. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `5a3a5123f2064cb7` |
