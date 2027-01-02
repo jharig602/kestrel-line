@@ -21,6 +21,7 @@ import { everyItem } from '../../shared/items/inventory.js';
 import { mapDef, loadMap } from '../../shared/world/maps/index.js';
 import { questsFor } from '../../shared/data/quests.js';
 import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
+import { drawGrid } from './mapGrid.js';
 
 
 
@@ -72,6 +73,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], stops=[], studi
       return;
     }
     g.drawImage(photo.canvas,photo.x*k,photo.y*k,photo.w*k,photo.h*k);
+    drawGrid(g,map,{k,dx:0,dy:0},plan.width,plan.height,Math.max(18,Math.round(plan.width/50)));
     g.textAlign='center';g.textBaseline='middle';g.shadowBlur=4;g.shadowColor='#000';
     g.fillStyle='#ffd36a';g.font='bold '+Math.max(22,plan.width/32)+'px sans-serif';
     for(const q of map.zones)if(stars.some(t=>t.zone===q.id)){

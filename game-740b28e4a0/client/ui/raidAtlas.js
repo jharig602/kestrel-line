@@ -12,6 +12,9 @@ import { colourOf } from './squad.js';
 import { guide, drawWalk, routeCard, routeRange, status, tint } from './exfil.js';
 import { terrainChart,chartStairs } from './terrainChart.js';
 import { threatText } from '../../shared/data/threat.js';
+import { drawGrid, gridEnabled } from './mapGrid.js';
+import { gridName } from '../../shared/world/mapGrid.js';
+import { SQUAD } from '../../shared/tuning.js';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const middle=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
@@ -82,10 +85,7 @@ function scenery(g,w,h,cam,chart,map,sector,overlay){
     g.restore();
   }
   const step=[.05,.1,.2,.5,1,2,5,10,15,20,30,40,50,75,100,150,200,250,500].find(n=>n*k>48)||500;
-  g.beginPath();
-  for(let x=dx%(step*k);x<w;x+=step*k){g.moveTo(x,0);g.lineTo(x,h);}
-  for(let y=dy%(step*k);y<h;y+=step*k){g.moveTo(0,y);g.lineTo(w,y);}
-  g.strokeStyle='#e6f7fb1d';g.lineWidth=1;g.stroke();
+  drawGrid(g,map,cam,w,h);
   return step;
 }
 
@@ -305,7 +305,7 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   return hits;
 }
 
-export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],board=null,channel=null,section,renderIcon,view=null){
+export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],board=null,channel=null,section,renderIcon,view=null,pings=[]){
   const overlay=liveSurvey(map),conditions=h('small.survey-weather');
   let weather;
   exits=exits.map(e=>({...e}));
@@ -380,7 +380,7 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
         });
         btn.style.setProperty('--mate',colourOf(m.n));team.append(btn);crew.set(key,btn);
       }
-      const label=m.name+' · '+Math.round(distance(me,m))+' m'+(m.how===3?' · Down':(m.z||0)!==(me.z||0)?' · Other floor':'');
+      const label=m.name+' · '+Math.round(distance(me,m))+' m'+(gridEnabled()?' · '+gridName(m.x,m.y):'')+(m.how===3?' · Down':(m.z||0)!==(me.z||0)?' · Other floor':'');
       if(crew.get(key).textContent!==label)crew.get(key).textContent=label;
     }
   }
@@ -470,7 +470,7 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     level.textContent=board&&z?source+' · '+floorName(z):source;
     cam=camera(bounds,w,h,zoom,focus);focus=cam;
     const sector=me?.sector||board?.sector;
-    const key=[w,h,dpr,cam.dx,cam.dy,cam.k,sector?.edge,sector?.axis,weather?.key].join('/');
+    const key=[w,h,dpr,cam.dx,cam.dy,cam.k,sector?.edge,sector?.axis,weather?.key,gridEnabled()].join('/');
     if(backdrop?.chart!==chart||backdrop.key!==key){
       bg.setTransform(dpr,0,0,dpr,0,0);
       step=scenery(bg,w,h,cam,chart,map,sector,overlay(chart,weather));backdrop={chart,key};
@@ -478,6 +478,17 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     const marks=board?.orders??(!scope.value?tasks:tasks.filter(t=>t.pin?.pinned||
       (scope.value==='pinned'?t.starred:scope.value==='quests'?t.kind==='quest':t.kind!=='quest')));
     hits=draw(g,w,h,cam,chart,map,z,me,exits,paths.get(picked),marks,mates,zoom,names,board,showBoss?areas:[],!z&&loaded);
+    for(const ping of pings)if((ping.z||0)===z){
+      const p=cam.screen(ping);if(p.x<12||p.y<12||p.x>w-12||p.y>h-12)continue;
+      g.save();g.strokeStyle=ping.foe?'#ff6b56':colourOf(ping.n);g.lineWidth=2;
+      g.beginPath();g.moveTo(p.x,p.y-8);g.lineTo(p.x+8,p.y);g.lineTo(p.x,p.y+8);g.lineTo(p.x-8,p.y);g.closePath();g.stroke();
+      if(gridEnabled()){
+        g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='bottom';
+        g.strokeStyle='#101820';g.lineWidth=3;g.strokeText(gridName(ping.x,ping.y),p.x,p.y-10);
+        g.fillStyle='#fff';g.fillText(gridName(ping.x,ping.y),p.x,p.y-10);
+      }
+      g.restore();
+    }
     scale.textContent=step<1?Math.round(step*100)+' cm':step+' m';scale.style.width=step*cam.k+'px';
     ratio.textContent=Number(zoom.toFixed(1))+'×';
     minus.disabled=reset.disabled=zoom===1;plus.disabled=zoom>=(map.land?32:10);
@@ -559,14 +570,14 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
   };
   // Called by the raid clock. Only redraw if the visible state has changed.
   let nextFrame=0,key='';
-  sheet.refreshExits=(current,player=me,team=mates,now=performance.now())=>{
+  sheet.refreshExits=(current,player=me,team=mates,now=performance.now(),marks=pings)=>{
     if(now<nextFrame)return;
     nextFrame=now+125;
     panel?.tick();
-    me=player;mates=team;
+    me=player;mates=team;pings=marks.filter(p=>now-p.at<SQUAD.MARK_TIME*1000);
     if(me&&(me.z||0)!==playerFloor){playerFloor=z=me.z||0;dirty=true;}
     const position=p=>[Math.round(p.x*5),Math.round(p.y*5),p.z,p.how,p.n,p.name];
-    const signature=JSON.stringify([me&&position(me),Math.round((me?.aim||0)*30),mates.map(position)]);
+    const signature=JSON.stringify([me&&position(me),Math.round((me?.aim||0)*30),mates.map(position),pings.map(p=>[p.n,p.x,p.y,p.z,p.at])]);
     let changed=key!==signature;
     if(changed){key=signature;measure();dirty=true;}
     for(const e of exits){

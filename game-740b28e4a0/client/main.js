@@ -1123,7 +1123,7 @@ function openChart(section){
     {rows:()=>game.rally,disabled:()=>game.dead||!!game.down,vote:id=>doing('suggestExit',{id})}:null;
   const rows=tasksHere(),list=!training&&game.fieldRoute?game.fieldRoute.chart(rows,game.pin):rows;
   paper.replaceChildren(mapSheet(game.map,pred.me,exitsNow(),list,game.mates,e=>{trackDestination(e);game.fieldRoute?.update(tasksHere());},
-    view.level?.floors,null,channel,section,icon,view));
+    view.level?.floors,null,channel,section,icon,view,game.marks));
 }
 
 // --- the command clock -----------------------------------------------------------------------------
@@ -1356,7 +1356,7 @@ function renderOnce(now) {
   touch?.near(prompt); touch?.squad(!training && game.mates.length > 0, friends().length ? 'Mark' : hiredHands().some((m) => m.hired.hold) ? 'Follow' : 'Stay');
   touch?.equipment(w, me.reserve);
   const exits = exitsNow();
-  paper.firstChild?.refreshExits?.(exits,pred.me,game.mates,now); pause.firstChild?.tick?.(now);
+  paper.firstChild?.refreshExits?.(exits,pred.me,game.mates,now,game.marks); pause.firstChild?.tick?.(now);
   const state = {
     floor: game.floor, view, pred, me, others, mates: training ? [] : game.mates || [], throws, grenades, devices, map: game.map, cursor, now, buttons: game.buttons, near: prompt, nextTarget, wants: game.wants, key: keyOf, action: game.action, kg: game.kg, fx: view.fx,
     inv: game.inv, role: game.role,

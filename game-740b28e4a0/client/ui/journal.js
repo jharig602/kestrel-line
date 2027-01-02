@@ -9,6 +9,7 @@ import { loadMap, mapIds, mapDef } from '../../shared/world/maps/index.js';
 import { deliveryGrids, foundInGrids } from '../../shared/items/inventory.js';
 import { itemDef } from '../../shared/items/registry.js';
 import { jobStops, journalGroups, series, needsExit, stopFor } from './missionIndex.js';
+import { drawGrid } from './mapGrid.js';
 
 export const newJournal=()=>({mode:'story',map:'',handler:'',status:'',pins:new Set(),closed:new Set(),onlyPins:false});
 export function resetFilters(j){
@@ -102,6 +103,7 @@ export function journalMap(q){
       g.clearRect(0,0,canvas.width,canvas.height);
       g.drawImage(base.canvas,(base.x-x)*k,(base.y-y)*k,base.w*k,base.h*k);
       slice?.draw(g,{dx:-x*k,dy:-y*k,k});
+      drawGrid(g,map,{dx:-x*k,dy:-y*k,k},canvas.width,canvas.height,Math.max(18,Math.round(canvas.width/100)));
     }
     paint();
     for(const image of [shot,slice?.photo])if(image&&!image.canvas)image.ready.then(ok=>{

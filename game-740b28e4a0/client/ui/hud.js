@@ -46,6 +46,8 @@ import { zoneAt, wallsOf } from '../../shared/world/floors.js';
 import { bodyVisible } from '../../shared/sim/vision.js';
 import { BTN } from '../../shared/sim/commands.js';
 import { handleOf, searchable } from '../../shared/world/furniture.js';
+import { gridName } from '../../shared/world/mapGrid.js';
+import { drawGrid, gridEnabled } from './mapGrid.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** Drawn for the left; the right is the same shapes seen in a mirror. */
@@ -193,7 +195,7 @@ export function makeHud(root, fieldKit) {
       }
       if(!s.practice && s.total>0) el.clock.parentElement.style.setProperty('--remaining',Math.min(100,Math.max(0,100*pred.ticksLeft/s.total))+'%');
       el.clock.textContent = clock(left); el.clock.className = left < 180 ? 'late' : '';
-      el.zone.textContent = `${zoneAt(s.map, me.x, me.y, me.z)?.name || s.map.name}${me.z === s.map.basement ? ' · basement' : me.z ? ' · upstairs' : ''}`;
+      el.zone.textContent = `${zoneAt(s.map, me.x, me.y, me.z)?.name || s.map.name}${gridEnabled()&&gridName(me.x,me.y)?' · '+gridName(me.x,me.y):''}${me.z === s.map.basement ? ' · basement' : me.z ? ' · upstairs' : ''}`;
       if(s.practice) {
         const {hits,shots,points,metres,left}=s.practice.score;
         el.clock.className='';
@@ -680,10 +682,7 @@ export function mapPlan(map, me, exits, tasks, k, bare = false, mates = [], magn
     for(const [, ...path] of map.contour.runs){
       g.beginPath();for(const [x,y] of path)g.lineTo((x+.5)*k,(y+.5)*k);g.stroke();
     }
-    g.strokeStyle='#b5d8df24';g.lineWidth=1;g.beginPath();
-    for(let x=16;x<map.w;x+=16){g.moveTo(x*k,0);g.lineTo(x*k,c.height);}
-    for(let y=16;y<map.h;y+=16){g.moveTo(0,y*k);g.lineTo(c.width,y*k);}
-    g.stroke();g.restore();
+    g.restore();
   }
   if(!z && map.trails?.length) {
     g.save();g.strokeStyle='#ac9768aa';g.lineWidth=Math.max(1,k);
@@ -694,6 +693,7 @@ export function mapPlan(map, me, exits, tasks, k, bare = false, mates = [], magn
     }
     g.restore();
   }
+  if (!f.basement) drawGrid(g,map,{k,dx:0,dy:0},c.width,c.height,Math.max(11,Math.round(c.width/110)));
   if (bare) {
     g.fillStyle = '#ffd36a'; g.textAlign = 'center'; g.font = `${k * 7}px Georgia, serif`;
     for (const q of map.zones) if (tasks.some((t) => t.zone === q.id)) g.fillText('★', (q.x0 + q.x1 + 1) / 2 * k, ((q.y0 + q.y1 + 1) / 2 + 2.5) * k);

@@ -8,9 +8,10 @@ const choices=[
   ['labels','Item labels','Show names on larger inventory items. Counts and condition stay visible.'],
   ['hints','Shortcut strip','Show keyboard or controller shortcuts during a raid.'],
   ['patterns','Colorblind cues','Distinguish injuries and item matches with labels, patterns and outlines.'],
-  ['steady','Reduce motion','Disable menu transitions and animated highlights.']
+  ['steady','Reduce motion','Disable menu transitions and animated highlights.'],
+  ['grid','Map grid','Show the 25 m letter-and-number grid on maps and location labels.']
 ];
-const prefs={contrast:false,labels:true,hints:true,steady:false,patterns:false,text:100,scale:100};
+const prefs={contrast:false,labels:true,hints:true,steady:false,patterns:false,grid:true,text:100,scale:100};
 const sizes=[90,100,110,120];
 try {
   const saved=JSON.parse(localStorage.getItem(key));

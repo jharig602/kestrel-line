@@ -9,6 +9,8 @@ import { rest } from '../guess.js';
 import { LONG, SIGNS, restSays, spaced, pastedSquadCode } from '../../shared/number.js';
 import { itemDef } from '../../shared/items/registry.js';
 import { mapDef } from '../../shared/world/maps/index.js';
+import { gridName } from '../../shared/world/mapGrid.js';
+import { gridEnabled } from './mapGrid.js';
 
 export const colourOf = (n) => SQUAD.COLOURS[n % SQUAD.COLOURS.length];
 const dot = (n) => h('i.sq-dot', { style: `background:${colourOf(n)}` });
@@ -247,8 +249,15 @@ function pointAt(g, s, m) {
     const far = Math.round(Math.hypot(m.x - s.me.x, m.y - s.me.y)), top = y - 20; g.globalAlpha = fade;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x, top + 9); g.stroke(); g.save(); g.translate(x, top); g.scale(pop, pop);
     g.beginPath(); g.moveTo(0, -9); g.lineTo(9, 0); g.lineTo(0, 9); g.lineTo(-9, 0); g.closePath(); if (m.foe) { g.fillStyle = '#ff5a48'; g.fill(); } g.stroke(); if (m.foe) { g.fillStyle = '#fff'; g.fillRect(-1.2, -5, 2.4, 6); g.fillRect(-1.2, 2.5, 2.4, 2.4); } g.restore();
-    g.fillText(`${far} m${height(m.z) > height(s.me.z) ? ' up' : height(m.z) < height(s.me.z) ? ' down' : ''}`, x, top - 14);
-  } else { if (m.foe) g.fillStyle = '#ff5a48'; arrow(g, x, y, W, H, e, fade); }
+    g.fillText(`${far} m${gridEnabled()?' · '+gridName(m.x,m.y):''}${height(m.z) > height(s.me.z) ? ' up' : height(m.z) < height(s.me.z) ? ' down' : ''}`, x, top - 14);
+  } else {
+    if (m.foe) g.fillStyle = '#ff5a48';
+    g.save();arrow(g, x, y, W, H, e, fade);g.restore();
+    if(gridEnabled()){
+      const dx=x-W/2,dy=y-H/2,k=Math.min((W/2-e)/Math.abs(dx||1),(H/2-e)/Math.abs(dy||1));
+      g.globalAlpha=fade;g.fillText(gridName(m.x,m.y),W/2+dx*k,H/2+dy*k-16);
+    }
+  }
   g.restore();
 }
 
