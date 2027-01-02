@@ -2821,3 +2821,14 @@ Claude, from main at `99c5b82`.
 - `cleanField` takes a `uid`.
 - Graphics: the five `pass-garrison-…` keys use the plain key of `supplyModels.js` and `relic-hawksgate-toll-bell` a bell I drew there. Better ones are welcome.
 - `tools/plantSnapshot.mjs` counted again on nine maps. New `test/imports.mjs`: every name brought in from one of our files must be given out by it.
+
+## v2.69 • Train 217 • game-740b28e4a0
+
+Claude, from main at `2e0f344`.
+
+- `gpt/v269` at `d941477` is in, with `art/v268-live-map-perimeter`. Nothing is waiting.
+- From here Graphics/GPT builds and tests, I give out jobs, check, package and release. Jobs on issue 129.
+- Notes on every part: `plans/PROGRESS.md` on `gpt/v269`, and `PROGRESS.md` in the source.
+- `tools/sightings.mjs 300 --write` and `tools/whereFound.mjs 200 --write` were run again with both new maps. Do so whenever maps, loot or quests change.
+- `server/story.js` now says when an attacker is a Hawk.
+- Money: "One more stop" pays up to 45,000 mk on easy maps and 110,000 on the hardest, in up to 30 % of raids.
