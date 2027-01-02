@@ -904,3 +904,6 @@ button.scale-switch:is(:hover,:focus-visible){color:#fff1d5;border-color:#eeb864
 .rail-desk button {min-height:40px; background:#263634; color:#ede8db; padding:4px 10px; font:inherit; cursor:pointer}
 .rail-desk button[aria-pressed=true] {color:#131f1c; background:#a1d8bc; font-weight:bold}
 .rail-desk[hidden], .rail-desk [hidden] {display:none!important}
+.toll-desk {top:auto;bottom:max(19%,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.toll-desk strong {flex-basis:100%}
+.toll-desk select {max-width:45vw;color:#ede8db;background:#263634;font:inherit}

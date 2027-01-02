@@ -26,6 +26,7 @@ import { crossFloorSight } from '../shared/sim/portal.js';
 import { angleDelta } from '../shared/core/mathx.js';
 import { nearMiss } from './ai/brain.js';
 import { stress } from '../shared/sim/strain.js';
+import { tollHit } from './toll.js';
 
 /**
  * A shot has been fired. Spawn the round (or the pellets), then catch it up through the
@@ -110,6 +111,7 @@ function resolveAgainst(raid, target, projectile, x, y) {
 }
 
 export function recordHit(raid, target, projectile, x, y, wasAlive, record) {
+  if(raid.toll){const attacker=raid.world.actors.get(projectile.ownerId);if(attacker)tollHit(raid,target,attacker);}
   // Contacts take precedence over nearby pellets of the same discharge.
   projectile.passListeners?.add(target.id);
 

@@ -66,6 +66,13 @@ function returnToBody(p,player,raid) {
   const body=takeReturnBody(p,raid);
   if(body)plantReturnBody(raid,player,body);
 }
+function payToll(player,price){
+  const p=loadProfile(player.profileId);
+  if(!p||p.money<price)return false;
+  p.money-=price;player.perks.money=p.money;
+  saveProfile(p);player.conn.flushSave?.();
+  return true;
+}
 
 function boardChanged(except) {
   for (const c of online.values()) if (c !== except && !c.raid) c.send({ t: S2C.FLEA_CHANGED });
@@ -379,7 +386,8 @@ function deploy(conn, m) {
 
   if (m.ask) return null;                       // Only asking whether you could. They load the map first, then come back.
 
-  const hooks = { onEnd: ended, onProgress: progressed }, { raid, squad, total, reset, leaderId, crew, party = 1 } = m.squad ? squads.enter(p.id, { ...hooks, late: scav }) : { raid: openRaid(m.map, { ...hooks, late: scav && !m.shared, shared: !!m.shared, level: levelAs(p, side) }), squad: null };
+  const hooks = { onEnd: ended, onProgress: progressed, payToll }, { raid, squad, total, reset, leaderId, crew, party = 1 } = m.squad ? squads.enter(p.id, { ...hooks, late: scav }) : { raid: openRaid(m.map, { ...hooks, late: scav && !m.shared, shared: !!m.shared, level: levelAs(p, side) }), squad: null };
+  raid.payToll=payToll;
   if (total || (!squad && m.countdown && !raid.players.size && !raid.world.tick))
     assemble(raid,total || 1,reset || (()=>{}),leaderId ?? p.id);
   conn.raid = raid;
@@ -483,6 +491,7 @@ function resume(conn,p) {
   const t = p.ride;
   const level = levelAs(p,'contractor');
   const raid = nextRaid(t,{onEnd:ended,onProgress:progressed},level);
+  raid.payToll=payToll;
   const arrival = landing(raid,t.kind);
   conn.raid = raid;
   const player = joinRaid(raid,conn,p.name,{

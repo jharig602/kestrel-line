@@ -1,4 +1,5 @@
 import { railDesk } from './ui/railDesk.js';
+import { tollDesk } from './ui/tollDesk.js';
 import { directMove } from './menuAudio.js';
 import { readTracks, ageTracks } from './tracks.js';
 import { reloadInput } from './reloadInput.js';
@@ -136,6 +137,7 @@ const toast = (text, cls = '', ms = 3600) => { const n = h(`div${cls ? `.${cls}`
 const fieldKit = makeFieldKit(figure(), () => closeBag(), touchLayout);
 const hud = makeHud(ui, fieldKit);
 const railwayUI=railDesk(ui,game,args=>net.ask('ticket',args),sound.railSound,text=>hud.say(text));
+const tollUI=tollDesk(ui,args=>net.ask('toll',args),text=>hud.say(text,'bad'));
 const bag = fieldKit.el, paper = h('div'), over = h('div'), pause = h('div');
 const shelter = shelterRenderer(view.gl);
 const menu = makeMenu(ui, { shelter, ask: (op, a) => net.ask(op, a), note: toast, onDeploy: deploy, onMake: makeLobby, onVisit: (code, how) => visit(code, () => localStorage.getItem(SLOT), how), onRange: enterRange, onControls: () => touch?.edit(), onPad: openPads, solo: isSolo(), slot: () => SLOT });
@@ -191,6 +193,7 @@ const showOver = (...page) => { over.firstChild?.dispose?.(); over.replaceChildr
 let cameraOffline=false;
 function setMode(mode) {
   railwayUI.reset();
+  tollUI.reset();
   cameraOffline=false;
   reloadButton(0); trackWork(null); trackField(null); trackGun(null); travel(null);
   sound.dull(0); sound.headset(null);
@@ -396,6 +399,7 @@ const net = connect({
       if (!game.bagOpen) openBag(); else drawBag();
     },
     [S2C.NOTE]: (m) => {
+      if(m.toll!==undefined){tollUI.note(m.toll);return;}
       if(m.returnBodyArea){game.returnBodyArea=m.returnBodyArea;if(paper.firstChild)openChart();}
       if(m.lair!==undefined){sound.lair(m.lair,m.close);return;}
       if(m.service){railwayUI.note(m.service,pred.me);return;}
@@ -468,7 +472,7 @@ const net = connect({
       if(m.ledger)m.r.ledger=m.ledger;
       void archiveReport(menu.p?.token,m.recordAt,m.r,fieldChanges,goalLine);
       game.result = m.r; game.dead = m.r.how !== 'extracted';
-      railwayUI.reset(); input.active = false; input.release(); closeBag(true); pause.replaceChildren(); paper.replaceChildren(); touch?.sync();
+      railwayUI.reset(); tollUI.reset(); input.active = false; input.release(); closeBag(true); pause.replaceChildren(); paper.replaceChildren(); touch?.sync();
       setTimeout(() => {
         if (game.result !== m.r) return;
         document.body.classList.remove('raid'); hud.show(false);
@@ -686,6 +690,7 @@ function enterRaid(m) {
   trackGun(null);
   if (loading?.prepared!==base) view.load(base, game.extracts);
   view.level.map=game.map;
+  view.setToll(m.tollSite);
   for(const [id,piece] of view.level.personal||[])piece.visible=!m.removed?.includes(id);
   setMode('raid');
   nearest = null; targets.reset(); touch?.near(null);
@@ -1335,6 +1340,7 @@ function renderOnce(now) {
   me.clouds ??= visibleClouds(grenades);
   if (game.tracks?.length) ageTracks(game.tracks, now); view.tracks = game.tracks || [];
   if(!training)railwayUI.draw(view,Math.max(0,game.total-pred.ticksLeft)*SIM.DT,covered()||game.dead||game.down||game.result);
+  tollUI.draw(training||covered()||game.dead||game.down||game.result);
   pace.run('draw', () => view.draw(me, others, cursor, dt, now));
   if(!training&&!game.result) sound.weatherSound(view.weather,view.inside,
     game.map.light==='dark'||me.z===game.map.basement,game.map,me);

@@ -101,6 +101,7 @@ import { supplyReport, reportSupplies } from './supplies.js';
 import { navFor, randomPoint, clearWalk, pointOf, indexOf } from './ai/nav.js';
 import { gridCell } from '../shared/world/mapGrid.js';
 import { gridFor } from '../shared/items/inventory.js';
+import { placeToll,tollPublic,tollCommand,tollTick,tollAsk } from './toll.js';
 import { roster, muster, organize } from './ai/sections.js';
 import { joinRun, supplyRuns } from './ai/patrols.js';
 import { takeJob } from './ai/orders.js';
@@ -173,6 +174,7 @@ export function createRaid(mapId, seed = randomSeed(), opts = {}) {
     /** Called with (player, result) when somebody's raid ends. */
     onEnd: opts.onEnd || (() => {}),
     onProgress: opts.onProgress || (() => {}),
+    payToll:opts.payToll,
   };
   const evidence=evidenceSites(map);
   for(const [id,site] of evidence.sites) raid.containers.get(site.box.id)[id.startsWith('plant-')?'drop':'evidence']=id;
@@ -185,6 +187,7 @@ export function createRaid(mapId, seed = randomSeed(), opts = {}) {
   raid.onHit = (target, p, record, dir) => hitTaken(raid, target, p, record, dir);
   raid.services=opts.populate||opts.events?services(mapId,seed,world.ticksLeft/SIM.HZ):[];
   if (opts.populate) populate(raid);
+  if (opts.populate) placeToll(raid,p=>nearEntry(raid,p));
   if(opts.populate||opts.events)raid.queue=schedule(raid);
   return raid;
 }
@@ -337,7 +340,7 @@ export function plantReturnBody(raid,p,record) {
       if(q)spots.push(q);
     }
     if(spots.length===team.length)team.forEach((b,i)=>{
-      Object.assign(b.actor,spots[i]);b.home={...at,area:{x0:at.x-15,y0:at.y-15,x1:at.x+15,y1:at.y+15,z:at.z}};b.path=null;b.goal=null;b.orders=null;b.camping=true;
+      Object.assign(b.actor,spots[i]);b.home={...at,area:{x0:at.x-15,y0:at.y-15,x1:at.x+15,y1:at.y+15,floors:[at.z]}};b.path=null;b.goal=null;b.orders=null;b.camping=true;
     });
   }
   return true;
@@ -904,7 +907,7 @@ function greet(raid, p) {
     removed:[...raid.containers.values()].filter(c=>claimed(c,p)).map(c=>c.id),
     t: S2C.WELCOME, controls:[...raid.map.changed], outage:raid.map.outage, training:p.actor.training, you: p.actor.id, name: p.name, map: raid.mapId, role: p.role,
     startDay: raid.startDay, startMinute: raid.startMinute, squallEnd: raid.squallEnd, weatherHistory: raid.weatherHistory, hz: SIM.HZ, snapHz: NET.SNAPSHOT_HZ, tick: raid.world.tick, seed: raid.seed,
-    post:p.post && postStatus(p.post,p.stats), courier:dispatchInfo(p), reached: p.pendingVisits, from: p.spawnId, extracts: p.exits.map((e) => e.id), total: raid.map.durationTicks - raid.late, late: raid.late, returnBodyArea:p.returnBodyArea,
+    post:p.post && postStatus(p.post,p.stats), courier:dispatchInfo(p), reached: p.pendingVisits, from: p.spawnId, extracts: p.exits.map((e) => e.id), total: raid.map.durationTicks - raid.late, late: raid.late, returnBodyArea:p.returnBodyArea,tollSite:tollPublic(raid.toll),
   });
   p.dirty = true;
   p.knownGround.clear();
@@ -1399,6 +1402,7 @@ function handleRequest(raid, conn, m, finishing) {
   if (m.op === 'order') return order(raid, p, m);
   if (isDown(p)) return 'You are down. All you can do is hold on';
   if(m.op==='ticket')return ticket(raid,p,m);
+  if(m.op==='toll')return p.action||p.open!=null?'Finish what you are doing first':tollAsk(raid,p,m);
   if(p.action?.kind==='backpack'&&!['close','cancel'].includes(m.op))return 'Finish changing backpacks or cancel first';
   if(p.action?.kind==='transfer'&&!['move','take','takeAll','drop','cancel','close','lootPing'].includes(m.op))
     return 'Finish moving loot or cancel the queue';
@@ -2363,6 +2367,7 @@ export function tickRaid(raid) {
   if(raid.queue||raid.incident)stepIncidents(raid,dropItem);
   stepWalks(raid);
   if(world.tick%Math.ceil(SIM.HZ/2)===0){stepLairs(raid);stepTracks(raid);if(raid.nextWave)stepStay(raid);for(const p of raid.players.values())sendRally(raid,p);}
+  if(raid.toll&&world.tick%Math.ceil(SIM.HZ/2)===0)for(const p of raid.players.values())tollTick(raid,p);
   const sunTime=world.tick*SIM.DT;
   raid.daylight=solar(raidDay(raid.startDay,raid.startMinute,sunTime),raidMinute(raid.startMinute,sunTime)).daylight;
   stepWorld(world, (actor) => {
@@ -2370,6 +2375,7 @@ export function tickRaid(raid) {
     if (!d) return null;
     if (!d.skill) {
       const cmd = drainCommand(d);
+      if(raid.toll)tollCommand(raid,d,cmd);
       if(d.action?.repack && (!repackHeld(d,cmd) || actor.weapon.uid!==d.action.gun)){
         stopAction(d);
         if(actor.weapon && cmd.buttons&BTN.FIRE)actor.weapon.triggerHeld=false;

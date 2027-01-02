@@ -5,6 +5,7 @@ import {DARK_PATROL} from '../../shared/tuning.js';
 import { unpowered, recognition, overlaps } from '../../shared/world/controls.js';
 import { recognitionRate } from './camouflage.js';
 import { itemDef } from '../../shared/items/registry.js';
+import { tollRelation } from '../toll.js';
 /**
  * What a bot does.
  *
@@ -151,6 +152,7 @@ export function hostile(raid, a, b) {
 function atOdds(raid, a, b) {
   const sa = raid.squads.get(a.id), sb = raid.squads.get(b.id);
   if (sa && sa === sb) return false;
+  const toll=tollRelation(raid,a,b);if(toll!==undefined)return toll;
   if (a.team === TEAM.SCAVENGER && b.team === TEAM.SCAVENGER) return raid.outlaws.has(a.id) || raid.outlaws.has(b.id);
   return true;
 }

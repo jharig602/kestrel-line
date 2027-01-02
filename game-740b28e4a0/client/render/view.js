@@ -1,4 +1,5 @@
 import {fallPool} from './fallPool.js';
+import {tollPost} from './tollPost.js';
 import { faults } from '../faults.js';
 import {cloudVolume} from './cloudVolume.js';
 import {fogDiffusion} from './impactLight.js';
@@ -419,7 +420,13 @@ export function makeView(canvas) {
     }
     U.uHaze.value.set(linear.r,linear.g,linear.b,1-.05*day);
   };
+  let toll=null;
+  view.setToll=site=>{
+    if(toll){scene.remove(toll);toll.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});toll=null;}
+    if(site&&view.level){toll=tollPost(view.level.map,site);scene.add(toll);}
+  };
   view.unload = () => {
+    view.setToll(null);
     if (!view.level) return;
     keep();
     for (const p of [...view.people.values(), ...view.corpses.values()]) p.remove();
@@ -545,6 +552,7 @@ export function makeView(canvas) {
   const shown = [];
   view.draw = (me, others, cursor, dt, now) => {
     if (!view.level) return;
+    if(toll){toll.visible=!me.z&&Math.hypot(toll.position.x-me.x,toll.position.z-me.y)<65;if(toll.visible)toll.userData.flicker(now);}
     const map = view.level.map;
     view.level.controls(dt);
     U.uTime.value = now / 1000;
