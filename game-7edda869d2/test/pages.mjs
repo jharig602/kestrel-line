@@ -157,10 +157,13 @@ async function play(name, dress, seed) {
     ui.querySelector('.later').click();
   }
   if (name === 'busy') {
-    // Campaign comes first. Traverse the handler section to a real delivery
-    // before the randomized sweep can sell its only quest item.
+    // The preceding profile may have saved a different district. Use
+    // the visible filters to find the delivery before selling its item.
     menu.go('tasks');
     assert(ui.querySelector('.story-track'));
+    ui.querySelector('.task-maps button').click();
+    const filters=ui.querySelectorAll('.log-toolbar button');
+    if(filters.length>1)filters.at(-1).click();
     const job = ui.querySelector('.tk.delivery');
     assert(job);
     job.click();
@@ -241,6 +244,24 @@ async function play(name, dress, seed) {
   menu.show(false); return p;
 }
 
+// Every current job, using the actual open/close buttons in both contexts.
+{
+  const {stepInfo}=await import('../client/ui/stepInfo.js');
+  const profile=newProfile('Guide');
+  for(const inv of [null,profile.inv])for(const q of [...QUESTS,...SCAV_QUESTS]){
+    const guides=q.goals.map(g=>stepInfo(q,g,inv?null:profile,inv));
+    body.replaceChildren(...guides);
+    for(const guide of guides){
+      const button=guide.querySelector('.step-toggle');
+      button.click();
+      assert.equal(body.querySelectorAll('.step-info').length,1);
+      const text=guide.querySelector('.step-info').textContent;
+      assert(text.includes('Where')&&text.includes('When it counts')&&!WRONG.test(text),q.id+' '+text);
+    }
+    guides.at(-1).querySelector('.step-toggle').click();
+    assert(!body.querySelector('.step-info'));
+  }
+}
 let seed = SEED * 100; 
 const { cellFor } = await import('../client/ui/icons.js');
 for (const [w, h] of [[833, 573], [573, 833], [740, 360], [360, 740], [390, 780], [720, 850], [1280, 800]]) assert(cellFor(w, h, true) * 10 + 38 <= w && cellFor(w, h, true) >= 28, `ten columns fit across ${w} by ${h}`);
