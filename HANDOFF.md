@@ -2832,3 +2832,12 @@ Claude, from main at `2e0f344`.
 - `tools/sightings.mjs 300 --write` and `tools/whereFound.mjs 200 --write` were run again with both new maps. Do so whenever maps, loot or quests change.
 - `server/story.js` now says when an attacker is a Hawk.
 - Money: "One more stop" pays up to 45,000 mk on easy maps and 110,000 on the hardest, in up to 30 % of raids.
+
+## v2.70 • Familiar Ground • game-7edda869d2
+
+Claude, from main at `ccf6f85`.
+
+- `art/presentation-sweep` at `61e32bb` is in, which holds all of `gpt/v270`. Nothing is waiting.
+- `tools/solids.mjs --write` had to be run again: the sweep moved or remodelled solid things without measuring them, and `test/solids.mjs` failed. Please run it after every change to models or maps.
+- The owner agreed: no background music in raids.
+- `tools/sightings.mjs 300 --write` and `tools/whereFound.mjs 200 --write` were run again.
