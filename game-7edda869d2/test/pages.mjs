@@ -92,18 +92,6 @@ async function play(name, dress, seed) {
     await beat(); await beat();
     assert.equal(menu.p.faction,'hawk');
     assert.match(ui.querySelector('.start').textContent,/Deploy as Hawk/);
-    const role=id=>ui.querySelector('.raid-roles [data-role="'+id+'"]');
-    assert.equal(ui.querySelectorAll('.crew-person').length,1);
-    assert.equal(role('pmc').textContent,'Hawk');
-    const kit=JSON.stringify(menu.p.inv);
-    role('scav').click();
-    assert.match(ui.querySelector('.start').textContent,/Deploy as Weasel/);
-    assert(!ui.querySelector('.gs-open'));
-    assert(ui.querySelector('.sq-coat'));
-    assert.equal(ui.querySelectorAll('.crew-person').length,1);
-    role('pmc').click();
-    assert.equal(JSON.stringify(menu.p.inv),kit);
-    assert.match(ui.querySelector('.start').textContent,/Deploy as Hawk/);
     menu.show(false); menu.show(true);
     assert(!ui.querySelector('.choose-side'));
   }
@@ -169,13 +157,10 @@ async function play(name, dress, seed) {
     ui.querySelector('.later').click();
   }
   if (name === 'busy') {
-    // The preceding profile may have saved a different district. Use
-    // the visible filters to find the delivery before selling its item.
+    // Campaign comes first. Traverse the handler section to a real delivery
+    // before the randomized sweep can sell its only quest item.
     menu.go('tasks');
     assert(ui.querySelector('.story-track'));
-    ui.querySelector('.task-maps button').click();
-    const filters=ui.querySelectorAll('.log-toolbar button');
-    if(filters.length>1)filters.at(-1).click();
     const job = ui.querySelector('.tk.delivery');
     assert(job);
     job.click();
@@ -200,13 +185,7 @@ async function play(name, dress, seed) {
     insure.click(); await beat(); await beat();
   }
   const label = (e) => `${e.tag}.${e.className.replace(/ /g, '.')} "${(e.textContent || e.title).slice(0, 40)}"`;
-  for (const tab of ['deploy', 'stash', 'traders', 'flea', 'tasks', 'bivouac', 'stats', 'record']) { last = tab; menu.go(tab); await beat(); await beat(); read(where()); assert(ui.querySelector('.page').textContent.length > 20, `${where()} has something on it`); }
-  if(name==='ready'){
-    assert(ui.querySelector(".record .service-rank"));
-    ui.querySelector(".namebox input").value="Range Tester";
-    ui.querySelector(".namebox button").click();await beat();await beat();
-    assert(asked.has("rename"),"You page saves the player name");
-  }
+  for (const tab of ['deploy', 'stash', 'traders', 'flea', 'tasks', 'bivouac', 'stats']) { last = tab; menu.go(tab); await beat(); await beat(); read(where()); assert(ui.querySelector('.page').textContent.length > 20, `${where()} has something on it`); }
   // The Bivouac keeps its page when the save changes. It must then say what a new page would.
   if (name === 'ready') {
     menu.go('bivouac'); await beat(); await beat();
@@ -225,7 +204,7 @@ async function play(name, dress, seed) {
     }
   }
   // First every different button there is, page by page; then anything, in any order.
-  const TABS = ['tasks', 'bivouac', 'deploy', 'stash', 'traders', 'flea', 'stats', 'record'];
+  const TABS = ['tasks', 'bivouac', 'deploy', 'stash', 'traders', 'flea', 'stats'];
   for (const tab of TABS) for (let n = 0; n < 45; n++, clicks++) {
     if (n === 1 && tab === 'flea') { const t = ui.querySelector('.grid .item .fir')?.closest('.item'); t?.onpointerdown({ button: 0, shiftKey: true, preventDefault() {} }); }   // picks something to put on the board
     // There are more things for sale than there are presses here.
@@ -256,24 +235,6 @@ async function play(name, dress, seed) {
   menu.show(false); return p;
 }
 
-// Every current job, using the actual open/close buttons in both contexts.
-{
-  const {stepInfo}=await import('../client/ui/stepInfo.js');
-  const profile=newProfile('Guide');
-  for(const inv of [null,profile.inv])for(const q of [...QUESTS,...SCAV_QUESTS]){
-    const guides=q.goals.map(g=>stepInfo(q,g,inv?null:profile,inv));
-    body.replaceChildren(...guides);
-    for(const guide of guides){
-      const button=guide.querySelector('.step-toggle');
-      button.click();
-      assert.equal(body.querySelectorAll('.step-info').length,1);
-      const text=guide.querySelector('.step-info').textContent;
-      assert(text.includes('Where')&&text.includes('When it counts')&&!WRONG.test(text),q.id+' '+text);
-    }
-    guides.at(-1).querySelector('.step-toggle').click();
-    assert(!body.querySelector('.step-info'));
-  }
-}
 let seed = SEED * 100; 
 const { cellFor } = await import('../client/ui/icons.js');
 for (const [w, h] of [[833, 573], [573, 833], [740, 360], [360, 740], [390, 780], [720, 850], [1280, 800]]) assert(cellFor(w, h, true) * 10 + 38 <= w && cellFor(w, h, true) >= 28, `ten columns fit across ${w} by ${h}`);

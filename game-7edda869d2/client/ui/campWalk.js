@@ -1,4 +1,3 @@
-import {campWeather} from './campWeather.js';
 import { activityPose,drawActivity } from '../render/campActivity.js';
 import { cabin } from './cabin.js';
 import { playSet } from './training.js';
@@ -23,7 +22,7 @@ const height=(x,y)=>{
 };
 const distance=(p,[x,y])=>Math.hypot(x-p.x,y-p.y);
 
-export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,projection,rigs,p,state,points,select,want,ask,sq,blocked}){
+export function campWalk({root,canvas,stage,projection,rigs,p,state,points,select,want,ask,sq,blocked}){
   const {origin,east,south,up,frame}=projection;
   const basic=mapRigs();
   rigs??=basic;
@@ -51,7 +50,6 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
   const action=h('button.walk-use',{hidden:true,onclick:()=>use(nearby)});
   const wrap=h('div.walk-camp',{},map,guide,h('div.walk-controls',{},wide,info),hint,action);
   root.append(wrap);root.querySelector('.camp-head').prepend(back);
-  const weather=campWeather(wrap,project,clock);
   map.append(pathLayer);
   const keys=new Set(), crew=new Map(), pins=[];
   const guestGear=new Map();
@@ -89,7 +87,7 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
     const now=a.shooting?'baseLook':'look';
     if(JSON.stringify(a[now])!==JSON.stringify(look))a[now]=look;
   }
-  const line=firingLine({plates:projection.plates,wrap,map,me,p,sq,ask,project,place,roaming:()=>roaming()});
+  const line=firingLine({wrap,map,me,p,sq,ask,project,place,roaming:()=>roaming()});
   let focus=0,panX=0;
   const home=h('button.walk-home',{hidden:true,onclick:()=>destination==='home'?cancel():go(0,5.25,'home')},'Walk to lodge');
   wrap.querySelector('.walk-controls').prepend(home);
@@ -99,17 +97,6 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
     const pin=h('button.walk-pin',{'data-walk':id,title:'Walk to '+names[id],'aria-label':'Walk to '+names[id],onclick:()=>go(...stop,id)},h('i'),h('span',{},names[id]));
     pins.push({id,mark,pin});map.append(pin);
   }
-  function showUpgrades(ready){
-    for(const {id,pin} of pins){
-      const can=!!ready?.has(id);
-      const label=names[id]+(can?' · Upgrade ready':'');
-      pin.classList.toggle('upgrade-ready',can);
-      pin.querySelector('span').textContent=label;
-      pin.title='Walk to '+label;
-      pin.setAttribute('aria-label',pin.title);
-    }
-  }
-  showUpgrades(upgrades);
   function resize(){
     W=wrap.clientWidth;H=wrap.clientHeight;
     if(!W||!H)return;
@@ -384,7 +371,7 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
     if(line.practicing)pos.aim=me.aim;
   }
   function dispose(){
-    weather.reset();alive=false;line.stop();leave();rigs.dispose();observer?.disconnect();
+    alive=false;line.stop();leave();rigs.dispose();observer?.disconnect();
     window.removeEventListener('keydown',down,true);window.removeEventListener('keyup',upKey);
     window.removeEventListener('blur',release);
   }
@@ -392,7 +379,6 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
     if(!alive)return;
     if(!root.isConnected||!root.getClientRects().length){dispose();return;}
     const dt=clamp((now-previous)/1000,.001,.1);previous=now;
-    if(!active||document.hidden)weather.reset();
     if(document.hidden){leave();release();}
     else {
       const walking=roaming();
@@ -401,7 +387,6 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
       sync(now);
       if(active){
         position(dt,walking || (!!me.activity && !blocked()),now);
-        weather.draw(now,me,left,top,scale,W,H,canvas);
         const moving=[...crew.values()].some(a=>a.pose||a.shooting||Math.hypot(a.vx,a.vy)>.025);
         if(now-lastPose>=(moving?30:160)){
           const elapsed=Math.min(.18,(now-lastPose)/1000);lastPose=now;
@@ -420,17 +405,11 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
     if(distance(me,stops.gym)<.2)beginSet(id);
     else go(...stops.gym,{exercise:id});
   };
-  wrap.walkToRange=drill=>{
-    state.wideCamp=false;mode(true);
-    if(drill)line.choose(drill);
-    go(...stops.range,'range');
-  };
   wrap.walkToTub=()=>{mode(true);state.wideCamp=false;resize();go(...stops.tub,'tub');};
   mode(!state.campDesk);
   if(state.walkTub){state.walkTub=false;wrap.walkToTub();}
   requestAnimationFrame(tick);
-  function refresh(squad,ready){
-    showUpgrades(ready);
+  function refresh(squad){
     if(sq&&squad)Object.assign(sq,squad);
     self=sq?.members.find(m=>m.you);
     dress(me,mine());
@@ -449,7 +428,7 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
     if(basis.grounds){
       wrap.classList.add('lit-grounds');
       if(landscape.parentNode===map)landscape.replaceWith(basis.grounds);
-      landscape=basis.grounds;line.models(basis.plates);
+      landscape=basis.grounds;
       for(const pin of pins){
         const point=basis.points?.[pin.id];
         if(point && pin.id!=='range')pin.mark=point.map((v,i)=>v*(i?canvas.height:canvas.width)/100);

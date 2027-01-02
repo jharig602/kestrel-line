@@ -1,10 +1,6 @@
-import {stepInfo} from './stepInfo.js';
-import {taskBatch} from '../../shared/data/taskBatch.js';
-import {jobMaps,mapTitle} from './journal.js';
 import { writing } from './writing.js';
 import { mayChoose } from '../../shared/data/hawks.js';
 import { sideChoice } from './sideChoice.js';
-import { menuWarm } from './menuWarm.js';
 import { ownSide, ownSides, setSide } from './mySide.js';
 import { pageCue, receiptCue } from '../menuAudio.js';
 import { kitUp as dress } from './kitUp.js';
@@ -22,7 +18,7 @@ import { sectionEditor, showSections } from './stashSections.js';
 import { locker } from './locker.js';
 import { destinations, marketSwitch, menuBar, symbol } from './navigation.js';
 import { maintenance, kitMenu, contractMenu, teamSummary } from './operations.js';
-import { kitCheck, muster, soloMember } from './deployment.js';
+import { kitCheck, muster } from './deployment.js';
 import { lobby, stationPage } from './lobby.js';
 import { inspectKit } from './inspectKit.js';
 import { nextCoat } from './nextCoat.js';
@@ -31,8 +27,7 @@ import { stockPanel } from './stock.js';
 import { dumpPanel, kitSettings, savedRules } from './dump.js';
 import { rotation,remaining,askPrice } from '../../shared/data/rotation.js';
 import { skillName } from '../../shared/data/training.js';
-import { forgetHost } from '../invite.js';
-import { forgetRecovery, recoveryPoints } from '../recovery.js';
+import { recoveryPoints } from '../recovery.js';
 import { keepFile, fileToOffer, refuseFile, tellMedals } from '../appSide.js';
 import { rankOf, nextRank, ranks } from '../../shared/data/ranks.js';
 import { cabinet } from './arcade.js';
@@ -65,7 +60,7 @@ import { itemDef, valueOf } from '../../shared/items/registry.js';
 import { wanted } from '../../shared/data/wanted.js';
 import { CURRENCIES, purse, rateOf } from '../../shared/data/money.js';
 import { packSave, readCopy, restore } from '../backup.js';
-import { careers, selectCareer, planDeletion } from '../careers.js';
+import { careers, selectCareer } from '../careers.js';
 import { keepSaves, stopServer, guestsHere, isAway } from '../solo.js';
 import { WEAPON_SLOTS, canGive, sizeOf, carriedWeight, carriedValue, everyItem, locate, topUpRoom } from '../../shared/items/inventory.js';
 import { tailorPage } from './tailor.js';
@@ -80,12 +75,12 @@ import { mapIds, mapDef, loadMap } from '../../shared/world/maps/index.js';
 import { TRADERS, trader, bestOffer, offerFor, knows, vouched, LOYALTY, loyaltyOf, levelOf, levelXp, SKILLS, skillLevel, FLEA_LEVEL } from '../../shared/data/traders.js';
 import { notices } from "./notices.js";
 import { SQUAD } from '../../shared/tuning.js';
-import { QUESTS, STORY, NIGHT_LINE, MAREN, quest, questsFor, goalText } from '../../shared/data/quests.js';
+import { QUESTS, STORY, NIGHT_LINE, MAREN, questsFor, goalText } from '../../shared/data/quests.js';
 import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
 import { ui, handling, audio, setVolume, questSound } from '../audio.js';
 import { going, seats, crewFor } from '../../shared/data/crew.js';
 import { KIND_NAME, kindName } from '../kinds.js';
-import { forgetReports, readReport, reportDates } from './reportArchive.js';
+import { readReport, reportDates } from './reportArchive.js';
 import { updates } from './fieldNotes.js';
 import { statsPage } from './stats.js';
 import { passOn } from '../../shared/data/raidlog.js';
@@ -98,16 +93,8 @@ export const goalLine = (g) => goalText(g, (i) => itemDef(i).name, (m) => mapDef
 export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, onControls, onPad, onRange, solo, slot }) {
   const top = h('div.bar.command-bar'), page = h('div.page'), strip = h('header.station-strip'), dom = h('div.menuscreen.command', {}, top, strip, page);
   root.append(dom);
-  const worldTime=()=>Date.now()+clockSkew;
-  const warm = menuWarm(shelter,worldTime);
-  function prepareMenu() {
-    if (document.hidden || dom.style.display === 'none') warm.stop();
-    else warm.update(p,st.map);
-  }
-  document.addEventListener('visibilitychange',prepareMenu);
   let asked = null, p = null, clockSkew = 0, sq = null, live = 'live', link = null;
-  let preview, route=null, lineup=null, soloRole='pmc';
-  const raidRole=()=>sq ? sq.role || 'pmc' : soloRole;
+  let preview, route=null, lineup=null;
   function retireLineup(){
     lineup?.dispose();
     lineup=null;
@@ -117,10 +104,11 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   function showPreview() {
     closePreview();
     const map=loadMap(st.map);
-    const tasks=objectives(map,p,raidRole()==='scav'?'scav':'contractor',goalLine);
+    const tasks=sq ? objectives(map,p,sq.role==='scav'?'scav':'contractor',goalLine)
+      : ['contractor','scav'].flatMap(side=>objectives(map,p,side,goalLine).map(t=>({...t,name:(side==='scav'?'Weasel':ownSide())+' · '+t.name})));
     if(route?.map!==map.id) route={map:map.id,lines:[],stops:[]};
     ui('map');
-    preview=planner(map,tasks,{studio:shelter?.inspect,prepare:ask,close:closePreview,lines:route.lines,stops:route.stops,scav:raidRole()==='scav',shared:!!sq});
+    preview=planner(map,tasks,{studio:shelter?.inspect,prepare:ask,close:closePreview,lines:route.lines,stops:route.stops,scav:sq?.role==='scav',shared:!!sq});
     if(sq)preview.showRoster(sq.members);
     dom.append(preview);
   }
@@ -265,7 +253,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     if(id==='honors')return achievements();
     if(['region','jobs','keys','team'].includes(id))go('deploy',id==='team'?'crew':id);
     else if(id==='flea'||destinations.some(([key])=>key===id)){
-      if(id==='tasks'){st.finished=false;st.task=null;}
+      if(id==='tasks'){resetFilters(journal);st.finished=false;st.task=null;}
       if(id==='traders'){market=browse();if(st.trader===TAILOR.id)st.trader='vessel';}
       go(id);
     }else{
@@ -471,7 +459,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
 
   let inbox = null, state = null;
   const seen = new Set();
-  const mailNow = worldTime;
+  const mailNow = () => Date.now()+clockSkew;
   const unread = () => Math.max(0,p.mail.length-(p.mailSeen||0));
   const mailButton = () => {
     const count = mailItems(p,mailNow()).length + unread();
@@ -769,68 +757,20 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   function chooseGame() {
     if (sq || guestsHere() || isAway()) return note('Leave the squad before changing games.', 'bad');
     const {list,next} = careers(localStorage,location.search);
-    function open(n, fresh, side) {
+    function open(n, fresh) {
       if (sq || guestsHere() || isAway()) return note('Leave the squad before changing games.', 'bad');
-      const err = selectCareer(localStorage, location.search, n, fresh, side);
+      const err = selectCareer(localStorage, location.search, n, fresh);
       if (err) return note(err, 'bad');
       stopServer();
       location.reload();
     }
-    const describe=player=>player && [player.side,'Level '+player.level,player.raids+' raids'].filter(Boolean).join(' · ');
-    function confirmDelete(n) {
-      if(!canBackup())return note('Leave the squad before deleting a save.', 'bad');
-      const plan=planDeletion(localStorage,location.search,n);
-      if(!plan)return chooseGame();
-      const {current,shared,player}=plan;
-      const cancel=h('button',{onclick:chooseGame},'Cancel');
-      const erase=h('button.erase-career',{onclick:async()=>{
-        if(erase.disabled)return;
-        if(!canBackup() || localStorage.getItem(slot())!==p.token)return note('Leave the squad and reopen saved games.', 'bad');
-        const result=plan.remove();
-        if(result.err)return note(result.err,'bad');
-        erase.disabled=cancel.disabled=true;
-        if(current){
-          clearTimeout(pendingPoint);
-          settled=false;
-          stopServer();
-        }
-        modal(h('div.careers',{},h('h3',{role:'status'},'Removing save…')));
-        const cleanup=[];
-        if(globalThis.indexedDB){
-          cleanup.push(forgetHost(result.slot));
-          if(result.owner)cleanup.push(forgetRecovery(result.owner),forgetReports(result.owner));
-        }
-        const cleaned=await Promise.allSettled(cleanup);
-        if(cleaned.some(r=>r.status==='rejected')){
-          modal(h('div.careers',{},h('h3',{},'Save removed'),
-            h('p',{},'This browser could not clear all local backup, report or invite data.'),
-            h('button.go',{onclick:()=>location.reload()},'Continue')));
-          return;
-        }
-        if(current)location.reload();
-        else {chooseGame();note('Save '+n+' deleted','good');}
-      }},'Delete save');
-      modal(h('div.careers.delete-review',{},h('h3',{},'Delete save '+n+'?'),
-        h('div.delete-who',{},h('b',{},player?.name || 'Unavailable save'),h('span',{},describe(player))),
-        h('p',{},shared?'Another slot uses this character. Only this slot and its invite will be removed.':
-          'This permanently removes the character, gear, progress, raid history and recovery copies from this browser.'),
-        current && h('p',{},plan.next?'You’ll switch to '+plan.next.name+'.':'You’ll start over at Choose your side.'),
-        h('p.hint',{},'Unlocked secure cases stay available. Downloaded files and app backups are separate.'),
-        h('div.delete-actions',{},cancel,erase)));
-      cancel.focus({preventScroll:true});
-    }
-    modal(h('div.careers.save-picker', {}, h('h3', {}, 'Saved games'),
-      h('p', {}, 'Choose Viper or Hawk for a new game. Your current save stays here and unlocked secure cases carry over.'),
-      h('button.go.new-career', {onclick:()=>modal(h('div.new-game',{},
-        sideChoice(side=>open(next,true,side)),
-        h('button.small',{onclick:chooseGame},'Back to saved games')))}, 'Start new game'),
-      list.map(({n,current,player})=>h('div.career-row',{},
-        h('button.career', {disabled:current || !player, onclick:()=>open(n,false)},
-          h('b', {}, n + '  /  ' + (player?.name || 'Unavailable')),
-          h('span', {}, describe(player)),
-          h('em', {}, current ? 'Playing' : player ? 'Load' : '')),
-        h('button.remove-career',{'aria-label':'Delete save '+n+' · '+(player?.name || 'Unavailable'),onclick:()=>confirmDelete(n)},'Delete'))),
-      h('button.small',{onclick:backups},'Backup / Restore')));
+    modal(h('div.careers', {}, h('h3', {}, 'Saved games'), h('button.go',{onclick:backups},'Backup / Restore'),
+      h('p', {}, 'Both roles start at level 1 with starter gear. All unlocked secure cases carry over in this browser, including the Postmaster Case. Your current game stays saved.'),
+      list.map(({n,current,player})=>h('button.career', {disabled:current || !player, onclick:()=>open(n,false)},
+        h('b', {}, n + '  /  ' + (player?.name || 'Unavailable')),
+        h('span', {}, player && 'Level '+player.level+' · '+player.raids+' raids'),
+        h('em', {}, current ? 'Playing' : player ? 'Load' : ''))),
+      h('button.go.new-career', {onclick:()=>open(next,true)}, 'Start new game')));
   }
   const gameButton = () => solo && h('button.game-slots', {onclick:chooseGame,disabled:!!sq}, 'New Game / Load');
   function saveCopy() {
@@ -891,7 +831,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const hasCoverage = [...everyItem({ inv: p.inv })].some(base.insured);
       const routes = mapIds().map(id => tasksForMap(p,mapDef(id)));
       const selected = routes.find(r=>r.map.id===st.map), access=selected.access;
-      const role=raidRole(), scavSquad = role === 'scav';
+      const scavSquad = sq?.role === 'scav';
       const squadPanel = squadBox(sq, { befriend: befriend(friends, note), compose, link: sq?.members[0].you ? link : null, now: mailNow, solo, live: solo && sq?.members[0].you ? live : 'live', act: squadDo, modal, close: closeModal, late: (map) => onDeploy({ map, role: sq.lateRole || 'pmc', squad: true }) });
       function panel(name) {
         if(name==='kit'){go('stash',null,'kit');return;}
@@ -904,7 +844,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       /** Who comes with you from the Bunk Room, if there is anybody. */
       const listed=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0];
       const crewLine=()=>{
-        const names=sq ? sq.crew || [] : going(p,1,scavSquad).map(q=>q.name);
+        const names=sq ? sq.crew || [] : going(p).map(q=>q.name);
         if(!seats(p.stations) && !names.length) return null;
         const status=names.length?(scavSquad?'Weasel crew · ':ownSides()+' · ')+listed(names)
           :sq?.members.length>3?'Crew stays home with four or more players'
@@ -912,8 +852,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           :crewFor(p,scavSquad).some(q=>q.out)?'Your crew is recovering':'Your crew stays home';
         return h('button.crew-line',{onclick:()=>{st.station='crew';st.campDesk=true;go('bivouac');}},status);
       };
-      const inspectCoat=shelter?.inspect && p.coat ? ()=>modal(nextCoat(p,shelter.inspect,closeModal)) : null;
-      const seeCoat=()=>inspectCoat && h('button.next-coat',{onclick:inspectCoat},'Inspect borrowed kit');
+      const seeCoat=()=>shelter?.inspect && p.coat && h('button.next-coat',{onclick:()=>modal(nextCoat(p,shelter.inspect,closeModal))},'See your next Weasel kit');
       const inspect=()=>shelter?.inspect && h('button.inspect-kit',{onclick:()=>modal(inspectKit(p,shelter.inspect,closeModal))},'Inspect');
       const work=()=>mapTasks(p,selected,q=>{
           if(q) { resetFilters(journal); st.finished=false; st.side=q.side || 'contractor'; st.task=q.id; }
@@ -934,15 +873,13 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             'aria-pressed': String(st.map===id),
             onclick: () => {
               ui('click'); if (sq) { squadDo('map', { map: id }); return; }
-              st.map=id; journal.deploy=journal.lastDeploy=id; draw();
+              st.map=id; draw();
               page.querySelector('.station-body').scrollTop=0;
               const strip=page.querySelector('.maps'), card=strip.querySelector('.on');
               if (card && strip.scrollWidth>strip.clientWidth) strip.scrollLeft=card.offsetLeft-strip.offsetLeft+(card.offsetWidth-strip.clientWidth)/2;
-              // Keep the selected route in reach when a short screen cannot fit the whole grid.
-              if (!st.cards) card?.scrollIntoView({block:"nearest",inline:"nearest"});
             }
           }, h('span.route-code',{'aria-hidden':'true'}, String(index+1).padStart(2,'0')), h('b',{},m.name),
-          h('span.map-info',{},shut?(Math.max(access.contractor.level,access.scav.level)>=m.level?'Task required':'Locked · Level '+m.level):!access.contractor.open?'Weasel access':m.minutes+' min',
+          h('span.map-info',{},shut?(Math.max(access.contractor.level,access.scav.level)>=m.level?'Task required':'Locked · Level '+m.level):!access.contractor.open?'Weasel only':m.minutes+' min',
             !shut && taskTally(local,true,localOffers.some(t=>storyQuest(t.q)))),
           h('span.foes', {}, threatText(m)[0]));
         }))),work());
@@ -951,27 +888,13 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         sq && h('button.small',{onclick:playCabinet},'Arcade'));
       if (st.panel==='keys') return stationPage('Controls',back,
         h('div.keys', {}, (keyOf('use') ? [['Left stick', 'move, including on stairs'], ['Light tilt', 'move quietly'], ['Right stick', 'aim'], ...JOBS.map((j) => [keyOf(j.id), j.id==='reload'?'tap to reload, hold to load spare mags':j.label.toLowerCase()])] : [['WASD', 'move, including on stairs'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, interact'], ['Tab', 'your bag'], ['H', 'treat wounds'], ['E', 'eat or drink'], ['J', 'take painkillers'], ['R', 'tap to reload, hold to repack'], ['M', 'map'], ['O', 'show or hide exits'], ['Q', 'cycle grenades'], ['G', 'hold to aim, release to throw'], ['P', 'full screen'], ...(seats(p.stations) ? [['T', 'your crew: stay here or follow'], ['Y', 'your crew: hold fire']] : [])]).map(([k, t]) => h('div', {}, keyOf('use') ? cap(k) : h('kbd', {}, k), t))));
-      const team=sq || {solo:true,role,members:[soloMember(p,role)]};
-      lineup??=muster(team,shelter?.inspect,(op,args)=>want(op,args,null));
-      lineup.refresh(team.members);
-      const roleLock=sq && (!sq.members.find(m=>m.you)?.leader ? 'Leader selects the role' :
-        sq.members.some(m=>m.raid) ? 'Teammate in raid' : '');
-      function selectRole(next) {
-        if(roleLock || next===role)return;
-        if(sq)return squadDo('role',{role:next});
-        ui('click');
-        soloRole=next;
-        closePreview();
-        draw();
-        page.querySelector('.raid-roles [aria-pressed="true"]')?.focus({preventScroll:true});
+      if(sq){
+        lineup??=muster(sq,shelter?.inspect,(op,args)=>want(op,args,null));
+        lineup.refresh(sq.members);
       }
-      const selector=!mayChoose(p) && h('div.raid-roles',{role:'group','aria-label':'Raid role'},
-        ['pmc','scav'].map(id=>h('button',{'aria-pressed':String(role===id),disabled:!!roleLock,
-          'data-role':id,onclick:()=>selectRole(id)},id==='scav'?'Weasel':ownSide())),
-        roleLock && h('small',{},roleLock));
       return lobby({ lineup, p, lvl, gun, selected, sq, scavSquad, panel,
         briefing:briefing(def,routes.indexOf(selected)+1,showPreview,access),
-        inspect:inspect(), inspectCoat, gunsmith:()=>openBench(base,gun.uid),
+        inspect:inspect(), gunsmith:()=>openBench(base,gun.uid),
         links:[
           h('button',{onclick:tend},symbol('aid'),'Health'),
           h('button',{onclick:()=>{st.station='crew';st.campDesk=true;go('bivouac');}},symbol('shield'),'Hires'),
@@ -1001,11 +924,10 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         starts:mayChoose(p)?[
           h('button.start.choose-side',{onclick:()=>askSide(true)},h('b',{},'Choose your side'),h('span',{},'Viper or Hawk · Before your first raid'))
         ]:[
-          selector,
-          sq ? squadGo(sq, { act: squadDo, shut: scavSquad ? !access.scav.open : !access.contractor.open, now: mailNow })
-          : scavSquad ? h('button.start.scav', { disabled: !access.scav.open || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Deploy as Weasel'), h('span', {}, !access.scav.open ? 'Weasel route locked' : wait > 0 ? 'Ready in '+clock(wait) : def.name+' · Keep your haul'))
-          : h('button.start', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Deploy as '+ownSide()), h('span', {}, access.contractor.open?'Your own kit · Lv '+lvl:access.contractor.level<def.level?'Reach level '+def.level:'Task · '+access.contractor.step.name)),
-          !solo && !sq && !scavSquad && h('button.start.lan', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it'))
+          sq ? squadGo(sq, { act: squadDo, shut: scavSquad ? !access.scav.open : !access.contractor.open, now: mailNow }) : h('button.start', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Deploy as '+ownSide()), h('span', {}, access.contractor.open?'Your own kit · Lv '+lvl:'Locked · Check map tasks')),
+          !solo && !sq && h('button.start.lan', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it')),
+          !sq && h('button.start.scav', { disabled: !access.scav.open || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Deploy as Weasel'), h('span', {}, coatLine())),
+          !sq && access.scav.open && seeCoat()
         ] });
     },
 
@@ -1059,7 +981,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         h('div.faces', {}, TRADERS.filter((q) => knows(p, q.id)).map((q) => counter(q, h(`button.face${q.id === t.id && !sews ? '.on' : ''}`, { 'data-handler':q.id, style: `--c:${q.colour}`, onclick: () => { st.trader = q.id; ui('click'); flipStock(false); } }, portrait(q.id), h('b', {}, q.name), h('span', {}, q.was), h('em', {}, `Loyalty ${loyaltyOf(p.traders[q.id])}`), QUESTS.some((k) => k.from === q.id && alerts.tasks.has(k.id)) && h('i.dot')))),
           knowsTailor(p) && h(`button.face${sews ? '.on' : ''}`, { 'data-handler':'tailor', style: `--c:${TAILOR.colour}`, onclick: () => { market=browse(); st.fitting = {}; st.trader = TAILOR.id; ui('click'); draw(); } }, portrait(TAILOR.id), h('b', {}, TAILOR.name), h('span', {}, TAILOR.was), h('em', {}, 'Clothes & secure cases')),
           nextMeet() && h('p.hint.intro-note', {}, portrait('letter'), `${nextMeet().meet.of.map((id) => trader(id).name).join(' and ')} might introduce you to somebody. ${vouched(p, nextMeet())} of ${nextMeet().meet.jobs} jobs done for them.`)),
-        sews ? tailorPage(p, want, st.fitting ??= {}, shelter?.inspect) : h('div.col.scroll.shop', {}, h('div.contact-line', {style:`--c:${t.colour}`}, portrait(t.id),
+        sews ? tailorPage(p, want, st.fitting ??= {}) : h('div.col.scroll.shop', {}, h('div.contact-line', {style:`--c:${t.colour}`}, portrait(t.id),
           h('div',{},h('small.contact-rank',{},'Loyalty '+l),h('b',{},t.name),h('p.quote',{},greeting(p,t)))), counter(t, h('div.counter', {}, h('span', {}, `Drop something here to sell it to ${t.name}`))),
           !market.history && next && h('div.loyalty-note', {}, `Loyalty ${l + 1} · ${mk(Math.max(0,next.spent-s.spent))} more trade${s.rep<next.rep?' · '+(next.rep-s.rep)+' more reputation':''}`),
           stockPanel({cycle,trade:tradeInfo(cycle),left:remaining(p,cycle),equip:p.inv.equip,state:market,t,tier:l,money:p.money,total:p.buybackCount||0,wants,flip:flipStock,order})),
@@ -1112,50 +1034,20 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const nightGate=nextNight && STORY.find(k=>nextNight.after.includes(k.id) && mine[k.id]?.s!=='done');
       list.sort(([a],[b])=>a.chapter && b.chapter ? a.chapter-b.chapter :
         a.chapter ? -1 : b.chapter ? 1 : a.nightChapter&&b.nightChapter?a.nightChapter-b.nightChapter : a.nightChapter?-1:b.nightChapter?1:priority(a)-priority(b));
-      if(st.task&&journal.deploy!==undefined&&st.tab==='tasks'&&!st.finished)st.task=null;
       const index=journalIndex(journal,list,jobs,state,from,draw,st.finished,alerts.tasks);
       const cur = index.rows.find(([q]) => q.id === st.task) || index.rows[0];
       const soon = st.finished ? [] : jobs.filter((q) => !q.chapter && !q.nightChapter && state(q) === 'shut' && met(q) && q.after.every((a) => mine[a]?.s === 'done')).slice(0, 3);
       const [q, s] = cur || [], t = q && from(q), prog = q && mine[q.id];
       const status=(job,stage)=>alerts.tasks.get(job.id)==='Hand in'?'delivery':stage;
       const label={new:'New',active:'In progress',delivery:'Hand in',ready:'Report back',done:'✓ Finished',shut:'Locked'};
-      const card=([k,ks])=>{
-        const person=from(k),log=mine[k.id],maps=jobMaps(k);
-        const total=k.goals.reduce((n,g)=>n+(g.n||1),0);
-        const have=ks==='done'?total:k.goals.reduce((n,g,i)=>n+Math.min(g.n||1,log?.g[i]||0),0);
-        return h('div.job-row',{},
-          h('button.job-face',{'aria-label':'Filter by '+person.name,title:person.name,'aria-pressed':String(journal.handler===person.id),
-            onclick:()=>index.filter(person.id)},portrait(person.id)),
-          h('button.tk.'+ks+(status(k,ks)==='delivery'?'.delivery':'')+(k===q?'.on':''),
-            {'data-job':status(k,ks),ariaPressed:String(k===q),onclick:()=>{
-              st.task=k.id;ui('paper');draw();const pane=page.querySelector('.letter');if(pane)pane.scrollTop=0;
-            }},
-            h('b',{'data-track':questTone(k.side,storyQuest(k))},(journal.pins.has(k.id)?'⚑ ':'')+k.name),
-            h('span',{},maps.length?maps.map(mapTitle).join(' · '):'Any map'),
-            h('em',{},have+' of '+total)));
-      };
-      const submit=async button=>{
-        const ids=index.turnable.map(k=>k.id),side=st.side,token=p.token;
-        const plan=taskBatch(p,side,ids);
-        const commit=async()=>{
-          if(token!==p.token)return;
-          button.disabled=true;
-          try{
-            const r=await want('turnInAll',{side,ids,preview:JSON.stringify(plan)},'good');
-            if(!r.err&&token===p.token)rewards=[...index.turnable.filter(k=>plan.finished.includes(k.id)),...rewards].slice(0,8);
-          }finally{button.disabled=false;}
-        };
-        if(!plan.items.length){
-          if(!plan.finished.length)return note('Only protected supplies are available. Check locks and insurance.');
-          return commit();
-        }
-        modal(h('div.task-review',{},h('h3',{},'Review hand-in'),
-          h('p',{},'Insured items, locked supplies, equipped gear and loaded ammunition stay with you.'),
-          h('div.scroll',{},plan.items.map(row=>h('div',{},h('b',{},row.n+' × '+itemDef(row.id).name),
-            ' · '+jobs.find(k=>k.id===row.job).name,
-            row.also.length>0&&h('p',{},'Also needed for '+row.also.map(id=>quest(id).name).join(', '))))),
-          h('button.go',{onclick:()=>{closeModal();commit();}},'Confirm hand-in')));
-      };
+      const card=([k,ks])=>h(`button.tk.${ks}${alerts.tasks.get(k.id)==='Hand in'?'.delivery':''}${k === q ? '.on' : ''}`,
+        {'data-job':status(k,ks),ariaPressed:String(k===q),onclick:()=>{st.task=k.id; ui('paper'); draw();const pane=page.querySelector('.letter');if(pane)pane.scrollTop=0;}},
+        h('b',{'data-track':questTone(k.side,storyQuest(k))},(journal.pins.has(k.id)?'⚑ ':'')+(storyQuest(k)?'★ ':'')+k.name),h('span',{},k.chapter
+          ? 'Ch. '+k.chapter+' · '+mapDef(k.goals.find(g=>g.map).map).name
+          : k.nightChapter ? 'Ch. '+k.nightChapter+' · '+mapDef(k.district).name
+          : k.arc ? arcLabel(k)
+          : from(k).name+(anywhereQuest(k)?' · Any map':k.district?' · '+mapDef(k.district).name:campaign?' · +'+k.reward.rep+' rep':'')),
+        h('em',{},label[status(k,ks)]));
       const contact=q && campaign && p.traders[q.from], tier=contact && loyaltyOf(contact), target=tier && LOYALTY[tier+1];
       const context=!contact ? null : q.nightChapter
         ? h('div.job-context',{},'Night Line   /   Chapter '+q.nightChapter+' of '+NIGHT_LINE.length,
@@ -1175,7 +1067,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const pickMap=!sq && (route?!routeAccess(p,route)[st.side].open:remainingStops.length>0);
       const nextAction=(s==='active' || s==='new' || s==='ready') && h('div.job-action',{},
           prepare && h('button.go.review-route',{onclick:()=>{
-            if(route&&!sq&&!pickMap)st.map=journal.lastDeploy=route.id;
+            if(route&&!sq&&!pickMap)st.map=route.id;
             go('deploy',pickMap?'region':null);
           }},sq?'Review squad plan':pickMap?'Review maps':'Prepare '+(st.side==='scav'?'Weasel':ownSide())+' · '+(route?.name||'Any map')),
           delivery && h('button.go',{onclick:()=>{
@@ -1190,13 +1082,12 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             if(!r.err&&token===p.token)rewards=[q,...rewards].slice(0,8);
             if (!r.err && reward) note('Postmaster Case unlocked · Find your next circuit in Contracts', 'good');
           } }, 'Report back'));
-      return h('div.two.tasks.journal', {}, index.maps,h('div.col.scroll.list', {}, sidePick(),
+      return h('div.two.tasks.journal', {}, h('div.col.scroll.list', {}, sidePick(),
         h('div.log-shortcuts',{},contractButton(),deskButton('Records','Milestones')),
         h('div.picks.sidepick', {}, [[false, `To do (${all.length - over})`], [true, `Finished (${over})`]].map(([on, name]) => h(`button.small${st.finished === on ? '.on' : ''}`, { ariaPressed: String(st.finished === on), onclick: () => { st.finished = on; st.task = null; journal.onlyPins=false;journal.status=''; ui('click'); draw(); } }, name))),
         index.bar,
-        !st.finished&&index.turnable.length>0&&h('button.batch-jobs',{onclick:e=>submit(e.currentTarget)},'Turn in all'),
         index.render(card),
-        !index.rows.length && h('p.hint',{},list.length?'No matching jobs. Clear the trader or pinned filter.':st.finished?'Nothing finished yet.':'No jobs available right now.'),
+        !index.rows.length && h('p.hint',{},list.length?'No matching jobs. Try Reset.':st.finished?'Nothing finished yet.':'No jobs available right now.'),
         campaign && h('details.story-track.log-campaign',{},h('summary',{},'Campaign progress'),
           h('b',{},'Train 217 · '+chapters+' / '+STORY.length),
           h('small',{},upcoming?'Chapter '+upcoming.chapter+' · Level '+upcoming.level:'All chapters reported'),
@@ -1210,7 +1101,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           q.district && s!=='done' && h('p.hint',{},'District stops · Work in any order across raids.'),
           q.district && s!=='done' && q.goals.some(g=>g.do==='cut'||g.do==='restore') && h('p.hint',{},'Use the lightning-bolt panel. If it is already in the requested position, switch it twice.'),
           s === 'active' && q.goals.filter((g) => g.do === 'give').length > 3 && h('button.small.all'+(alerts.tasks.get(q.id)==='Hand in'?'.deliver':''), { disabled:alerts.tasks.get(q.id)!=='Hand in', onclick: () => want('give', { id: q.id, goal: 'all' }) }, 'Hand over everything you have'), q.goals.length > 6 && h('div.lab', {}, `On the shelf: ${s === 'done' ? q.goals.length : (prog?.g || []).filter(Boolean).length} of ${q.goals.length}. Each has to be found in a raid`),
-          q.goals.length > 6 ? h('div.shelf', {}, q.goals.map((g, i) => { const there = s === 'done' || prog?.g[i] > 0, d = itemDef(g.item); return h(`div${there ? '.there' : s==='active' && canGive(p,g.item)?'.deliver':''}`, { title: d.desc }, h('img', { src: icon(g.item), alt: '' }), h('span', {}, d.name), h('em', {}, there ? 'On the shelf' : s==='active' && canGive(p,g.item)?'Hand in':'Missing'),!there&&questFinder(p,g,i,findStock),!there&&stepInfo(q,g,p)); })) : h('div.goals', {}, q.goals.map((g, i) => { const n = g.n || 1, have = s === 'done' ? n : prog?.g[i] || 0; return h(`div.goal${have >= n ? '.met' : ''}`, {style:'--goal-progress:'+Math.min(100,100*have/n)+'%'}, h('span', {}, goalLine(g),goalNote(p,q,g,have>=n,s),have<n&&stepInfo(q,g,p)), h('em', {}, `${have}/${n}`), have<n&&questFinder(p,g,i,findStock), g.do === 'give' && s === 'active' && have < n && h('button.small'+(canGive(p,g.item)?'.deliver':''), { disabled:!canGive(p,g.item),title:'Requires a ✓ raid find', onclick: () => want('give', { id: q.id, goal: i }) }, 'Hand in')); })),
+          q.goals.length > 6 ? h('div.shelf', {}, q.goals.map((g, i) => { const there = s === 'done' || prog?.g[i] > 0, d = itemDef(g.item); return h(`div${there ? '.there' : s==='active' && canGive(p,g.item)?'.deliver':''}`, { title: d.desc }, h('img', { src: icon(g.item), alt: '' }), h('span', {}, d.name), h('em', {}, there ? 'On the shelf' : s==='active' && canGive(p,g.item)?'Hand in':'Missing'),!there&&questFinder(p,g,i,findStock)); })) : h('div.goals', {}, q.goals.map((g, i) => { const n = g.n || 1, have = s === 'done' ? n : prog?.g[i] || 0; return h(`div.goal${have >= n ? '.met' : ''}`, {style:'--goal-progress:'+Math.min(100,100*have/n)+'%'}, h('span', {}, goalLine(g),goalNote(p,q,g,have>=n,s)), h('em', {}, `${have}/${n}`), have<n&&questFinder(p,g,i,findStock), g.do === 'give' && s === 'active' && have < n && h('button.small'+(canGive(p,g.item)?'.deliver':''), { disabled:!canGive(p,g.item),title:'Requires a ✓ raid find', onclick: () => want('give', { id: q.id, goal: i }) }, 'Hand in')); })),
           journalMap(q),
           SPECIAL.filter(c=>c.job===q.id).map(c=>h('div.job-context',{},'Exclusive clothing · '+c.name,h('span',{},c.text))),
           h('div.lab', {}, 'Pays'), h('div.pays', {}, h('span', {}, mk(q.reward.money)), h('span', {}, `${q.reward.xp} xp`), h('span', {}, `+${q.reward.rep} reputation`), (q.reward.items || []).map(([id, n]) => { const e = h('i', { style: `background-image:url(${icon(id)})`, title: itemDef(id).name }, n > 1 && h('b', {}, n)); return e; })),
@@ -1223,14 +1114,13 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       return statsPage(st.stats,st.look,{archived,reviewRaid,redraw:()=>{ui('click');draw();},save:saveLog,copy:copyLog,picture:savePicture,prepare:()=>go('deploy')});
     },
 
-    record() {
-      setHost(base,draw);
-      const s=p.stats;
+    bivouac() {
+      setHost(base, draw);
+      const s=p.stats, gun=p.inv.equip.primary || p.inv.equip.secondary || p.inv.equip.sidearm;
       const scav=st.side==='scav', mine=p.sides[st.side], lvl=levelAs(p,st.side), rec=([a,b])=>h('div.rec',{},h('span',{},a),h('b',{},b)), rate=(r)=>{const n=r.out+r.died+r.missing;return n?`${Math.round(100*r.out/n)}%`:'-';};
       const life=scav ? [['Reputation',p.scav.rep],['Borrowed kit',coatOf(p).name],['Wait for the next',minutes(coatOf(p).wait)]] : [];
       const next=nextRank(lvl);
-      return h('div.record.scroll',{},h('div.profile-columns',{},
-        h('section.profile-career',{},h('h3',{},p.name),sidePick(),
+      const record=h('div.record', {}, h('h3', {}, 'You'), sidePick(),
         h('button.service-rank',{onclick:()=>modal(h('div.rank-list',{},h('h3',{},scav?'The Weasels · Ranks':ownSide()+' Division · Ranks'),
           h('p.hint',{},scav?'Local crews hold the Line with borrowed gear. Keep what you extract and protect fellow Weasels to build trust.':ownSides()+' cross the Line on covert assignments. Bring your own kit and extract to bring it home.'),
           ranks.map(([min,name])=>h('div'+(name===rankOf(lvl)?'.current':min>lvl?'.future':''),{},h('span',{},'Lv '+min),name,h('small',{},levelXp(min).toLocaleString('en')+' XP')))))},
@@ -1240,19 +1130,13 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           [['Raids',mine.raids],['Got out',`${mine.out} (${rate(mine)})`],['Kills',mine.kills]].map(rec),
           scav && h('p.hint', {}, 'Below zero, locals attack on sight. Killing a friendly Weasel costs 2 rep. Weasel extracts and paid Viper exits earn 1. Maren’s tasks also rebuild trust.'),
           !scav && h('h3', {}, 'Skills'), !scav && Object.entries(SKILLS).map(([id, k]) => { const l = skillLevel(p.skills[id] || 0, id); return h('div.skill', {}, h('span', {}, k.name), h('i', {}, h('u', { style: `width:${l * 10}%` })), h('em', {}, l)); }),
-        ),
-        h('section',{},h('h3', {}, 'Both careers'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
-          h('button.small',{onclick:()=>go('stats')},'Raid records ›'),honorsButton()),
-        h('section',{},h('h3', {}, 'Name'), nameBox(), gameButton(), solo && h('button.small',{onclick:backups},'Backup / Restore'), solo && copies(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } }))));
-    },
-    bivouac() {
-      setHost(base,draw);
-      const gun=p.inv.equip.primary || p.inv.equip.secondary || p.inv.equip.sidearm;
+          h('h3', {}, 'Record, both together'), [['Raids', s.raids], ['Got out', s.out], ['Killed', s.died], ['Left behind', s.missing], ['Kills', s.kills], ['Best haul', mk(s.best)], ['In a row', s.streak]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b))),
+          h('h3', {}, 'Name'), nameBox(), gameButton(), solo && h('button.small',{onclick:backups},'Backup / Restore'), solo && copies(), h('h3', {}, 'Volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.volume, oninput: (e) => { setVolume(Number(e.target.value)); } }));
       // The same shelter, the same squad: only what is written on the page changes.
       const key=JSON.stringify([p.token,sq?.code,sq?.members.find(m=>m.you)?.seat,trail.length,trail.at(-1)?.tab,trail.at(-1)?.station]);
       const bench=gun && (()=>openBench(base,gun.uid));
-      if(lodge?.key===key && page.contains(lodge.root) && lodge.root.refresh(p,sq,bench))return lodge.root;
-      const root=bivouac(p,st,want,base.range,bench,care.panel,()=>Date.now()+clockSkew,shelter,playCabinet,service,()=>desk('Workshop'),findStock,
+      if(lodge?.key===key && page.contains(lodge.root) && lodge.root.refresh(p,sq,record,bench))return lodge.root;
+      const root=bivouac(p,st,want,record,base.range,bench,care.panel,()=>Date.now()+clockSkew,shelter,playCabinet,service,()=>desk('Workshop'),findStock,
         {ask,sq,blocked:()=>!!(box||inbox||preview||dom.style.display==='none')});
       lodge={key,root};
       return root;
@@ -1306,8 +1190,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   let lodge=null;
   function draw() {
     if (!p || isDragging()) return;
-    prepareMenu();
-    if(lineup && (st.tab!=='deploy' || st.panel || lineup.code!==sq?.code || lineup.roleKey!==raidRole()))retireLineup();
+    if(lineup && (!sq || st.tab!=='deploy' || st.panel || lineup.code!==sq.code || lineup.roleKey!==sq.role))retireLineup();
     wants = wanted(p); supplyNeeds=shortages(p); refreshBench(); refreshMenu();
     alerts=notices(p);
     top.replaceChildren(...menuBar({
@@ -1316,13 +1199,9 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       settings:openSettings,wallet:()=>{ui('unfold');moneyBox();},
       select:id=>{
         if(id==='bivouac')st.campDesk=false;
-        if(id==='tasks'&&st.tab!=='tasks'&&(sq?.map||journal.lastDeploy)){
-          journal.deploy=sq?.map||journal.lastDeploy;
-          journal.onlyPins=false;st.finished=false;
-        }
         if(id==='tasks'&&alerts.tasks.size&&st.tab!=='tasks'){
           if(!alerts.sides[st.side])st.side=st.side==='scav'?'contractor':'scav';
-          st.finished=false;st.task=null;
+          resetFilters(journal);st.finished=false;st.task=null;
         }
         go(id);
       }
@@ -1378,16 +1257,15 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   setInterval(() => {
     if (!p || dom.style.display === 'none' || st.tab !== 'deploy') return;
     page.querySelector('.field-time')?.tick();
-    if (raidRole() === 'scav') {
+    if (sq?.role === 'scav') {
       const label = page.querySelector('.sq-coat span');
       if (label) label.textContent = coatLine();
       for (const el of page.querySelectorAll('.sq-wait')) el.tick?.();
     }
-    const btn = page.querySelector('button.start.scav');
+    const btn = page.querySelector('button.scav');
     if (!btn || !btn.disabled) return;
-    const def=mapDef(st.map), open=routeAccess(p,def).scav.open, wait=coatWait();
-    btn.querySelector('span').textContent = !open ? 'Weasel route locked' : wait > 0 ? 'Ready in '+clock(wait) : def.name+' · Keep your haul';
-    btn.disabled = wait > 0 || !open;
+    btn.querySelector('span').textContent = coatLine();
+    btn.disabled = coatWait() > 0 || !routeAccess(p,mapDef(st.map)).scav.open;
   }, 500);
   setInterval(checkMail, 1000);
 
@@ -1404,12 +1282,12 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     refreshFlea() {
       if (st.tab === 'flea' && dom.style.display !== 'none') loadFlea();
     },
-    show(on) { if (!on) {warm.stop();lodge=null;if(trail.length){trail=[];stashFilter={};}st.panel=null;retireLineup();} closePreview();dom.style.display = on ? '' : 'none'; if (on) { draw(); askSide(); checkMail(); autoBackup(); } else { closeMenu(); closeBench(); closeModal(); closeMail(); hideTip(); } },
+    show(on) { if (!on) {lodge=null;if(trail.length){trail=[];stashFilter={};}st.panel=null;retireLineup();} closePreview();dom.style.display = on ? '' : 'none'; if (on) { draw(); askSide(); checkMail(); autoBackup(); } else { closeMenu(); closeBench(); closeModal(); closeMail(); hideTip(); } },
     profile(np, now) {
       const met = p && p.id === np.id && TRADERS.filter((t) => !knows(p, t.id) && knows(np, t.id))[0];
       const sewn = p && p.id === np.id && !knowsTailor(p) && knowsTailor(np);
       if(p && p.token!==np.token){crafts=[];rewards=[];archived.clear();st.stats=null;statsRequest++;closeModal();}
-      if(p && p.id!==np.id) {soloRole='pmc';trail=[];delete journal.deploy;delete journal.lastDeploy;Object.assign(journal,newJournal());retireLineup();st.showCheck=false;stashFilter={};closePreview();route=null;market=browse();exchange=browse();boardRequest++;statsRequest++;st.stats=null;st.statsError=st.boardError=null;st.flea=null;st.selling=null;st.quote=null;}
+      if(p && p.id!==np.id) {trail=[];Object.assign(journal,newJournal());retireLineup();st.showCheck=false;stashFilter={};closePreview();route=null;market=browse();exchange=browse();boardRequest++;statsRequest++;st.stats=null;st.statsError=st.boardError=null;st.flea=null;st.selling=null;st.quote=null;}
       if(market.history && st.tab==='traders') receipts();
       if(p && p.token===np.token) {
         const fresh=HONORS.filter(a=>np.wardrobe.medals?.includes(a.id) && !p.wardrobe.medals?.includes(a.id));
@@ -1426,7 +1304,6 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       askSide(); checkMail();
     },
     get p() { return p; },
-    worldTime,
     jobPinned(id){return journal.pins.has(id);},
     /** How the number is doing, when the game is running in this browser. */
     offerInvite(invite) {
@@ -1452,9 +1329,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     },
     live(s,url=null) { live = s; link=url; if (dom.style.display !== 'none') draw(); },
     get team(){return sq;},
-    squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code || now?.role!==sq?.role) { closePreview();route=null; }if(sq && !now)soloRole=sq.role || 'pmc';sq = now; preview?.showRoster(sq?.members||[]); box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
+    squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code || now?.role!==sq?.role) { closePreview();route=null; }sq = now; preview?.showRoster(sq?.members||[]); box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
     loading: (o) => {
-      warm.stop();
       const lines=route?.map===o.map ? route.lines : [];
       const stops=route?.map===o.map?Object.assign([...route.stops],{best:route.stops.best,spots:route.stops.spots}):[];
       route=null;
@@ -1479,7 +1355,7 @@ export function resultScreen(r, before, onDone, onWatch = null, onDump = null, o
   else {
     const what = d.weapon ? itemDef(d.weapon).name : null, ammo = d.ammo ? itemDef(d.ammo).name : null;
     const thrown = d.weapon && itemDef(d.weapon).type === 'grenade';
-    why = d.by ? `${d.by.name}${d.by.kind === 'boss' ? ', the boss,' : `, ${{ scav: 'a Weasel', contractor: d.by.hawk ? 'a Hawk' : 'a Viper', guard: 'a guard', player: d.by.mate ? 'one of your own' : d.by.raidSide ? 'a '+kindName(d.by) : 'another player' }[d.by.kind] || 'somebody'},`} ${thrown ? 'caught you with a grenade' : `hit you in the ${partName(d.part || 'thorax').toLowerCase()}`}${Number.isFinite(d.metres)?' from '+d.metres+' m':''}${what && !thrown ? ` with a ${what}` : ''}${ammo ? `, firing ${ammo}` : ''}.${d.throughCover ? ' It came through the wall.' : ''}${d.bled ? ' You bled out.' : ''}` : 'You bled out.';
+    why = d.by ? `${d.by.name}${d.by.kind === 'boss' ? '' : `, ${{ scav: 'a Weasel', contractor: d.by.hawk ? 'a Hawk' : 'a Viper', guard: 'a guard', player: d.by.mate ? 'one of your own' : 'another player' }[d.by.kind] || 'somebody'},`} ${thrown ? 'caught you with a grenade' : `hit you in the ${partName(d.part || 'thorax').toLowerCase()}`}${Number.isFinite(d.metres)?' from '+d.metres+' m':''}${what && !thrown ? ` with a ${what}` : ''}${ammo ? `, firing ${ammo}` : ''}.${d.throughCover ? ' It came through the wall.' : ''}${d.bled ? ' You bled out.' : ''}` : 'You bled out.';
   }
   const trained = Object.entries(r.training || {}).filter(([id,n])=>(SKILLS[id]||id.startsWith('model/')) && n>=1)
     .map(([id,n])=>skillName(id)+' +'+Math.floor(n));

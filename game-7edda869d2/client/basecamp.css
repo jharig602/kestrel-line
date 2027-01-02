@@ -261,11 +261,3 @@
 }
 .walk-map>canvas.guest-gear {width:calc(var(--unit)*3.5);height:calc(var(--unit)*3.5);transform:translate(-50%,-50%);z-index:1}
 .camp .performing .walk-person.local span {bottom:calc(var(--unit)*1.55)}
-
-.walk-camp select.line-mode{min-height:34px;max-width:40vw;font:600 15px var(--title);background:#132833;color:#f1f5fa}
-.line-idle,.line-stand{position:absolute;pointer-events:none}
-.walk-map .line-stand{left:50%;top:50%;width:calc(2 * var(--unit));height:calc(2 * var(--unit));transform:translate(-50%,-50%) scaleY(-1);max-width:none;filter:drop-shadow(2px 3px 2px #08141988)}
-.line-idle{width:0;height:0}
-.line-plate.dim .line-stand{filter:brightness(.48)}
-.line-plate.lit .line-stand{filter:drop-shadow(0 0 5px #51ffb1) brightness(1.3)}
-.line-plate.hit .line-stand{filter:drop-shadow(0 0 6px #ffba28) brightness(2)}

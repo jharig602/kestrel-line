@@ -35,7 +35,6 @@ export function oakBoards(){
    g.restore();x+=w;
   }
  }
- lodgeWear(g,rng);
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
  return texture;
 }
@@ -85,38 +84,4 @@ export function develop(gl,target,w,h,keep,frame,span){
  gl.setRenderTarget(result);
  gl.render(scene,new T.OrthographicCamera(-1,1,1,-1,0,1));
  return result;
-}
-
-// Wear is painted in metres into the existing boards. Leave the circulation
-// lanes clear, with compressed dirt at thresholds and under workbenches.
-function lodgeWear(g,rng){
-  g.save();
-  g.scale(g.canvas.width/24,g.canvas.height/12.4);
-  g.translate(12,4.6);
-  const shade=(x,z,w,d,color)=>{
-    g.save();g.translate(x,z);g.scale(w,d);
-    const light=g.createRadialGradient(0,0,.2,0,0,1);
-    light.addColorStop(0,color);light.addColorStop(1,'#21170f00');
-    g.fillStyle=light;g.fillRect(-1,-1,2,2);g.restore();
-  };
-  for(const x of [-11.8,-5.88,5.88,11.8])shade(x,1.6,.83,9,'#130e0ba8');
-  for(const z of [-4.45,7.7])shade(0,z,18,1.51,'#150f0ec4');
-  for(const [x,z,w,d] of [[0,2.48,3.72,2.56],[7.63,-3.2,3.03,1.25],[9.5,-.28,3,1.2],[-4.23,4.84,1.43,1.22],[-2.64,7,1.87,1.03],[2.64,7,1.87,1.03]])
-    shade(x,z,w,d,'#1e120edf');
-  for(const [x,z] of [[0,5.83],[-6.83,-2.91],[5.87,1.51],[-5.91,3.53],[8.99,2.5]]){
-    shade(x,z,1.42,1.78,'#bd966744');
-    for(let j=0;j<123;j++){
-      const v=z+rng.range(-1.23,1.23),u=x+rng.range(-.81,.81);
-      g.fillStyle=j%2?'#dec19b60':'#2c1e1780';
-      g.fillRect(u,v,rng.range(.017,.118),.015);
-    }
-  }
-  // Recessed strips and chipped yellow keep-clear paint at the workshop.
-  for(const z of [-1.87,1.66]){
-    g.fillStyle='#302b25';g.fillRect(6.34,z,5.24,.096);
-    for(let i=0;i<25;i++){
-      g.fillStyle=i%2?'#ffc565':'#c98a42';g.fillRect(6.36+.208*i,z+.013,.135,.065);
-    }
-  }
-  g.restore();
 }

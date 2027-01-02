@@ -1,4 +1,3 @@
-import { ownSide, ownSides } from './mySide.js';
 import { parseInvite } from '../invite.js';
 import { consentRefresh, memberInvite, temporaryInvite } from '../solo.js';
 import { rankOf } from '../../shared/data/ranks.js';
@@ -64,8 +63,8 @@ export function squadBox(sq, { befriend, act, modal, close, late, solo, live, li
   return h('div.squad', {}, h('div.lab', {}, 'Squad', h('span', {}, `${sq.members.length} of ${sq.most}`)),
     h('div.sq-roles',{},['pmc','scav'].map(role=>h('button',{
       disabled:!me.leader || sq.members.some(m=>m.raid), 'aria-pressed':String((sq.role || 'pmc')===role),
-      onclick:()=>act('role',{role})},role==='scav'?'Weasels':ownSides()))),
-    scav && h('p.hint',{},'Each player gets a borrowed kit and keeps their own haul. '+ownSide()+' gear stays home.'),
+      onclick:()=>act('role',{role})},role==='scav'?'Weasels':'Vipers'))),
+    scav && h('p.hint',{},'Each player gets a borrowed kit and keeps their own haul. Viper gear stays home.'),
     squadCheck(sq.members,(m,flags) => h(`div.sq-who${m.here ? '' : '.away'}`, {}, dot(m.n), h('b', {}, m.name, m.you && h('small', {}, ' (you)')), kit(m),
       h(`em${m.ready || m.leader ? '.yes' : ''}`, {}, !m.here ? 'Lost connection' : m.raid ? 'In a raid' : m.leader ? 'Leads' : m.ready ? 'Ready' : 'Not ready'),
       befriend?.(m),

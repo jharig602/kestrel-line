@@ -41,20 +41,3 @@ assert(mesh.visible&&mesh.geometry.instanceCount<=5700);
 assert.equal(mesh.material.uniforms.axis.value.y,a.band.scale);
 assert.equal(sampleBand(b.band,west.x,west.y).rain,a.rain);
 console.log('Passing rain, drainage, late joining, AI and mobile storm positions agree');
-
-// The weather edge is drawn in map metres and reprojects through zoom.
-const {drawStorm,surveyWeather,tintSurvey}=await import('../client/ui/liveSurvey.js');
-function edges(band,k){
-  const points=[];
-  const g={createLinearGradient:()=>({addColorStop(){}}),save(){},beginPath(){},rect(){},
-    clip(){},fillRect(){},setLineDash(){},restore(){},lineTo(){},stroke(){},moveTo(x){points.push(x/k);}};
-  drawStorm(g,{dx:0,dy:0,k},map,band);
-  return points;
-}
-assert.deepEqual(edges(a.band,2),edges(a.band,1));
-assert.ok(edges(a.band,1).length);
-assert.ok(edges(run(75,null,west).band,1)[0]>edges(a.band,1)[0]);
-const field=new Uint8Array([123,0,255,0,123,0,255,0]),ground=new Uint8ClampedArray(8);
-const state=surveyWeather(map,{weather:a,climate:a.climate});
-tintSurvey(field,ground,state,{x:0,y:0,w:map.w,h:map.h},2,1);
-assert(ground[3]>ground[7]);

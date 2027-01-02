@@ -47,13 +47,3 @@ export async function recoveryPoints(id,store=null,force=false){
     tx.onabort=()=>reject(tx.error);
   });
 }
-
-export async function forgetRecovery(id){
-  const db=await database();
-  return new Promise((resolve,reject)=>{
-    const tx=db.transaction('careers','readwrite');
-    tx.objectStore('careers').delete(id);
-    tx.oncomplete=()=>resolve();
-    tx.onabort=()=>reject(tx.error);
-  });
-}

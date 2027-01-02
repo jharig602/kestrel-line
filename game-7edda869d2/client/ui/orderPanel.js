@@ -1,5 +1,3 @@
-import {quest} from '../../shared/data/quests.js';
-import {stepInfo} from './stepInfo.js';
 import { questTone } from './questSignals.js';
 import {itemDef} from '../../shared/items/registry.js';
 import {h} from './dom.js';
@@ -52,11 +50,6 @@ export function orderPanel(tasks,pins,picked,choose,exitList,initial,renderIcon,
         :h('div.order-line',{},picture,h('b',{},prefix+' '),step.text);
       const row=h('div.order-step',{'data-state':step.done?'done':step.held?'held':j===i?'next':'other'},
         line,h('div.order-actions',{},time,action));
-      if(step.kind==='quest'&&!step.done&&!step.summary){
-        const [,id,index]=/^quest\/(.+)\/(\d+)$/.exec(step.track)||[];
-        const q=id&&quest(id),g=q?.goals[index];
-        if(g)row.append(stepInfo(q,g,null,options.inv));
-      }
       if(action)controls.push({pin,action,card,row,step});
       card.append(row);
     }

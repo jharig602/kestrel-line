@@ -1,5 +1,3 @@
-import { bodyLabel } from './kinds.js';
-import {rangeSky} from './rangeWeather.js';
 import { railDesk } from './ui/railDesk.js';
 import { tollDesk } from './ui/tollDesk.js';
 import { directMove } from './menuAudio.js';
@@ -20,7 +18,7 @@ import { containerStyles } from './render/containerStyles.js';
 import { workMenu } from './ui/fieldWork.js';
 import { aimFromShoulder } from '../shared/sim/actor.js';
 import { actionPose, reloadPose } from '../shared/sim/gestures.js';
-import { activeSlot, clearStartingSide } from './careers.js';
+import { activeSlot } from './careers.js';
 import { shareCount } from '../shared/items/aid.js';
 import { personalSites } from './render/personalSites.js';
 import { courierTask } from './ui/courier.js';
@@ -335,7 +333,6 @@ const net = connect({
     [S2C.PROFILE]: (m) => {
       if (m.objective) sound.objective();
       localStorage.setItem(SLOT, m.p.token);
-      if (fresh && isSolo() && !isAway()) clearStartingSide(localStorage, SLOT);
       if (recovery && fresh && !isAway() && !lobbyCode) {
         const {code,map,role}=recovery;
         net.ask('recoverLobby',{code,map,role}).then(r=>{if(r.err) toast(r.err,'bad');});
@@ -393,8 +390,7 @@ const net = connect({
       if (m.id === null) { game.box = null; if (game.bagOpen) drawBag(); return; }
       const style = game.map && containerStyles(game.map).get(m.id);
       const site=game.map && personalSites(game.map).get(m.id);
-      if(m.bodyKind) m.name=bodyLabel(m);
-      else if(site){
+      if(site){
         m.name=site.name;
         m.fixture=true;
         const piece=view.level?.personal?.get(m.id);
@@ -1050,7 +1046,7 @@ function findNearest() {
   // The practice range is compiled without the district furniture pass.
   for (const c of game.map.furniture ?? []) { const sought = game.stay?.find((q) => q.box === c.id)?.name.split(' · ')[0]; consider(c.id, c.x, c.y, c.z, sought ? `★ ${sought} · ${c.name}` : c.name, game.searched.has(c.id) ? 'Open' : 'Search', null, null, { height: c.tall ? 1.5 : 0.8 }, c); }
   for (const [id, l] of view.loose) { const d = l.userData, def = itemDef(d.item); consider(id, d.x, d.y, d.z, def.stack > 1 ? `${def.name} x${d.n}` : def.name, 'Take', game.wants({ id: d.item, fir: true }), def, {itemId:d.item}); }
-  for (const [id, c] of view.corpses) if (c.owner !== pred.youId) consider(id, c.at.x, c.at.y, c.at.z, c.bodyLabel || 'the body', game.searched.has(id) ? 'Open' : 'Search',null,null,{body:true});
+  for (const [id, c] of view.corpses) if (c.owner !== pred.youId) consider(id, c.at.x, c.at.y, c.at.z, 'the body', game.searched.has(id) ? 'Open' : 'Search',null,null,{body:true});
   if (game.map.fixtures) for (const d of game.map.fixtures.byId.values()) {
     const handle=handleAt(d,me);
     if (!handle) continue;
@@ -1136,7 +1132,7 @@ function openChart(section){
     {rows:()=>game.rally,disabled:()=>game.dead||!!game.down,vote:id=>doing('suggestExit',{id})}:null;
   const rows=tasksHere(),list=!training&&game.fieldRoute?game.fieldRoute.chart(rows,game.pin):rows;
   paper.replaceChildren(mapSheet(game.map,pred.me,exitsNow(),list,game.mates,e=>{trackDestination(e);game.fieldRoute?.update(tasksHere());},
-    view.level?.floors,null,channel,section,icon,view,game.marks,game.returnBodyArea,game.inv));
+    view.level?.floors,null,channel,section,icon,view,game.marks,game.returnBodyArea));
 }
 
 // --- the command clock -----------------------------------------------------------------------------
@@ -1334,10 +1330,7 @@ function renderOnce(now) {
     cursor.y = view.h * (.5 + .31 * Math.sin(bearing));
   }
   training?.targets.update(me);
-  if(training){
-    const ms=menu.worldTime();
-    view.time(minuteAt(ms),false,rangeSky(ms,me));
-  }else{
+  if (!training) {
     const elapsed=Math.max(0,game.total-pred.ticksLeft)*SIM.DT;
     if(elapsed!==view.weather?.seconds || game.forecast!==view.forecast){
       view.forecast=game.forecast;
@@ -1352,7 +1345,7 @@ function renderOnce(now) {
   if(!training)railwayUI.draw(view,Math.max(0,game.total-pred.ticksLeft)*SIM.DT,covered()||game.dead||game.down||game.result);
   tollUI.draw(training||covered()||game.dead||game.down||game.result);
   pace.run('draw', () => view.draw(me, others, cursor, dt, now));
-  if(!game.result) sound.weatherSound(view.weather,view.inside,
+  if(!training&&!game.result) sound.weatherSound(view.weather,view.inside,
     game.map.light==='dark'||me.z===game.map.basement,game.map,me,view.level.roofSound);
   if (bearing != null) {
     // Project after the camera moves so the reticle stays on the shot line.

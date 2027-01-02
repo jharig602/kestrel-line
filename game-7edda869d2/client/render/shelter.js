@@ -1,11 +1,8 @@
-import {rangeSky} from '../rangeWeather.js';
-import {surfaceClimate} from '../accumulation.js';
-import {renderYard} from './campCourse.js';
 import { anchors } from './shelterTiers.js';
 import {rooms} from './shelterRooms.js';
-import {approach,groundWear} from './shelterSnow.js';
+import {approach} from './shelterSnow.js';
 import {oakBoards,develop} from './shelterLight.js';
-import {joinery,lodgeDetails} from './shelterJoinery.js';
+import {joinery} from './shelterJoinery.js';
 import {workFinish} from './shelterFinish.js';
 import { games, visiblePrize } from '../../shared/data/diversions.js';
 /** A single picture from the raid renderer. The shelter never owns a second
@@ -29,7 +26,7 @@ const tile = (layer, repeat) => {
   return tex;
 };
 
-function* build(scene,levels,keep,halos) {
+function build(scene,levels,keep,halos) {
   const rng=makeRng(711), main=new Builder(), glow=new Builder();
   const cylinder=keep(new T.CylinderGeometry(1,1,1,16));
   const sphere=keep(new T.SphereGeometry(1,14,9));
@@ -53,35 +50,22 @@ function* build(scene,levels,keep,halos) {
   const sun=new T.DirectionalLight(0xb8d7ff,1.14);
   sun.position.set(-9,14,-7);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:.5,far:46});
-  if(levels.grounds){
-    // Keep the whole course in the sun's projection, including the 50 m stop.
-    const far=levels.range?18:6, span=levels.range?43:34;
-    sun.target.position.set(far,0,-10);
-    sun.position.set(far-19,51,-30);
-    scene.add(sun.target);
-    Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,far:112});
-    sun.shadow.bias=-.00017;
-  }
   const resolution=innerWidth<900?1024:2048;
-  sun.shadow.mapSize.set(resolution,resolution);sun.shadow.normalBias=.027; if(!levels.grounds)sun.shadow.bias=-.00036;
+  sun.shadow.mapSize.set(resolution,resolution);sun.shadow.normalBias=.018; sun.shadow.bias=-.00036;
   scene.add(ambient,sun);keep(sun.shadow);
-  const sky=levels.grounds?rangeSky(levels.worldTime):null;
-  const snow=sky?surfaceClimate(sky.climate,sky.deposits).snow:1;
   function floor(w,d,layer,c,y,repeat) {
     const wood=layer===LAYER.wood,map=keep(wood?oakBoards():tile(layer,repeat));
-    const f=mesh(wood?new T.PlaneGeometry(w,d):approach(w,d,levels.grounds,levels.range),new T.MeshStandardMaterial({
+    const f=mesh(wood?new T.PlaneGeometry(w,d):approach(w,d,levels.grounds),new T.MeshStandardMaterial({
       color:c,map,vertexColors:!wood,bumpMap:map,bumpScale:wood?.014:.036,roughness:wood?.56:.94
     }),false);
-    if(!wood&&levels.grounds)groundWear(f.material,levels.range,snow);
     f.rotation.x=-Math.PI/2; f.position.set(0,y,wood?1.6:0);
   }
-  if(levels.grounds)floor(144,112,LAYER.snow,'#b5c9d6',-.46,[19,15]);
+  if(levels.grounds)floor(144,112,LAYER.snow,'#a5bbcf',-.46,[27,19]);
   else floor(42,42,LAYER.snow,'#a5bbcf',-.46,[8,7]);
   floor(24,12.4,LAYER.wood,'#f5ece2',0,[3.15,1.77]);
   box(0,-.51,1.6,24.14,.49,12.48,'#352822');
-  yield;
   // Snowbound approach. Use the same fir geometry and needle cards as the maps.
-  const grove=new Wild(snow<.22);
+  const grove=new Wild();
   for(const sign of pair){
     for(let n=0;n<9;n++){
       const x=sign*rng.range(13.69,16.94),z=-14.11+n*3.15+rng.next(),s=rng.range(.74,1.33);
@@ -103,19 +87,18 @@ function* build(scene,levels,keep,halos) {
       }
     }
     belt(-23,-35,0,4,14);belt(-20,-34,0,3.15,18);belt(-17,16,3.23,0,23);
-    belt(-18,-48,3.09,0,26);belt(-15,-43,0,3.1,8);
-    belt(16,-6.7,3.5,0,13);belt(levels.range?57:32,-30,0,2.92,7);
+    belt(-18,-35,3.09,0,26);belt(-13,-30,0,3.1,4);
+    belt(16,-8.7,3.5,0,13);belt(levels.range?57:32,-30,0,2.92,7);
     belt(21,-5,1.8,1.74,12);belt(33,12,2.95,0,9);
     for(let i=0;i<47;i++){
       const x=trees.range(-18,53);
-      grove.add('juniper',x,trees.range(-47.8,-46.5),-.46);
+      grove.add('juniper',x,trees.range(-34.8,-32.5),-.46);
       if(x>14)grove.add('juniper',x,trees.range(-10.8,-8.5),-.46);
     }
     for(let n=0;n<11;n++)rng.next();
   }else for(let n=0;n<11;n++)grove.add('fir',n*2.78-13.9,-17.36-rng.next()*2,-.5,{size:1.2,tall:1.35});
   const trash=[];
   grove.build(scene,{},trash,m=>m); trash.forEach(keep);
-  yield;
   const weeds=makeRng(1749);
   for(const side of pair)for(let j=0;j<15;j++){
     const x=side*weeds.range(12.55,13.57),z=weeds.range(-10,9.8);
@@ -180,11 +163,11 @@ function* build(scene,levels,keep,halos) {
     }
   }
   light(-5.24,2.65,-3.26,0xffae65,5,5);
-  light(-1.65,1.18,-3.22,0xff7a30,8,5.2);
+  light(-1.65,1.18,-3.22,0xff7a30,5.2,4.6);
   light(1.25,2.35,-3.3,0xffcc86,3.6,4.6);
   light(7.68,2.3,-3.28,0xffd499,6.8,5);
   // Warm overhead reflector. Its own shadow frustum covers the main room.
-  const work=new T.SpotLight(0xffd5a5,36,10,1.05,.66,1.72);
+  const work=new T.SpotLight(0xffd5a5,28,10,1.05,.66,1.72);
   work.position.set(-.34,4.55,1.92);
   work.target.position.set(.26,0,-.38);
   work.castShadow=true;work.shadow.mapSize.set(resolution/2,resolution/2);
@@ -203,12 +186,7 @@ function* build(scene,levels,keep,halos) {
   light(-2.82,2.82,-12.06,0xffdfac,12,6.5);
   light(6.62,3.88,-12.16,0xffdaa6,15,8.59);
   light(-6.83,1.88,-4.941,0xffac67,2.85,3.03);
-  light(-4.21,1.64,5.61,0x52b1d7,3.8,3.52);
-  if(levels.grounds){
-    for(const z of [-25.45,-20.55])light(-7.22,1.62,z,0xffda98,12,6.7);
-    light(-1.42,3.5,-21.5,0xffe9c7,18,8.6);
-  }
-  yield;
+  light(-4.21,1.64,5.61,0x52b1d7,1.34,2.55);
   rooms({box,bar,tube,lit,round,shine,light},levels,rng);
   // A woven runner, brass edging and a boot tray under the entrance light.
   box(0,.012,6.49,1.64,.016,2.35,'#613c2f');
@@ -230,7 +208,6 @@ function* build(scene,levels,keep,halos) {
   }
   for(let j=0;j<7;j++)round(-4.49+j*.32,.475,8.32,.34,.086,.33,pale);
   joinery({box,bar,round,tube,lit,shine});
-  lodgeDetails({box,bar,round,tube,lit,shine,light});
   // Forward steps and fixed footlights.
   for(let n=0;n<3;n++)box(0,-.47,8.02+n*.38,2.25,.38-n*.12,.39,'#74513a');
   for(const x of [-1.14,1.14,5.72]){
@@ -238,7 +215,6 @@ function* build(scene,levels,keep,halos) {
     lit(x,.78,8.24,.19,.28,.19);box(x,1.06,8.24,.28,.06,.28,iron);
     shine(x,.9,8.24,.87);
   }
-  yield;
   stations({box,bar,tube,lit,round,shine},levels);
   // A restored cabinet facing the open wall.
   const cx=-4.31, cz=4.956;
@@ -287,45 +263,34 @@ function* build(scene,levels,keep,halos) {
     }
   };
   const neon=(a,b,w,c)=>glow.limb([a[0],a[1],a[2]+.042],[b[0],b[1],b[2]+.042],w,c);
-  yield;
   prizes({box,bar,tube,round,lit,shine,flag,neon},levels.display);
-  yield;
   mesh(main.build(),workFinish(keep));
   mesh(glow.build(),new T.MeshBasicMaterial({vertexColors:true}),false);
 }
 
-const yieldMenu = () => new Promise(resolve=>setTimeout(resolve,0));
-async function picture(gl,levels,w,current) {
+async function picture(gl,levels,w) {
   // The surfaces a little at a time, or the page would stand still for a second the first time.
-  for(let steps=materialSteps(),since=performance.now();!steps.next().done;)if(performance.now()-since>5){
-    await yieldMenu();
-    if(!current())return null;
-    since=performance.now();
+  for(let steps=materialSteps(),since=performance.now();!steps.next().done;)if(performance.now()-since>12){
+    await new Promise(resolve=>setTimeout(resolve,0));since=performance.now();
   }
-  const wide=levels.grounds, span=wide?90:frame, height=wide?56:high;
+  const wide=levels.grounds, span=wide?90:frame, height=wide?46:high;
   const h=Math.round(w*height/span);
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-span/2,span/2,height/2,-height/2,.5,70);
   cam.position.set(1.94,22.1,18.15);cam.lookAt(0,.1,-2.85);
   if(wide){
-    cam.position.add(new T.Vector3(17,0,-12.15));
+    cam.position.add(new T.Vector3(17,0,-7.65));
     cam.translateZ(20);cam.far=105;cam.updateProjectionMatrix();
   }
   cam.updateMatrixWorld();
   const project=(x,y,z)=>{
     const v=new T.Vector3(x,y,z).project(cam); return [(1+v.x)*w/2,(1-v.y)*h/2];
   };
-  let plates;
   const halos=[],resources=new Set(),keep=o=>{resources.add(o);return o;};
   const old=gl.getRenderTarget(),face=gl.getActiveCubeFace(),mip=gl.getActiveMipmapLevel();
   const result=document.createElement('canvas');result.width=w;result.height=h;
   const g=result.getContext('2d');
   try {
-    for(const _ of build(scene,{...levels,nativeYard:wide},keep,halos)){
-      await yieldMenu();
-      if(!current())return null;
-    }
-    await yieldMenu();
-    if(!current())return null;
+    build(scene,levels,keep,halos);
     const rt=keep(new T.WebGLRenderTarget(w,h,{samples:wide?0:2,colorSpace:T.SRGBColorSpace}));
     rt.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
     const data=g.createImageData(w,h);
@@ -335,12 +300,10 @@ async function picture(gl,levels,w,current) {
       try {gl.setRenderTarget(rt);programs=gl.compileAsync(scene,cam);}
       finally {gl.setRenderTarget(old,face,mip);}
       await programs;
-      if(!current())return null;
     }
     let ready;
     try {
       gl.setRenderTarget(rt); gl.render(scene,cam);
-      if(wide)plates=renderYard(gl,cam,levels,keep);
       const resolved=develop(gl,rt,w,h,keep,span,cam.far-cam.near);
       ready=gl.readRenderTargetPixelsAsync(resolved,0,0,w,h,new Uint8Array(data.data.buffer));
     } finally {
@@ -348,7 +311,6 @@ async function picture(gl,levels,w,current) {
       gl.setRenderTarget(old,face,mip);
     }
     await ready;
-    if(!current())return null;
     if(!data.data[3] || gl.getContext().isContextLost()) throw Error('Camp frame unavailable');
     g.putImageData(data,0,0);
     g.save();g.translate(0,h);g.scale(1,-1);g.drawImage(result,0,0);g.restore();
@@ -362,7 +324,7 @@ async function picture(gl,levels,w,current) {
     for(const [p,a] of [[0,.87],[.19,.45],[.43,.2],[1,0]])halo.addColorStop(p,'rgba('+colour+','+a+')');
     g.fillStyle=halo;g.fillRect(cx-radius,cy-radius,2*radius,2*radius);
   }
-  // Steam stays in the cached frame. Walk weather is drawn separately.
+  // Steam, chimney smoke and snow stay in the cached frame.
   const weather=makeRng(905);
   function plume(x,y,z,size,n,colour){
     for(let i=0;i<n;i++){
@@ -382,7 +344,7 @@ async function picture(gl,levels,w,current) {
   cabin.lineTo(...project(12.2,0,7.85));
   cabin.lineTo(...project(-12.2,0,7.85));
   cabin.closePath();
-  for(let i=0;!wide&&i<690;i++){
+  for(let i=0;i<(wide?1770:690);i++){
     const u=weather.next()*w,v=weather.next()*h;
     if(g.isPointInPath(cabin,u,v)) continue;
     g.fillStyle='rgba(198,226,255,'+weather.range(.12,.6)+')';
@@ -397,39 +359,30 @@ async function picture(gl,levels,w,current) {
   }));
   // Preserve the actual camera basis, including the small eastward yaw.
   const origin=project(0,0,0), axis=(...p)=>project(...p).map((v,i)=>v-origin[i]);
-  return {result,points,projection:{plates,origin,east:axis(1,0,0),south:axis(0,0,1),up:axis(0,1,0),frame:span,rotation:cam.quaternion.clone()}};
+  return {result,points,projection:{origin,east:axis(1,0,0),south:axis(0,0,1),up:axis(0,1,0),frame:span,rotation:cam.quaternion.clone()}};
 }
 
-export function shelterRenderer(gl, bake=picture) {
-  // A click can adopt an in-flight background frame. Only a finished canvas
-  // is retained, never a second renderer or a second copy of the grounds.
+export function shelterRenderer(gl) {
   let cache;
-  function frameFor(p,grounds,background,worldTime) {
+  const render = async (canvas,p,onReady)=>{
     const display=games.filter(g=>visiblePrize(p,g.id)).map(g=>g.id);
+    const grounds=!!onReady;
     const w=grounds?(innerWidth<900?2160:3240):(innerWidth<900?1210:1870);
     const key=JSON.stringify([w,p.stations,display]);
-    if(cache?.key===key && Math.abs(worldTime-cache.worldTime)<600000){
-      if(!background)cache.background=false;
-      return cache;
+    if(cache?.key!==key) {
+      const levels={...p.stations,display,grounds}, previous=cache?.ready;
+      const job=cache={key};
+      job.ready=Promise.resolve(previous).catch(()=>{}).then(()=>new Promise(resolve=>setTimeout(resolve,0)))
+        .then(()=>cache===job ? picture(gl,levels,w) : null);
     }
-    const levels={...p.stations,display,grounds,worldTime}, previous=cache?.ready;
-    const job=cache={key,background,worldTime};
-    const current=()=>cache===job;
-    job.ready=Promise.resolve(previous).catch(()=>{}).then(yieldMenu)
-      .then(()=>current() ? bake(gl,levels,w,current) : null)
-      .then(photo=>{
-        job.finished=true;
-        return current() ? photo : null;
-      }).catch(error=>{
-        if(current())cache=null;
-        throw error;
-      });
-    return job;
-  }
-  const render = async (canvas,p,onReady,worldTime=Date.now())=>{
-    const grounds=!!onReady, job=frameFor(p,grounds,false,worldTime);
-    const photo=await job.ready;
-    if(!photo || cache!==job || !canvas.isConnected) return null;
+    const job=cache;
+    let photo;
+    try {photo=await job.ready;}
+    catch(error) {
+      if(cache===job) cache=null;
+      throw error;
+    }
+    if(!photo || !canvas.isConnected) return null;
     const {result,points}=photo;
     if(grounds){
       // The desk gets a lodge crop. The walk camera can roam the full render.
@@ -446,10 +399,6 @@ export function shelterRenderer(gl, bake=picture) {
     canvas.getContext('2d').drawImage(result,0,0);
     onReady?.(photo.projection);
     return points;
-  };
-  render.warm=(p,worldTime=Date.now())=>frameFor(p,true,true,worldTime).ready;
-  render.cancelWarm=()=>{
-    if(cache?.background && !cache.finished)cache=null;
   };
   // The loadout viewer borrows the same context only while open.
   render.walkers = async projection => (await import('./campWalkers.js')).campWalkers(gl,projection);

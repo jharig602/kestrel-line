@@ -8,7 +8,7 @@ const LAYERS = ['.pad-list', '.planning', '.loading', 'body>.menu', '.padpage', 
 /** What a page is for, where that is not simply the first thing on it. */
 const START = ['.plan-ready', '.report footer button', '.gs-list button', '.raid-starts .start', '.supply-grid button.goods', '.two.tasks .list .tk.on', '.two.tasks .list .tk', '.col.scroll:last-child .grid .item', '.camp-info button'];
 /** The parts of a page. Whatever scrolls is one, and so is every open box. */
-const PARTS = '.packwin,.task-maps,.scroll,.faces,.bagscreen>div,.narrow-kit .carried,.gs-list,.gs-tabs,.signal-route,.ready-rail,.signal-links,.camp-overview,.chart-controls,.legend,.report-body,.report footer';
+const PARTS = '.packwin,.scroll,.faces,.bagscreen>div,.narrow-kit .carried,.gs-list,.gs-tabs,.signal-route,.ready-rail,.signal-links,.camp-overview,.chart-controls,.legend,.report-body,.report footer';
 /** Leaving is never where you start. */
 const LEAVE = /^(close|cancel|back|‹|✕|×)/i;
 

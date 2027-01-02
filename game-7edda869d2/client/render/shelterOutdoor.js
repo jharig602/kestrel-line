@@ -1,16 +1,14 @@
-import {targetRows} from '../../shared/world/practiceYard.js';
-import {rangeCover,firingDeck} from './shelterYard.js';
 import {lineX,lineY} from '../../shared/camp.js';
 import {offset} from './shelterPlan.js';
 const pair=[-1,1], tau=2*Math.PI, ink='#142028', iron='#33414a', zinc='#8c9c9f',
   chrome='#c1cccb', cedar='#99603b', pine='#cf955a', brass='#dba24b',
   paper='#f1e7cc', orange='#ee652b', mint='#79ffe0', frost='#cadae6';
 
-export function outdoorKit(tools,{range=0,gym=0,tub=0,coach=0,grounds=false,nativeYard=false}) {
+export function outdoorKit(tools,{range=0,gym=0,tub=0,coach=0,grounds=false}) {
   // Unshaded albedo. Real shadows come from the same sun as the cabin.
   const kit={...tools,box:(x,y,z,w,h,d,c,a=0)=>tools.box(x,y,z,w,h,d,c,a,0)};
   drums(offset(kit,-2.84,0,3.92));
-  if(!nativeYard)lane(kit,range,grounds);
+  lane(kit,range,grounds);
   training(offset(kit,-6.254,.49,-8.36),gym);
   bath(offset(kit,-3.341,.35,-17.32),tub);
   coaching(offset(kit,-5.952,0,-16.52),coach);
@@ -67,15 +65,13 @@ function marker({box},x,distance) {
 function lane({box,bar,round,tube,lit,shine},level,grounds){
  const x0=grounds?lineX:-3.36,z0=grounds?lineY:-11.15, ground=-.435;
  const breadth=grounds?9.8:3.12;
- const spread=targetRows;
+ const spread=[[10,[-5,0,5]],[25,[-7,2.5,7]],[50,[-2.5,4,7.5]]];
  const end=grounds?x0+(level?54:29):level?11.68:5.36;
  const steel=level>0,moving=level===2;
  const line=x0+.31;
  if(grounds){
-  firingDeck({box,tube,round},level);
-  rangeCover({box,bar,round,lit,shine,tube},level);
   // Range furniture stays beyond the walking boundary and firing lanes.
-  for(const [x,z] of [[-9.68,-22],[-9.68,-24],[-9.68,-26.4],[3,-9.75],[6.6,-9.75]]){
+  for(const [x,z] of [[-8.7,-22],[-9,-24],[-8.62,-26.4],[3,-9.75],[6.6,-9.75]]){
    for(const s of pair)box(x+s*.61,-.46,z,.14,.23,.83,iron);
    for(let j=0;j<4;j++)box(x,-.23,z-.36+j*.24,1.79,.12,.228,j%2?pine:cedar);
    for(const s of pair){
@@ -93,7 +89,7 @@ function lane({box,bar,round,tube,lit,shine},level,grounds){
    box(x0-1.44,-.37,z,.12,.02,.56,paper);
   }
   // Lamps lead from the coach's shelter to the safe side of the mat.
-  for(const [x,z] of [[-.08,-7.3],[-.08,-12.3],[-.08,-15.7],[-12.3,-15.2],[-12.75,8.82]]){
+  for(const [x,z] of [[-.08,-7.3],[-.08,-12.3],[-.08,-15.7],[-7.97,-20],[-7.97,-26],[-12.3,-15.2],[-12.75,8.82]]){
    tube(x,-.46,z,.087,1.52,iron);tube(x,.86,z,.108,.12,orange);
    lit(x,1.07,z,.24,.27,.24);box(x,1.34,z,.34,.067,.34,iron);shine(x,1.17,z,.79);
   }
@@ -112,28 +108,26 @@ function lane({box,bar,round,tube,lit,shine},level,grounds){
  for(let i=0;i<13;i++)box(-3.46,-.405,z0-2.02+i*.337,1.6,.016,.272,i%2?'#45545b':'#586268');
  for(let j=0;j<14;j++)box(line,-.383,z0+(j-6.5)*.286,.078,.021,.208,'#f4ac3c');
  }
- if(!grounds){
-  for(const side of pair){
-   const z=z0+side*breadth;
-   for(let x=-4.28;x<end-.27;x+=.876)box(x,ground,z,.481,.021,.067,'#bc6624');
-   // Snow fencing beyond the edge lines. Lower on the near side for visibility.
-   // The near fence ends at the bridge. Leave a real gate to the firing mat.
-   const h=side<0?.95:.42,begin=side<0?-5.16:-2.91;
-   const finish=11.9,center=(begin+finish)/2,width=finish-begin;
-   for(let j=0;j<3;j++)box(center,-.43+h*j/3,z+side*.34,width,h*.31,.14,j===2?'#88705b':'#58473c');
-   for(let j=0;j<10;j++){
-    if(side>0&&!j)continue;
-    const x=side>0&&j===1?-2.88:-5.06+1.86*j;
-    box(x,-.46,z+side*.32,.131,h+.08,.196,cedar);
-    box(x,h-.4,z+side*.32,.16,.047,.212,frost);
-   }
-   box(center,h-.44,z+side*.34,width,.062,.153,frost);
+ for(const side of pair){
+  const z=z0+side*breadth;
+  for(let x=grounds?x0+.88:-4.28;x<end-.27;x+=.876)box(x,ground,z,.481,.021,.067,'#bc6624');
+  // Snow fencing beyond the edge lines. Lower on the near side for visibility.
+  // The near fence ends at the bridge. Leave a real gate to the firing mat.
+  const h=side<0?.95:.42,begin=grounds?x0+1.3:side<0?-5.16:-2.91;
+  const finish=grounds?end:11.9,center=(begin+finish)/2,width=finish-begin;
+  for(let j=0;j<3;j++)box(center,-.43+h*j/3,z+side*.34,width,h*.31,.14,j===2?'#88705b':'#58473c');
+  for(let j=0;j<(grounds?width/1.86+1:10);j++){
+   if(!grounds&&side>0&&!j)continue;
+   const x=grounds?Math.min(end,begin+1.86*j):side>0&&j===1?-2.88:-5.06+1.86*j;
+   box(x,-.46,z+side*.32,.131,h+.08,.196,cedar);
+   box(x,h-.4,z+side*.32,.16,.047,.212,frost);
   }
-  // Keep the rear backstop perpendicular to the direction of fire.
-  for(let j=0;j<10;j++)box(end,-.46+j*.195,z0,.27,.189,2*breadth+.44,j%2?'#60402c':'#76503a');
-  for(let j=0;j<5;j++)box(end+.19,-.46,z0+(j-2)*(breadth+.06)/2,.18,2.06,.164,iron);
-  box(end,1.498,z0,.406,.095,2*breadth+.55,frost);
+  box(center,h-.44,z+side*.34,width,.062,.153,frost);
  }
+ // Keep the rear backstop perpendicular to the direction of fire.
+ for(let j=0;j<10;j++)box(end,-.46+j*.195,z0,.27,.189,2*breadth+.44,j%2?'#60402c':'#76503a');
+ for(let j=0;j<5;j++)box(end+.19,-.46,z0+(j-2)*(breadth+.06)/2,.18,2.06,.164,iron);
+ box(end,1.498,z0,.406,.095,2*breadth+.55,frost);
  if(!steel&&!grounds){
   // Material waiting behind the short backstop for the third distance.
   for(const z of [-12.97,-10.27]){
@@ -174,7 +168,19 @@ function lane({box,bar,round,tube,lit,shine},level,grounds){
    }
   }
  }
- if(grounds)return;
+ if(grounds){
+  for(const side of pair){
+   const z=z0+side*8.56;
+   for(let x=x0+3;x<end;x+=5){
+    tube(x,-.46,z,.055,2.21,iron);
+    box(x,1.66,z,.57,.25,.21,iron);
+    lit(x,1.687,z+.12,.479,.141,.034,'#ffecd2');
+    shine(x,1.73,z+.18,.71);
+    box(x,-.46,z,1.37,.63,.83,'#6a5442');box(x,.17,z,1.43,.07,.88,frost);
+   }
+  }
+  return;
+ }
  // Low barricades leave a clear center aisle.
  for(const side of pair){
   box(-2.76,-.46,z0+side*1.531,.174,.893,.616,cedar);

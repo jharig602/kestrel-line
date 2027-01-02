@@ -8,20 +8,12 @@
  */
 import { SIM, STORY, RAID } from '../shared/tuning.js';
 import { partyOf, able } from './mates.js';
-import { TEAM } from '../shared/sim/actor.js';
 import { SEEN } from '../shared/sim/vision.js';
 import { itemDef } from '../shared/items/registry.js';
 import { everyItem } from '../shared/items/inventory.js';
 
 const clock = (raid, p) => (raid.world.tick - p.startTick) * SIM.DT;
 const round = (n, by = 10) => Math.round(n * by) / by;
-
-// Public role on this run. Guards and bosses also use the scavenger team.
-export function raidRole(a) {
-  if (a.kind === 'player' && a.team === TEAM.SCAVENGER) return 'scav';
-  if (a.kind === 'contractor' || a.kind === 'player') return a.hawk ? 'hawk' : 'contractor';
-  return a.kind;
-}
 
 /** What was on their own screen, a few times a second: who they saw, and the last half minute of it to play back. Nothing goes in that they were not shown. */
 export function noticed(raid, p, perception, looksOf) {
@@ -48,7 +40,7 @@ export function struck(raid, p, shooter, shot, rec, seen) {
   const f = p.fight, a = p.actor; f.from[shooter.kind] = (f.from[shooter.kind] || 0) + rec.damage;
   f.log.push({ t: clock(raid, p), id: shooter.id, part: rec.part, dmg: rec.damage, stop: !!(rec.blocked || rec.deflected), bleed: !!rec.bleed, plate: rec.armourId || null, gun: shot.weaponId || null, ammo: shot.ammoId || null,
     seen, cover: !!shot.throughCover, x: shooter.x, y: shooter.y, z: shooter.z || 0, m: Math.hypot(shooter.x - a.x, shooter.y - a.y), dir: Math.atan2(shooter.y - a.y, shooter.x - a.x),
-    who: { name: shooter.name, kind: shooter.kind, ...(shooter.kind==='player'?{raidSide:raidRole(shooter)}:{}), boss: shooter.bossId || null, level: shooter.level || null, ...(shooter.hawk ? { hawk: true } : {}), squad: raid.squads.get(shooter.id) || null } });
+    who: { name: shooter.name, kind: shooter.kind, boss: shooter.bossId || null, level: shooter.level || null, ...(shooter.hawk ? { hawk: true } : {}), squad: raid.squads.get(shooter.id) || null } });
   if (f.log.length > STORY.KEEP) f.log.shift();
 }
 /** What they did to somebody. */

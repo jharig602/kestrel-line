@@ -10,6 +10,7 @@ export function rangeRequest(conn,m,save,now=Date.now()) {
   const p=conn.profile;
   if (m.op==='rangeStart') {
     if(!Number.isSafeInteger(m.seed) || !targetModes(p.stations.range).includes(m.mode)) return 'Invalid drill';
+    if(m.camp && !['Paper','Steel'].includes(m.mode))return 'Invalid firing line mode';
     const {guns,index,loaner}=rangeGuns(p,{uid:m.uid});
     if (!loaner && guns[index].uid!==m.uid) return 'Weapon unavailable';
     const sim=practice(p,guns[index],m.mode,m.seed);

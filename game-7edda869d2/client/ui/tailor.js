@@ -37,7 +37,7 @@ function cases(p, want, level) {
 }
 
 // A fitting is local to this menu.
-export function tailorPage(p, want, fitting = {}, openStudio) {
+export function tailorPage(p, want, fitting = {}) {
   const hawk=isHawk(p);
   const titles={'coat-issue':'Gate tunic','coat-parka':'Sentry parka','coat-rigger':'Signal harness','coat-smock':'Watch medic','legs-issue':'Patrol trousers','legs-cargo':'Observer cargo','legs-freight':'Quartermaster trousers','legs-carpenter':'Survey trousers','feet-mountain':'Ridge boots','feet-felt':'Outpost gaiters','dye-issue':'Border blue'};
   const catalog=list=>hawk?list.map(c=>titles[c.id]?{...c,name:titles[c.id]}:c):list;
@@ -46,39 +46,6 @@ export function tailorPage(p, want, fitting = {}, openStudio) {
   const source=c=>c.job ? 'Quest · '+quest(c.job).name : c.medal ? 'Achievement · '+HONORS.find(a=>a.id===c.medal).name : '';
   const price=c=>c.pins ? c.pins+' pins' : mk(c.price);
   const page=h('section.col.tailor',{'aria-label':"Odile’s tailor shop"});
-  // The inspection renderer borrows the raid GPU. Keep the last completed
-  // frame while a newer fitting is prepared, then release the temporary rig.
-  const model=h('canvas',{width:360,height:720,role:'img'});
-  const angles=[-.99,0,Math.PI-.99,Math.PI];
-  let request=0, drawing=false, pending;
-  async function paint(){
-    if(drawing)return;
-    drawing=true;
-    try{
-      while(pending){
-        const {version,profile,angle,look}=pending;
-        pending=null;
-        let studio;
-        try{
-          studio=await openStudio(profile);
-          if(version!==request||!page.isConnected)continue;
-          const frame=h('canvas');
-          await studio.draw(frame,angle);
-          if(version!==request||!page.isConnected)continue;
-          model.width=frame.width;model.height=frame.height;
-          model.getContext('2d').drawImage(frame,0,0);
-          model.dataset.rendered='operator';
-        }catch{
-          if(version===request)flat(look);
-        }finally{studio?.dispose();}
-      }
-    }finally{drawing=false;}
-  }
-  function flat(look){
-    model.width=360;model.height=720;
-    dressed(model.getContext('2d'),look,360,720);
-    model.dataset.rendered='fallback';
-  }
   function show(keepPosition = false) {
     const scroll = keepPosition ? page.querySelector('.fit-stock')?.scrollTop : 0;
     const slot=fitting.slot || 'legs';
@@ -121,26 +88,11 @@ export function tailorPage(p, want, fitting = {}, openStudio) {
         title:d.name,onclick:()=>select(d),style:'--cloth:'+(d.colour || (hawk&&hawkIssue[slot]) || (slot==='coat'?'#4a665d':'#3a4d46'))},
         h('i',{},w.dye[slot]===d.id?'✓':''));
     }
-    const profile={...p,wardrobe:{...w,on,dye}};
-    const outfit=WEAR_SLOTS.map(([k])=>garments.find(c=>c.id===on[k]).name).join(', ');
-    function preview(){
-      const index=fitting.angle||0;
-      model.setAttribute('aria-label',p.name+' · '+outfit+' · '+['Front','Right','Back','Left'][index]);
-      if(!openStudio){flat(look);return;}
-      pending={version:++request,profile,angle:angles[index],look};
-      requestAnimationFrame(()=>{if(page.isConnected)paint();});
-    }
-    function turn(delta){
-      fitting.angle=((fitting.angle||0)+delta+angles.length)%angles.length;
-      preview();
-    }
+    const model=canvas(360,720,WEAR_SLOTS.map(([k])=>garments.find(c=>c.id===on[k]).name).join(', '), (g,a,b)=>dressed(g,look,a,b));
     const reset=()=>{delete fitting.on;delete fitting.dye;delete fitting.filter;show();};
     page.replaceChildren(
       h('div.fit-model',{},h('b',{},changed?'Trying on':'Equipped'),model,
-        h('div.fit-turn',{},
-          openStudio&&h('button',{'aria-label':'Turn left',onclick:()=>turn(-1)},'↶'),
-          h('button.fit-reset',{disabled:!changed,onclick:reset},'Reset preview'),
-          openStudio&&h('button',{'aria-label':'Turn right',onclick:()=>turn(1)},'↷'))),
+        h('button.fit-reset',{disabled:!changed,onclick:reset},'Reset preview')),
       h('div.fit-stock.scroll',{},
         h('header',{},portrait(TAILOR.id),h('h2',{},"Odile’s workshop"),h('span',{},(hawk?'Hawk':'Viper')+' · Level '+level)),
         h('p.quote',{},greeting(p,TAILOR)),
@@ -155,7 +107,6 @@ export function tailorPage(p, want, fitting = {}, openStudio) {
           match(color) ? h('div.fit-order',{},h('div',{},h('b',{},color.name),h('span',{},slot==='coat'?'Jacket dye':'Trouser dye')),action(color)) : h("p.fit-info",{},"Select a dye to preview it.")),
         color && h('p.fit-info',{},'Match your jacket and trousers to the ground. At a distance, staying low and still gives you more time before a patrol spots you.'),
         h('p.fit-info',{},'Earn pins in Tasks → Achievements. Select Wear or Apply dye to equip a purchase.') ]));
-    preview();
     if (scroll) page.querySelector('.fit-stock').scrollTop=scroll;
   }
   show();

@@ -44,8 +44,16 @@ export function hardware(map,z,props,group,skin,disposables) {
       mesh.position.set(x,WALL_H,y);
       mesh.rotation.y=h?0:-Math.PI/2;
     } else {
-      switchPanel(box,side);
-      const lever=switchLever;
+      box(0,0,-side*.13,.07,.9,.08,'#303638');
+      box(0,.77,-side*.06,.76,1.03,.24,'#25333a');
+      box(0,.83,side*.066,.66,.89,.062,'#b8b19a');
+      box(0,.94,side*.109,.44,.55,.06,'#273336');
+      box(0,1.76,0,.84,.07,.43,'#e7a332');
+      for (let i=-1;i<=1;i++) box(i*.18,1.54,side*.114,.09,.086,.06,'#554e40');
+      const lever=(b,powered)=>{
+        b.box(0,powered?1.31:1.01,.19,.37,.12,.16,powered?'#5be6b0':'#f24831');
+        b.box(0,1.84,0,.5,.075,.21,powered?'#5be6b0':'#ff533a');
+      };
       on=part('on',b=>lever(b,true)); off=part('off',b=>lever(b,false));
       mesh=new THREE.Mesh(on,mat);
       mesh.position.set(x,0,y);
@@ -111,16 +119,3 @@ export function updateControls(level,dt,bakeLight) {
     }
   }
 }
-
-export function switchPanel(box,side){
-      box(0,0,-side*.13,.07,.9,.08,'#303638');
-      box(0,.77,-side*.06,.76,1.03,.24,'#25333a');
-      box(0,.83,side*.066,.66,.89,.062,'#b8b19a');
-      box(0,.94,side*.109,.44,.55,.06,'#273336');
-      box(0,1.76,0,.84,.07,.43,'#e7a332');
-      for (let i=-1;i<=1;i++) box(i*.18,1.54,side*.114,.09,.086,.06,'#554e40');
-}
-export function switchLever(b,powered){
-        b.box(0,powered?1.31:1.01,.19,.37,.12,.16,powered?'#5be6b0':'#f24831');
-        b.box(0,1.84,0,.5,.075,.21,powered?'#5be6b0':'#ff533a');
-      }

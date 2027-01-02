@@ -52,7 +52,7 @@ export const MOOD = {
 };
 
 /** `exits` are the ways out that are yours this raid: only those are lit and painted. */
-export function buildLevel(map, exits = map.extracts, mobile = false, joined = false) {
+export function buildLevel(map, exits = map.extracts, mobile = false) {
   readyMaterials();
   shared ||= { fence: fenceTexture(), detail: detailTexture(), cloud: cloudTexture() };
   U.uCloud.value = shared.cloud;
@@ -141,14 +141,12 @@ export function buildLevel(map, exits = map.extracts, mobile = false, joined = f
       disposables.push(mat);
     };
     if (z === 0) {
-      if(!joined){
       const land = new Builder();
       const {sheet:terrain,afloat}=country(map,wild,hash);
       sectors(terrain,skin({}, { country: !outdoors?3:hasRiver(map.id,map.land)?2:1, glint:!bare&&outdoors }),false);
       shoreline(map,land,wild,props,hash);
       boundary(map,props,land,mesh,skin,disposables,hash,afloat);
       if(!land.empty) sectors(land,skin({}, { grime:true }),false);
-      }
       if (outdoors) { undergrowth(map, wild); if (!bare) banked(map, snow); }
     }
     if(!snow.empty) sectors(snow,skin({}, {glint:!bare && outdoors,bank:bare}));

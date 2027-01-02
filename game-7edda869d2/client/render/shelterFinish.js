@@ -4,7 +4,7 @@ import {THREE as T} from './surface.js';
 // continuously across a plank, rather than stretching the plank's unit UVs.
 export function workFinish(keep){
  const mat=keep(new T.MeshStandardMaterial({vertexColors:true,roughness:.73}));
- mat.customProgramCacheKey=()=> 'lodge-grain-2';
+ mat.customProgramCacheKey=()=> 'lodge-grain-1';
  mat.onBeforeCompile=shader=>{
   shader.vertexShader='varying vec3 shelterP;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n shelterP=position;');
   shader.fragmentShader=`varying vec3 shelterP;
@@ -25,10 +25,7 @@ export function workFinish(keep){
     float mottle=fibre(grainUV*37.31)-.5;
     float ray=fibre(grainUV*vec2(3.2,83.)+mottle*.19)-.5;
     float grind=fibre(grainUV*vec2(17.,139.))-.5;
-    float stain=fibre(grainUV*vec2(1.48,4.1)+ray*.08)-.5;
-    float ring=fibre(grainUV*vec2(2.12,27.)+stain*.7)-.5;
-    diffuseColor.rgb*=1.+mottle*.18+stain*.26+mix(grind*.16,ring*.42+ray*.32,timberMask);
-    diffuseColor.rgb+=hardware*smoothstep(.36,.5,grind)*.038;
+    diffuseColor.rgb*=1.+mottle*.139+mix(grind*.104,ray*.42,timberMask);
    `).replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
     roughnessFactor=min(max(.78-.31*hardware-.084*timberMask+grind*.14,.36),.92);

@@ -4,7 +4,7 @@ import {Builder,THREE as T,matrixAt} from '../client/render/surface.js';
 import {stations} from '../client/render/shelterKit.js';
 import {PROJECTS} from '../shared/data/projects.js';
 import {rooms} from '../client/render/shelterRooms.js';
-import {joinery,lodgeDetails} from '../client/render/shelterJoinery.js';
+import {joinery} from '../client/render/shelterJoinery.js';
 import {makeRng} from '../shared/core/rng.js';
 import {originalLevels,expansion} from '../client/render/shelterExpansion.js';
 
@@ -58,7 +58,6 @@ const full=originalLevels(Object.fromEntries(PROJECTS.map(s=>[s.id,5])));
 stations(tools,full);
 rooms(tools,full,makeRng(711));
 joinery(tools);
-lodgeDetails(tools);
 draw(0,0);
 // The expansion appends each stage after the preceding geometry. Skip
 // the old prefix already drawn, so only this tier earns pixel coverage.

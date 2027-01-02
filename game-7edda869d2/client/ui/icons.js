@@ -6,7 +6,7 @@ function studioURL(c,type) {
   return c.toDataURL();
 }
 import { gearTiles } from './gearIcons.js';
-import { artwork, artPending, whenPainted, painted, gearReady, paintGear } from './lootArt.js';
+import { artwork, whenPainted, painted, gearReady, paintGear } from './lootArt.js';
 import { keepsakes } from './keepsakes.js';
 import { gearArt } from './gearArt.js';
 /** Item pictures, drawn rather than stored. One small canvas per item, made once. */
@@ -366,14 +366,10 @@ export function loadingIcons(){
   return {next,dispose(){closed=true;stop();}};
 }
 
-// Keep the slot dimensions and label while the real picture is in flight.
-// Only an offline or failed sheet should expose the procedural substitute.
-const waiting = id => 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22/%3E#pending-art-'+id;
 export function icon(id, item) {
   const portrait=gearTiles.has(id), tile=painted(id);
   const key=portrait && gearReady(id) ? 'gear:'+id : tile ? 'art:'+id : item && itemDef(id).type==='weapon' ? modelKey(item) : id;
   if (cache.has(key)) return cache.get(key);
-  if (portrait && !gearReady(id) && artPending(id)) return waiting(id);
   const d = itemDef(id), k = d.type==='weapon' || d.w*d.h<=2 ? 3 : 2, W = d.w * CELL, H = d.h * CELL, c = document.createElement('canvas');
   c.width = W * k; c.height = H * k;
   if(d.type==='grenade'){
@@ -398,7 +394,6 @@ export function icon(id, item) {
   if(stockArt(g,d,tile,W,H)){
     const url=studioURL(c,d.type)+(portrait?'#pending-art-'+id:''); cache.set(key,url); return url;
   }
-  if (artPending(id)) return waiting(id);
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
   // Keep every brush stroke inside the same 42-unit grid on small screens.
   const w=d.w*42, h=d.h*42;

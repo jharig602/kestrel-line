@@ -6,7 +6,7 @@
  */
 
 import { inviteURL, parseInvite, signInvite, verifyInvite } from './invite.js';
-import { startingCases, startingSide } from './careers.js';
+import { startingCases } from './careers.js';
 import { SAVE } from './backup.js';
 import { answerTo, call, callerName } from './peers.js';
 import { makeDoor } from './door.js';
@@ -238,7 +238,7 @@ export function localSocket(onStatus) {
     await null;                    // let the caller attach its handlers, as a real socket would
     if (!server) { await onlyWindow(onStatus); server = start(onStatus); keepSaves(); }
     current = socket;
-    server.postMessage({ open: true, side: startingSide(localStorage, location.search), cases: startingCases(localStorage, location.search) });
+    server.postMessage({ open: true, cases: startingCases(localStorage, location.search) });
     socket.onopen();
   })();
   return socket;

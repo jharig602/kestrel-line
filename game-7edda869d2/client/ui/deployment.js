@@ -1,4 +1,3 @@
-import { inspection } from '../../shared/data/inspection.js';
 import { ownSide } from './mySide.js';
 import { h } from './dom.js';
 import { rosterPanel } from './roster.js';
@@ -32,24 +31,17 @@ export function kitCheck(p,medical,insurance,state,open) {
 
 // Keep the live band and the open inspection across host refreshes. The same
 // public cards are used in planning. No guesses about unissued kits or hires.
-export function soloMember(profile,role) {
-  const scav=role==='scav';
-  const card=inspection(profile,scav,scav ? profile.coat?.inv : profile.inv,undefined,
-    scav && profile.coat ? {face:profile.coat.face} : undefined);
-  return {name:profile.name,you:true,here:true,ready:true,card};
-}
-
 export function muster(sq,studio,ask) {
   const roster=rosterPanel(studio,ask),count=h('strong',{'aria-live':'polite'});
   const dock=h('section.muster',{},h('div.roll-call',{},
-    h('header',{},h('b',{},sq.solo?'Solo':sq.role==='scav'?'Weasel squad':ownSide()+' squad'),count,h('span',{},'Select to inspect')),roster.band));
+    h('header',{},h('b',{},sq.role==='scav'?'Weasel squad':ownSide()+' squad'),count,h('span',{},'Select to inspect')),roster.band));
   dock.code=sq.code;
   dock.roleKey=sq.role;
   dock.dispose=roster.dispose;
   dock.refresh=team=>{
     const others=team.filter(m=>!m.leader);
     const ready=others.filter(m=>m.ready&&m.here&&!m.raid).length;
-    count.textContent=sq.solo?'':others.length?ready+' / '+others.length+' teammates ready':'Leader only';
+    count.textContent=others.length?ready+' / '+others.length+' teammates ready':'Leader only';
     count.className=ready===others.length?'clear':'';
     roster.update(team);
   };

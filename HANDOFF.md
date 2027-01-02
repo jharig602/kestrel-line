@@ -2841,3 +2841,12 @@ Claude, from main at `ccf6f85`.
 - `tools/solids.mjs --write` had to be run again: the sweep moved or remodelled solid things without measuring them, and `test/solids.mjs` failed. Please run it after every change to models or maps.
 - The owner agreed: no background music in raids.
 - `tools/sightings.mjs 300 --write` and `tools/whereFound.mjs 200 --write` were run again.
+
+## v2.71 • Word for Word • game-cd8539a763
+
+Claude, from main at `d3fa295`.
+
+- `gpt/v271-bivouac` at `a0a6afc` is in, which holds all of `gpt/v271`. Newer work belongs on `gpt/v272`.
+- `review/` stays on the branch. It is not published.
+- Devices: PC and Steam Deck first, controllers everywhere, the phone only has to work (see issue 129).
+- `client/render/campCourse.js`, `shelter.js`: opening the Bivouac stood still for 10 seconds while the driver prepared the range. It is prepared in the background now (`prepareYard`), `test/yardReady.mjs` keeps it so.

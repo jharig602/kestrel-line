@@ -79,15 +79,3 @@ export async function verifyInvite({code,key},nonce,channel,signature) {
     return await crypto.subtle.verify(signing,pub,decode64(signature),message(code,nonce,channel));
   } catch { return false; }
 }
-
-export async function forgetHost(slot) {
-  const db=await database();
-  try {
-    await new Promise((resolve,reject)=>{
-      const tx=db.transaction('hosts','readwrite');
-      tx.objectStore('hosts').delete(slot);
-      tx.oncomplete=()=>resolve();
-      tx.onabort=()=>reject(tx.error);
-    });
-  } finally { db.close(); }
-}

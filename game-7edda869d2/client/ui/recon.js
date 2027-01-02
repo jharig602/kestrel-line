@@ -41,11 +41,9 @@ export function plate(spec){
       if(recent.get(key)===chart)recent.delete(key);
       chart.failed=true;resolve(false);
     };
-    image.onload=async ()=>{
+    image.onload=()=>{
       // Reject a cached file from a different projection or district size.
       if(image.naturalWidth!==spec.w*pixelsPerMetre || image.naturalHeight!==spec.h*pixelsPerMetre)return fail();
-      // Pay the first decode during menu time, before a canvas needs the pixels.
-      try { await image.decode?.(); } catch { return fail(); }
       chart.canvas=image;resolve(true);
     };
     image.onerror=fail;

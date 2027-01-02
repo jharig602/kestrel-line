@@ -1,7 +1,6 @@
-import {firingPoint,targetRows} from '../../shared/world/practiceYard.js';
 import { lineX, lineY, targetPoint } from '../../shared/camp.js';
 import { h } from './dom.js';
-import { practice, rangeGuns, drillInput, yard, targetModes } from '../../shared/sim/practice.js';
+import { practice, rangeGuns, drillInput, yard } from '../../shared/sim/practice.js';
 import { lineKit, lineEffects } from '../../shared/sim/lineEffects.js';
 import { reloadPose } from '../../shared/sim/gestures.js';
 import { NOISE } from '../../shared/sim/sound.js';
@@ -14,7 +13,7 @@ import { own, caseContact, hearWorld, rangeImpact, handling, around } from '../a
 
 // The visible course and the practice world now share metre distances.
 // Keep the lane on the same map while the camera looks downrange.
-export function firingLine({plates,wrap,map,me,p,sq,ask,project,place,roaming}){
+export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
   const brass=casePool(24,caseContact), sprites=[];
   // Camp walkers are rendered at the origin and projected onto the lane.
   // Translate the current port to the practice actor's coordinates once at release.
@@ -41,7 +40,7 @@ export function firingLine({plates,wrap,map,me,p,sq,ask,project,place,roaming}){
   // Keep the other lanes running for spectators, even with no local
   // practice session. Project back from the shared yard in metres.
   const lanes=new Map(), shared=casePool(36,caseContact), otherSprites=[];
-  const yardX=firingPoint.x-lineX, yardY=firingPoint.y-lineY;
+  const yardX=8.5-lineX, yardY=14.5-lineY;
   function drawTeammates(dt){
     if(!lanes.size && !shared.cases.length && !otherSprites.length)return;
     const ground=acousticMap??=yard(0);
@@ -66,34 +65,9 @@ export function firingLine({plates,wrap,map,me,p,sq,ask,project,place,roaming}){
     handling('beep');
     timer.disabled=true;
   }},'Start drill');
-  const modes=h('select.line-mode',{'aria-label':'Drill'},targetModes(p.stations.range).map(mode=>
-    h('option',{value:mode,selected:mode===(p.stations.range?'Steel':'Paper')},mode)));
-  const panel=h('div.line-panel',{hidden:true},tally,mag,timer,modes,toggle);
+  const panel=h('div.line-panel',{hidden:true},tally,mag,timer,toggle);
   wrap.append(panel);
-  const face=(distance,offset)=>[...targetPoint(distance,offset),1.25-.39];
-  const idle=[];
-  function stand(host,steel){
-    if(!plates)return;
-    const canvas=h('canvas.line-stand',{width:96,height:96,'aria-hidden':'true'});
-    canvas.getContext('2d').drawImage(plates[+steel],0,0);
-    host.append(canvas);
-  }
-  function models(next){
-    plates=next;
-    for(const {host} of idle)host.remove();
-    idle.length=0;
-    if(plates)for(const [d,offsets] of targetRows.slice(0,p.stations.range?3:2)){
-      for(const offset of offsets){
-        const host=h('i.line-idle',{hidden:!!session});
-        stand(host,!!p.stations.range);
-        idle.push({host,d,offset});map.append(host);
-      }
-    }
-    if(session)for(const b of session.plates.values()){
-      b.replaceChildren();stand(b,session.sim.steel);
-    }
-  }
-  models(plates);
+  const face=(distance,offset)=>[...targetPoint(distance,offset),p.stations.range>=2?.94:.83];
   const distances=h('div.line-distances',{hidden:true,'aria-label':'Look downrange'});
   wrap.append(distances);
   function focus(d){
@@ -175,16 +149,15 @@ export function firingLine({plates,wrap,map,me,p,sq,ask,project,place,roaming}){
     faceSelected();
   }
   function faceSelected(){
-    const [x,y]=face(selected.distance,selected.a.y-firingPoint.y);
+    const [x,y]=face(selected.distance,selected.base-14.5);
     me.aim=Math.atan2(y-me.y,x-me.x);
   }
   function start(){
     if(!roaming()||panel.hidden)return;
     if(session){stop();return;}
     const e=p.inv.equip,{guns,index}=rangeGuns(p,e.primary||e.secondary||e.sidearm);
-    const gun=guns[index],seed=Date.now(),mode=modes.value;
+    const gun=guns[index],seed=Date.now(),mode=p.stations.range?'Steel':'Paper';
     const sim=practice(p,gun,mode,seed);
-    for(const {host} of idle)host.hidden=true;
     session={sim,seed,seq:0,inputs:[],clock:0,last:performance.now(),plates:new Map()};
     around(sim.world.map,sim.actor);
     pose(me,lineKit(sim));
@@ -204,20 +177,19 @@ export function firingLine({plates,wrap,map,me,p,sq,ask,project,place,roaming}){
         onpointerup:()=>{held=null;},
         onclick:ev=>{if(!ev.detail&&roaming()){aim(t);pending=true;}}
       });
-      stand(b,sim.steel);session.plates.set(t,b);map.append(b);
+      session.plates.set(t,b);map.append(b);
     }
     distances.replaceChildren(...[...new Set(sim.targets.map(t=>t.distance))].map(d=>
       h('button.line-distance',{'data-metres':d,onclick:()=>focus(d)},d+' m')));
     distances.hidden=false;
-    focus(sim.targets[0].distance);resize();
+    focus(10);resize();
     toggle.textContent='Stop practice';timer.disabled=false;timer.textContent='Start drill';
-    mag.hidden=false;timer.hidden=!!sim.challenge||sim.score.left!=null;
+    mag.hidden=timer.hidden=false;
     toggle.blur();score();
   }
   function stop(end=true){
     if(!session)return;
-    if(end&&!session.finished)flush(session,true);
-    for(const {host} of idle)host.hidden=false;
+    if(end)flush(session,true);
     distances.hidden=true;distances.replaceChildren();
     for(const b of session.plates.values())b.remove();
     trackGun(null);brass.reset();
@@ -227,25 +199,13 @@ export function firingLine({plates,wrap,map,me,p,sq,ask,project,place,roaming}){
     mag.hidden=timer.hidden=true;
   }
   function resize(){
-    for(const {host,d,offset} of idle)place(host,project(...face(d,offset)));
-    updatePlates();
-  }
-  function updatePlates(){
-    if(!session)return;
-    for(const [t,b] of session.plates){
-      place(b,project(...face(t.distance,t.a.y-firingPoint.y)));
-      b.classList.toggle('lit',t.lit===true);b.classList.toggle('dim',t.lit===false);
-      b.classList.toggle('hit',t.flash>session.sim.world.tick);
-    }
+    if(session)for(const [t,b] of session.plates)place(b,project(...face(t.distance,t.base-14.5)));
   }
   function score(){
     const {sim,drill}=session,{actor:{weapon:w},score,world}=sim;
     const ammo=w.jam>0?'Clear jam':w.needsRack&&w.reloading>0&&w.reloading<=w.needsRack?'Cycling…':w.reloading?'Reloading…':w.mag+'  ·  Reload';
     if(mag.textContent!==ammo)mag.textContent=ammo;
     let text=session.result||('Tap targets  ·  '+score.hits+'/'+score.shots+' hits');
-    if(sim.challenge||score.left!=null){
-      text=(score.ended?'Final':score.left!=null?Math.ceil(score.left)+'s':score.shots+'/10')+' · '+score.points+' pts · '+score.hits+' hits';
-    }
     if(drill){
       const left=Math.ceil((drill.end-world.tick)/SIM.HZ);
       text=(left>0?left+'s':'Final')+'  ·  '+(score.hits-drill.hits)+'/'+(score.shots-drill.shots)+' hits';
@@ -260,11 +220,9 @@ export function firingLine({plates,wrap,map,me,p,sq,ask,project,place,roaming}){
   function tick(available,dt){
     drawTeammates(dt);
     panel.hidden=!available;
-    modes.hidden=!!session;
     if(!available){stop();return;}
     if(!session){mag.hidden=timer.hidden=true;return;}
     const s=session,{sim}=s;
-    if(sim.score.ended)return;
     faceSelected();
     // Keep a slow GPU from stretching a timed challenge. Walk physics
     // clamps long frames separately. Never catch up after leaving the tab.
@@ -274,7 +232,7 @@ export function firingLine({plates,wrap,map,me,p,sq,ask,project,place,roaming}){
     while(s.clock>=SIM.DT){
       s.clock-=SIM.DT;
       const buttons=BTN.ADS|(reload?BTN.RELOAD:held!=null||pending?BTN.FIRE:0);
-      const row=[0,0,Math.atan2(selected.a.y-sim.actor.y,selected.distance),buttons];
+      const row=[0,0,Math.atan2(selected.base-sim.actor.y,selected.distance),buttons];
       s.inputs.push(row);pending=reload=false;
       drillInput(sim,row);
       brass.observe(sim.actor,sim.world.map);
@@ -286,21 +244,13 @@ export function firingLine({plates,wrap,map,me,p,sq,ask,project,place,roaming}){
       const motion=sim.world.projectiles.length || sim.actor.weapon.reloading || sim.targets.some(t=>t.flash>sim.world.tick);
       const interval=sq?.members.length>1 && (trigger||motion) ? (trigger?1:3) : SIM.HZ;
       if(s.inputs.length>=interval)flush(s);
-      if(sim.score.ended){
-        flush(s,true);s.finished=true;handling('radio');
-        if(sim.challenge&&sim.score.points>(p.pastimes?.[sim.challenge.id]?.best||0))
-          ask('gameRecord',{id:sim.challenge.id,score:sim.score.points});
-        toggle.textContent='Finish';mag.hidden=timer.hidden=true;
-        break;
-      }
     }
-    updatePlates();
     brass.update(elapsed,sim.world.map,sim.actor,rangeRig);
     drawCases(brass,sprites,me.x-sim.actor.x,me.y-sim.actor.y);
     me.gesture=reloadPose(sim.actor);
     score();
   }
-  return {start,stop,tick,resize,remote,models,choose(mode){modes.value=mode;},get practicing(){return !!session;},
+  return {start,stop,tick,resize,remote,get practicing(){return !!session;},
     get distance(){return session?.distance;},
     key(code,down){
       if(!session)return false;

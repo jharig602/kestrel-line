@@ -1,3 +1,4 @@
+import { directions } from '../../shared/data/directions.js';
 import { h } from './dom.js';
 import { EVIDENCE } from '../../shared/data/evidence.js';
 import { icon } from './icons.js';
@@ -10,67 +11,38 @@ import { itemDef } from '../../shared/items/registry.js';
 import { jobStops, journalGroups, series, needsExit, stopFor } from './missionIndex.js';
 import { drawGrid } from './mapGrid.js';
 
-const prefs='kestrel.display.journal';
-export function newJournal(){
-  let saved;
-  try { saved=JSON.parse(localStorage.getItem(prefs)); }catch{}
-  return {mode:['map','story','location'].includes(saved?.mode)?saved.mode:'map',
-    map:saved?.map||'',handler:saved?.handler||'',status:'',pins:new Set(),closed:new Set(),onlyPins:false};
-}
-export function rememberJournal(j){
-  const {map,mode,handler}=j;
-  try { localStorage.setItem(prefs,JSON.stringify({map,mode,handler})); }catch{}
-}
+export const newJournal=()=>({mode:'story',map:'',handler:'',status:'',pins:new Set(),closed:new Set(),onlyPins:false});
 export function resetFilters(j){
-  delete j.deploy;
   j.status=j.map=j.handler='';j.onlyPins=false;j.closed.clear();
 }
-export const jobMaps=q=>[...new Set(jobStops(q).map(s=>s.map))];
-export function mapCounts(list){
-  const counts=new Map([['',list.length]]);
-  for(const [q] of list){
-    const ids=jobMaps(q);
-    for(const id of ids.length?ids:['any'])counts.set(id,(counts.get(id)||0)+1);
-  }
-  return counts;
+function select(label,options,current,change){
+  return h('select',{'aria-label':label,onchange:e=>change(e.target.value)},
+    options.map(([value,name])=>h('option',{value,selected:current===value},name)));
 }
-const short={checkpoint:'Crossing',blackpine:'Blackpine',resort:'Hotel',mall:'Mall',quarry:'Quarry',relay:'Relay',tram:'Tram',tunnels:'Tunnels',freight:'Freight'};
-export const mapTitle=id=>!id?'All':id==='any'?'Any map':short[id]||mapDef(id).name;
 export function journalIndex(j,list,jobs,state,from,draw,finished,alerts){
-  function change(values){Object.assign(j,values);rememberJournal(j);draw();}
-  const counts=mapCounts(list);
-  if(j.deploy!==undefined){
-    j.map=counts.has(j.deploy)?j.deploy:'';
-    delete j.deploy;
-    if(!finished)rememberJournal(j);
-  }
-  if(!counts.has(j.map))j.map='';
-  const sites=j.map?list.filter(([q])=>{
-    const ids=jobMaps(q);return j.map==='any'?!ids.length:ids.includes(j.map);
-  }):list;
-  if(j.handler&&!sites.some(([q])=>from(q).id===j.handler))j.handler='';
-  const matches=sites.filter(([q])=>!j.handler||from(q).id===j.handler);
+  const filters=h('div.log-filters',{},
+    select('Group jobs by',[['story','By story'],['map','By map'],['location','By location']],j.mode,v=>{j.mode=v;draw();}),
+    select('Filter by map',[['','All maps'],['any','Any map'],...mapIds().map(id=>[id,mapDef(id).name])],j.map,v=>{j.map=v;draw();}),
+    select('Filter by handler',[['','All handlers'],...new Map(jobs.map(q=>[from(q).id,from(q).name]))],j.handler,v=>{j.handler=v;draw();}),
+    !finished&&select('Filter by job status',[['','All stages'],['new','New'],['active','In progress'],['delivery','Hand in'],['ready','Report back']],j.status,v=>{j.status=v;draw();}));
+  const matches=list.filter(([q,stage])=>{
+    if(!finished&&j.status&&j.status!==(alerts.get(q.id)==='Hand in'?'delivery':stage))return false;
+    if(j.handler&&from(q).id!==j.handler)return false;
+    if(!j.map)return true;
+    const sites=jobStops(q);
+    return j.map==='any'?!sites.length:sites.some(s=>s.map===j.map);
+  });
   const pinned=matches.filter(([q])=>j.pins.has(q.id));
   const rows=j.onlyPins?pinned:matches;
-  const maps=h('div.task-maps',{'aria-label':'Jobs by map'},['',...mapIds(),'any'].filter(id=>counts.has(id)).map(id=>
-    h('button',{'aria-pressed':String(id===j.map),onclick:()=>change({map:id,onlyPins:false})},mapTitle(id),h('b',{},counts.get(id)))));
-  const filter=id=>change({handler:j.handler===id?'':id});
+  const applied=[j.map,j.handler,j.status].filter(Boolean).length;
   const bar=h('div.log-toolbar',{},
-    h('select',{'aria-label':'Group jobs by',onchange:e=>change({mode:e.target.value})},
-      ['map','story','location'].map(value=>h('option',{value,selected:j.mode===value},'By '+value))),
-    h('button.small',{'aria-pressed':String(j.onlyPins),onclick:()=>change({onlyPins:!j.onlyPins})},'Pinned '+pinned.length),
-    j.handler&&h('button.small',{onclick:()=>filter(j.handler)},from(matches[0][0]).name+' ×'));
-  const stage=([q,s])=>alerts.get(q.id)==='Hand in'||s==='ready'?'ready':s;
-  const order=['ready','active','new','done'];
-  rows.sort((a,b)=>order.indexOf(stage(a))-order.indexOf(stage(b)));
-  const turnable=rows.filter(row=>stage(row)==='ready').map(([q])=>q);
+    h('details.log-options',{open:!!j.expanded,ontoggle:e=>{j.expanded=e.target.open;}},
+      h('summary',{},'By '+j.mode+' · Filters'+(applied?' ('+applied+')':'')),filters),
+    h('div.log-tools',{},
+    h('button.small',{'aria-pressed':String(j.onlyPins),onclick:()=>{j.onlyPins=!j.onlyPins;draw();}},'Pinned · '+pinned.length),
+    h('span',{},rows.length+' '+(rows.length===1?'job':'jobs')),
+    h('button.small',{onclick:()=>{resetFilters(j);draw();}},'Reset')));
   function render(card){
-    if(j.mode==='map'){
-      return [['ready','Ready to turn in'],['active','In progress'],['new','New'],['done','Finished']].map(([id,name])=>{
-        const subset=rows.filter(row=>stage(row)===id);
-        return subset.length?h('section.job-lane.'+id,{},h('h3',{},name,h('small',{},subset.length)),subset.map(card)):null;
-      });
-    }
     const sections=journalGroups(rows,j.mode,j.map);
     return sections.map(group=>{
       const key=j.mode+'/'+group.id;
@@ -85,7 +57,7 @@ export function journalIndex(j,list,jobs,state,from,draw,finished,alerts){
       return detail;
     });
   }
-  return {rows,bar,render,maps,filter,turnable};
+  return {rows,bar,render};
 }
 
 export function pinButton(j,q,draw){
@@ -103,7 +75,7 @@ export function goalNote(p,q,g,complete,stage){
     !complete&&give&&h('b',{},foundInGrids(deliveryGrids(p),g.item)+' available · raid finds only'),
     !complete&&needsExit(g)&&h('b',{},'Extract alive'),
     !complete&&stage==='new'&&h('small',{},'Accept first'),
-    !complete&&g.do==='give'&&h('small',{},'Any eligible raid find counts.'));
+    !complete&&h('p.log-how',{},directions(g)));
 }
 
 // Generate the same floor chart as the raid map, and only when requested.
@@ -119,13 +91,6 @@ export function journalMap(q){
     const index=sites.indexOf(s);
     if(on===index)return;
     buttons[index].setAttribute('aria-pressed','true');
-    showSite(view,s);
-  }},s.name+(s.label==='Map-wide'?'':' · '+s.label)));
-  controls.append(...buttons);
-  return h('section.log-locations',{},h('small',{},'Preview area'),controls,view);
-}
-
-export function showSite(view,s){
     const map=loadMap(s.map), point=s.spot||s.exit, z=point?.z||0;
     const {x,y,w,h:height}=bounds(map),k=pixelsPerMetre;
     const canvas=h('canvas',{width:w*k,height:height*k}),g=canvas.getContext('2d');
@@ -149,4 +114,7 @@ export function showSite(view,s){
       frame.append(h('i',{style:'left:'+100*(px-x)/w+'%;top:'+100*(py-y)/height+'%'}));
     }
     view.append(frame,h('small',{},s.name+' · '+s.label+(point?' · Approximate area':' · No fixed marker')));
+  }},s.name+(s.label==='Map-wide'?'':' · '+s.label)));
+  controls.append(...buttons);
+  return h('section.log-locations',{},h('small',{},'Preview area'),controls,view);
 }

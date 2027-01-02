@@ -1,4 +1,3 @@
-import { roleTitle } from '../kinds.js';
 /** What happened: the first page after somebody is killed (asked for by the user). server/story.js says what there is to tell, and what is held back. */
 import { ownSide } from './mySide.js';
 import { h } from './dom.js';
@@ -15,7 +14,7 @@ const TONES = ['#ff8f78', '#ffc46b', '#8fd0ff', '#b7a4ff', '#9be3b4'];
 const name = (id) => itemDef(id).name, times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'), part = (p) => partName(p || 'thorax').toLowerCase();
 const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
 /** What somebody is, in the words of whichever side you went in on. */
-export const whatIs = (q, role) => (q.kind === 'boss' ? 'Boss' : q.kind === 'guard' ? 'Boss guard' : q.kind === 'scav' ? 'Weasel' : q.kind === 'player' ? (q.mate ? 'Your squadmate' : roleTitle(q)) : q.mate ? 'Your hired '+ownSide() : q.hawk ? 'Hawk' : role === 'scav' || ownSide() === 'Hawk' ? 'Viper' : 'Rival Viper');
+export const whatIs = (q, role) => (q.kind === 'boss' ? 'Boss' : q.kind === 'guard' ? 'Boss guard' : q.kind === 'scav' ? 'Weasel' : q.kind === 'player' ? (q.mate ? 'Your squadmate' : 'Another player') : q.mate ? 'Your hired '+ownSide() : q.hawk ? 'Hawk' : role === 'scav' || ownSide() === 'Hawk' ? 'Viper' : 'Rival Viper');
 const some = (kind, n) => (n === 1 ? ({ Boss: 'the boss', 'Another player': 'another player' }[kind] || (kind.startsWith('Your') ? 'y' + kind.slice(1) : 'a ' + kind.replace(/^R(?=ival)/, 'r').replace(/^B/, 'b'))) : n + ' ' + (kind === 'Your squadmate' ? 'squadmates' : kind.startsWith('Your hired ') ? 'hired '+kind.slice(11)+'s' : kind === 'Another player' ? 'other players' : kind.replace(/^R(?=ival)/, 'r').replace(/^B/, 'b') + 's'));
 
 /** Plain facts, the ones that decided it first. No advice: they were there. */
