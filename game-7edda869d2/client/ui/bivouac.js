@@ -134,6 +134,15 @@ export function bivouac(p, state, want, onRange, gunsmith, care, now, shelter, p
       h('p.hint',{},'Weasel rep 0 unlocks one companion, +1 unlocks every bunk you have built, and +'+SCAV_VETERAN+' improves gear and medicine.'),
       h('p.hint',{},'They fill your squad up to four: three alone, two with one friend, one with two friends. In a squad everyone brings one in turn, so two players bring one each. Crew keep their kits. Only raids on their own side count toward recovery. Sick Bay speeds it up.'));
   }
+  async function walkToRange(drill){
+    if(walk){
+      if(!walker)await startWalk();
+      if(!root.isConnected)return;
+      const roam=root.querySelector('.walk-camp');
+      if(roam)return roam.walkToRange(drill);
+    }
+    onRange(null,drill);
+  }
   function prize(game) {
     const {id,name,rule,goal}=game, best=p.pastimes?.[id]?.best || 0;
     const visible=visiblePrize(p,id);
@@ -142,7 +151,7 @@ export function bivouac(p, state, want, onRange, gunsmith, care, now, shelter, p
       h('p',{},rule),
       h('div',{},h('span',{},game.prize),
         best>=goal && h('button.small',{onclick:()=>want('gameRecord',{id,hidden:visible})},visible?'Hide':'Display'),
-        id!=='drive' && h('button.small',{onclick:()=>onRange(null,name)},'Play ›')));
+        id!=='drive' && h('button.small',{onclick:()=>walkToRange(name)},'Play ›')));
   }
   // Scale the cached frame around the selected station. No extra GL pass.
   const zoom=h('button.camp-zoom',{onclick:()=>{state.closeup=!state.closeup;focusStation();}});
@@ -206,7 +215,7 @@ export function bivouac(p, state, want, onRange, gunsmith, care, now, shelter, p
       h('h2',{},k.name)),
       id==='gym' && gym(p,want,now,select,walk&& (async id=>{
         // A player can open the station list before the map finishes mounting.
-        await walking;
+        if(!walker)await startWalk();
         if(root.isConnected)root.querySelector('.walk-camp')?.startGym(id);
       })),
       (id==='gym'||id==='tub') && walk && pendingSoak(p) && h('button.camp-enter',{onclick:()=>{
@@ -220,7 +229,7 @@ export function bivouac(p, state, want, onRange, gunsmith, care, now, shelter, p
         h('p',{},'Land hits to train Marksmanship. Finish reloads to train Reloading. Both improve the gun class you used. Practice ammo is free.'),
         h('button.recipe-link',{onclick:()=>{state.skillsTab='arms';select('skills');}},'Weapon skills  ›'),
         h('button.recipe-link',{onclick:()=>select('coach')},'Coaching · '+100*rangeBonus(p)+'% XP  ›')),
-      id==='range' && h('button.camp-enter',{onclick:()=>onRange()},'Solo drills  ›'),
+      id==='range' && h('button.camp-enter',{onclick:()=>walkToRange()},'Walk to the firing line  ›'),
       id==='range' && h('div.challenges',{},prize(games[0]),prize(games[1]),
         h('button.recipe-link',{onclick:()=>select('arcade')},'Arcade cabinet ›')),
       (k.group || ['rack','bench','stove','infirmary'].includes(id)) && h('button.recipe-link',{onclick:()=>{

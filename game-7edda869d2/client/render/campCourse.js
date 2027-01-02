@@ -5,7 +5,7 @@ import {buildLevel} from './prior-level.js';
 import {mountTargets} from './targets.js';
 import {yard} from '../../shared/sim/practice.js';
 import {lineX,lineY} from '../../shared/camp.js';
-import {firingPoint,targetRows} from '../../shared/world/practiceYard.js';
+import {firingPoint} from '../../shared/world/practiceYard.js';
 import {rangeSky} from '../rangeWeather.js';
 import {surfaceClimate} from '../accumulation.js';
 
@@ -24,9 +24,7 @@ export function renderYard(gl,cam,{range,worldTime},keep){
     const scene=new T.Scene(),camera=cam.clone();
     camera.position.add(new T.Vector3(firingPoint.x-lineX,.39,firingPoint.y-lineY));
     camera.updateMatrixWorld();
-    const targets=targetRows.slice(0,range?3:2).flatMap(([d,offsets])=>
-      offsets.map(y=>({a:{x:firingPoint.x+d,y:firingPoint.y+y}})));
-    keep(mountTargets(level,{steel:!!range,world:{map,tick:0},targets})).update(firingPoint);
+    keep(mountTargets(level,{steel:!!range,world:{map,tick:0},targets:[]}));
     level.shelter(5,14,1); // Cut away the firing shelter above the walking aisle.
     level.centreLines(firingPoint.x,firingPoint.y,0);
     const light=new T.DirectionalLight(0xfff0cf,2.1);
@@ -47,6 +45,31 @@ export function renderYard(gl,cam,{range,worldTime},keep){
     U.uSky.value.set(sky.cloud||0,sky.mist||0,sky.rain||0,sky.snow||0);
     gl.autoClear=false;
     gl.render(scene,camera);
+    // Capture one of each real stand independently. The walk controller can
+    // now move the targets every tick without baking ghosts into the ground.
+    scene.remove(level.root);
+    light.castShadow=false;
+    const rt=keep(new T.WebGLRenderTarget(96,96,{colorSpace:T.SRGBColorSpace}));
+    const bg=gl.getClearColor(new T.Color()),alpha=gl.getClearAlpha(),prior=gl.getRenderTarget();
+    const plateCamera=new T.OrthographicCamera(-1,1,1,-1,.5,60);
+    plateCamera.quaternion.copy(cam.quaternion);
+    plateCamera.position.set(18.5,1.25,14.5);plateCamera.translateZ(18);
+    try{
+      gl.setRenderTarget(rt);gl.setClearColor(0,0);
+      return [false,true].map(steel=>{
+        const root=new T.Group(),a={x:18.5,y:14.5};
+        scene.add(root);
+        keep(mountTargets({root},{steel,world:{map,tick:0},targets:[{a}]},false)).update(firingPoint);
+        gl.clear();gl.render(scene,plateCamera);scene.remove(root);
+        const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
+        const ctx=canvas.getContext('2d'),image=ctx.createImageData(96,96);
+        gl.readRenderTargetPixels(rt,0,0,96,96,new Uint8Array(image.data.buffer));
+        ctx.putImageData(image,0,0);
+        return canvas;
+      });
+    }finally{
+      gl.setClearColor(bg,alpha);gl.setRenderTarget(prior);
+    }
   }finally{
     gl.autoClear=old;
     for(const restore of saved)restore();

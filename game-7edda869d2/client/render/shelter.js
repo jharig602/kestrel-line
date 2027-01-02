@@ -314,6 +314,7 @@ async function picture(gl,levels,w,current) {
   const project=(x,y,z)=>{
     const v=new T.Vector3(x,y,z).project(cam); return [(1+v.x)*w/2,(1-v.y)*h/2];
   };
+  let plates;
   const halos=[],resources=new Set(),keep=o=>{resources.add(o);return o;};
   const old=gl.getRenderTarget(),face=gl.getActiveCubeFace(),mip=gl.getActiveMipmapLevel();
   const result=document.createElement('canvas');result.width=w;result.height=h;
@@ -339,7 +340,7 @@ async function picture(gl,levels,w,current) {
     let ready;
     try {
       gl.setRenderTarget(rt); gl.render(scene,cam);
-      if(wide)renderYard(gl,cam,levels,keep);
+      if(wide)plates=renderYard(gl,cam,levels,keep);
       const resolved=develop(gl,rt,w,h,keep,span,cam.far-cam.near);
       ready=gl.readRenderTargetPixelsAsync(resolved,0,0,w,h,new Uint8Array(data.data.buffer));
     } finally {
@@ -396,7 +397,7 @@ async function picture(gl,levels,w,current) {
   }));
   // Preserve the actual camera basis, including the small eastward yaw.
   const origin=project(0,0,0), axis=(...p)=>project(...p).map((v,i)=>v-origin[i]);
-  return {result,points,projection:{origin,east:axis(1,0,0),south:axis(0,0,1),up:axis(0,1,0),frame:span,rotation:cam.quaternion.clone()}};
+  return {result,points,projection:{plates,origin,east:axis(1,0,0),south:axis(0,0,1),up:axis(0,1,0),frame:span,rotation:cam.quaternion.clone()}};
 }
 
 export function shelterRenderer(gl, bake=picture) {

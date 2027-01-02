@@ -89,7 +89,7 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
     const now=a.shooting?'baseLook':'look';
     if(JSON.stringify(a[now])!==JSON.stringify(look))a[now]=look;
   }
-  const line=firingLine({onRange,wrap,map,me,p,sq,ask,project,place,roaming:()=>roaming()});
+  const line=firingLine({plates:projection.plates,wrap,map,me,p,sq,ask,project,place,roaming:()=>roaming()});
   let focus=0,panX=0;
   const home=h('button.walk-home',{hidden:true,onclick:()=>destination==='home'?cancel():go(0,5.25,'home')},'Walk to lodge');
   wrap.querySelector('.walk-controls').prepend(home);
@@ -420,6 +420,11 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
     if(distance(me,stops.gym)<.2)beginSet(id);
     else go(...stops.gym,{exercise:id});
   };
+  wrap.walkToRange=drill=>{
+    state.wideCamp=false;mode(true);
+    if(drill)line.choose(drill);
+    go(...stops.range,'range');
+  };
   wrap.walkToTub=()=>{mode(true);state.wideCamp=false;resize();go(...stops.tub,'tub');};
   mode(!state.campDesk);
   if(state.walkTub){state.walkTub=false;wrap.walkToTub();}
@@ -444,7 +449,7 @@ export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,proj
     if(basis.grounds){
       wrap.classList.add('lit-grounds');
       if(landscape.parentNode===map)landscape.replaceWith(basis.grounds);
-      landscape=basis.grounds;
+      landscape=basis.grounds;line.models(basis.plates);
       for(const pin of pins){
         const point=basis.points?.[pin.id];
         if(point && pin.id!=='range')pin.mark=point.map((v,i)=>v*(i?canvas.height:canvas.width)/100);

@@ -6,7 +6,7 @@ import { BODY } from '../../shared/tuning.js';
 
 // The dot sits on the same chest-height plane as view.aimPoint. Match the
 // radius used by firstActorHit rather than giving the range larger hitboxes.
-export function mountTargets(level,sim) {
+export function mountTargets(level,sim,markings=true) {
   const root=new THREE.Group(), resources=[];
   level.root.add(root);
   function keep(x) { resources.push(x); return x; }
@@ -43,8 +43,8 @@ export function mountTargets(level,sim) {
     return {t,stand,face};
   });
   // Firing line and segmented edges of the open course.
-  for(let z=8;z<=21;z++) box(root,'#f4ac3c',9.7,.034,z,.13,.03,.76);
-  for(const z of [5,24]) for(let x=5;x<grid.w-3;x+=3) box(root,'#bc6624',x,.035,z,1.55,.045,.13);
+  if(markings)for(let z=8;z<=21;z++) box(root,'#f4ac3c',9.7,.034,z,.13,.03,.76);
+  if(markings)for(const z of [5,24]) for(let x=5;x<grid.w-3;x+=3) box(root,'#bc6624',x,.035,z,1.55,.045,.13);
   return {
     update(me) {
       for(const {t,stand,face} of stands) {

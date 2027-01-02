@@ -52,7 +52,7 @@ export function walkable(x,y){
   const entry=Math.abs(x)<=.67 && y>=7.28 && y<=10.6;
   const front=x>=-16 && x<=1.5 && y>=9.35 && y<=12;
   const west=x>=-16 && x<=-13.25 && y>=-17.9 && y<=12;
-  const rear=x>=-16 && x<=-5.7 && y>=-17.9 && y<=-15;
+  const rear=x>=-16 && x<=-5.7 && y>=-15.66 && y<=-14.55;
   return (floor||door||deck||gate||bridge||apron||landing||passage||lane||entry||front||west||rear) && !blocks.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);
 }
 export const onMat=(x,y)=>x>=lineX-1.45 && x<=lineX+.5 && Math.abs(y-lineY)<=5.2;
