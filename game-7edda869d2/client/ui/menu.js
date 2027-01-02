@@ -22,7 +22,7 @@ import { sectionEditor, showSections } from './stashSections.js';
 import { locker } from './locker.js';
 import { destinations, marketSwitch, menuBar, symbol } from './navigation.js';
 import { maintenance, kitMenu, contractMenu, teamSummary } from './operations.js';
-import { kitCheck, muster } from './deployment.js';
+import { kitCheck, muster, soloMember } from './deployment.js';
 import { lobby, stationPage } from './lobby.js';
 import { inspectKit } from './inspectKit.js';
 import { nextCoat } from './nextCoat.js';
@@ -105,7 +105,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   }
   document.addEventListener('visibilitychange',prepareMenu);
   let asked = null, p = null, clockSkew = 0, sq = null, live = 'live', link = null;
-  let preview, route=null, lineup=null;
+  let preview, route=null, lineup=null, soloRole='pmc';
+  const raidRole=()=>sq ? sq.role || 'pmc' : soloRole;
   function retireLineup(){
     lineup?.dispose();
     lineup=null;
@@ -115,11 +116,10 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   function showPreview() {
     closePreview();
     const map=loadMap(st.map);
-    const tasks=sq ? objectives(map,p,sq.role==='scav'?'scav':'contractor',goalLine)
-      : ['contractor','scav'].flatMap(side=>objectives(map,p,side,goalLine).map(t=>({...t,name:(side==='scav'?'Weasel':ownSide())+' · '+t.name})));
+    const tasks=objectives(map,p,raidRole()==='scav'?'scav':'contractor',goalLine);
     if(route?.map!==map.id) route={map:map.id,lines:[],stops:[]};
     ui('map');
-    preview=planner(map,tasks,{studio:shelter?.inspect,prepare:ask,close:closePreview,lines:route.lines,stops:route.stops,scav:sq?.role==='scav',shared:!!sq});
+    preview=planner(map,tasks,{studio:shelter?.inspect,prepare:ask,close:closePreview,lines:route.lines,stops:route.stops,scav:raidRole()==='scav',shared:!!sq});
     if(sq)preview.showRoster(sq.members);
     dom.append(preview);
   }
@@ -842,7 +842,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const hasCoverage = [...everyItem({ inv: p.inv })].some(base.insured);
       const routes = mapIds().map(id => tasksForMap(p,mapDef(id)));
       const selected = routes.find(r=>r.map.id===st.map), access=selected.access;
-      const scavSquad = sq?.role === 'scav';
+      const role=raidRole(), scavSquad = role === 'scav';
       const squadPanel = squadBox(sq, { befriend: befriend(friends, note), compose, link: sq?.members[0].you ? link : null, now: mailNow, solo, live: solo && sq?.members[0].you ? live : 'live', act: squadDo, modal, close: closeModal, late: (map) => onDeploy({ map, role: sq.lateRole || 'pmc', squad: true }) });
       function panel(name) {
         if(name==='kit'){go('stash',null,'kit');return;}
@@ -855,7 +855,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       /** Who comes with you from the Bunk Room, if there is anybody. */
       const listed=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0];
       const crewLine=()=>{
-        const names=sq ? sq.crew || [] : going(p).map(q=>q.name);
+        const names=sq ? sq.crew || [] : going(p,1,scavSquad).map(q=>q.name);
         if(!seats(p.stations) && !names.length) return null;
         const status=names.length?(scavSquad?'Weasel crew · ':ownSides()+' · ')+listed(names)
           :sq?.members.length>3?'Crew stays home with four or more players'
@@ -863,7 +863,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
           :crewFor(p,scavSquad).some(q=>q.out)?'Your crew is recovering':'Your crew stays home';
         return h('button.crew-line',{onclick:()=>{st.station='crew';st.campDesk=true;go('bivouac');}},status);
       };
-      const seeCoat=()=>shelter?.inspect && p.coat && h('button.next-coat',{onclick:()=>modal(nextCoat(p,shelter.inspect,closeModal))},'See your next Weasel kit');
+      const inspectCoat=shelter?.inspect && p.coat ? ()=>modal(nextCoat(p,shelter.inspect,closeModal)) : null;
+      const seeCoat=()=>inspectCoat && h('button.next-coat',{onclick:inspectCoat},'Inspect borrowed kit');
       const inspect=()=>shelter?.inspect && h('button.inspect-kit',{onclick:()=>modal(inspectKit(p,shelter.inspect,closeModal))},'Inspect');
       const work=()=>mapTasks(p,selected,q=>{
           if(q) { resetFilters(journal); st.finished=false; st.side=q.side || 'contractor'; st.task=q.id; }
@@ -901,13 +902,27 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         sq && h('button.small',{onclick:playCabinet},'Arcade'));
       if (st.panel==='keys') return stationPage('Controls',back,
         h('div.keys', {}, (keyOf('use') ? [['Left stick', 'move, including on stairs'], ['Light tilt', 'move quietly'], ['Right stick', 'aim'], ...JOBS.map((j) => [keyOf(j.id), j.id==='reload'?'tap to reload, hold to load spare mags':j.label.toLowerCase()])] : [['WASD', 'move, including on stairs'], ['Mouse', 'aim and fire'], ['Right mouse', 'steady aim'], ['Shift', 'run'], ['C / X', 'crouch / lie down'], ['Alt', 'walk quietly'], ['F', 'search, take, interact'], ['Tab', 'your bag'], ['H', 'treat wounds'], ['E', 'eat or drink'], ['J', 'take painkillers'], ['R', 'tap to reload, hold to repack'], ['M', 'map'], ['O', 'show or hide exits'], ['Q', 'cycle grenades'], ['G', 'hold to aim, release to throw'], ['P', 'full screen'], ...(seats(p.stations) ? [['T', 'your crew: stay here or follow'], ['Y', 'your crew: hold fire']] : [])]).map(([k, t]) => h('div', {}, keyOf('use') ? cap(k) : h('kbd', {}, k), t))));
-      if(sq){
-        lineup??=muster(sq,shelter?.inspect,(op,args)=>want(op,args,null));
-        lineup.refresh(sq.members);
+      const team=sq || {solo:true,role,members:[soloMember(p,role)]};
+      lineup??=muster(team,shelter?.inspect,(op,args)=>want(op,args,null));
+      lineup.refresh(team.members);
+      const roleLock=sq && (!sq.members.find(m=>m.you)?.leader ? 'Leader selects the role' :
+        sq.members.some(m=>m.raid) ? 'Teammate in raid' : '');
+      function selectRole(next) {
+        if(roleLock || next===role)return;
+        if(sq)return squadDo('role',{role:next});
+        ui('click');
+        soloRole=next;
+        closePreview();
+        draw();
+        page.querySelector('.raid-roles [aria-pressed="true"]')?.focus({preventScroll:true});
       }
+      const selector=!mayChoose(p) && h('div.raid-roles',{role:'group','aria-label':'Raid role'},
+        ['pmc','scav'].map(id=>h('button',{'aria-pressed':String(role===id),disabled:!!roleLock,
+          'data-role':id,onclick:()=>selectRole(id)},id==='scav'?'Weasel':ownSide())),
+        roleLock && h('small',{},roleLock));
       return lobby({ lineup, p, lvl, gun, selected, sq, scavSquad, panel,
         briefing:briefing(def,routes.indexOf(selected)+1,showPreview,access),
-        inspect:inspect(), gunsmith:()=>openBench(base,gun.uid),
+        inspect:inspect(), inspectCoat, gunsmith:()=>openBench(base,gun.uid),
         links:[
           h('button',{onclick:tend},symbol('aid'),'Health'),
           h('button',{onclick:()=>{st.station='crew';st.campDesk=true;go('bivouac');}},symbol('shield'),'Hires'),
@@ -937,10 +952,11 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         starts:mayChoose(p)?[
           h('button.start.choose-side',{onclick:()=>askSide(true)},h('b',{},'Choose your side'),h('span',{},'Viper or Hawk · Before your first raid'))
         ]:[
-          sq ? squadGo(sq, { act: squadDo, shut: scavSquad ? !access.scav.open : !access.contractor.open, now: mailNow }) : h('button.start', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Deploy as '+ownSide()), h('span', {}, access.contractor.open?'Your own kit · Lv '+lvl:access.contractor.level<def.level?'Reach level '+def.level:'Task · '+access.contractor.step.name)),
-          !solo && !sq && h('button.start.lan', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it')),
-          !sq && h('button.start.scav', { disabled: !access.scav.open || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Deploy as Weasel'), h('span', {}, coatLine())),
-          !sq && access.scav.open && seeCoat()
+          selector,
+          sq ? squadGo(sq, { act: squadDo, shut: scavSquad ? !access.scav.open : !access.contractor.open, now: mailNow })
+          : scavSquad ? h('button.start.scav', { disabled: !access.scav.open || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Deploy as Weasel'), h('span', {}, !access.scav.open ? 'Weasel route locked' : wait > 0 ? 'Ready in '+clock(wait) : def.name+' · Keep your haul'))
+          : h('button.start', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Deploy as '+ownSide()), h('span', {}, access.contractor.open?'Your own kit · Lv '+lvl:access.contractor.level<def.level?'Reach level '+def.level:'Task · '+access.contractor.step.name)),
+          !solo && !sq && !scavSquad && h('button.start.lan', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it'))
         ] });
     },
 
@@ -1242,7 +1258,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   function draw() {
     if (!p || isDragging()) return;
     prepareMenu();
-    if(lineup && (!sq || st.tab!=='deploy' || st.panel || lineup.code!==sq.code || lineup.roleKey!==sq.role))retireLineup();
+    if(lineup && (st.tab!=='deploy' || st.panel || lineup.code!==sq?.code || lineup.roleKey!==raidRole()))retireLineup();
     wants = wanted(p); supplyNeeds=shortages(p); refreshBench(); refreshMenu();
     alerts=notices(p);
     top.replaceChildren(...menuBar({
@@ -1313,15 +1329,16 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   setInterval(() => {
     if (!p || dom.style.display === 'none' || st.tab !== 'deploy') return;
     page.querySelector('.field-time')?.tick();
-    if (sq?.role === 'scav') {
+    if (raidRole() === 'scav') {
       const label = page.querySelector('.sq-coat span');
       if (label) label.textContent = coatLine();
       for (const el of page.querySelectorAll('.sq-wait')) el.tick?.();
     }
-    const btn = page.querySelector('button.scav');
+    const btn = page.querySelector('button.start.scav');
     if (!btn || !btn.disabled) return;
-    btn.querySelector('span').textContent = coatLine();
-    btn.disabled = coatWait() > 0 || !routeAccess(p,mapDef(st.map)).scav.open;
+    const def=mapDef(st.map), open=routeAccess(p,def).scav.open, wait=coatWait();
+    btn.querySelector('span').textContent = !open ? 'Weasel route locked' : wait > 0 ? 'Ready in '+clock(wait) : def.name+' · Keep your haul';
+    btn.disabled = wait > 0 || !open;
   }, 500);
   setInterval(checkMail, 1000);
 
@@ -1343,7 +1360,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const met = p && p.id === np.id && TRADERS.filter((t) => !knows(p, t.id) && knows(np, t.id))[0];
       const sewn = p && p.id === np.id && !knowsTailor(p) && knowsTailor(np);
       if(p && p.token!==np.token){crafts=[];rewards=[];archived.clear();st.stats=null;statsRequest++;closeModal();}
-      if(p && p.id!==np.id) {trail=[];delete journal.deploy;delete journal.lastDeploy;Object.assign(journal,newJournal());retireLineup();st.showCheck=false;stashFilter={};closePreview();route=null;market=browse();exchange=browse();boardRequest++;statsRequest++;st.stats=null;st.statsError=st.boardError=null;st.flea=null;st.selling=null;st.quote=null;}
+      if(p && p.id!==np.id) {soloRole='pmc';trail=[];delete journal.deploy;delete journal.lastDeploy;Object.assign(journal,newJournal());retireLineup();st.showCheck=false;stashFilter={};closePreview();route=null;market=browse();exchange=browse();boardRequest++;statsRequest++;st.stats=null;st.statsError=st.boardError=null;st.flea=null;st.selling=null;st.quote=null;}
       if(market.history && st.tab==='traders') receipts();
       if(p && p.token===np.token) {
         const fresh=HONORS.filter(a=>np.wardrobe.medals?.includes(a.id) && !p.wardrobe.medals?.includes(a.id));
@@ -1386,7 +1403,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     },
     live(s,url=null) { live = s; link=url; if (dom.style.display !== 'none') draw(); },
     get team(){return sq;},
-    squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code || now?.role!==sq?.role) { closePreview();route=null; }sq = now; preview?.showRoster(sq?.members||[]); box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
+    squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code || now?.role!==sq?.role) { closePreview();route=null; }if(sq && !now)soloRole=sq.role || 'pmc';sq = now; preview?.showRoster(sq?.members||[]); box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
     loading: (o) => {
       warm.stop();
       const lines=route?.map===o.map ? route.lines : [];

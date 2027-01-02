@@ -92,6 +92,18 @@ async function play(name, dress, seed) {
     await beat(); await beat();
     assert.equal(menu.p.faction,'hawk');
     assert.match(ui.querySelector('.start').textContent,/Deploy as Hawk/);
+    const role=id=>ui.querySelector('.raid-roles [data-role="'+id+'"]');
+    assert.equal(ui.querySelectorAll('.crew-person').length,1);
+    assert.equal(role('pmc').textContent,'Hawk');
+    const kit=JSON.stringify(menu.p.inv);
+    role('scav').click();
+    assert.match(ui.querySelector('.start').textContent,/Deploy as Weasel/);
+    assert(!ui.querySelector('.gs-open'));
+    assert(ui.querySelector('.sq-coat'));
+    assert.equal(ui.querySelectorAll('.crew-person').length,1);
+    role('pmc').click();
+    assert.equal(JSON.stringify(menu.p.inv),kit);
+    assert.match(ui.querySelector('.start').textContent,/Deploy as Hawk/);
     menu.show(false); menu.show(true);
     assert(!ui.querySelector('.choose-side'));
   }

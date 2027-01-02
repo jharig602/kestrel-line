@@ -19,7 +19,7 @@ export function stationPage(title, back, ...content) {
 
 // Use the same briefing, live vitals, cooldowns and squad actions as the raid
 // planner. The key art is scenery. The equipment shown here comes from the save.
-export function lobby({ lineup,p,lvl,gun,selected,sq,scavSquad,panel,briefing,inspect,gunsmith,links,actions,starts,openTask }) {
+export function lobby({ lineup,p,lvl,gun,selected,sq,scavSquad,panel,briefing,inspect,inspectCoat,gunsmith,links,actions,starts,openTask }) {
   const choosing=mayChoose(p);
   const side=choosing?'Contractor':p.faction==='hawk'?'Hawk':'Viper';
   const { local:active,localOffers:available,anywhere,access }=selected;
@@ -34,9 +34,11 @@ export function lobby({ lineup,p,lvl,gun,selected,sq,scavSquad,panel,briefing,in
       h('small',{},((job.side==='scav'?p.scav.quests:p.quests)[job.q.id]?'Continue':'Available')+
         ' · '+(job.side==='scav'?'Weasel':side)+(job.q.chapter||job.q.nightChapter?' · Story':'')),
       h('b',{},job.q.name)),symbol('chevron')));
-  const weapon = gun && !scavSquad && h('button.ready-weapon',{onclick:gunsmith,title:'Open Gunsmith'},
-    scaleEquippedArt(h('img',{src:icon(gun.id,gun),alt:''}),itemDef(gun.id)),
-    h('span',{},h('b',{},isInsured(p,gun) && insuranceMark(),itemDef(gun.id).name),h('em',{},gun.magazine===null ? 'No mag' : gun.mag+' / '+capacityOf(gun))));
+  const kit=scavSquad?p.coat?.inv.equip:p.inv.equip;
+  const shown=scavSquad?(kit?.primary || kit?.secondary || kit?.sidearm):gun;
+  const weapon = shown && h('button.ready-weapon',{onclick:scavSquad?inspectCoat:gunsmith,disabled:scavSquad&&!inspectCoat,title:scavSquad?'Inspect borrowed kit':'Open Gunsmith'},
+    scaleEquippedArt(h('img',{src:icon(shown.id,shown),alt:''}),itemDef(shown.id)),
+    h('span',{},h('b',{},!scavSquad && isInsured(p,shown) && insuranceMark(),itemDef(shown.id).name),h('em',{},shown.magazine===null ? 'No mag' : shown.mag+' / '+capacityOf(shown))));
   const crew = h('button.crew-link',{onclick:move('crew')},symbol('crew'),'Squad',sq && '  '+sq.members.length+' / '+sq.most);
   const gear = h('button.edit-kit',{onclick:move('kit')},'Loadout', h('span',{},carriedWeight(p.inv).toFixed(1)+' kg'));
   return h('div.deploy.signal-home'+(lineup?'.with-squad.'+selected.map.id:''),{},

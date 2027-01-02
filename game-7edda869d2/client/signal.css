@@ -1065,3 +1065,21 @@ html body .menuscreen .page .two.tasks.journal {display:grid;grid-template-rows:
   .fit-model .fit-turn{position:absolute;inset:auto 6px 6px;justify-content:space-between;width:auto}
   .fit-model .fit-turn .fit-reset{position:absolute;bottom:40px;left:0;max-width:76px}
 }
+
+/* Same two choices directly above the action on both solo and squad screens. */
+.command .signal-home .raid-starts .raid-roles {
+  display:grid; grid-template-columns:1fr 1fr; gap:4px; width:100%;
+}
+.command .signal-home .raid-roles button {
+  min-height:clamp(32px,4.8vh,46px); padding:4px 8px; font:700 clamp(14px,1.8vh,19px) var(--title);
+  color:#d0dce3; background:#0b1a25; border:1px solid #486172; letter-spacing:.035em;
+}
+.command .signal-home .raid-roles [aria-pressed=true] {
+  background:linear-gradient(105deg,#153e42,#123039); border-color:#79dec7; color:#c1ffed;
+  box-shadow:inset 0 -3px #69d4be;
+}
+.command .signal-home .raid-roles button:disabled {opacity:.8}
+.command .signal-home .raid-roles small {grid-column:1/-1; text-align:center; color:#c2d4df}
+@media (min-width:701px) and (orientation:landscape) {
+  .command .signal-home.with-squad .signal-scene .ready-rail {align-self:end;margin-bottom:clamp(4px,1.5vh,16px)}
+}
