@@ -22,7 +22,7 @@ const height=(x,y)=>{
 };
 const distance=(p,[x,y])=>Math.hypot(x-p.x,y-p.y);
 
-export function campWalk({root,canvas,stage,projection,rigs,p,state,points,select,want,ask,sq,blocked}){
+export function campWalk({onRange,root,canvas,stage,projection,rigs,p,state,points,select,want,ask,sq,blocked}){
   const {origin,east,south,up,frame}=projection;
   const basic=mapRigs();
   rigs??=basic;
@@ -87,7 +87,7 @@ export function campWalk({root,canvas,stage,projection,rigs,p,state,points,selec
     const now=a.shooting?'baseLook':'look';
     if(JSON.stringify(a[now])!==JSON.stringify(look))a[now]=look;
   }
-  const line=firingLine({wrap,map,me,p,sq,ask,project,place,roaming:()=>roaming()});
+  const line=firingLine({onRange,wrap,map,me,p,sq,ask,project,place,roaming:()=>roaming()});
   let focus=0,panX=0;
   const home=h('button.walk-home',{hidden:true,onclick:()=>destination==='home'?cancel():go(0,5.25,'home')},'Walk to lodge');
   wrap.querySelector('.walk-controls').prepend(home);

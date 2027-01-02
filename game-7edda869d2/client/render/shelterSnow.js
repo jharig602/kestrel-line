@@ -2,7 +2,7 @@ import {THREE as T} from './surface.js';
 
 // Use one unbroken snow surface. Concentrate vertices under the boots and
 // at the cabin walls. Packed areas under equipment stay at foundation level.
-export function approach(w,d,grounds=false){
+export function approach(w,d,grounds=false,range=0){
   const axis=(edge,spans)=>{
     const points=[-edge];
     for(const [end,n] of spans){
@@ -50,7 +50,17 @@ export function approach(w,d,grounds=false){
     // The maintenance sled follows the side fence. Stamp compacted tracks
     // and paths into the snow mesh so they stay put as the camera pans.
     if(grounds){
-      const lane=ease((x-.5)/2)*ease((53-x)/2);
+      const end=range?53:28;
+      const lane=ease((x-.5)/2)*ease((end-x)/2);
+      // Snow thrown up along both outside banks by the range plough.
+      const north=bell((z+33+.35*Math.sin(.68*x))/1.48)*ease(x+8);
+      const south=bell((z+10.14+.31*Math.cos(.73*x))/1.17)*ease((x-8)/5);
+      h+=(north+south)*ease(end+3-x)*(.86+.17*Math.cos(1.57*x)+ripples*3.8);
+      const apron=bell((x+3.2)/2.7)*ease(z+28)*ease(-z-13);
+      const trailWear=bell((x+14.7+.3*Math.sin(z*.56))/1.1)*ease(11.4-z)*ease(z+17);
+      pack+=.18*apron+.27*trailWear;
+      h-=.022*(apron+trailWear);
+
       const runner=Math.abs(z+14.7+.16*Math.sin(x*.24));
       const tread=bell((runner-.66)/.13)*lane;
       const aisle=bell((x+3+.18*Math.cos(z*.72))/1.08)*ease(-z-6)*ease(z+29);
@@ -58,7 +68,8 @@ export function approach(w,d,grounds=false){
       h-=.031*tread+.016*aisle;
     }
     const c=1-(trail?.22:course?.13:0)+drift*.39-pack-strip*(.24+.088*Math.cos(z*4+x*.34)+ripples*2.6);
-    colours.set([c,c,c],3*n);
+    const cut=grounds?Math.max(0,pack*.64):0;
+    colours.set([c+cut*.19,c-cut*.08,c-cut*.35],3*n);
     position.setXYZ(n,x,-z,h);
     uv.setXY(n,.5+x/w,.5-z/d);
     n++;

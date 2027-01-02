@@ -1,3 +1,4 @@
+import {yardPieces} from './shelterYard.js';
 import { anchors } from './shelterTiers.js';
 import {rooms} from './shelterRooms.js';
 import {approach} from './shelterSnow.js';
@@ -50,17 +51,26 @@ function* build(scene,levels,keep,halos) {
   const sun=new T.DirectionalLight(0xb8d7ff,1.14);
   sun.position.set(-9,14,-7);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:.5,far:46});
+  if(levels.grounds){
+    // Keep the whole course in the sun's projection, including the 50 m stop.
+    const far=levels.range?18:6, span=levels.range?43:34;
+    sun.target.position.set(far,0,-10);
+    sun.position.set(far-19,51,-30);
+    scene.add(sun.target);
+    Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,far:112});
+    sun.shadow.bias=-.00017;
+  }
   const resolution=innerWidth<900?1024:2048;
-  sun.shadow.mapSize.set(resolution,resolution);sun.shadow.normalBias=.018; sun.shadow.bias=-.00036;
+  sun.shadow.mapSize.set(resolution,resolution);sun.shadow.normalBias=.027; if(!levels.grounds)sun.shadow.bias=-.00036;
   scene.add(ambient,sun);keep(sun.shadow);
   function floor(w,d,layer,c,y,repeat) {
     const wood=layer===LAYER.wood,map=keep(wood?oakBoards():tile(layer,repeat));
-    const f=mesh(wood?new T.PlaneGeometry(w,d):approach(w,d,levels.grounds),new T.MeshStandardMaterial({
+    const f=mesh(wood?new T.PlaneGeometry(w,d):approach(w,d,levels.grounds,levels.range),new T.MeshStandardMaterial({
       color:c,map,vertexColors:!wood,bumpMap:map,bumpScale:wood?.014:.036,roughness:wood?.56:.94
     }),false);
     f.rotation.x=-Math.PI/2; f.position.set(0,y,wood?1.6:0);
   }
-  if(levels.grounds)floor(144,112,LAYER.snow,'#a5bbcf',-.46,[27,19]);
+  if(levels.grounds)floor(144,112,LAYER.snow,'#b5c9d6',-.46,[19,15]);
   else floor(42,42,LAYER.snow,'#a5bbcf',-.46,[8,7]);
   floor(24,12.4,LAYER.wood,'#f5ece2',0,[3.15,1.77]);
   box(0,-.51,1.6,24.14,.49,12.48,'#352822');
@@ -88,8 +98,13 @@ function* build(scene,levels,keep,halos) {
       }
     }
     belt(-23,-35,0,4,14);belt(-20,-34,0,3.15,18);belt(-17,16,3.23,0,23);
-    belt(-18,-35,3.09,0,26);belt(-13,-30,0,3.1,4);
-    belt(16,-8.7,3.5,0,13);belt(levels.range?57:32,-30,0,2.92,7);
+    for(const {kind,x,z} of yardPieces(levels.range)){
+      if(kind!=='t'||(z> -20&&x<5))continue; // open lodge approach
+      const size=trees.range(.88,1.24)*(z>-20?.66:1.23);
+      grove.add('fir',x,z,-.46,{size,tall:size});
+    }
+    belt(-18,-37,3.09,0,26);belt(-13,-30,0,3.1,4);
+    belt(16,-6.7,3.5,0,13);belt(levels.range?57:32,-30,0,2.92,7);
     belt(21,-5,1.8,1.74,12);belt(33,12,2.95,0,9);
     for(let i=0;i<47;i++){
       const x=trees.range(-18,53);
@@ -189,6 +204,10 @@ function* build(scene,levels,keep,halos) {
   light(6.62,3.88,-12.16,0xffdaa6,15,8.59);
   light(-6.83,1.88,-4.941,0xffac67,2.85,3.03);
   light(-4.21,1.64,5.61,0x52b1d7,1.34,2.55);
+  if(levels.grounds){
+    for(const z of [-25.45,-20.55])light(-7.22,1.62,z,0xffda98,12,6.7);
+    light(-1.42,3.5,-21.5,0xffe9c7,18,8.6);
+  }
   yield;
   rooms({box,bar,tube,lit,round,shine,light},levels,rng);
   // A woven runner, brass edging and a boot tray under the entrance light.

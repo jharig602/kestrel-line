@@ -1,3 +1,4 @@
+import {firingPoint} from '../../shared/world/practiceYard.js';
 import { lineX, lineY, targetPoint } from '../../shared/camp.js';
 import { h } from './dom.js';
 import { practice, rangeGuns, drillInput, yard } from '../../shared/sim/practice.js';
@@ -13,7 +14,7 @@ import { own, caseContact, hearWorld, rangeImpact, handling, around } from '../a
 
 // The visible course and the practice world now share metre distances.
 // Keep the lane on the same map while the camera looks downrange.
-export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
+export function firingLine({onRange,wrap,map,me,p,sq,ask,project,place,roaming}){
   const brass=casePool(24,caseContact), sprites=[];
   // Camp walkers are rendered at the origin and projected onto the lane.
   // Translate the current port to the practice actor's coordinates once at release.
@@ -40,7 +41,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
   // Keep the other lanes running for spectators, even with no local
   // practice session. Project back from the shared yard in metres.
   const lanes=new Map(), shared=casePool(36,caseContact), otherSprites=[];
-  const yardX=8.5-lineX, yardY=14.5-lineY;
+  const yardX=firingPoint.x-lineX, yardY=firingPoint.y-lineY;
   function drawTeammates(dt){
     if(!lanes.size && !shared.cases.length && !otherSprites.length)return;
     const ground=acousticMap??=yard(0);
@@ -65,7 +66,8 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
     handling('beep');
     timer.disabled=true;
   }},'Start drill');
-  const panel=h('div.line-panel',{hidden:true},tally,mag,timer,toggle);
+  const solo=h('button.line-drill',{onclick:()=>onRange()},'Solo drills ›');
+  const panel=h('div.line-panel',{hidden:true},tally,mag,timer,onRange&&solo,toggle);
   wrap.append(panel);
   const face=(distance,offset)=>[...targetPoint(distance,offset),p.stations.range>=2?.94:.83];
   const distances=h('div.line-distances',{hidden:true,'aria-label':'Look downrange'});
@@ -220,6 +222,7 @@ export function firingLine({wrap,map,me,p,sq,ask,project,place,roaming}){
   function tick(available,dt){
     drawTeammates(dt);
     panel.hidden=!available;
+    solo.hidden=!!session;
     if(!available){stop();return;}
     if(!session){mag.hidden=timer.hidden=true;return;}
     const s=session,{sim}=s;

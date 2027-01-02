@@ -18,26 +18,16 @@ import { EVENT } from '../net/protocol.js';
 import { MAT } from '../sim/materials.js';
 import { onFire, onSegment, onProjectileEvent } from '../sim/shots.js';
 
-const start = { x:8.5, y:14.5 };
+import {firingPoint as start, targetRows, practiceYard} from '../world/practiceYard.js';
 export const targetModes = level => ['Paper', 'Deadeye', 'Switchback', ...(level ? ['Steel'] : []), ...(level >= 2 ? ['Moving','20 s drill'] : []), ...(level >= 3 ? ['Fast movers'] : []), ...(level >= 4 ? ['60 s drill'] : []), ...(level >= 5 ? ['Lit movers'] : [])];
 
 export function yard(level) {
-  const w=level ? 65 : 40, h=29;
+  const {w,h,cover}=practiceYard(level);
   const rows=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>
     x===0 || y===0 || x===w-1 || y===h-1 ? 'R' : '.'));
-  function rect(x,y,width,height,c) {
-    for(let i=y;i<y+height;i++) rows[i].fill(c,x,x+width);
+  for(const {x,y,width,height,kind} of cover){
+    for(let i=y;i<y+height;i++) rows[i].fill(kind,x,x+width);
   }
-  for(const y of [2,25]) {
-    rect(2,y,w-4,2,'n');
-    for(let x=3;x<w-2;x+=5) rect(x,y,1,1,'t');
-  }
-  for(const x of [6,22,w-6]) for(const y of [6,21]) rect(x,y,3,2,'o');
-  for(const y of [9,18]) rect(10,y,1,2,'w');
-  for(const y of [10,17]) rect(26,y,2,2,'s');
-  if(level) for(const y of [7,19]) rect(44,y,2,3,'b');
-  rect(w-3,5,1,19,'#');
-  rect(2,9,1,11,'w');
   return compileMap({id:'practice', name:'Bivouac Range', light:'dusk',
     zones:[{id:'line',name:'Firing line',x0:4,y0:8,x1:6,y1:20,surface:'metal',z:0}],
     floors:[rows.map(row=>row.join(''))]});
@@ -85,9 +75,8 @@ export function practice(profile,selected,mode='Paper',seed=Date.now()) {
   const lights=mode==='Switchback' || mode==='Lit movers', precise=mode==='Deadeye';
   const seconds=mode==='60 s drill'?60:lights || mode==='20 s drill'?20:0, timed=seconds>0, moving=!['Paper','Steel','Deadeye','Switchback'].includes(mode), quick=mode==='Fast movers'?1.9:1, steel=mode!=='Paper';
   const targets=[];
-  for(const distance of challenge ? [8] : level ? [10,25,50] : [10,25]) {
-    // Stagger rows so a near plate doesn't catch every shot at a far one.
-    const offsets=challenge ? [-3.5,0,3.5] : distance===10 ? [-5,0,5] : distance===25 ? [-7,2.5,7] : [-2.5,4,7.5];
+  const rows=challenge ? [[8,[-3.5,0,3.5]]] : targetRows.slice(0,level?3:2);
+  for(const [distance,offsets] of rows){
     for(const offset of offsets) {
       const a=addActor(world,makeActor({id:targets.length+2,x:start.x+distance,y:start.y+offset}));
       targets.push({a,distance,base:a.y,flash:0});

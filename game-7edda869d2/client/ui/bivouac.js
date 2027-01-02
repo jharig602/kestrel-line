@@ -352,7 +352,7 @@ export function bivouac(p, state, want, record, onRange, gunsmith, care, now, sh
     if(!module || !root.isConnected)return;
     if(!walker){
       const ground=projection || cabin(document.createElement('canvas'),{...levels,grounds:true},null,p);
-      walker=module.campWalk({...walk,root,canvas,stage,projection:ground,p,state,select,want});
+      walker=module.campWalk({...walk,onRange,root,canvas,stage,projection:ground,p,state,select,want});
     }
     if(!projection)return;
     walker(projection);
