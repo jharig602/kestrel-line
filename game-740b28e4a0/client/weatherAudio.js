@@ -1,26 +1,17 @@
+import {opening,weatherPlayer} from './weatherBeds.js';
 import { makeRng } from '../shared/core/rng.js';
 import { stormPulse } from './storm.js';
 
-// The rain on the roof is one continuous excitation. Build a mono ring once
-// at speech bandwidth. Short, damped impacts wrap through the loop boundary.
+// A subdued, unpitched patter during download or offline play.
 function roofBuffer(ac,noise){
-  const rate=12000, buffer=ac.createBuffer(1,rate*7,rate);
-  const white=noise.getChannelData(0);
-  const data=buffer.getChannelData(0), rng=makeRng(35711);
-  for(let start=0;start<data.length;start+=rng.int(24,506)){
-    const frequency=rng.range(340,1740);
-    const decay=Math.exp(-1/(rate*rng.range(.006,.021)));
-    const c=2*decay*Math.cos(2*Math.PI*frequency/rate);
-    let a=0,b=-Math.sin(2*Math.PI*frequency/rate), tail=rng.range(.054,.34);
-    let cursor=start, read=rng.int(0,white.length-1);
-    for(let i=0;tail>.001;i++){
-      const wave=c*a-decay*decay*b;
-      b=a;a=wave;
-      const attack=Math.min(1,i/24);
-      data[cursor++]+=attack*tail*(a+.66*white[read++]);
-      if(cursor===data.length)cursor=0;
-      if(read===white.length)read=0;
-      tail*=decay;
+  const rate=12000,buffer=ac.createBuffer(1,rate*7,rate);
+  const white=noise.getChannelData(0),data=buffer.getChannelData(0),rng=makeRng(35711);
+  for(let start=0;start<data.length;start+=rng.int(17,215)){
+    let amp=rng.range(.044,.23),read=rng.int(0,white.length-1);
+    const decay=rng.range(.986,.996);
+    for(let i=0;amp>.001;i++){
+      data[(start+i)%data.length]+=amp*Math.min(1,i/31)*white[read++%white.length];
+      amp*=decay;
     }
   }
   return buffer;
@@ -52,7 +43,8 @@ export function weatherLevels(sky,inside,below){
   };
 }
 
-export function weatherAudio(ac,dest,noise,mobile){
+export function weatherAudio(ac,dest,noise,mobile,load){
+  const beds=load&&weatherPlayer(ac,dest,mobile,load);
   const trim=mobile?.63:1;
   function source(buffer){
     const s=ac.createBufferSource();
@@ -79,6 +71,7 @@ export function weatherAudio(ac,dest,noise,mobile){
   const move=(param,value,t,s=.29)=>param.setTargetAtTime(value,t,s);
   function ambience(level){
     const t=ac.currentTime;
+    beds?.reset();
     nextAir=0;lastRoll=null;
     move(wind.gain,level*(mobile?.55:1),t,1.2);
     move(wind.hz,340,t,.65);
@@ -96,6 +89,19 @@ export function weatherAudio(ac,dest,noise,mobile){
     const group=ac.createGain();
     group.gain.value=roll.strength;group.connect(rumble);
     active=group;
+    const clip=beds?.thunder();
+    if(clip){
+      const strike=ac.createBufferSource(),wave=band(strike,'lowpass',-.6,5100-4300*far);
+      strike.buffer=clip;strike.playbackRate.value=rng.range(.94,1.045)-.13*far-.034*basin;
+      wave.gain.value=.67-.21*far;
+      wave.output.connect(group);
+      strike.onended=()=>{
+        strike.disconnect();wave.output.disconnect();group.disconnect();
+        if(active===group)active=null;
+      };
+      strike.start(t);
+      return;
+    }
     let remaining=0;
     function front(delay,hz,endHz,rate,contour){
       const s=source(noise), start=t+delay;
@@ -129,7 +135,7 @@ export function weatherAudio(ac,dest,noise,mobile){
       [.37,.34],[.88,.13],[1.58*scatter,.36],[2.7,.15+.06*basin],[4+.38*basin,.09],[5.9+.68*basin,0]
     ]);
   }
-  function update(sky,inside,below,district){
+  function update(sky,inside,below,district,kind,map,me){
     const t=ac.currentTime;
     const shelter=below ? 2 : inside ? 1 : 0;
     const arrival=sky.thunder && sky.thunder.id!==lastRoll;
@@ -139,7 +145,14 @@ export function weatherAudio(ac,dest,noise,mobile){
     sheltered=shelter;
     nextAir=t+(mobile?.18:.12);
     const mix=weatherLevels(sky,inside,below);
-    move(wind.gain,trim*mix.air,t,.42);move(wind.hz,mix.airHz,t,.43);
+    const leak=inside&&!below?opening(map,me):0;
+    const ready=beds?.update(sky,inside,below,kind,leak);
+    // Crossfade the synthesis out as each layer arrives. Air remains a
+    // quiet low-frequency foundation. Never play snow as a rain shower.
+    if(ready?.wind){mix.air*=.21;mix.whistle*=.09;}
+    if(ready?.rain||!sky.rain)mix.sweep=0;
+    if(ready?.roof||ready?.shelter||!inside)mix.roof=0;
+    move(wind.gain,trim*mix.air,t,.42);move(wind.hz,mix.airHz+130*leak,t,.43);
     move(howl.gain,trim*mix.whistle,t,.38);move(howl.hz,mix.whistleHz,t,.37);
     if(pan)move(pan.pan,mix.pan,t,.55);
     move(rain.gain,trim*mix.sweep,t);move(rain.hz,mix.sweepHz,t);

@@ -158,9 +158,6 @@ export function districtAudio(ac,bed,soft,mobile,sites,hiss,tone){
       if(level>.045&&score>weight){chosen={q,level};weight=score;}
     }
     if(t<due)return;
-    if(!below&&inside&&sky.rain>.2&&(!chosen||rng.chance(.43))){
-      chosen={q:{kind:'gutter',x:me.x+rng.range(-6,6)},level:sky.rain};
-    }
     if(chosen){
       emit(chosen.q,me,t,chosen.level);previous=chosen.q;
       due=t+rng.range(mobile?8:5,14);

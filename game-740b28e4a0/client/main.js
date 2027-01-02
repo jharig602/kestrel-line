@@ -1346,7 +1346,7 @@ function renderOnce(now) {
   tollUI.draw(training||covered()||game.dead||game.down||game.result);
   pace.run('draw', () => view.draw(me, others, cursor, dt, now));
   if(!training&&!game.result) sound.weatherSound(view.weather,view.inside,
-    game.map.light==='dark'||me.z===game.map.basement,game.map,me);
+    game.map.light==='dark'||me.z===game.map.basement,game.map,me,view.level.roofSound);
   if (bearing != null) {
     // Project after the camera moves so the reticle stays on the shot line.
     const reach = me.ads ? 10 : 6;

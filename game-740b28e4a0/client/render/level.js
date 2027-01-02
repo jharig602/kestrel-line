@@ -368,7 +368,8 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
 
     // Roofs. One shutter each: 1 is on, 0 is lifted off because you are under it.
     const plan = map.light === 'dark' ? { list: [], which: null } : buildings(map); level.vents = [];
-    const roofs=[];
+    const roofs=[],roofSound=new Uint8Array(map.w*map.h);
+    let storey=0;
     for(const q of sections(map,plan)){
       yield 'Fitting roofs';
       const { skin, bits, vents, steel, facade, panes, sign, deposit } = elevation(map,q,roof(map, q, plan.which)), lid = { value: 1 }, lamp = level.floors[0].lamp, group = new THREE.Group();
@@ -399,6 +400,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
         disposables.push(mesh.geometry,material);
         (level.roofDeposits??=[]).push(settle);
       }
+      for(const i of q.tiles)roofSound[i]=steel?2:1;
       root.add(group); roofs.push({ id: q.id, lid, group });
     }
     roofs.push(...canopies);
@@ -415,11 +417,18 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
     /** Lift the roof you are under, and put the others back. */
     let below=false;
     level.shelter = (x, y, dt) => {
+      level.roofSound=null;
       if (below) return true;
       const under = plan.which && x>=0 && y>=0 && x<map.w && y<map.h ? plan.which[Math.floor(y) * map.w + Math.floor(x)] : 0;
+      if(under){
+        const i=Math.floor(y)*map.w+Math.floor(x),above=map.floors[storey+1];
+        level.roofSound=above&&!above.basement&&above.deck[i]===DECK.SOLID?'storey':
+          roofSound[i]===2?'steel':'shelter';
+      }
       // Open-sided roofs follow the viewed actor without making the street indoors.
       for (const r of roofs) {
         const overhead = r.covers ? r.covers(x, y) : r.id === under;
+        if(overhead&&r.covers&&!under)level.roofSound='canopy';
         const to = overhead ? 0 : 1;
         r.lid.value += Math.max(-dt * 4, Math.min(dt * 4, to - r.lid.value));
         r.group.visible = r.lid.value > 0.01;
@@ -437,6 +446,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
     /** Show what somebody standing on floor z should see. */
     level.standOn = (z) => {
       if(level.bridgeTop)level.bridgeTop.visible=false;
+      storey=z;
       below = map.floors[z].basement;
       level.mood = below ? MOOD.dark : MOOD[map.light] || MOOD.dusk;
       beyond.visible = !!below;

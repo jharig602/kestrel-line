@@ -15,6 +15,7 @@ The file register covers the game used by the root index, including currently en
 
 | File or folder | Source and content | Creator or AI | License | Sale | Action |
 | --- | --- | --- | --- | --- | --- |
+| `client/{weatherBeds,weatherAudio,districtAudio,main,audio,render/level}.js` | Original weather playback, opening and roof response. Weather MP3s inventoried below. | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
 | `client/{weatherAudio,districtAudio}.js` | Retune procedural rain, wind, roof impacts and nearby district effects for movement clarity. | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
 | `client/render/{wild,view,surface,stormAir}.js` | Original dogwood sprays and juniper branches, walkable root placement and local leaf movement. | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
 | `client/{audio,main,score}.js`, `client/ui/settings.js`, `client/winter.css` | Disable location music streams and separate ambient volume. Existing audio assets retained. | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
@@ -485,6 +486,11 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `node_modules/three/LICENSE` | Bundled three.js r188 library or notice | three.js authors, 2010–2026 | MIT | yes | NOTICE | `fcb9c35ddfb9186f` |
 | `node_modules/three/build/three.core.js` | Bundled three.js r188 library or notice | three.js authors, 2010–2026 | MIT | yes | NOTICE | `ba5fd90fc0e0a8dd` |
 | `node_modules/three/build/three.module.js` | Bundled three.js r188 library or notice | three.js authors, 2010–2026 | MIT | yes | NOTICE | `ca31bfae5265051a` |
+| `client/weather-rain.mp3` | Original AI weather effect, trimmed, filtered, levelled and encoded for this project. No source recording or music. | OpenAI Sound and Codex | unknown | unknown | HOLD | `f8ad296575505dfe` |
+| `client/weather-roof.mp3` | Original AI weather effect, trimmed, filtered, levelled and encoded for this project. No source recording or music. | OpenAI Sound and Codex | unknown | unknown | HOLD | `ecb06f684654173d` |
+| `client/weather-shelter.mp3` | Original AI weather effect, trimmed, filtered, levelled and encoded for this project. No source recording or music. | OpenAI Sound and Codex | unknown | unknown | HOLD | `abce036ab7490c79` |
+| `client/weather-thunder.mp3` | Original AI weather effect, trimmed, filtered, levelled and encoded for this project. No source recording or music. | OpenAI Sound and Codex | unknown | unknown | HOLD | `e474253d41859bed` |
+| `client/weather-wind.mp3` | Original AI weather effect, trimmed, filtered, levelled and encoded for this project. No source recording or music. | OpenAI Sound and Codex | unknown | unknown | HOLD | `e313baea2a8cedc8` |
 | `client/reports.mp3` | v1.83 effects bank, four gun transients and explosion. Original source unknown | unknown | unknown | unknown | HOLD | `2d5b01cec27fc4c9` |
 | `client/score/blackpine-a.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `6408169610c7fbbb` |
 | `client/score/blackpine-b.mp3` | Edited from a song the owner made on Suno, December 27 or 30, 2026. Matched to the original by sound | Suno, for the owner | Suno terms, paid plan. Owner holds the receipt and originals | yes | NOTICE | `f81fda6072a952dc` |
@@ -607,9 +613,9 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/resort-2.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `81b9ca97ae605787` |
 | `client/recon/resort.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `43e6d317b9621a33` |
 | `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
-| `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `70b438bb79b2b56e` |
+| `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `c219b79aa8853507` |
 | `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `ecb70898647a6d2a` |
-| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `bb9a79884f076552` |
+| `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `c7ddc8e2d2b95de5` |
 | `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `fe5ba12a3e8989dd` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
 | `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `6c944e36fb40b6e6` |

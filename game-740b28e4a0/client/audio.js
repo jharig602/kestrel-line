@@ -9,6 +9,7 @@ import { createMenuAudio } from './menuAudio.js';
 import { createFoley } from './foley.js';
 import { bootContact } from './bootAudio.js';
 import { soundtrack } from './score.js';
+import {loadWeather} from './weatherBeds.js';
 import { weatherAudio } from './weatherAudio.js';
 import { footSurface } from '../shared/world/day.js';
 /**
@@ -143,7 +144,7 @@ export function wake(touch = false) {
   environmentBus.connect(out);
   const airBed=ac.createGain(); airBed.connect(environmentBus);
   pressure=pressureMix(airBed.gain,soft.gain);
-  weather=weatherAudio(ac,airBed,noiseBuf,mobile);
+  weather=weatherAudio(ac,airBed,noiseBuf,mobile,loadWeather);
   field=fieldAudio(ac,airBed,mobile);
   district=districtAudio(ac,airBed,soft,mobile,streetSites,hiss,tone);
   score=soundtrack(ac,out,audio);
@@ -251,8 +252,8 @@ export function ambience(level) {
 }
 
 export function startledFlock(site,me){district?.scatter(site,me);}
-export function weatherSound(sky,inside,below,map,me){
-  weather?.update(sky,inside,below,map?.id);
+export function weatherSound(sky,inside,below,map,me,kind){
+  weather?.update(sky,inside,below,map?.id,kind,map,me);
   snowCover = map?.light==='dark' ? 0 : sky.deposits?.powder || 0;
   wetGround = map?.light === 'dark' ? 0 : Math.min(1, Math.max(
     sky.wet || 0, sky.rain || 0, sky.deposits?.water || 0, sky.climate?.moisture || 0));
