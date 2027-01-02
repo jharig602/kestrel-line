@@ -1,3 +1,4 @@
+import {rangeSky} from './rangeWeather.js';
 import { railDesk } from './ui/railDesk.js';
 import { tollDesk } from './ui/tollDesk.js';
 import { directMove } from './menuAudio.js';
@@ -1330,7 +1331,10 @@ function renderOnce(now) {
     cursor.y = view.h * (.5 + .31 * Math.sin(bearing));
   }
   training?.targets.update(me);
-  if (!training) {
+  if(training){
+    const ms=menu.worldTime();
+    view.time(minuteAt(ms),false,rangeSky(ms,me));
+  }else{
     const elapsed=Math.max(0,game.total-pred.ticksLeft)*SIM.DT;
     if(elapsed!==view.weather?.seconds || game.forecast!==view.forecast){
       view.forecast=game.forecast;
@@ -1345,7 +1349,7 @@ function renderOnce(now) {
   if(!training)railwayUI.draw(view,Math.max(0,game.total-pred.ticksLeft)*SIM.DT,covered()||game.dead||game.down||game.result);
   tollUI.draw(training||covered()||game.dead||game.down||game.result);
   pace.run('draw', () => view.draw(me, others, cursor, dt, now));
-  if(!training&&!game.result) sound.weatherSound(view.weather,view.inside,
+  if(!game.result) sound.weatherSound(view.weather,view.inside,
     game.map.light==='dark'||me.z===game.map.basement,game.map,me,view.level.roofSound);
   if (bearing != null) {
     // Project after the camera moves so the reticle stays on the shot line.

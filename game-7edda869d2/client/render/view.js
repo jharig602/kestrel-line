@@ -310,7 +310,7 @@ export function makeView(canvas) {
     view.weather=weather;
     view.fx.band=weather.band;
     const area=view.level.map;
-    const priorClimate=area.light==='dark'||area.id==='practice'?null:weather.climate??climate(area.id,calendarAt().day,minute);
+    const priorClimate=area.light==='dark'?null:weather.climate??(area.id==='practice'?null:climate(area.id,calendarAt().day,minute));
     const load=priorClimate?weather.deposits:null;
     const c=view.climate=surfaceClimate(priorClimate,load);
     U.uSettled.value.set(load?.water??0,load?.powder??0);
@@ -352,7 +352,7 @@ export function makeView(canvas) {
       return;
     }
     if(!c){
-      // The range has a fixed dusk sky with no solar clock.
+      // Loading frame, before the first sample of the range forecast.
       if(area.id==="practice")U.uStorm.value.w=1;
       return;
     }

@@ -983,3 +983,4 @@ button.scale-switch:is(:hover,:focus-visible){color:#fff1d5;border-color:#eeb864
 @media(max-width:620px){
   .menuscreen .profile-columns {grid-template-columns:1fr}
 }
+.walk-camp .camp-precip {position:absolute;inset:0;width:100%;height:100%;z-index:1999;pointer-events:none}

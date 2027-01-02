@@ -236,7 +236,20 @@ export function dull(ears) {
 }
 
 export function setVolume(v) { if (!Number.isFinite(v) || v<0 || v>1) return; audio.volume = v; localStorage.setItem('kestrel.vol', v); if (out) out.gain.setTargetAtTime(v, ac.currentTime, 0.05); syncMusic(); }
+// Only the current walk can fade its own weather. Entering a raid or a
+// drill hands the mix back to the game before the old walk is disposed.
+let campOwner;
+export function campAir(owner,sky,inside){
+  if(sky){
+    campOwner=owner;
+    weather?.update(sky,inside,false,'bivouac','wood');
+  }else if(campOwner===owner){
+    campOwner=null;
+    weather?.ambience(.05);
+  }
+}
 export function ambience(level) {
+  campOwner=null;
   // A last shot on the way out must not land in the next scene.
   lastCase = -1;
   ringing=0; rangAt=0; mineLast=null;

@@ -379,7 +379,7 @@ async function picture(gl,levels,w,current) {
   cabin.lineTo(...project(12.2,0,7.85));
   cabin.lineTo(...project(-12.2,0,7.85));
   cabin.closePath();
-  for(let i=0;i<(wide?1770:690);i++){
+  for(let i=0;!wide&&i<690;i++){
     const u=weather.next()*w,v=weather.next()*h;
     if(g.isPointInPath(cabin,u,v)) continue;
     g.fillStyle='rgba(198,226,255,'+weather.range(.12,.6)+')';

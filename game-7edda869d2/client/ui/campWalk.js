@@ -1,3 +1,4 @@
+import {campWeather} from './campWeather.js';
 import { activityPose,drawActivity } from '../render/campActivity.js';
 import { cabin } from './cabin.js';
 import { playSet } from './training.js';
@@ -22,7 +23,7 @@ const height=(x,y)=>{
 };
 const distance=(p,[x,y])=>Math.hypot(x-p.x,y-p.y);
 
-export function campWalk({onRange,upgrades,root,canvas,stage,projection,rigs,p,state,points,select,want,ask,sq,blocked}){
+export function campWalk({clock=Date.now,onRange,upgrades,root,canvas,stage,projection,rigs,p,state,points,select,want,ask,sq,blocked}){
   const {origin,east,south,up,frame}=projection;
   const basic=mapRigs();
   rigs??=basic;
@@ -50,6 +51,7 @@ export function campWalk({onRange,upgrades,root,canvas,stage,projection,rigs,p,s
   const action=h('button.walk-use',{hidden:true,onclick:()=>use(nearby)});
   const wrap=h('div.walk-camp',{},map,guide,h('div.walk-controls',{},wide,info),hint,action);
   root.append(wrap);root.querySelector('.camp-head').prepend(back);
+  const weather=campWeather(wrap,project,clock);
   map.append(pathLayer);
   const keys=new Set(), crew=new Map(), pins=[];
   const guestGear=new Map();
@@ -382,7 +384,7 @@ export function campWalk({onRange,upgrades,root,canvas,stage,projection,rigs,p,s
     if(line.practicing)pos.aim=me.aim;
   }
   function dispose(){
-    alive=false;line.stop();leave();rigs.dispose();observer?.disconnect();
+    weather.reset();alive=false;line.stop();leave();rigs.dispose();observer?.disconnect();
     window.removeEventListener('keydown',down,true);window.removeEventListener('keyup',upKey);
     window.removeEventListener('blur',release);
   }
@@ -390,6 +392,7 @@ export function campWalk({onRange,upgrades,root,canvas,stage,projection,rigs,p,s
     if(!alive)return;
     if(!root.isConnected||!root.getClientRects().length){dispose();return;}
     const dt=clamp((now-previous)/1000,.001,.1);previous=now;
+    if(!active||document.hidden)weather.reset();
     if(document.hidden){leave();release();}
     else {
       const walking=roaming();
@@ -398,6 +401,7 @@ export function campWalk({onRange,upgrades,root,canvas,stage,projection,rigs,p,s
       sync(now);
       if(active){
         position(dt,walking || (!!me.activity && !blocked()),now);
+        weather.draw(now,me,left,top,scale,W,H,canvas);
         const moving=[...crew.values()].some(a=>a.pose||a.shooting||Math.hypot(a.vx,a.vy)>.025);
         if(now-lastPose>=(moving?30:160)){
           const elapsed=Math.min(.18,(now-lastPose)/1000);lastPose=now;

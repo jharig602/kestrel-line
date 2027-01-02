@@ -1321,6 +1321,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       askSide(); checkMail();
     },
     get p() { return p; },
+    worldTime:mailNow,
     jobPinned(id){return journal.pins.has(id);},
     /** How the number is doing, when the game is running in this browser. */
     offerInvite(invite) {

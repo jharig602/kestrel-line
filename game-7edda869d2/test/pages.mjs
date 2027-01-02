@@ -186,6 +186,12 @@ async function play(name, dress, seed) {
   }
   const label = (e) => `${e.tag}.${e.className.replace(/ /g, '.')} "${(e.textContent || e.title).slice(0, 40)}"`;
   for (const tab of ['deploy', 'stash', 'traders', 'flea', 'tasks', 'bivouac', 'stats', 'record']) { last = tab; menu.go(tab); await beat(); await beat(); read(where()); assert(ui.querySelector('.page').textContent.length > 20, `${where()} has something on it`); }
+  if(name==='ready'){
+    assert(ui.querySelector(".record .service-rank"));
+    ui.querySelector(".namebox input").value="Range Tester";
+    ui.querySelector(".namebox button").click();await beat();await beat();
+    assert(asked.has("rename"),"You page saves the player name");
+  }
   // The Bivouac keeps its page when the save changes. It must then say what a new page would.
   if (name === 'ready') {
     menu.go('bivouac'); await beat(); await beat();

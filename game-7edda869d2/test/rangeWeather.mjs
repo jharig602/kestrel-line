@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {rangeWeather} from '../client/rangeWeather.js';
+import {firingPoint} from '../shared/world/practiceYard.js';
+import {calendarAt} from '../shared/world/year.js';
+import {forecast} from '../shared/world/weather.js';
+
+const sample=rangeWeather();
+const winter=Date.UTC(2026,11,2,12,40);
+const wet=Date.UTC(2026,11,6,13,20);
+const snow=sample(winter);
+assert(snow.snow>.5&&snow.climate.degrees<0&&snow.deposits.powder>.1);
+const then=sample(winter+20000);
+const back=rangeWeather()(winter+20000,firingPoint);
+for(const key of ['wind','fog','snow','rain','cloud'])assert(Math.abs(then[key]-back[key])<1e-5,key);
+for(const key of ['water','powder'])assert(Math.abs(then.deposits[key]-back.deposits[key])<1e-5,key);
+const rain=sample(wet);
+assert(rain.rain>.5&&rain.snow===0);
+const {minute,day}=calendarAt(wet);
+const other=forecast({id:'checkpoint'},0,minute,day)(0);
+assert.notEqual(other.wind,rain.wind);
+const far=sample(wet,{x:58.5,y:14.5});
+assert.equal(far.band,rain.band);
+assert.notEqual(far.wind,rain.wind);
+console.log('Local snow, rain, fronts and re-entry into the same weather passed.');
