@@ -96,3 +96,69 @@ export function stag({join,face,poly,line,disc,box,sides}){
   line(-2,-16.7,1,-16.5,.47,0xc7b59e,40.35,.2);
   line(-4,-22,4,-22,.64,0x463026,37.5,.3);
 }
+
+// Pressed steel with a rolled edge, a dark ball seat and a hinged carry bail.
+export function baseplate({face,join,line,disc,box,hoop,lathe,sides}){
+  const olive=0x626d4b,field=0x46523b,deep=0x2c372a,edge=0x899071;
+  const black=0x192124,iron=0x414949,steel=0x929b98,bright=0xc4c7ba,ochre=0xedb853;
+  const shape=[[-32,-35],[-10,-43],[10,-43],[32,-35],[43,-15],[43,9],[32,26],
+    [15,38],[-15,38],[-32,26],[-43,9],[-43,-15]];
+  const lip=(k,z)=>shape.map(([x,y])=>[x*k,y*k,z]);
+  let prev=lip(.97,-6);
+  face(prev.slice().reverse(),deep);
+  for(const [k,z,c] of [[1,-4,iron],[1,0,field],[.986,1.5,steel],[.965,1.9,edge],
+    [.916,1.9,olive],[.88,.15,deep],[.84,.3,field],[.78,1,olive]]){
+    const next=lip(k,z);join(prev,next,c,'satin');prev=next;
+  }
+  face(prev,field,'satin');
+  // Steel webs run out into the four flats. Broader at the casting.
+  for(const s of sides){
+    for(const [x,y] of [[30,-25],[31,15],[10,29]]){
+      const v=y+3,h=Math.hypot(x,v),a=x/h,b=v/h;
+      const section=(t,r,z)=>[[-r,1],[-r*.63,z-.36],[-r*.39,z],[r*.39,z],[r*.63,z-.36],[r,1]]
+        .map(([u,w])=>[s*(t*a-u*b),t*b+u*a-3,w]);
+      const inner=section(10,5.8,10),outer=section(h,2.8,3);
+      if(s<0){inner.reverse();outer.reverse();}
+      join(inner,outer,olive,'satin');face(outer,edge,'satin');
+      line(s*(a*17),b*17-3,s*(a*h),b*h-3,.93,edge,3.15,1);
+    }
+    for(const [x,y] of [[35,-6],[17,23],[16,-29]]){
+      disc(s*x,y,2.8,deep,1,1.6,10);disc(s*x,y,2.1,iron,2,1.6,8);
+      disc(s*x,y,1.46,steel,3,1.2,6);
+    }
+    // Reinforced edges of the hand slots and two transport pins.
+    box(s*33,1,7.2,10,deep,1.3,1.6,2);
+    box(s*33,1,4.8,8,black,2.2,1,1.8);
+    box(s*14,34,7,12,iron,2.5,6,1.3);
+    box(s*14,36,5,7,olive,5.7,2,1.2);
+    disc(s*14,36,1.7,steel,7,2,8);
+    line(s*14,36,s*14,45,3.4,steel,4,3.4);
+    line(s*14,45,s*11,48,3.5,steel,4,3.4);
+    // Dented bare-metal creases in the rim.
+    for(let i=0;i<9;i++){
+      const x=s*(13+i*1.92),y=(-42+i*.7)*.95;
+      line(x,y,x+s*(i%3+.3),y+.7,.56,i%2?steel:0x965f39,2,.28);
+    }
+  }
+  line(-11,48,11,48,3.6,steel,4,3.4);
+  box(0,48,19,4.3,black,4,4.2,1,'rubber');
+  for(let i=-4;i<=4;i++)box(i*1.94,48,.68,4.45,iron,4,4.4,.2);
+  // Recessed cup with scuffed machined bevel and split locking collar.
+  lathe(0,-3,[[1,18,deep],[3,18,deep],[4,17,edge],[5,15,olive],[10,13,field],
+    [11,12.7,steel],[12,11.8,bright],[12,9.1,steel],[11,8,iron],[9,7.6,black],
+    [6,6,0x0b1214],[5,4,0x2d3534],[4,2,black]],24);
+  hoop(0,-3,16.4,.72,4.5,1,iron,24);
+  for(const s of sides){
+    box(s*12,-4,5,8,field,9,7,1);
+    disc(s*12,-4,1.74,black,12.7,1.3,8);
+    disc(s*12,-4,1.04,steel,13.5,.8,6);
+  }
+  box(0,-18,8,7,iron,8,6,1);
+  line(0,-18,11,-22,3.5,steel,10,3);
+  line(10,-21.6,20,-24.6,4.6,ochre,10,4);
+  disc(0,-18,2.13,bright,11.7,2.2,8);
+  box(0,-31,21,8,0x313b30,1.6,2,.5);
+  for(let i=0;i<8;i++)box(i*2-7,-31,1.13,i%3?3:5,0xe2d3a1,2.8,.4,0);
+  for(const s of sides)line(0,28,s*4,22,1.9,ochre,2,.65);
+  line(0,20,0,27,1.6,ochre,2,.65);
+}

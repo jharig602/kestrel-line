@@ -1,4 +1,4 @@
-import {stag} from './trophyFinds.js';
+import {stag,baseplate} from './trophyFinds.js';
 // Shared face sets for inventory portraits and physical big finds.
 import {equipmentTools} from './equipment.js';
 
@@ -273,20 +273,7 @@ const models={
       box(19,y-3,22,2,black,26,2,0);
     });
   },
-  'l-mortar':({disc,ring,box,line,hoop,lathe,times,sides})=>{
-    disc(0,0,43,green,0,10,8);disc(0,0,38,0x414f37,5,2,8);
-    hoop(0,0,42,3,7,4,iron,8);
-    ring(8,0,0,34,(x,y)=>{
-      line(0,0,x,y,6,green,10,9);
-      line(x*.4,y*.4,x,y,2,steel,15,2);
-      disc(x,y,3.7,black,12,5,8);disc(x,y,2,silver,15,2,6);
-    });
-    lathe(0,0,[[6,19,iron],[12,19,green],[19,14,steel],[20,10,silver],[14,8,black],[10,6,coal]],16);
-    for(const s of sides){
-      box(0,46*s,24,5,iron,0,8,1);
-      for(const x of [-10,10])box(x,40*s,5,14,steel,0,10,1);
-    }
-  },
+  'l-mortar':baseplate,
   'l-staghead':stag,
   'l-bullion':({box,poly,sides,times,line})=>{
     box(0,0,99,59,dark,-6,14,4,'wood');box(0,0,92,52,0x1b2d23,1,5);

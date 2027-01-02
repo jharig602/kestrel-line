@@ -13,6 +13,7 @@ export function supplyPaint(id){return palette[paintIndex[id]?.[0]??0];}
 const cache=new Map();
 export function supplyView(d){
  if(d.id==='l-staghead')return [.13,.14];
+ if(d.id==='l-mortar')return [-.28,.45];
  if(d.type==='mod')return [.54,.30];
  if(d.type==='drone')return [.45,.6];
  if(d.type==='key')return [-.23,.20];
