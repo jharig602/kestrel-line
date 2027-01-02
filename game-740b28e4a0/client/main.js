@@ -396,6 +396,7 @@ const net = connect({
       if (!game.bagOpen) openBag(); else drawBag();
     },
     [S2C.NOTE]: (m) => {
+      if(m.returnBodyArea){game.returnBodyArea=m.returnBodyArea;if(paper.firstChild)openChart();}
       if(m.lair!==undefined){sound.lair(m.lair,m.close);return;}
       if(m.service){railwayUI.note(m.service,pred.me);return;}
       if(m.tracks){readTracks(game.tracks||=[],m,performance.now());return;}
@@ -664,6 +665,7 @@ function practiceTap(what) {
 }
 
 function enterRaid(m) {
+  game.returnBodyArea=m.returnBodyArea||null;
   if(training) leavePractice();
   game.startMinute = m.startMinute ?? minuteAt();
   game.startDay=m.startDay; game.late=m.late||0;
@@ -1123,7 +1125,7 @@ function openChart(section){
     {rows:()=>game.rally,disabled:()=>game.dead||!!game.down,vote:id=>doing('suggestExit',{id})}:null;
   const rows=tasksHere(),list=!training&&game.fieldRoute?game.fieldRoute.chart(rows,game.pin):rows;
   paper.replaceChildren(mapSheet(game.map,pred.me,exitsNow(),list,game.mates,e=>{trackDestination(e);game.fieldRoute?.update(tasksHere());},
-    view.level?.floors,null,channel,section,icon,view,game.marks));
+    view.level?.floors,null,channel,section,icon,view,game.marks,game.returnBodyArea));
 }
 
 // --- the command clock -----------------------------------------------------------------------------

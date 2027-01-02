@@ -98,7 +98,9 @@ import { looseItem, makeKit } from './loot.js';
 import { rollBox } from './trace.js';
 import { bigFinds } from './bigFinds.js';
 import { supplyReport, reportSupplies } from './supplies.js';
-import { navFor, randomPoint, clearWalk, pointOf } from './ai/nav.js';
+import { navFor, randomPoint, clearWalk, pointOf, indexOf } from './ai/nav.js';
+import { gridCell } from '../shared/world/mapGrid.js';
+import { gridFor } from '../shared/items/inventory.js';
 import { roster, muster, organize } from './ai/sections.js';
 import { joinRun, supplyRuns } from './ai/patrols.js';
 import { takeJob } from './ai/orders.js';
@@ -179,6 +181,7 @@ export function createRaid(mapId, seed = randomSeed(), opts = {}) {
   raid.gearUp = (bot, id) => { const got = gearUp(raid, bot, id, putBack, wearKit); if (got.length) boxChanged(raid, id); return got; };
   raid.rustle = (bot) => rustle(raid, bot);
   raid.refresh = (p) => refresh(raid, p);
+  raid.bodyChanged = id => boxChanged(raid,id);
   raid.onHit = (target, p, record, dir) => hitTaken(raid, target, p, record, dir);
   raid.services=opts.populate||opts.events?services(mapId,seed,world.ticksLeft/SIM.HZ):[];
   if (opts.populate) populate(raid);
@@ -295,6 +298,49 @@ function nearEntry(raid,p) {
     if(stop && p.z===stop.z && Math.hypot(p.x-stop.x,p.y-stop.y)<16)return true;
   }
   return raid.map.spawns.some(s=>Math.hypot(s.x-p.x,s.y-p.y)<(raid.quiet.includes(s) ? RAID.SPAWN_CLEAR : 13));
+}
+
+/** Place the one remaining body on accessible ground, using the normal
+ * corpse visibility and search protocol. Reveal only a map square. */
+export function plantReturnBody(raid,p,record) {
+  const nav=navFor(raid.map);
+  let at=null,best=Infinity;
+  if(record.x<raid.map.w&&record.y<raid.map.h&&nav.main[indexOf(nav,record.x,record.y,record.z)])at={x:record.x,y:record.y,z:record.z};
+  if(!at)for(const i of nav.open){
+    const q=pointOf(nav,i),d=Math.hypot(q.x-record.x,q.y-record.y)+Math.abs(q.z-record.z)*10000;
+    if(d<best){at=q;best=d;}
+  }
+  if(!at)return false;
+  const actorId=nextActorId++,id='c'+actorId,grid=layOut(null);
+  grid.parts.pockets=gridFor(record.items,8);
+  const looks=Array.isArray(record.looks)?[actorId,...record.looks.slice(1)]:null;
+  raid.ground.set(id,{id,...at,corpse:actorId,name:record.name||p.name,grid,looks,fall:record.fall,touched:false});
+  raid.names.set(actorId,{name:record.name||p.name,kind:'player'});
+  const cell=gridCell(at.x,at.y);
+  p.returnBodyArea={col:cell.col,row:cell.row,z:at.z,name:cell.name};
+  p.conn.send({t:S2C.NOTE,returnBodyArea:p.returnBodyArea,text:'Your last body may be somewhere in '+cell.name+' · Search the area',soft:true});
+  // Do not add another team or move actors after players could see them.
+  if(record.camp&&!raid.world.tick&&!nearEntry(raid,at)){
+    const eligible=raid.bots.filter(b=>!b.employer&&!b.section&&!b.home&&!b.camping&&b.actor.alive);
+    const named=eligible.find(b=>b.actor.name===record.killer);
+    const lead=named||eligible.filter(b=>b.kind==='scav'||record.killer&&b.kind==='contractor')
+      .sort((a,b)=>Math.hypot(a.actor.x-at.x,a.actor.y-at.y)-Math.hypot(b.actor.x-at.x,b.actor.y-at.y))[0];
+    const team=eligible.filter(b=>lead&&b.squad===lead.squad).slice(0,5);
+    const spots=[];
+    for(const b of team){
+      let q;
+      for(let k=0;k<35&&!q;k++){
+        const s=randomPoint(nav,raid.rng,{near:at,range:13});
+        if(s&&!nearEntry(raid,s)&&Math.hypot(s.x-at.x,s.y-at.y)>3&&
+          ![...raid.world.actors.values(),...spots].some(a=>a.z===s.z&&Math.hypot(a.x-s.x,a.y-s.y)<(a.kind==='player'?22:1.2)))q=s;
+      }
+      if(q)spots.push(q);
+    }
+    if(spots.length===team.length)team.forEach((b,i)=>{
+      Object.assign(b.actor,spots[i]);b.home={...at,area:{x0:at.x-15,y0:at.y-15,x1:at.x+15,y1:at.y+15,z:at.z}};b.path=null;b.goal=null;b.orders=null;b.camping=true;
+    });
+  }
+  return true;
 }
 
 /** Far enough from every living player that nobody watches somebody appear. */
@@ -858,7 +904,7 @@ function greet(raid, p) {
     removed:[...raid.containers.values()].filter(c=>claimed(c,p)).map(c=>c.id),
     t: S2C.WELCOME, controls:[...raid.map.changed], outage:raid.map.outage, training:p.actor.training, you: p.actor.id, name: p.name, map: raid.mapId, role: p.role,
     startDay: raid.startDay, startMinute: raid.startMinute, squallEnd: raid.squallEnd, weatherHistory: raid.weatherHistory, hz: SIM.HZ, snapHz: NET.SNAPSHOT_HZ, tick: raid.world.tick, seed: raid.seed,
-    post:p.post && postStatus(p.post,p.stats), courier:dispatchInfo(p), reached: p.pendingVisits, from: p.spawnId, extracts: p.exits.map((e) => e.id), total: raid.map.durationTicks - raid.late, late: raid.late,
+    post:p.post && postStatus(p.post,p.stats), courier:dispatchInfo(p), reached: p.pendingVisits, from: p.spawnId, extracts: p.exits.map((e) => e.id), total: raid.map.durationTicks - raid.late, late: raid.late, returnBodyArea:p.returnBodyArea,
   });
   p.dirty = true;
   p.knownGround.clear();

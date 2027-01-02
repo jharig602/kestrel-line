@@ -11,6 +11,7 @@ import { mendCrew } from './crewList.js';
 import { settleLockers } from './lockers.js';
 import { awardHonors } from '../shared/data/honors.js';
 import { records } from '../shared/data/diversions.js';
+import { mendReturnBody } from './returnBody.js';
 /**
  * Who people are between raids. One JSON file each, owned by the server.
  *
@@ -71,7 +72,7 @@ const blank = () => ({
   /** How many people were stopped with each gun, either role, and which gun they are being asked to try. server/strange.js */
   firsts: {}, strange: {},
   /** Vipers who killed them and got away. server/rivals.js */
-  rivals: [],
+  rivals: [], returnBody: null,
   /** Coins in the miner, as a fraction, and when that was true. */
   miner: { at: 0, done: 0 },
   /** Everything a scavenger has that a contractor does not. `at` is when the next coat is ready. */
@@ -329,6 +330,7 @@ export function mend(p) {
     return [{ item, price, until }];
   });
   p.buyback = list(p.buyback).filter(r => typeof r?.id === 'string' && Number.isSafeInteger(r.price) && r.price > 0 && sound(r.item));
+  p.returnBody = mendReturnBody(p.returnBody,seen,sound);
 
   const found = back.filter((it) => it && hasItem(it.id) && sound(it));
   if (found.length) p.returns.push({ at: 0, from: 'Lost property', items: found });

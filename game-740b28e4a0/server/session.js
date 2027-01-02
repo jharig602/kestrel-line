@@ -12,6 +12,7 @@ import { closest } from '../shared/data/closest.js';
 import { GUNS } from './strange.js';
 import {takeTrophies} from './trophies.js';
 import * as rivals from './rivals.js';
+import { rememberBody, settleRaidBodies, takeReturnBody } from './returnBody.js';
 import { cameHome } from '../shared/data/gunStory.js';
 import { promise } from './errands.js';
 import { rangeRequest } from './training.js';
@@ -50,7 +51,7 @@ import { openRaid, raidWith } from './matchmaker.js';
 import * as squads from './squads.js';
 import { buyClothes, wearClothes } from './tailor.js';
 import { fitPockets, wornLook } from '../shared/data/clothing.js';
-import { joinRaid, rejoin, leaveRaid, raidAsk, syncPreparation } from './raid.js';
+import { joinRaid, rejoin, leaveRaid, raidAsk, syncPreparation, plantReturnBody } from './raid.js';
 import { bring, comeBack, hurry, stay } from './crew.js';
 import { mendCrew } from './crewList.js';
 
@@ -58,6 +59,13 @@ const online = new Map();
 const profileOf = (id) => loadProfile(id);
 /** Milliseconds other people get with your body before what is insured on it is sent home. */
 const PICKED_OVER = 90000;
+function closeBodies(raid) {
+  settleRaidBodies(raid,loadProfile,p=>{saveProfile(p);online.get(p.id)?.flushSave?.();});
+}
+function returnToBody(p,player,raid) {
+  const body=takeReturnBody(p,raid);
+  if(body)plantReturnBody(raid,player,body);
+}
 
 function boardChanged(except) {
   for (const c of online.values()) if (c !== except && !c.raid) c.send({ t: S2C.FLEA_CHANGED });
@@ -405,6 +413,7 @@ function deploy(conn, m) {
   for (const kinds of [...quests.eventsWanted(p, side, raid.mapId), ...(scav ? [] : missionEvents(p))]) promise(raid, kinds);
   const commit=()=>{
     if(!scav) {
+      returnToBody(p,player,raid);
       player.entryWorth=carriedValue(player.inv);
       player.entryGear=Object.values(player.inv.equip).filter(Boolean).map(it=>({uid:it.uid,id:it.id,worth:valueOf(it)}));
       p.lastKit=capture(p.inv,'Previous deployment');
@@ -490,6 +499,7 @@ function resume(conn,p) {
   player.tasks = quests.fieldTasks(p,'contractor',raid.mapId);
   for (const kinds of [...quests.eventsWanted(p,'contractor',raid.mapId),...missionEvents(p)]) promise(raid,kinds);
   restoreParty(raid,player,t);
+  returnToBody(p,player,raid);
   raid.onFell = rivalFell;
   if (!t.counted) {
     p.stats.raids++;
@@ -498,6 +508,7 @@ function resume(conn,p) {
     saveProfile(p);
   }
   record.began(p,player,{map:t.map});
+  saveProfile(p);
   conn.flushSave?.();
   if (online.get(p.id)!==conn) player.awayAt=raid.world.tick || 1;
   else conn.send({t:S2C.NOTE,soft:true,text:`Journey ${t.id} · Leg ${player.journey.leg} · +${player.journey.bonus}% XP`});
@@ -516,6 +527,7 @@ function transfer(p,player,r) {
   comeBack(p,player,r);
   saveProfile(p);
   record.ended(p,player,r);
+  closeBodies(player.raidRef);
   conn.flushSave?.();
   // The old raid may still send sounds or updates while the new one opens.
   // Leave the score line for squad history, but detach the transport.
@@ -603,6 +615,7 @@ function ended(player, r) {
       if ((player.raidRef.open || player.raidRef.party) && ids.length) setTimeout(crossOff, PICKED_OVER, p.id, ids, player.raidRef, r.corpseId);
       r.detail.insured = ids.length;
       const foe = rivals.gotAway(p, player, player.killerId, left, ids); if (foe) { player.raidRef.onFell ||= rivalFell; r.detail.rival = foe; }
+      rememberBody(p,player,r,ids);
     }
   }
   if (!scav) {
@@ -643,6 +656,7 @@ function ended(player, r) {
   if(went.length)r.detail.crew=went.map(q=>({...q,...(q.home?{}:{out:who.crew.find(w=>w.name===q.name)?.out||0})}));
   p.last = { ...r, role: player.role, at: Date.now(), levelUp: levelOf(who.xp) > before ? levelOf(who.xp) : 0, rep: p.scav.rep - rep };
   saveProfile(p);
+  closeBodies(player.raidRef);
   try {
     record.ended(p, player, r);
     // Whoever got out before this one has them down as still in there.

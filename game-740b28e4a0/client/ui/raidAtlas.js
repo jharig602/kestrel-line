@@ -13,7 +13,7 @@ import { guide, drawWalk, routeCard, routeRange, status, tint } from './exfil.js
 import { terrainChart,chartStairs } from './terrainChart.js';
 import { threatText } from '../../shared/data/threat.js';
 import { drawGrid, gridEnabled } from './mapGrid.js';
-import { gridName } from '../../shared/world/mapGrid.js';
+import { gridName, GRID_METRES } from '../../shared/world/mapGrid.js';
 import { SQUAD } from '../../shared/tuning.js';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -305,7 +305,7 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   return hits;
 }
 
-export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],board=null,channel=null,section,renderIcon,view=null,pings=[]){
+export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],board=null,channel=null,section,renderIcon,view=null,pings=[],bodyArea=null){
   const overlay=liveSurvey(map),conditions=h('small.survey-weather');
   let weather;
   exits=exits.map(e=>({...e}));
@@ -478,6 +478,13 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     const marks=board?.orders??(!scope.value?tasks:tasks.filter(t=>t.pin?.pinned||
       (scope.value==='pinned'?t.starred:scope.value==='quests'?t.kind==='quest':t.kind!=='quest')));
     hits=draw(g,w,h,cam,chart,map,z,me,exits,paths.get(picked),marks,mates,zoom,names,board,showBoss?areas:[],!z&&loaded);
+    if(bodyArea&&bodyArea.z===z){
+      const p=cam.screen({x:bodyArea.col*GRID_METRES,y:bodyArea.row*GRID_METRES}),k=GRID_METRES*cam.k;
+      g.save();g.fillStyle='#edb97126';g.strokeStyle='#edb971';g.lineWidth=2;g.setLineDash([5,4]);
+      g.fillRect(p.x,p.y,k,k);g.strokeRect(p.x,p.y,k,k);g.setLineDash([]);
+      g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='top';g.fillStyle='#fff1dc';
+      g.fillText('Body · '+bodyArea.name,p.x+k/2,p.y+3);g.restore();
+    }
     for(const ping of pings)if((ping.z||0)===z){
       const p=cam.screen(ping);if(p.x<12||p.y<12||p.x>w-12||p.y>h-12)continue;
       g.save();g.strokeStyle=ping.foe?'#ff6b56':colourOf(ping.n);g.lineWidth=2;

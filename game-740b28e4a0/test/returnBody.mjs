@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { rememberBody, settleBody, settleRaidBodies, takeReturnBody, mendReturnBody } from '../server/returnBody.js';
+import { makeItem } from '../shared/items/registry.js';
+import { gridFor, everyItem, takeItem } from '../shared/items/inventory.js';
+import { createRaid, plantReturnBody } from '../server/raid.js';
+import { navFor, indexOf } from '../shared/world/nav.js';
+const items=Array.from({length:20},()=>makeItem('l-tags',{fir:true}));
+// Use actual non-tag loot; tag IDs never go back to the owner.
+const id='l-tags';
+const {ITEMS}=await import('../shared/items/registry.js');
+const lootId=Object.values(ITEMS).find(d=>d.type==='loot'&&d.w===1&&d.h===1).id;
+const cargo=items.map(()=>makeItem(lootId,{fir:true}));
+const corpse={x:24,y:25,z:0,grid:gridFor([...cargo,makeItem(id)]),looks:[1,'player']};
+const raid={id:1,mapId:'checkpoint',seed:201,ground:new Map([['c1',corpse]]),bots:[],players:new Map()};
+const p={id:'owner',rivals:[{gun:cargo[1]}]},player={raidRef:raid,actor:{id:1},name:'Owner'};
+rememberBody(p,player,{how:'killed',corpseId:'c1'},[cargo[0].uid]);
+assert.equal(p.returnBody.items.length,0);
+assert.equal(takeReturnBody(p,{mapId:'tram'}),null);
+assert.equal(takeReturnBody(p,raid),null);
+takeItem({loot:corpse.grid},cargo[2].uid); // real looter
+raid.players.set(2,{over:false});
+settleRaidBodies(raid,()=>p,()=>assert.fail('live squad'));
+assert.equal(p.returnBody.pending,true);
+raid.players.get(2).over=true;
+settleRaidBodies(raid,()=>p,()=>{});
+assert(!p.returnBody.pending);
+const recovered=p.returnBody.items, old=new Set([...everyItem({loot:corpse.grid})].map(x=>x.uid));
+assert(recovered.length>=7&&recovered.length<=12);
+for(const it of recovered){assert(!old.has(it.uid));assert(!it.fir);assert(!cargo.slice(0,3).some(q=>q.uid===it.uid));}
+const fixed=mendReturnBody(structuredClone(p.returnBody),new Set([recovered[0].uid]),it=>it);
+assert.equal(fixed.items.length,recovered.length-1);
+const next=createRaid('checkpoint',201);
+const result=takeReturnBody(p,next);
+assert(result&&p.returnBody===null);
+assert.equal(takeReturnBody(p,next),null);
+const sent=[],enter={name:'Owner',conn:{send:m=>sent.push(m)}};
+result.x=-3;result.y=-3;
+assert(plantReturnBody(next,enter,result));
+const body=[...next.ground.values()][0];
+assert(navFor(next.map).main[indexOf(navFor(next.map),body.x,body.y,body.z)]);
+assert.equal([...everyItem({loot:body.grid})].length,recovered.length);
+assert.deepEqual(Object.keys(sent[0].returnBodyArea).sort(),['col','name','row','z']);
+assert(!settleBody(p));
+console.log('Return body: live looting, exclusions, UID transfer, one-use record, map change, old saves and grid-only location passed.');
