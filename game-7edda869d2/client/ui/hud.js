@@ -1,3 +1,4 @@
+import { roleTitle } from '../kinds.js';
 import { treatmentHint, autoHeal } from '../../shared/sim/triage.js';
 import { nextRepack } from '../../shared/items/repack.js';
 import { objectiveHud } from './objectiveHud.js';
@@ -155,7 +156,7 @@ export function makeHud(root, fieldKit) {
     toggleExits() { briefing.toggle(performance.now()); },
     show(on) { if(on){briefing.reset();steps.start();} dom.style.display = on ? '' : 'none'; },
     say(text, cls = '') { const n = h(`div${cls ? `.${cls}` : ''}`, {}, text); el.feed.prepend(n); setTimeout(() => n.classList.add('old'), 3600); setTimeout(() => n.remove(), 4400); while (el.feed.children.length > 6) el.feed.lastChild.remove(); },
-    kill(k) { hud.say(`${k.name} · ${partName(k.part || 'thorax').toLowerCase()} · ${k.metres} m  +${k.xp} xp`, 'kill'); },
+    kill(k) { hud.say(`${roleTitle(k).toUpperCase()} · ${k.name} · ${partName(k.part || 'thorax').toLowerCase()} · ${k.metres} m  +${k.xp} xp`, 'kill'); },
 
     /** s: { view, pred, me, map, cursor, now, buttons, near, action, inv, hand, kg, fx, exits, blocked, debug, bagOpen } */
     draw(s) {

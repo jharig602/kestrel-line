@@ -1,3 +1,4 @@
+import { bodyLabel } from './kinds.js';
 import {rangeSky} from './rangeWeather.js';
 import { railDesk } from './ui/railDesk.js';
 import { tollDesk } from './ui/tollDesk.js';
@@ -391,7 +392,8 @@ const net = connect({
       if (m.id === null) { game.box = null; if (game.bagOpen) drawBag(); return; }
       const style = game.map && containerStyles(game.map).get(m.id);
       const site=game.map && personalSites(game.map).get(m.id);
-      if(site){
+      if(m.bodyKind) m.name=bodyLabel(m);
+      else if(site){
         m.name=site.name;
         m.fixture=true;
         const piece=view.level?.personal?.get(m.id);
@@ -1047,7 +1049,7 @@ function findNearest() {
   // The practice range is compiled without the district furniture pass.
   for (const c of game.map.furniture ?? []) { const sought = game.stay?.find((q) => q.box === c.id)?.name.split(' · ')[0]; consider(c.id, c.x, c.y, c.z, sought ? `★ ${sought} · ${c.name}` : c.name, game.searched.has(c.id) ? 'Open' : 'Search', null, null, { height: c.tall ? 1.5 : 0.8 }, c); }
   for (const [id, l] of view.loose) { const d = l.userData, def = itemDef(d.item); consider(id, d.x, d.y, d.z, def.stack > 1 ? `${def.name} x${d.n}` : def.name, 'Take', game.wants({ id: d.item, fir: true }), def, {itemId:d.item}); }
-  for (const [id, c] of view.corpses) if (c.owner !== pred.youId) consider(id, c.at.x, c.at.y, c.at.z, 'the body', game.searched.has(id) ? 'Open' : 'Search',null,null,{body:true});
+  for (const [id, c] of view.corpses) if (c.owner !== pred.youId) consider(id, c.at.x, c.at.y, c.at.z, c.bodyLabel || 'the body', game.searched.has(id) ? 'Open' : 'Search',null,null,{body:true});
   if (game.map.fixtures) for (const d of game.map.fixtures.byId.values()) {
     const handle=handleAt(d,me);
     if (!handle) continue;

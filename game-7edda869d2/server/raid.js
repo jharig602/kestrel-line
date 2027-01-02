@@ -89,7 +89,7 @@ import {
 } from '../shared/items/inventory.js';
 import { makeHistory, recordHistory } from './rewind.js';
 import { crewPosts } from './ai/haunts.js';
-import { struck, gave, account, leftover, noticed } from './story.js';
+import { raidRole, struck, gave, account, leftover, noticed } from './story.js';
 import { holster, pistolOut, reach } from './ai/floor.js';
 import { gearUp, moveOver, plate } from './ai/gearing.js';
 import { dressing, stabilize, crewOf, isDown, stepDown, lifterOf, partyOf, mateAt, raise, reviverIn, reviverFor, mark, watch, eyesOf } from './mates.js';
@@ -317,7 +317,8 @@ export function plantReturnBody(raid,p,record) {
   const actorId=nextActorId++,id='c'+actorId,grid=layOut(null);
   grid.parts.pockets=gridFor(record.items,8);
   const looks=Array.isArray(record.looks)?[actorId,...record.looks.slice(1)]:null;
-  raid.ground.set(id,{id,...at,corpse:actorId,name:record.name||p.name,grid,looks,fall:record.fall,touched:false});
+  const bodyKind = looks?.[7] == null ? 'player' : raidRole({kind:'player',team:looks[7],hawk:wearsHawk(looks[10])});
+  raid.ground.set(id,{id,...at,corpse:actorId,bodyKind,name:record.name||p.name,grid,looks,fall:record.fall,touched:false});
   raid.names.set(actorId,{name:record.name||p.name,kind:'player'});
   const cell=gridCell(at.x,at.y);
   p.returnBodyArea={col:cell.col,row:cell.row,z:at.z,name:cell.name};
@@ -626,7 +627,7 @@ function dressFrom(a, piles, pockets, holster, empty = false) {
 /** Out through an exit, like anybody else, with everything they were carrying. */
 function depart(raid, bot) {
   const a = bot.actor;
-  raid.names.set(a.id, { name: a.name, kind: a.kind, bossId: null });
+  raid.names.set(a.id, { name: a.name, kind: a.kind, team: a.team, hawk: !!a.hawk, bossId: null });
   removeActor(raid.world, a.id); raid.drivers.delete(a.id); raid.squads.delete(a.id);
   raid.bots = raid.bots.filter((b) => b !== bot);
   for (const b of raid.bots) if (b.leader === bot) b.leader = null;
@@ -1053,7 +1054,7 @@ function openBox(raid, p, id) {
   p.open = id;
   if (!c.corpse) { p.conn.send({ t: S2C.OPENED, id, reserve:c.released?null:reserveAt(raid.mapId,c)?.id, name: c.name || itemDef(c.item.id).name, holder: c.item && { id: c.item.id }, grid: c.item ? c.item.pack : openGrid(raid, c, p), evidence: personalSlot(p, c, true), claimed:claimed(c,p) }); return; }
   const k = c.known?.get(p.actor.id) || 0, f = p.frisk ||= friskOf(p, c, k);
-  p.conn.send({ t: S2C.OPENED, id, name: c.name, grid: lootOf(p, c), evidence:personalSlot(p,c,true), search: f && { at: RAID.FRISK[k][0], time: f.time, left: f.left, rest: RAID.FRISK.slice(k + 1).map(([area]) => area) } });
+  p.conn.send({ t: S2C.OPENED, id, name: c.name, bodyKind:c.bodyKind, grid: lootOf(p, c), evidence:personalSlot(p,c,true), search: f && { at: RAID.FRISK[k][0], time: f.time, left: f.left, rest: RAID.FRISK.slice(k + 1).map(([area]) => area) } });
 }
 /** The slots that are looked at together. */
 const partsOf = (area) => (area === 'guns' ? WEAPON_SLOTS : area==='body' ? ['body',...wearSlots] : [area]);
@@ -1832,15 +1833,18 @@ function bury(raid, a) {
   cancelReload(a.weapon);
   // The Bunk Room's guns and armour are not yours to sell. What was in their pockets you can have.
   const looks = looksOf(a);
+  // Keep the simulation kind for contracts and XP. Identify the role worn on this run separately.
+  const bodyKind = raidRole(a);
+  const side = a.kind === 'player' ? { raidSide: bodyKind } : {};
   if (own?.employer) for (const k of ['primary', 'secondary', 'sidearm', 'body', 'helmet']) if (!own.issued || own.issued.has(a.inv.equip[k]?.uid)) a.inv.equip[k] = null;
   if (own && !own.conn && !own.employer) for (const k of ['primary', 'secondary', 'sidearm']) if (a.inv.equip[k]) (raid.foeGuns ||= new Set()).add(a.inv.equip[k].uid);
   raid.ground.set(id, {
-    id, x: a.x, y: a.y, z: a.z, corpse: a.id, fall:a.fallVisual, name: a.kind === 'player' ? `${a.name}` : `Body: ${a.name}`,
+    id, x: a.x, y: a.y, z: a.z, corpse: a.id, fall:a.fallVisual, name: a.name, bodyKind,
     evidence: a.kind==='boss' ? BOSS_FILES.find(file=>file.boss===a.bossId)?.id : undefined,
     grid: layOut(a.inv), touched: false, looks,
   });
   a.buriedAt = raid.world.tick;
-  raid.names.set(a.id, { name: a.name, kind: a.kind, bossId: a.bossId || null, hawk: !!a.hawk });
+  raid.names.set(a.id, { name: a.name, kind: a.kind, team: a.team, bossId: a.bossId || null, hawk: !!a.hawk });
   if (a.killer) witness(raid, a);
   const bot = raid.bots.find((b) => b.actor === a);
   a.chief = !!bot && (a.kind === 'boss' || a.kind === 'contractor' && !bot.leader && raid.bots.some((b) => b.leader === bot));
@@ -1850,7 +1854,8 @@ function bury(raid, a) {
   const k = a.killer || { id: a.health.killedBy, part: a.health.causeOfDeath };
   const who = !k.name && k.id ? raid.world.actors.get(k.id) || raid.names.get(k.id) : null;
   const by = k.name ? k : who && { name: who.name, kind: who.kind, boss: who.bossId || null };
-  const loser = raid.drivers.get(a.id), hawk = !!k.id && !!(raid.world.actors.get(k.id) || raid.names.get(k.id))?.hawk;
+  const killer = raid.world.actors.get(k.id) || raid.names.get(k.id);
+  const loser = raid.drivers.get(a.id), hawk = !!killer?.hawk;
   if (a.kind==='contractor' || a.kind==='player') {
     // Stamp exactly once, on the searchable body, even with full pockets.
     // Copy only public details. A victim may already be carrying other tags.
@@ -1876,7 +1881,7 @@ function bury(raid, a) {
     const own = !!winner.squad && loser?.squad === winner.squad || !!loser?.employer && loser.squad === winner.side;
     const xp = own ? 0 : Math.round((XP[a.kind] || 100) * (k.part === 'head' ? 1.4 : 1));
     winner.stats.xp += xp;
-    const kill = { kind: a.kind, ...(a.hawk ? { hawk: true } : {}), level:a.level, boss: a.bossId || null, part: k.part, weapon: k.weaponId, metres: k.metres || 0, name: a.name, map: raid.mapId, t: (raid.world.tick - winner.startTick) * SIM.DT, ...manner(raid, winner, a, k) };
+    const kill = { kind: a.kind, ...side, ...(a.hawk ? { hawk: true } : {}), level:a.level, boss: a.bossId || null, part: k.part, weapon: k.weaponId, metres: k.metres || 0, name: a.name, map: raid.mapId, t: (raid.world.tick - winner.startTick) * SIM.DT, ...manner(raid, winner, a, k) };
     if (!own) {
       for(const mate of raid.assisters?.get(a.id)||[]) if(mate!==winner&&!mate.over&&mate.squad===winner.squad){
         mate.stats.assists=(mate.stats.assists||0)+1;
@@ -1887,7 +1892,7 @@ function bury(raid, a) {
       // Whoever was there with them did it too, as far as a job goes. Not for a job that says how: that is your own to do.
       for (const q of raid.players.values()) if (q !== winner && q.squad && q.squad === winner.squad && !q.over && q.actor.alive && Math.hypot(q.actor.x - a.x, q.actor.y - a.y) < SQUAD.SHARE) creditKill(raid,q,{ ...kill, part: null, weapon: null, metres: 0 });
     }
-    winner.conn.send({ t: S2C.NOTE, kill: { name: a.name, kind: a.kind, hawk: !!a.hawk, part: k.part, metres: Math.round(k.metres || 0), xp } });
+    winner.conn.send({ t: S2C.NOTE, kill: { name: a.name, kind: a.kind, ...side, hawk: !!a.hawk, part: k.part, metres: Math.round(k.metres || 0), xp } });
   }
   raid.assisters?.delete(a.id);
   if (loser?.employer) (raid.lostHires ||= []).push(loser);
@@ -1896,7 +1901,7 @@ function bury(raid, a) {
     finish(raid, loser, 'killed', {
       story: k.border || loser.gaveUp || loser.awayAt ? null : account(raid, loser, k.id, looksOf, left),
       border:k.border, gaveUp: !!loser.gaveUp, away: !!loser.awayAt, own: k.id === a.id,
-      by: by ? { name: by.name, kind: by.kind, boss: by.boss, ...(hawk ? { hawk: true } : {}), ...(crewOf(raid, loser).some((q) => q.actor.id === k.id) ? { mate: true } : {}) } : null,
+      by: by ? { name: by.name, kind: by.kind, boss: by.boss, ...(killer?.kind==='player' ? {raidSide:raidRole(killer)} : {}), ...(hawk ? { hawk: true } : {}), ...(crewOf(raid, loser).some((q) => q.actor.id === k.id) ? { mate: true } : {}) } : null,
       weapon: k.weaponId || null, ammo: k.ammoId || null, part: k.part || null, metres: Math.round(k.metres || 0),
       throughCover: !!k.throughCover, bled: !a.killer || !!k.bled,
     }, id);
@@ -2240,7 +2245,7 @@ function looksOf(a) {
 
 function groundView(g) {
   const {id,x,y,z,item}=g;
-  if(!item)return {id,x,y,z,corpse:g.corpse,name:g.name,fall:g.fall?.slice(0,9)};
+  if(!item)return {id,x,y,z,corpse:g.corpse,name:g.name,bodyKind:g.bodyKind,fall:g.fall?.slice(0,9)};
   const view={id,x,y,z,item:item.id,n:item.n};
   if(itemDef(item.id).type==='weapon'){
     const parts=Object.values(item.mods||{}).filter(Boolean).map(m=>m.id);

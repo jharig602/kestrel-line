@@ -1,3 +1,4 @@
+import { bodyLabel } from '../kinds.js';
 import {airborne} from "./airborne.js";
 import {driftFrame} from './weatherFinish.js';
 import {fallPool} from './fallPool.js';
@@ -464,6 +465,7 @@ export function makeView(canvas) {
         p.at=view.physical.pose(view.level.map,p,{id:g.corpse,x:g.x,y:g.y,z:g.z,
           aim:live?-p.root.rotation.y:0,vx:0,vy:0,stance:2,alive:false,perception:2},g.fall);
         p.owner = g.corpse;
+        p.bodyLabel = bodyLabel(g);
         view.corpses.set(g.id, p);
       }
     }

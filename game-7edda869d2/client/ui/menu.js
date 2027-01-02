@@ -1413,7 +1413,7 @@ export function resultScreen(r, before, onDone, onWatch = null, onDump = null, o
   else {
     const what = d.weapon ? itemDef(d.weapon).name : null, ammo = d.ammo ? itemDef(d.ammo).name : null;
     const thrown = d.weapon && itemDef(d.weapon).type === 'grenade';
-    why = d.by ? `${d.by.name}${d.by.kind === 'boss' ? '' : `, ${{ scav: 'a Weasel', contractor: d.by.hawk ? 'a Hawk' : 'a Viper', guard: 'a guard', player: d.by.mate ? 'one of your own' : 'another player' }[d.by.kind] || 'somebody'},`} ${thrown ? 'caught you with a grenade' : `hit you in the ${partName(d.part || 'thorax').toLowerCase()}`}${Number.isFinite(d.metres)?' from '+d.metres+' m':''}${what && !thrown ? ` with a ${what}` : ''}${ammo ? `, firing ${ammo}` : ''}.${d.throughCover ? ' It came through the wall.' : ''}${d.bled ? ' You bled out.' : ''}` : 'You bled out.';
+    why = d.by ? `${d.by.name}${d.by.kind === 'boss' ? ', the boss,' : `, ${{ scav: 'a Weasel', contractor: d.by.hawk ? 'a Hawk' : 'a Viper', guard: 'a guard', player: d.by.mate ? 'one of your own' : d.by.raidSide ? 'a '+kindName(d.by) : 'another player' }[d.by.kind] || 'somebody'},`} ${thrown ? 'caught you with a grenade' : `hit you in the ${partName(d.part || 'thorax').toLowerCase()}`}${Number.isFinite(d.metres)?' from '+d.metres+' m':''}${what && !thrown ? ` with a ${what}` : ''}${ammo ? `, firing ${ammo}` : ''}.${d.throughCover ? ' It came through the wall.' : ''}${d.bled ? ' You bled out.' : ''}` : 'You bled out.';
   }
   const trained = Object.entries(r.training || {}).filter(([id,n])=>(SKILLS[id]||id.startsWith('model/')) && n>=1)
     .map(([id,n])=>skillName(id)+' +'+Math.floor(n));
