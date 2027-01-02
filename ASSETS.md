@@ -15,6 +15,7 @@ The file register covers the game used by the root index, including currently en
 
 | File or folder | Source and content | Creator or AI | License | Sale | Action |
 | --- | --- | --- | --- | --- | --- |
+| `client/ui/{tailor,menu}.js`, `client/signal.css` | Odile uses the equipped operator, preview garments and inspection renderer | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
 | `client/ui/{thumbnail,recoveredArt}.js`, `test/inventoryPortraits.mjs` | Distinct inventory miniatures from existing pickup geometry and a stamped brass Weasel tag | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
 | `client/render/{bigFindModels,trophyFinds,supplyModels}.js` | Original sculpted hunt trophy, carved shield, antlers and cast steel baseplate with shared drop geometry | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
 | `client/ui/{stepFacts,journal,menu}.js`, `client/padPlaces.js`, `shared/data/guideSources.js`, `tools/guideSources.mjs` | Reachable container survey, task filter persistence and controller navigation | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
@@ -638,9 +639,9 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/resort.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `43e6d317b9621a33` |
 | `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
 | `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `1eb62653472a5712` |
-| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `0e7f7f970eb085c3` |
+| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `23ef24f3f848db86` |
 | `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `06f3738754af06be` |
-| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `98800fa05b75e954` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `627c2661550fb322` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
 | `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `8f964130f0a7edf3` |
 | `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `3a9aa64b8088b8dd` |

@@ -1056,3 +1056,12 @@ html body .menuscreen .page .two.tasks.journal {display:grid;grid-template-rows:
 .order-step .step-chart{width:100%}
 .menuscreen .tasks.journal .letter .dispatch{margin-inline:0;max-width:100%;box-sizing:border-box}
 .journal .dispatch>div{min-width:0;overflow-wrap:anywhere}
+
+.fit-model .fit-turn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%}
+.fit-turn button{min-width:0;padding:4px 7px;min-height:36px}
+.fit-turn button:not(.fit-reset){font:22px/1 system-ui;flex:0 0 36px;color:#beece0}
+.fit-turn .fit-reset{position:static;white-space:normal;line-height:1.1}
+@media(max-width:550px){
+  .fit-model .fit-turn{position:absolute;inset:auto 6px 6px;justify-content:space-between;width:auto}
+  .fit-model .fit-turn .fit-reset{position:absolute;bottom:40px;left:0;max-width:76px}
+}
