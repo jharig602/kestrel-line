@@ -929,3 +929,24 @@ button.scale-switch:is(:hover,:focus-visible){color:#fff1d5;border-color:#eeb864
 .atlas-weather {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .atlas-weather button {padding:4px 9px;min-height:34px;font:600 14px var(--title)}
 .atlas-weather button[aria-pressed=true] {color:#bbe7fa;border-color:#71bad7;background:#1b3946}
+
+/* Keep both rows in view after selecting a map on a landscape phone. */
+@media (max-width:960px) and (orientation:landscape) {
+  .station-view .region:not(.cards) .maps {
+    grid-template-columns:repeat(auto-fit,minmax(124px,1fr));
+    gap:4px;
+    min-height:0;
+    padding:22px 8px 38px;
+  }
+  .station-view .region:not(.cards) .maps:before {padding:4px 10px;font-size:10px}
+  .station-view .region:not(.cards) .maps .map {
+    width:100%;height:100%;align-items:center;text-align:center;
+    padding:3px 2px;gap:2px;
+  }
+  .station-view .region:not(.cards) .maps .map b {font-size:12px;white-space:normal;margin:0}
+  .station-view .region:not(.cards) .maps .map-info {justify-content:center}
+  .station-view .region:not(.cards) .region-switch {bottom:4px;font-size:11px}
+}
+@media (min-width:568px) and (max-width:779px) and (orientation:landscape) {
+  .station-view .region:not(.cards) .maps {grid-template-columns:repeat(4,minmax(0,1fr))}
+}

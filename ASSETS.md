@@ -15,6 +15,7 @@ The file register covers the game used by the root index, including currently en
 
 | File or folder | Source and content | Creator or AI | License | Sale | Action |
 | --- | --- | --- | --- | --- | --- |
+| `client/signal.css`, `client/ui/menu.js`, `tools/lanternCheck.html` | Landscape route picker spacing and local browser checks. No new media. | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD |
 | `client/ui/{mapTasks,menu}.js`, `test/lanternAccess.mjs` | Map unlock guidance and regression checks for contractor and Weasel access. No new media. | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD |
 | `client/ui/{liveSurvey,raidAtlas}.js`, `client/signal.css` | Original moving precipitation overlay and local water and snow on the raid map. | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
 | `shared/world/weather.js`, `client/{weatherAudio,accumulation}.js` | Original storm trajectory, gust timing and listener-relative thunder processing. | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
@@ -619,9 +620,9 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/recon/resort.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `43e6d317b9621a33` |
 | `client/recon/tunnels.webp` | Game scene via tools/recon.js, standard map. Upstream inputs under review | unknown | unknown | unknown | HOLD | `e64484a7dedd2f72` |
 | `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `312f7ba5f4dd1120` |
-| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `01413d8430acde9a` |
+| `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `c5b3f0d0b941a100` |
 | `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `76df43aac40a7acb` |
-| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `40de5845f10314ef` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `1e457f80b8e6be25` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
 | `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `6c944e36fb40b6e6` |
 | `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `3a9aa64b8088b8dd` |
@@ -640,6 +641,7 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `tools/*.js` | Scene capture tool for recon imagery. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `c29bc70d28d25526` |
 | `root/index.html` | Root loader and boot screen. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `b3b2ed7e0e0cb57d` |
 | `root/*.mjs` | New inventory checker | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `5baeafdd091812a5` |
+| `tools/lanternCheck.html` | Local menu rendering check with temporary profiles and deployment checks | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `18f2f704dc40a935` |
 | `tools/*.mjs` | Quest audits, offline loot and weapon tests | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `c09f6417571f70a3` |
 | `root/QUESTS.md` | Route audit and endgame writing | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD | `fecc169c7826aa7e` |
 

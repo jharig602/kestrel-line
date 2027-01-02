@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Serve the game directory on localhost. Open tools/lanternCheck.html with
+     ?touch=1&side=viper&screen=region or ?side=hawk&screen=ready.
+     Screens: region, tasks, locked, ready. Deploy records a choice in the
+     page title without starting a raid. No connection or saved profile. -->
+<html lang="en" data-solo>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Loading</title>
+<link rel="stylesheet" href="../client/style.css">
+<link rel="stylesheet" href="../client/winter.css">
+<link rel="stylesheet" href="../client/touch.css">
+<link rel="stylesheet" href="../client/signal.css">
+<body>
+<canvas id="view"></canvas>
+<div id="ui"></div>
+<script>
+function fail(reason) { document.title = 'FAIL ' + reason; }
+addEventListener('error', e => fail(e.message));
+addEventListener('unhandledrejection', e => fail(e.reason));
+</script>
+<script type="module">
+if (!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) throw Error('Local test only');
+const { makeMenu } = await import('../client/ui/menu.js');
+const { newProfile } = await import('../server/profiles.js');
+const { levelXp } = await import('../shared/data/traders.js');
+const { quest } = await import('../shared/data/quests.js');
+const { chooseSide } = await import('../shared/data/hawks.js');
+const params = new URLSearchParams(location.search);
+const side = params.get('side') || 'hawk', screen = params.get('screen') || 'region';
+const p = newProfile('Tester');
+if (chooseSide(p,side)) throw Error('Choose hawk or viper');
+delete p.token;
+p.scav.xp = p.xp = levelXp(8);
+for (const id of ['s1','s4','s8']) p.scav.quests[id] = {s:'done'};
+for (const id of quest('line05').after) p.quests[id] = {s:'done'};
+
+const find = selector => document.querySelector(selector);
+const menu = makeMenu(find('#ui'), {
+  ask: async () => ({}), note: () => {}, solo: true,
+  onDeploy: o => { document.title = 'DEPLOY ' + o.map + ' ' + o.role; }
+});
+Object.assign(menu.st, {tab:'deploy', map:'checkpoint', panel:'region'});
+menu.profile(p, Date.now());
+menu.draw();
+await document.fonts.ready;
+function checkTarget(button) {
+  const {left, top, width, height} = button.getBoundingClientRect();
+  if (!button.contains(document.elementFromPoint(left + width/2, top + height/2)))
+    throw Error('Unreachable ' + button.textContent);
+}
+const mall = find('button.map.mall');
+mall.scrollIntoView({block:'nearest'});
+checkTarget(mall);
+mall.click();
+checkTarget(find('button.map.mall.on'));
+const gate = find('.route-job.gate');
+if (!gate?.textContent.includes('Lost Property')) throw Error('Missing unlock');
+if (screen === 'tasks') {
+  gate.scrollIntoView({block:'center'});
+  checkTarget(gate);
+}
+if (screen === 'locked' || screen === 'ready') {
+  menu.st.panel = null;
+  menu.draw();
+  if (!find('button.start').disabled) throw Error('Premature unlock');
+  if (screen === 'ready') {
+    p.quests.line05 = {s:'done'};
+    menu.draw();
+    const start = find('button.start');
+    if (start.disabled || !start.textContent.toLowerCase().includes(side)) throw Error('Wrong deployment');
+    checkTarget(start);
+  }
+}
+if (!document.title.startsWith('FAIL')) document.title = 'OK ' + innerWidth + ' ' + innerHeight;
+</script>
+</body>
+</html>

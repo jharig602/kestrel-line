@@ -877,6 +877,8 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
               page.querySelector('.station-body').scrollTop=0;
               const strip=page.querySelector('.maps'), card=strip.querySelector('.on');
               if (card && strip.scrollWidth>strip.clientWidth) strip.scrollLeft=card.offsetLeft-strip.offsetLeft+(card.offsetWidth-strip.clientWidth)/2;
+              // Keep the selected route in reach when a short screen cannot fit the whole grid.
+              if (!st.cards) card?.scrollIntoView({block:"nearest",inline:"nearest"});
             }
           }, h('span.route-code',{'aria-hidden':'true'}, String(index+1).padStart(2,'0')), h('b',{},m.name),
           h('span.map-info',{},shut?(Math.max(access.contractor.level,access.scav.level)>=m.level?'Task required':'Locked · Level '+m.level):!access.contractor.open?'Weasel access':m.minutes+' min',
