@@ -67,5 +67,14 @@ export const plantSnapshot={
     "thicket": 1923,
     "juniper": 2042
   },
+  // v2.69, plantCounts() with the same blank page as tools/solids.mjs.
+  "mall": {
+    "birch": 444,
+    "fir": 1777,
+    "grass": 5506,
+    "thicket": 1585,
+    "stone": 1524,
+    "juniper": 1970
+  },
   "tunnels": {}
 };
