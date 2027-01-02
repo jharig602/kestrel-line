@@ -15,6 +15,7 @@ The file register covers the game used by the root index, including currently en
 
 | File or folder | Source and content | Creator or AI | License | Sale | Action |
 | --- | --- | --- | --- | --- | --- |
+| `client/ui/{menuWarm,menu,icons,lootArt,recon,raidAtlas,loading}.js` | Menu scheduling, decoded artwork and delayed offline fallbacks using existing assets | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD |
 | `client/signal.css`, `client/ui/menu.js`, `tools/lanternCheck.html` | Landscape route picker spacing and local browser checks. No new media. | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD |
 | `client/ui/{mapTasks,menu}.js`, `test/lanternAccess.mjs` | Map unlock guidance and regression checks for contractor and Weasel access. No new media. | OpenAI ChatGPT (Codex) | unknown | unknown | HOLD |
 | `client/ui/{liveSurvey,raidAtlas}.js`, `client/signal.css` | Original moving precipitation overlay and local water and snow on the raid map. | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
@@ -622,7 +623,7 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `312f7ba5f4dd1120` |
 | `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `c5b3f0d0b941a100` |
 | `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `76df43aac40a7acb` |
-| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `1e457f80b8e6be25` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `844b8efe9c1eecff` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
 | `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `6c944e36fb40b6e6` |
 | `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `3a9aa64b8088b8dd` |

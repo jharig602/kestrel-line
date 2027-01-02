@@ -80,10 +80,15 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], stops=[], studi
       g.fillText('★',(q.x0+q.x1+1)*k/2,(q.y0+q.y1+1)*k/2);
     }
   };
-  paintPreview(!!photo?.canvas);
-  if(photo&&!photo.canvas)photo.ready.then(ok=>{
-    if(ok&&!gone&&plan.isConnected)paintPreview(true);
-  });
+  let planTimer;
+  if (!photo || photo.canvas) paintPreview(!!photo?.canvas);
+  else {
+    planTimer=setTimeout(()=>{if(!gone && plan.isConnected) paintPreview(false);},700);
+    photo.ready.then(ok=>{
+      clearTimeout(planTimer);
+      if(!gone && plan.isConnected) paintPreview(ok);
+    });
+  }
   const skills = scav ? [['Reputation', p.scav.rep], ['Wait for the next coat', `${coatOf(p).wait} min`]].map(([a, b]) => h('div.rec', {}, h('span', {}, a), h('b', {}, b)))
     : [];
   const stamp=h('b',{},'Deploying'), clock=h('strong.ld-clock',{hidden:true});
@@ -175,7 +180,7 @@ export function loadingScreen(p, o, { look, bar, line, lines=[], stops=[], studi
     },
     off() {
       if (gone) return;
-      gone=true; icons.dispose();clearInterval(timer);board?.dispose?.();
+      gone=true; clearTimeout(planTimer); icons.dispose();clearInterval(timer);board?.dispose?.();
       for(const k of kinds) window.removeEventListener(k,block,{capture:true});
       el.classList.add('off'); setTimeout(()=>el.remove(),350);
     },

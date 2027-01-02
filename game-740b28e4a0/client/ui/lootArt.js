@@ -87,30 +87,39 @@ for (const gun of Object.keys(magazineBands)) {
 }
 let onPaint;
 export function whenPainted(fn) { onPaint=fn; }
+const pending=new Set(), initial=new Set();
+export function artPending(id) {
+  return initial.has((gearTiles.get(id) || artwork.get(id))?.file);
+}
 if (globalThis.Image?.prototype?.decode) {
   // A temporary network or decode failure must not lock in the sketch for
   // the session. Retry missing sheets only and also recover on reconnect.
-  const pending=new Set();
   async function load(file,attempt=0) {
     if (loaded.has(file) || pending.has(file)) return;
     pending.add(file);
+    // A stalled request must not make a slot invisible indefinitely.
+    if (!attempt) initial.add(file);
+    const timeout = !attempt && setTimeout(() => {
+      if (initial.delete(file)) onPaint?.(file);
+    }, 2000);
     const sheet=new Image();
+    sheet.decoding='async';
     sheet.src=new URL('../art/'+file+'.webp',import.meta.url).href;
     try {
       await sheet.decode();
       const [width,height]=gearSheets.get(file)||[600,600];
       if (sheet.naturalWidth===width && sheet.naturalHeight===height) loaded.set(file,sheet);
     } catch { /* Still usable with procedural art. */ }
+    if (timeout) clearTimeout(timeout);
+    initial.delete(file);
     pending.delete(file);
-    if (loaded.has(file)) onPaint?.(file);
-    else if(attempt<3) setTimeout(()=>load(file,attempt+1),1500*4**attempt);
+    onPaint?.(file);
+    if(!loaded.has(file) && attempt<3) setTimeout(()=>load(file,attempt+1),1500*4**attempt);
   }
   const all=()=>Promise.all([...atlases,...gearSheets].map(([file])=>load(file)));
   globalThis.addEventListener?.('online',all);
-  const ready=all();
-  let timer;
-  await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(resolve,1800)})]);
-  clearTimeout(timer);
+  // Start the sheets with the module graph, but never hold boot for network I/O.
+  void all();
 }
 // Inventory only. The world renderer still gets the original pickup art.
 export function paintGear(g,id,w,h) {

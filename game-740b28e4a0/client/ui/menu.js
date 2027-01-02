@@ -1,6 +1,7 @@
 import { writing } from './writing.js';
 import { mayChoose } from '../../shared/data/hawks.js';
 import { sideChoice } from './sideChoice.js';
+import { menuWarm } from './menuWarm.js';
 import { ownSide, ownSides, setSide } from './mySide.js';
 import { pageCue, receiptCue } from '../menuAudio.js';
 import { kitUp as dress } from './kitUp.js';
@@ -93,6 +94,12 @@ export const goalLine = (g) => goalText(g, (i) => itemDef(i).name, (m) => mapDef
 export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, onControls, onPad, onRange, solo, slot }) {
   const top = h('div.bar.command-bar'), page = h('div.page'), strip = h('header.station-strip'), dom = h('div.menuscreen.command', {}, top, strip, page);
   root.append(dom);
+  const warm = menuWarm(shelter);
+  function prepareMenu() {
+    if (document.hidden || dom.style.display === 'none') warm.stop();
+    else warm.update(p,st.map);
+  }
+  document.addEventListener('visibilitychange',prepareMenu);
   let asked = null, p = null, clockSkew = 0, sq = null, live = 'live', link = null;
   let preview, route=null, lineup=null;
   function retireLineup(){
@@ -1192,6 +1199,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   let lodge=null;
   function draw() {
     if (!p || isDragging()) return;
+    prepareMenu();
     if(lineup && (!sq || st.tab!=='deploy' || st.panel || lineup.code!==sq.code || lineup.roleKey!==sq.role))retireLineup();
     wants = wanted(p); supplyNeeds=shortages(p); refreshBench(); refreshMenu();
     alerts=notices(p);
@@ -1284,7 +1292,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     refreshFlea() {
       if (st.tab === 'flea' && dom.style.display !== 'none') loadFlea();
     },
-    show(on) { if (!on) {lodge=null;if(trail.length){trail=[];stashFilter={};}st.panel=null;retireLineup();} closePreview();dom.style.display = on ? '' : 'none'; if (on) { draw(); askSide(); checkMail(); autoBackup(); } else { closeMenu(); closeBench(); closeModal(); closeMail(); hideTip(); } },
+    show(on) { if (!on) {warm.stop();lodge=null;if(trail.length){trail=[];stashFilter={};}st.panel=null;retireLineup();} closePreview();dom.style.display = on ? '' : 'none'; if (on) { draw(); askSide(); checkMail(); autoBackup(); } else { closeMenu(); closeBench(); closeModal(); closeMail(); hideTip(); } },
     profile(np, now) {
       const met = p && p.id === np.id && TRADERS.filter((t) => !knows(p, t.id) && knows(np, t.id))[0];
       const sewn = p && p.id === np.id && !knowsTailor(p) && knowsTailor(np);
@@ -1333,6 +1341,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     get team(){return sq;},
     squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code || now?.role!==sq?.role) { closePreview();route=null; }sq = now; preview?.showRoster(sq?.members||[]); box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
     loading: (o) => {
+      warm.stop();
       const lines=route?.map===o.map ? route.lines : [];
       const stops=route?.map===o.map?Object.assign([...route.stops],{best:route.stops.best,spots:route.stops.spots}):[];
       route=null;

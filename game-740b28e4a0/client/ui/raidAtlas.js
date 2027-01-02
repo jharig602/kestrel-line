@@ -443,13 +443,24 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
   let fallback;
   function selectFrame(){
     const shot=aerial=survey(map),slice=cutaway(map,z,floors[z]?.chartPaint);
-    const ground=()=>shot?.canvas?shot:(fallback??=terrainChart(map,0,floors[0]?.chartPaint));
-    const pending=chart={...ground(),slice,stairs:chartStairs(map.floors[z]),sites,floorIndex:z};
+    // Give the planner photo a chance to decode before building a second map.
+    // A live player always gets immediate terrain, even without a connection.
+    const offline=()=>fallback??=terrainChart(map,0,floors[0]?.chartPaint);
+    const pending=chart={...(shot?.canvas || (board && shot && !shot.failed) ? shot : offline()),slice,stairs:chartStairs(map.floors[z]),sites,floorIndex:z};
+    const showOffline=()=>{
+      if(chart!==pending || !canvas.isConnected || chart.canvas)return;
+      Object.assign(chart,offline());backdrop=null;dirty=true;redraw();
+    };
+    const timer=!pending.canvas && setTimeout(showOffline,700);
     // Images can finish in either order. Invalidate the cached backdrop
     // only for this selection, without changing zoom, position or drawings.
     for(const image of [shot,slice?.photo])if(image&&!image.canvas)image.ready.then(()=>{
       if(chart!==pending||!canvas.isConnected)return;
-      if(image===shot&&shot.canvas){Object.assign(chart,shot);fallback=null;}
+      if(image===shot){
+        if(timer)clearTimeout(timer);
+        if(!shot.canvas)return showOffline();
+        Object.assign(chart,shot);fallback=null;
+      }
       backdrop=null;dirty=true;redraw();
     });
   }
