@@ -60,18 +60,18 @@ export function soundObject(kind,t,to,rng,hiss,tone,mobile){
   const ring=(at,d,f,f2,g)=>tone(t+at,d,f*pitch,f2*pitch,g,to);
   const knocks=(n,delay,f,g)=>{for(let i=0;i<n;i++)air(i*delay*rng.range(.94,1.06),.082,f*rng.range(.9,1.2),f*.4,g*(1-.7*i/n),1.45);};
   switch(kind){
-    case 'ice':air(0,1.2,390,145,.52,12,.13);air(.32,.38,2230,540,.17,22,.018);break;
-    case 'wire': air(0,1.8,710,1060,.26,26,.36);air(.38,1.2,460,310,.24,18,.24);break;
+    case 'ice':air(0,1.2,390,145,.69,9,.13);air(.32,.38,2230,540,.17,22,.018);break;
+    case 'wire': air(0,1.8,710,1060,.43,16,.36);air(.38,1.2,460,310,.37,13,.24);break;
     case 'radio':case 'pa':{
       // Failing speaker cone with a squelch gate, no intelligible callouts.
       air(0,.14,2950,1720,.17);air(.07,.83,1100,730,.13,2,.12);
       air(.22,.32,430,640,.23,6,.08);air(.59,.17,1550,870,.16,4);
-      if(kind==='pa')air(.68,1.1,2360,2190,.17,44,.16);
+      if(kind==='pa')air(.68,1.1,1850,1360,.093,8,.13);
       break;
     }
     case 'pane':case 'sign':case 'door':
       air(0,.8,kind==='door'?380:915,kind==='door'?170:650,.23,17,.12);
-      knocks(3,.093,kind==='pane'?3550:1310,.125);break;
+      knocks(3,.093,kind==='pane'?3550:1310,.18);break;
     case 'flag':air(0,.52,890,1930,.25,.75,.12);air(.21,.21,1340,620,.3);ring(.27,.18,1320,1275,.025);break;
     case 'gutter':case 'drip':{
       if(kind==='gutter')air(0,1.43,2100,1150,.18,.86,.23);

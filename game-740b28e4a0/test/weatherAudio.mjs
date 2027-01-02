@@ -115,3 +115,11 @@ for(const mobile of [false,true]){
   assert(ac.targets.length>before);
   assert.equal(ac.sources.length,mobile?4:5);
 }
+
+// Bound the combined steady wash, including fronts between the gust peaks.
+for(let seconds=0;seconds<120;seconds+=.25){
+  for(const snow of [0,1]){
+    const storm=weatherLevels({...shower,rain:1-snow,snow,wind:14,seconds},false,false);
+    assert(storm.air<.14&&storm.sweep<.03&&storm.whistle<.07);
+  }
+}

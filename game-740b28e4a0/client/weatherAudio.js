@@ -32,15 +32,18 @@ export function weatherLevels(sky,inside,below){
   const {gust,whiteout,downpour}=stormPulse(sky);
   const speed=Math.min(1,(sky.wind||0)/13);
   const rain=sky.rain||0, cloud=sky.cloud||0, snow=sky.snow||0;
+  // Leave room for short boot transients. Gusts, whistle and rain
+  // share headroom as the storm builds instead of peaking independently.
+  const bed=.68/(1+.72*speed+.74*speed*speed+.56*downpour+.53*whiteout);
   const drift=Math.sin((sky.seconds||0)*.49+1.21*gust);
   return {
-    air:below?.036:(inside?.38:1)*(.108+.159*speed+.164*gust+.074*snow),
+    air:below?.028:bed*(inside?.38:1)*(.108+.159*speed+.164*gust+.074*snow),
     airHz:below?145:(inside?.68:1)*(226+72*cloud+185*gust+61*drift),
-    whistle:below?0:(inside?.49:1)*(.046*gust+.18*whiteout)*(.67+.43*gust),
+    whistle:below?0:bed*(inside?.49:1)*(.046*gust+.18*whiteout)*(.67+.43*gust),
     whistleHz:253+179*gust+82*whiteout+53*drift,
-    sweep:below?0:(inside?.18:1)*(.032*rain+.052*downpour+.034*whiteout),
+    sweep:below?0:bed*(inside?.18:1)*(.032*rain+.052*downpour+.034*whiteout),
     sweepHz:inside?1240:3550+1680*downpour+970*gust,
-    roof:below?0:(inside?.32:.091)*(.35*rain+.65*downpour),
+    roof:below?0:(inside?.165:.047)*(.35*rain+.65*downpour),
     roofHz:inside?2080+1080*downpour:4160,
     pace:.79+.21*downpour+.089*gust,
     pan:.48*drift*(gust+whiteout*.55),
@@ -141,6 +144,9 @@ export function weatherAudio(ac,dest,noise,mobile){
     if(pan)move(pan.pan,mix.pan,t,.55);
     move(rain.gain,trim*mix.sweep,t);move(rain.hz,mix.sweepHz,t);
     move(roof.gain,trim*mix.roof,t);move(roof.hz,mix.roofHz,t);
+    // Continuously move the read position against the two-second source
+    // period without another source, buffer or audible change of pitch.
+    move(air.playbackRate,.98+.026*Math.sin(t*.83)+.013*Math.sin(t*1.76),t,.41);
     move(taps.playbackRate,mix.pace,t,.69);
     move(report.gain,trim*mix.report,t,.18);move(report.hz,mix.reportHz,t,.19);
     const roll=sky.thunder;
