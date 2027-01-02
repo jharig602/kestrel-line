@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {newProfile} from '../server/profiles.js';
+import {turnInAll} from '../server/quests.js';
+import {taskBatch} from '../shared/data/taskBatch.js';
+import {makeItem} from '../shared/items/registry.js';
+import {quest} from '../shared/data/quests.js';
+
+const p=newProfile('Pilot'),side='contractor',ids=['v3','v4','m2'];
+for(const id of ids)p.quests[id]={s:'active',g:quest(id).goals.map(g=>id==='v4'?g.n||1:0)};
+const add=id=>{
+ const item=makeItem(id,{fir:true});
+ p.stash.items.push({item,x:1,y:1});return item.uid;
+};
+const insured=add('doc-manifest'),held=add('doc-manifest');
+p.insured=[insured];p.logistics.locks=[held];
+assert.equal(taskBatch(p,side,ids).items.length,0);
+const spent=add('doc-manifest');
+add('l-watch');
+const plan=taskBatch(p,side,ids);
+assert.equal(plan.items.length,2);
+assert(plan.finished.includes('v4'));
+const m={side,ids,preview:JSON.stringify(plan)};
+const before=structuredClone(p);
+assert(turnInAll(p,{...m,preview:'wrong'}));
+assert.deepEqual(p,before);
+assert.equal(turnInAll(p,m),null);
+assert.equal(p.quests.v4.s,'done');
+assert.equal(p.quests.m2.g[0],1);
+assert(!p.stash.items.some(e=>e.item.uid===spent));
+for(const uid of [insured,held])assert(p.stash.items.some(e=>e.item.uid===uid));
+const reload=JSON.parse(JSON.stringify(p)),snapshot=structuredClone(reload);
+assert(turnInAll(reload,m));
+assert.deepEqual(reload,snapshot);
+console.log('Atomic turn-in, protected items, partial delivery and replay after reload passed.');

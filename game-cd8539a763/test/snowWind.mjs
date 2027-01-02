@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { fillRate } from '../server/tracks.js';
+import {readTracks,ageTracks} from '../client/tracks.js';
+const life=(wind,falling,cover=1)=>Math.round(1/fillRate({wind,falling,cover}));
+assert.deepEqual([life(0,0),life(0,1),life(12,0),life(12,1),life(12,0,0)],[300,46,35,21,300]);
+const marks=readTracks([],{tracks:[[0,1,2,0,0,1,0,0],[1,3,2,0,0,1,0,1/300]],fill:1/300},0);
+readTracks(marks,{tracks:[],fill:1/35},10000);
+ageTracks(marks,50000);
+assert.equal(marks.length,1);
+assert.equal(marks[0].kind,'blood');
+assert(Math.abs(marks[0].fade-1/6)<1e-8);
+process.exit(0);
