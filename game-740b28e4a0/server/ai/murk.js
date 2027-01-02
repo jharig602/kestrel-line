@@ -5,6 +5,7 @@
  * hides somebody on the screen hides them out here. It works both ways and for all of them, hires included. Hearing, and whoever is
  * already close, stay as they were: see MURK in shared/tuning.js.
  */
+import {movingBand,sampleBand} from '../../shared/world/stormBand.js';
 import { forecast } from '../../shared/world/weather.js';
 import { SURFACES } from '../../shared/world/floors.js';
 import { MURK, SIM } from '../../shared/tuning.js';
@@ -26,8 +27,14 @@ export function air(raid) {
   // A squall that was called out in the raid before this one can still be blowing.
   const old = raid.weatherHistory?.findLast((end) => end > t - 115 && end < t + 120);
   const thick = thickness(look(t, old ?? raid.squallEnd));
-  raid.murk = { slot, end: raid.squallEnd, look, thick };
+  const strip=kept?.strip??movingBand(raid.map,raid.startMinute,raid.startDay,raid.weatherHistory);
+  raid.murk = { slot, end: raid.squallEnd, look, thick, strip, band:strip?.(t,raid.squallEnd) };
   return thick;
 }
 /** What is left of how far off somebody can be made out. */
-export const through = (raid, them) => { const thick = air(raid); return thick > 0 && outdoors(raid.map, them) ? 1 - MURK.MOST * thick : 1; };
+export function through(raid,them){
+  if(!outdoors(raid.map,them))return 1;
+  const centre=air(raid),band=raid.murk?.band;
+  const thick=band?thickness(sampleBand(band,them.x,them.y)):centre;
+  return 1-MURK.MOST*thick;
+}

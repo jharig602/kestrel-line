@@ -1,3 +1,5 @@
+import {movingBand,sampleBand} from '../shared/world/stormBand.js';
+import {DAY_RATE} from '../shared/world/day.js';
 // Calendar raids use worldSurface. Legacy previews without a calendar
 // can still integrate a supplied weather sequence from a dry start.
 import {worldSurface} from './worldSurface.js';
@@ -58,4 +60,27 @@ export function surfaceClimate(c,deposits){
   const dust=1-(1-powder)*(1-powder);
   return {...c,snow:c.snow+(1-c.snow)*dust,pack:c.pack+(64-c.pack)*powder*.335,
           moisture:Math.max(c.moisture,water)};
+}
+
+// The ground replay advances in chronological order, even if the actor
+// doubles back across the front. Only one new history cell per five seconds.
+export function rollingForecast(map,seed,startMinute,startDay,history=[]){
+  if(!Number.isInteger(startDay)||!map.w||map.light==='dark'||map.id==='tunnels'||map.id==='practice')
+    return surfaceForecast(map,seed,startMinute,startDay,history);
+  const day=86400/DAY_RATE;
+  const ground=worldSurface(map,startMinute,(startDay+364)%365,(history||[]).map(end=>end+day));
+  const strip=movingBand(map,startMinute,startDay,history,(t,end)=>
+    ground(t+day,end==null?undefined:end+day).deposits);
+  const local=forecast(map,seed,startMinute,startDay);
+  return (seconds,end,me)=>{
+    const current=local(seconds,history?.findLast(v=>v>seconds-115&&v<seconds+120)??end);
+    const band=strip(seconds,end);
+    const at=sampleBand(band,me?.x??map.w/2,me?.y??map.h/2);
+    // Keep the raid clock, solar cycle and lightning shared. The moving
+    // cloud deck, temperature, local deposits and sound follow the listener.
+    const c=at.climate;
+    const climate={...current.climate,degrees:c.degrees,temperature:c.temperature,
+      moisture:c.moisture,pack:c.pack,snow:c.snow};
+    return {...current,...at,climate,band};
+  };
 }

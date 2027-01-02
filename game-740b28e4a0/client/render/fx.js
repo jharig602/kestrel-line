@@ -206,7 +206,7 @@ export function makeFx(scene,mobile=false) {
       clock.value+=dt;
       brass.update(dt,terrain,fx.storey,visible);
       uLamp.value=levelFloors?.[fx.storey]?.lamp?.value??null;
-      uScale.value = viewH * 1.62; shower.update(dt,focus,below);
+      uScale.value = viewH * 1.62; shower.update(dt,focus,below,fx.band);
       fx.shake = Math.max(0, fx.shake - dt * 2.6); fx.hurt = Math.max(0, fx.hurt - dt * 0.8);
       if (!fx.freshMark) fx.hitMark = Math.max(0, fx.hitMark - dt / (fx.marker === 'kill' ? .46 : .28));
       fx.freshMark = false;

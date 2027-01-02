@@ -12,11 +12,11 @@ import { visibilityOf, SEEN } from '../shared/sim/vision.js';
 import { newProfile } from '../server/profiles.js';
 
 const D = 86400 / DAY_RATE, year = forecast({ id: 'checkpoint' }, 0, 0, 0);
-/** A moment of the year with this weather, that lasts a while, by day. */
+/** Whole-district controls. The moving edge is tested separately in stormBand. */
 function moment(name) {
   for (let c = 0; c < YEAR_S; c += 40) {
     const day = Math.floor(c / D), minute = (c - day * D) * DAY_RATE / 60;
-    if (minute > 660 && minute < 780 && [0, 20, 40, 60].every((t) => year(c + t).name === name)) return { startDay: day, startMinute: minute };
+    if (minute > 660 && minute < 780 && Array.from({length:20},(_,i)=>20*i-160).every(t=>year(c+t).name===name)) return { startDay: day, startMinute: minute };
   }
   assert.fail(name);
 }

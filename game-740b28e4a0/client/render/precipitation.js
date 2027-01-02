@@ -1,3 +1,4 @@
+import {BAND_SIZE,bandIndex} from '../../shared/world/stormBand.js';
 import {quick} from './temporalInputs.js';
 import { THREE as T, U } from './surface.js';
 
@@ -26,9 +27,11 @@ export function precipitation(scene,mobile){
   geometry.setIndex([0,1,2,0,2,3]);
   geometry.setAttribute('drop',new T.InstancedBufferAttribute(seeds,4));
   const lamp={value:null},terrain={value:null},offset={value:0},focus={value:new T.Vector3()};
+  const band={value:new Float32Array(BAND_SIZE*2)},axis={value:new T.Vector3()};
+  let lastBand;
   const material=new T.ShaderMaterial({
-    depthWrite:false,transparent:true,
-    uniforms:{lamp,terrain,offset,focus,uVis:U.uVis,uWindow:U.uWindow,uTime:U.uTime,uSky:U.uSky,uStorm:U.uStorm,uNight:U.uNight,
+    depthWrite:false,transparent:true,defines:{BAND_SIZE},
+    uniforms:{band,axis,lamp,terrain,offset,focus,uVis:U.uVis,uWindow:U.uWindow,uTime:U.uTime,uSky:U.uSky,uStorm:U.uStorm,uNight:U.uNight,
       uSize:U.uSize,uIn:U.uIn,uScale:U.uScale,uFront:U.uFront,uBeam:U.uBeam,uMe:U.uMe},
     vertexShader:/* glsl */`
       attribute vec4 drop;
@@ -37,22 +40,32 @@ export function precipitation(scene,mobile){
       uniform float uTime,uNight,offset,uIn,uScale;
       uniform vec2 uSize;
       uniform vec4 uSky,uStorm,uFront;
-      uniform vec3 focus;
+      uniform vec3 focus,axis;
+      uniform vec2 band[BAND_SIZE];
+      vec2 sampling(vec2 point){
+        if(axis.y==0.)return uSky.zw;
+        float at=clamp(axis.x-axis.y*dot(point,vec2(1.,.28)),0.,float(BAND_SIZE-1));
+        int cell=min(int(at),BAND_SIZE-2);
+        return mix(band[cell],band[cell+1],at-float(cell));
+      }
       varying vec2 vLocal;
       varying vec4 vTint;
       varying float vIce;
       void main(){
-        // Keep each particle's phase stable as rain replaces flakes.
-        bool ice=fract(drop.w*157.37)<uSky.w/max(.00001,uSky.z+uSky.w);
+
         float s=drop.w, t=uTime;
         float group=fract(s*41.756);
         float gust=uFront.x;
-        float squall=ice?uFront.y:uFront.z;
-        float speed=ice?.74+s*1.53:7.6+s*4.1;
+
         vec2 windDir=vec2(.963,.270);
         vec2 crossDir=vec2(-windDir.y,windDir.x);
         vec2 span=vec2(54.,42.);
         vec2 world=drop.xz*span;
+        vec2 probe=mod(world+windDir*offset*(.32+.16*group)-focus.xz,span)-.5*span+focus.xz;
+        vec2 phaseMix=sampling(probe);
+        bool ice=fract(drop.w*157.37)<phaseMix.y/max(.00001,phaseMix.x+phaseMix.y);
+        float squall=ice?uFront.y:uFront.z;
+        float speed=ice?.74+s*1.53:7.6+s*4.1;
         float sail=ice?.65+.31*group:.32+.16*group;
         world+=windDir*offset*sail;
         float eddy=sin(world.x*.24-world.y*.35-t*1.62+group*1.4);
@@ -103,13 +116,18 @@ export function precipitation(scene,mobile){
         float range2=dot(delta,delta);
         float shaft=0.;
         if(uBeam.w>.01){
-          float axis=dot(delta,uBeam.xy)*inversesqrt(max(.001,range2));
-          shaft=smoothstep(uBeam.z,1.,axis)*(1.-smoothstep(.35*uBeam.w,uBeam.w,range2))*
+          float beamAxis=dot(delta,uBeam.xy)*inversesqrt(max(.001,range2));
+          shaft=smoothstep(uBeam.z,1.,beamAxis)*(1.-smoothstep(.35*uBeam.w,uBeam.w,range2))*
             (1.-smoothstep(1.8,3.4,height))*cut;
         }
-        float intensity=uSky.w+uSky.z;
+        // Thin the population on the dry side of the front, even when
+        // the listener is still in heavy rain or has just stepped inside it.
+        vec2 localFall=sampling(world);
+        float intensity=localFall.x+localFall.y;
+        float fraction=clamp(intensity/max(.0001,axis.z),0.,1.);
+        float thin=1.-smoothstep(fraction,fraction+.06,fract(s*397.13));
         float alpha=ice?.31+.49*s:.135+.17*s;
-        alpha*=edge*fade*(1.-.67*uIn)*(.87+.25*squall)*min(1.,intensity*4.);
+        alpha*=thin*edge*fade*(1.-.67*uIn)*(.87+.25*squall)*min(1.,intensity*4.);
         alpha*=(1.-.55*nearBlur)*(.63+.37*smoothstep(.6,6.,range2));
         vec3 day=ice?vec3(.87,.92,1.):vec3(.46,.61,.74);
         vec3 night=ice?vec3(.22,.32,.49):vec3(.095,.16,.26);
@@ -138,7 +156,7 @@ export function precipitation(scene,mobile){
   function clear(){
     mesh.visible=false;
     terrain.value?.dispose();
-    current=null;terrain.value=lamp.value=null;
+    lastBand=null;current=null;terrain.value=lamp.value=null;
     offset.value=0;
   }
   return {
@@ -148,14 +166,30 @@ export function precipitation(scene,mobile){
       lamp.value=level.floors[0].lamp.value;
       mesh.visible=false;
     },
-    update(dt,target,below=false){
+    update(dt,target,below=false,strip){
       const {z:rain,w:snow}=U.uSky.value;
-      const density=Math.min(1,rain+snow);
+      let density=Math.min(1,rain+snow),count=snow+rain*(.76+.23*U.uFront.value.z);
+      if(strip){
+        if(strip!==lastBand){
+          for(let j=0;j<BAND_SIZE;j++){
+            band.value[2*j]=strip.rows[j].rain;
+            band.value[2*j+1]=strip.rows[j].snow;
+          }
+          lastBand=strip;
+        }
+        const mid=bandIndex(strip,target.x,target.z),r=34*strip.scale;
+        for(let j=Math.max(0,Math.floor(mid-r));j<=Math.min(BAND_SIZE-1,Math.ceil(mid+r));j++){
+          const cell=strip.rows[j];
+          density=Math.max(density,cell.rain+cell.snow);
+          count=Math.max(count,cell.snow+cell.rain*(.76+.23*U.uFront.value.z));
+        }
+      }
+      axis.value.set(strip?.origin||0,strip?.scale||0,density);
       mesh.visible=!!current&&!below&&density>.005;
       if(!mesh.visible)return;
       if(!terrain.value)terrain.value=weatherGrades(current);
       offset.value+=Math.min(dt,.12)*U.uStorm.value.y*(.84+.37*U.uFront.value.x);
-      geometry.instanceCount=Math.min(limit,Math.ceil(limit*(snow+rain*(.76+.23*U.uFront.value.z))));
+      geometry.instanceCount=Math.min(limit,Math.ceil(limit*count));
       focus.value.copy(target);
     }
   };

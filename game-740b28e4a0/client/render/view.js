@@ -308,6 +308,7 @@ export function makeView(canvas) {
   view.time = (minute, force = false, weather = view.weather) => {
     if (!force && weather===view.weather && Math.abs(view.minute-minute)<.025) return;
     view.weather=weather;
+    view.fx.band=weather.band;
     const area=view.level.map;
     const priorClimate=area.light==='dark'||area.id==='practice'?null:weather.climate??climate(area.id,calendarAt().day,minute);
     const load=priorClimate?weather.deposits:null;
