@@ -4,6 +4,8 @@ import {THREE as T} from './surface.js';
 import {tailor} from './operatorClothing.js';
 
 const subjects={
+  motorman:{hair:'#59392c',eyes:'#4b6857',breadth:1.04,jaw:1.08,chin:1,tip:4,wing:21,brow:-2,eye:33,open:3.6,mouth:29,smile:-1.32,age:.67,beard:.69},
+  floorwalker:{hair:'#a09a8e',eyes:'#4b5a6d',breadth:.977,jaw:.924,chin:4,tip:7,wing:16,brow:3,eye:30,open:3.41,mouth:25,smile:-.61,age:1,beard:.07},
   concierge:{hair:'#503024',eyes:'#774125',breadth:.955,jaw:.945,chin:2,tip:1,wing:15,brow:5,eye:30,open:4.95,mouth:26,smile:1.05,age:.11,beard:.09},
   reed:{hair:'#49372a',eyes:'#486461',breadth:.962,jaw:.99,chin:-1,tip:9,wing:17,brow:2,eye:33,open:3.55,mouth:28,smile:-.5,age:.97,beard:.42},
   forester:{hair:'#372823',eyes:'#68462d',breadth:1.028,jaw:1.06,chin:-3,tip:1,wing:21,brow:-1,eye:34,open:4.1,mouth:30,smile:-2,age:.76,beard:.99},
@@ -45,9 +47,10 @@ export function districtFace(body,{leader:id,skin,eye,mask,ear,helm}){
   const p=Object.hasOwn(subjects,id)&&subjects[id];
   if(!p||eye||mask||ear||helm)return false;
   const {fabric}=tailor(body,([,y])=>[1,2,soft(1.394,1.458,y)]);
+  const driver=id==='motorman', supervisor=id==='floorwalker';
   const reed=id==='reed',flint=id==='flint',concierge=id==='concierge',forester=id==='forester',clerk=id==='registrar',provost=id==='provost';
-  const stubble=forester?15:flint?8:clerk?1:0;
-  const pigment=new T.Color(skin),hair=new T.Color(p.hair),sideburn=tint(hair,'#aba395',provost?.72:reed?.26:clerk?.16:.02);
+  const stubble=driver?4:forester?15:flint?8:clerk?1:0;
+  const pigment=new T.Color(skin),hair=new T.Color(p.hair),sideburn=tint(hair,'#aba395',supervisor?.94:driver?.4:provost?.72:reed?.26:clerk?.16:.02);
   const width=(r,y)=>r*mix(p.jaw,p.breadth,soft(1459,1537,y));
   const mouthY=z=>1494+p.smile*(z/p.mouth)**2+.45*Math.sin(z*.15);
   const whiskers=(y,z)=>{
@@ -69,7 +72,7 @@ export function districtFace(body,{leader:id,skin,eye,mask,ear,helm}){
     const z=z0+depth*.43*Math.sin(a);
     // Malar arch, hollow below it, brow ridge and orbital socket.
     const cheekbone=(6+age*1.7)*cheek*bell(y0-1543,19);
-    const hollow=(reed?5.4:provost?4.7:clerk?3.5:1.6)*bell(q-52,18)*bell(y0-1501,23);
+    const hollow=(supervisor?5:reed?5.4:provost?4.7:clerk?3.5:1.6)*bell(q-52,18)*bell(y0-1501,23);
     const socket=(3.45+age*1.24)*bell(q-p.eye,19)*bell(y0-1567,13);
     const ridge=(4.5+age)*bell(q-29,23)*bell(y0-1584,7.5);
     const chin=(2.3-(reed?1.13:.53)*bell(q,6))*bell(q,28)*bell(y0-1456,12);
@@ -231,12 +234,12 @@ export function districtFace(body,{leader:id,skin,eye,mask,ear,helm}){
   // cuts turn over the ear. Streaks of grey run along the locks.
   function lock(h,d){
     return line(58,t=>{
-      const cut=concierge?1.25:reed?1.145:1.06;
+      const cut=supervisor?1.32:driver?.98:concierge?1.25:reed?1.145:1.06;
       const start=cut-.22*soft(.3,.84,h)+.047*Math.sin(h*18);
       const a=mix(start,2*pi-start,t);
       const waviness=1.8*Math.sin(t*218)+1.1*Math.sin(t*347);
       const base=1510+(concierge?13:reed?-6:0)+21*bell(abs(a-pi)-pi/2,.23)+10*Math.cos(a)**2;
-      const y=mix(base,1622,h)+waviness;
+      const y=mix(base,supervisor?1667:1622,h)+waviness;
       const [x,,z]=plane(section(y),a);
       const r=d*(reed?2.01:1.45)+.91*Math.sin(6.4*a+h*3)-4*(1-soft(0,.025,Math.min(t,1-t)));
       return point(x+r*Math.cos(a),y,z+r*Math.sin(a));
@@ -258,7 +261,7 @@ export function districtFace(body,{leader:id,skin,eye,mask,ear,helm}){
       stroke(bottom+38,.004,2.1)],strand);
   }
   // Short strokes follow the jaw curve and break up the cut beard.
-  if(forester||flint||clerk){
+  if(forester||flint||clerk||driver){
     for(let j=0;j<66;j++){
       const a=(j/65-.5)*2.46,t=j*.045;
       const h=1478+21*Math.cos(9*j)+10*Math.sin(t);
@@ -274,16 +277,31 @@ export function districtFace(body,{leader:id,skin,eye,mask,ear,helm}){
     }
   }
   // The Provost keeps a narrow silver moustache over a clean jaw.
-  if(forester||flint||clerk||provost){
+  if(forester||flint||clerk||provost||driver||supervisor){
     for(const s of [-1,1]){
       const moustache=(k,depth)=>line(18,t=>{
         const f=s>0?t:1-t,z=(.72+f*(provost?25:clerk?27:32))*s;
-        const y=provost?1507-5*f*f-k*(7.1-2*f)+.42*Math.cos(f*63):1509-(clerk?12:13)*f*f-k*(10.5-3.4*f)+.79*Math.cos(f*63);
+        const y=supervisor?1509-9*f*f-k*(11.6-2*f)+.62*Math.cos(f*63):provost?1507-5*f*f-k*(7.1-2*f)+.42*Math.cos(f*63):1509-(clerk?12:13)*f*f-k*(10.5-3.4*f)+.79*Math.cos(f*63);
         return point(depthAt(y,z)+depth+.5*Math.sin(f*77),y,z);
       });
       piece([moustache(1,-2),moustache(.85,5.3),moustache(.47,6.7),moustache(.1,5.2),moustache(-.52,-1.35)],hair,2,false,
-        (_,i,j)=>scale(provost?tint(hair,sideburn,.55+.22*Math.cos(j*7)):hair,.89+.18*Math.sin(j*27.4-i*.42)));
+        (_,i,j)=>scale(supervisor?'#d5cfc2':provost?tint(hair,sideburn,.55+.22*Math.cos(j*7)):hair,.89+.18*Math.sin(j*27.4-i*.42)));
     }
+  }
+  if(supervisor){
+    // Wire rims, temple arms and a raised saddle bridge. Leave the cornea
+    // exposed so the existing glint follows the eyes through the frames.
+    for(const side of [-1,1]){
+      const ring=(r,d)=>line(24,t=>{
+        const a=side*t*pi*2,z=side*(31+r*Math.sin(a));
+        return point(118+d-abs(z)*.16,1564+Math.cos(a)*r*.84,z);
+      });
+      piece([ring(21,0),ring(21,2),ring(22,3),ring(23,1),ring(23,-1)],'#a67e43',2,true);
+      const temple=y=>[point(109,y,54*side),point(88,y,73*side),point(9,y+1,81*side),point(-19,y-4,80*side)];
+      piece([temple(1564),temple(1566)],'#86602e');
+    }
+    const bridge=y=>line(12,t=>point(117+9*Math.sin(t*pi),y+6*Math.sin(t*pi),t*20-10));
+    piece([bridge(1564),bridge(1567)],'#ca9e59');
   }
   return true;
 }

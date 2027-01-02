@@ -3,9 +3,9 @@ import {Builder} from '../client/render/surface.js';
 import {districtFace} from '../client/render/districtFaces.js';
 import {BOSSES} from '../shared/data/threat.js';
 
-const shown=new Set(['concierge','reed','forester','flint','registrar','provost']);
+const shown=new Set(['concierge','reed','forester','flint','registrar','provost','motorman','floorwalker']);
 const signatures=new Set();
-for(const leader of new Set([...Object.keys(BOSSES),'provost','guard','contractor','scav'])){
+for(const leader of new Set([...Object.keys(BOSSES),...shown,'guard','contractor','scav'])){
   const geometry=new Builder(),bones=[];
   geometry.hang=joint=>bones.push(joint);
   const profile={leader,skin:'#c79a7a'};

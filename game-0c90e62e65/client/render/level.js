@@ -67,7 +67,7 @@ import { LAYER } from './materials.js';
 import { wireFinish } from './wireFinish.js';
 import { detailWindow, paintFloor, fenceTexture, detailTexture, cloudTexture } from './paint.js';
 import { landmark, MARK_LIGHT } from './marks.js';
-import { tramHall } from './tramDepot.js';
+import { tramHall, depotFloor } from './tramDepot.js';
 import { buildings, roof } from './roofs.js';
 import { ventStains } from './roofRunoff.js';
 import { dress, crate, drums, table } from './rooms.js';
@@ -220,6 +220,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
         lanternDetail(props,z);
         if(!z)signage(props,mesh,skin,disposables,[['LANTERN   ARCADES',110,.12,31.65,13,1.2,'#294c49'],['ARCADE  HALT',110,.09,15.8,8,.82,'#324444']],false);
       }
+      if(z&&map.land?.trams)depotFloor(props,map,z);
       if(!z&&map.land?.trams){
         tramHall(props,map);
         signage(props,mesh,skin,disposables,map.land.trams.map(t=>['TRAM  '+t.n,t.x+t.w/2,.14,t.y+t.h+.16,2.3,.42,'#5e2a25']),false);

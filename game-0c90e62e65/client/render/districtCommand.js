@@ -77,6 +77,18 @@ export function districtHead(b,id,helm,coat,ear){
   const kit=tailor(b,()=>[2]);
   if(!helm){
     if(id==='registrar')serviceCap(b,kit);
+    if(id==='motorman'){
+      const rows=surface(kit,[[1.591,.104,.094],[1.608,.114,.096],[1.638,.116,.099],
+        [1.654,.13,.112],[1.681,.136,.113],[1.693,.127,.109],[1.705,.002,.002]]);
+      kit.fabric(rows.slice(0,3),ink);
+      kit.fabric(rows.slice(2),'#243544');
+      bill(kit,.044,.012,'#554436');
+      piping(kit,1.627,.117,.098,gold);
+      // Winged wheel badge of the old municipal line.
+      b.bar([.124,1.655,0],[.134,1.655,0],.029,gold);
+      for(const sign of pair)for(let k=0;k<2;k++)
+        b.bar([.126,1.65+k*.009,.009*sign],[.119,1.658+k*.009,.037*sign],.005,gold);
+    }
     if(id==='concierge')pillbox(b,kit,coat);
     if(id==='reed')dockCap(b,kit);
     if(id==='flint')watchCap(kit);

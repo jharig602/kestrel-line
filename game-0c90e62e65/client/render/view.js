@@ -1,3 +1,4 @@
+import {fallPool} from './fallPool.js';
 import { faults } from '../faults.js';
 import {cloudVolume} from './cloudVolume.js';
 import {fogDiffusion} from './impactLight.js';
@@ -644,7 +645,7 @@ export function makeView(canvas) {
     // Even at arm's length a wall should block the flame. Its storey
     // and full actor perception were checked separately.
     view.fx.resolveFlames(now,(x,y)=>bodyVisible(grid,eye.x,eye.y,x,y));
-    for (const c of view.corpses.values()) { c.update(c.at, dt); c.root.position.y+=heightAt(map,c.at.x,c.at.y); c.root.visible = inSight(c.at.x, c.at.y, c.at.z); }
+    for (const c of view.corpses.values()) { c.update(c.at, dt); fallPool(c,dt); c.root.position.y+=heightAt(map,c.at.x,c.at.y); c.root.visible = inSight(c.at.x, c.at.y, c.at.z); }
     const rank=searchRank(me.training);
     for (const l of view.loose.values()) {
       const d=l.userData;

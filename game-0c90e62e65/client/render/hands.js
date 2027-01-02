@@ -94,7 +94,7 @@ export function makeArm([S,E,H,side],upper,lower) {
     bone.quaternion.setFromUnitVectors(from,tmp.subVectors(end,to).normalize());
     bone.position.copy(start).applyQuaternion(bone.quaternion).negate().add(to);
   }
-  return {goal,elbow,grip,wrist:h,contact:new V(),solve(tuck=0,hold=0) {
+  return {goal,elbow,grip,wrist:h,contact:new V(),solve(tuck=0,hold=0,slack=0) {
     // A far grip draws the shoulder blade forward before the elbow
     // straightens. Preserve both arm lengths and the cuff seam.
     s.copy(rest);
@@ -109,7 +109,7 @@ export function makeArm([S,E,H,side],upper,lower) {
     dir.normalize();
     goal.copy(s).addScaledVector(dir,d);
     // Bend down and out. Stay on this side of the chest even when reaching across.
-    pole.set(-.22,-1,side*(.69-.31*tuck));
+    pole.set(-.22,-1,side*(.69-.31*tuck)*(1-slack));
     pole.addScaledVector(dir,-pole.dot(dir));
     if (pole.lengthSq()<.0001) pole.set(-1,0,0).addScaledVector(dir,dir.x);
     const along=(a*a-b*b+d*d)/(2*d);
@@ -139,7 +139,7 @@ export function makeHands(bones,layout) {
       const arm=arms[i], hand=bones[16+i];
       const hold=p.look?.[2] ? 1-smooth(.002,.075,arm.goal.distanceTo(arm.contact)) : 0;
       const aim=hold*(p.shoulder||0)*(1-(p.fall||0));
-      arm.solve(aim,hold);
+      arm.solve(aim,hold,smooth(.58,.97,p.fall||0));
       if(!i && bones[18]){
         // The finger indexes along the frame at rest, takes up the
         // trigger on aim and follows the shot even when firing from hip.
@@ -270,6 +270,14 @@ export function makeHands(bones,layout) {
     right.contact.copy(R);
     firePose(p,g,t);
     left.contact.copy(L);
+    if (p.fall>.58) {
+      // The lower wrist flops out on the floor, the upper one folds
+      // across the jacket. Neither follows the released weapon.
+      const loose=smooth(.58,.97,p.fall),s=p.fallSide;
+      (s>0?R:L).lerp(point.set(.31,.045,s*.20),loose);
+      (s>0?L:R).lerp(point.set(.17,-.09,-s*.032),loose);
+      finish(p); return;
+    }
     // Plant the support palm in the direction of travel, including lateral
     // and reverse motion. Solve in chest space so breathing and the gun pose
     // do not drag it along. The firing hand stays on the weapon.

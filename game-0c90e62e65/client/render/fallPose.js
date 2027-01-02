@@ -80,7 +80,7 @@ export function poseFall(p,a,dt,body,bones){
     const knee=prone?0:smoothstep(t,start,.34);
     const relax=smoothstep(t,under?.29:.36,under?.73:.89);
     const bend=sample(seed,6+k);
-    const curl=mix((under?.27:.58)+.39*bend,1.23+.18*bend,compact);
+    const curl=mix((under?.12:.54)+.32*bend,1.23+.18*bend,compact);
     const thigh=bones[4+k*3],shin=bones[5+k*3],boot=bones[6+k*3];
     const fold=tucked?curl*.87:prone?.16:mix(crouched?.98:.24,1.08+(under?.11:0),knee);
     const flex=tucked?1.86*curl+.1:prone?.38:mix(crouched?1.84:.47,2.01,knee);
@@ -112,10 +112,9 @@ export function poseFall(p,a,dt,body,bones){
     mix(chest.rotation.z,-bow*sag-(tucked?0:tight?.17:.32)*drop*(1-land)+.073*rebound,release));
   head.position.set(.01,.45,0);
   head.rotation.set(-side*(.16+.18*sample(seed,12))*follow,
-    side*(.17+.34*sample(seed,13))*sag+hitSide*.24*shock,
+    side*(.28+.45*sample(seed,13))*sag+hitSide*.24*shock,
     -.08-.27*shock-.11*sag+.13*rebound);
-  // Let the gun drop alongside the torso. The existing arm solver keeps
-  // both wrists attached and clears any interrupted gesture or magazine.
+  // Initially the hands follow the gun. The floor takes it as the shoulder lands.
   // Fold the muzzle down early where a forward sweep would hit a wall.
   const sling=prone||tight?1:smoothstep(t,.05,.73);
   const reach=tight?.19-.04*roll:.15*(prone?roll:1);
@@ -124,4 +123,16 @@ export function poseFall(p,a,dt,body,bones){
   gun.rotation.set(side*.28*sling,side*.078*sling,
     mix(gun.rotation.z,-(1.42-bow)*sling-(tight?bow+.162:prone?.41:0)*(1-roll)
       -.16*rebound-.1*follow+.092*(sample(seed,14)-.5)*sling,release));
+  // Put the receiver flat on the ground along the body axis, independent
+  // of chest pitch. The 50 mm offset is the weapon mesh's centre plane.
+  p.fallSide=side;
+  const loose=smoothstep(t,.58,.97);
+  if(loose){
+    rotation.copy(chest.quaternion).invert();
+    joint.set(.45-.15*compact,1.22-.09*compact,side*.133-.05)
+      .sub(chest.position).applyQuaternion(rotation);
+    gun.position.lerp(joint,loose);
+    target.setFromEuler(euler.set(0,0,-half+.09*sample(seed,15)));
+    gun.quaternion.slerp(rotation.multiply(target),loose);
+  }
 }

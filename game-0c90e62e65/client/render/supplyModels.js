@@ -100,6 +100,24 @@ function miniature(d,c,a){
      circle(-16,-11,2.6,gold,5,3,8);
      line(-38,2,-32,-11,2.7,silver,7,2);
      line(-32,-11,-16,-11,2.7,silver,7,2);
+   }else if(d.id.startsWith('pass-tram-')){
+     // Five different bits, each tagged with its old enamel drawer plate.
+     const brass=0xb98139, plate=[0x31534b,0x8a3d33,0x354867,0x694c36,0x966223][i];
+     boxy(10,7,64,10,brass,0,6,1);
+     boxy(14,9,54,2,gold,3,1,0);
+     for(let k=0;k<5;k++){
+       const h=6+(i*5+k*3)%8;
+       boxy(39-k*5,3-h/2,4,h+2,gold,0,6,1);
+     }
+     circle(-25,7,17,brass,0,8,8+i*2);
+     circle(-25,7,12,plate,4,4,8+i*2);
+     circle(-25,7,6,gold,7,4);
+     line(-38,3,-26,-18,2,gold,6,3);
+     boxy(-14,-21,35,19,brass,6,4,3);
+     boxy(-14,-21,31,15,plate,9,3,2);
+     boxy(-11,-21,21,12,ivory,11,2,1);
+     number([4,9,17,6,11][i],-11,-21,13);
+     circle(-26,-21,2,gold,12,2);
    }else if(i<3){
      const x=-25+i*3;
      boxy(7,2,64,11,silver,0,6,1);boxy(10,3,55,2,ivory,4,1,0);
@@ -269,7 +287,10 @@ function miniature(d,c,a){
     case 'tunnel-charter':page(0,0,42,54,ivory);for(const y of [-26,26])boxy(0,y,54,9,gold);circle(8,-12,10,red,12);break;
     case 'hawksgate-toll-bell':poly([[-31,-24],[-24,-15],[-19,12],[-9,25],[9,25],[19,12],[24,-15],[31,-24]],0xb98a3c,0,26,3);boxy(0,-25,70,7,0xe0b55c,4,30,2);line(-20,-8,20,-8,3,0x7f5a22,15);line(-17,4,17,4,3,0x7f5a22,15);rim(0,33,8,0xe0b55c);circle(0,-33,7,0x4a3a2a,2,16);break;
     case 'lantern-matinee-token':circle(0,0,38,gold,0,9,32);circle(0,0,34,0x563545,9,4,32);around(8,0,0,28,(x,y)=>line(0,0,x,y,5,gold,14,4));circle(0,0,11,ivory,18);break;
-    case 'tram-seventeen-bell':circle(0,-4,30,0xb98a3c,22);rim(0,-4,30,0xe0b55c);circle(0,-4,18,0xd9ab52,27);gem(0,-4,6,0xf2e3c2,31);boxy(0,30,44,10,0x8a3d33,4,26,2);line(-10,30,10,30,3,0xe3d6b4,18);break;
+    case 'tram-seventeen-bell':circle(0,-4,30,0xb98a3c,22);rim(0,-4,30,0xe0b55c);circle(0,-4,18,0xd9ab52,27);gem(0,-4,6,0xf2e3c2,31);boxy(0,30,44,10,0x8a3d33,4,26,2);line(-10,30,10,30,3,0xe3d6b4,18);
+      boxy(0,13,19,12,0xe3d6b4,31,3,2);number(17,0,13,34);
+      for(const s of sides){circle(s*16,30,3,gold,17);line(s*23,7,s*19,-11,2,0xa6713f,26);}
+      break;
     case 'sealed-border-dossier':boxy(0,0,70,46,c);for(const s of sides)line(s*33,20,0,-1,4,ivory);circle(0,-3,11,red,17);break;
     case 'postmaster-s-gold-punch':boxy(0,-20,56,14,iron);line(-22,-18,20,29,10,gold);line(20,29,29,20,14,c);boxy(0,-6,16,22,gold);break;
     default:throw Error('Missing loot miniature '+d.id);
