@@ -984,3 +984,37 @@ button.scale-switch:is(:hover,:focus-visible){color:#fff1d5;border-color:#eeb864
   .menuscreen .profile-columns {grid-template-columns:1fr}
 }
 .walk-camp .camp-precip {position:absolute;inset:0;width:100%;height:100%;z-index:1999;pointer-events:none}
+
+/* Field journal. Keep the district strip visible above both reading panes. */
+html body .menuscreen .page .two.tasks.journal {display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:9px}
+.task-maps {grid-column:1/-1;display:flex;overflow-x:auto;gap:5px;padding:1px 0 4px;scrollbar-width:thin}
+.task-maps button,.journal .log-toolbar select,.job-lane h3,.batch-jobs {font:600 15px/1.2 var(--title)}
+.task-maps button {flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:9px;background:#10222e;border:1px solid #354f5d;color:#c5d7df;min-height:39px;padding:6px 12px}
+.task-maps button b {font:600 12px var(--mono);color:#acd5ce}
+.task-maps button[aria-pressed=true],.journal .batch-jobs {background:#f7b45a;color:#121c26;border-color:#f7c884}
+.task-maps button[aria-pressed=true] b {color:inherit}
+.journal .log-toolbar {display:flex;gap:5px;flex-wrap:wrap}
+.journal .log-toolbar select {background:#152837;color:#d2e7ed;border:1px solid #49616c;min-height:30px;padding:3px 6px;flex:1}
+.journal .log-toolbar button[aria-pressed=true] {color:#8bf2d9;border-color:#72d0be}
+.journal .batch-jobs {width:100%;margin-top:6px;min-height:34px}
+.job-lane h3 {display:flex;justify-content:space-between;align-items:center;color:#a1bdce;text-transform:uppercase;letter-spacing:.07em;padding:6px 1px;margin:6px 0 2px}
+.job-lane.ready h3 {color:#ffc574}
+.job-lane.active h3 {color:#8aead2}
+.job-row {display:grid;grid-template-columns:47px minmax(0,1fr);gap:2px;margin-bottom:4px}
+.job-row .job-face {display:grid;overflow:hidden;padding:0;background:#152636;border:1px solid #466173;place-items:stretch}
+.job-row .job-face[aria-pressed=true] {border:2px solid #7df8cf}
+.job-row .job-face .contact-art {width:100%;height:100%;min-height:46px}
+.command .page .journal .job-row button.tk {width:100%;margin:0;grid-template-columns:minmax(0,1fr) auto;padding:6px 9px;gap:2px 6px;text-align:left}
+.command .page .journal .job-row button.tk b {font:600 16px/1.12 var(--title);overflow-wrap:anywhere;white-space:normal}
+.command .page .journal .job-row button.tk span {color:#b1c6d2;font:13px/1.2 var(--title)}
+.command .page .journal .job-row button.tk em {font:12px var(--mono);color:#f6d19d}
+.task-review .scroll {max-height:38vh}
+.task-review .scroll>div {padding:8px 0;border-bottom:1px solid #70818f65}
+.task-review .scroll p {color:#ffca80;margin:4px 0}
+@media(max-height:520px),(max-width:900px){
+  html body .menuscreen .page .two.tasks.journal {row-gap:4px}
+  .task-maps button {padding:4px 10px;font-size:14px;min-height:33px}
+  .job-row {grid-template-columns:40px minmax(0,1fr)}
+  .command .page .journal .job-row button.tk b {font-size:14px}
+  .journal .sidepick {margin-bottom:3px}
+}

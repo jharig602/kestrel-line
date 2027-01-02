@@ -1,3 +1,5 @@
+import {taskBatch} from '../../shared/data/taskBatch.js';
+import {jobMaps,mapTitle} from './journal.js';
 import { writing } from './writing.js';
 import { mayChoose } from '../../shared/data/hawks.js';
 import { sideChoice } from './sideChoice.js';
@@ -76,7 +78,7 @@ import { mapIds, mapDef, loadMap } from '../../shared/world/maps/index.js';
 import { TRADERS, trader, bestOffer, offerFor, knows, vouched, LOYALTY, loyaltyOf, levelOf, levelXp, SKILLS, skillLevel, FLEA_LEVEL } from '../../shared/data/traders.js';
 import { notices } from "./notices.js";
 import { SQUAD } from '../../shared/tuning.js';
-import { QUESTS, STORY, NIGHT_LINE, MAREN, questsFor, goalText } from '../../shared/data/quests.js';
+import { QUESTS, STORY, NIGHT_LINE, MAREN, quest, questsFor, goalText } from '../../shared/data/quests.js';
 import { whose, levelAs, coatOf } from '../../shared/data/sides.js';
 import { ui, handling, audio, setVolume, questSound } from '../audio.js';
 import { going, seats, crewFor } from '../../shared/data/crew.js';
@@ -261,7 +263,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     if(id==='honors')return achievements();
     if(['region','jobs','keys','team'].includes(id))go('deploy',id==='team'?'crew':id);
     else if(id==='flea'||destinations.some(([key])=>key===id)){
-      if(id==='tasks'){resetFilters(journal);st.finished=false;st.task=null;}
+      if(id==='tasks'){st.finished=false;st.task=null;}
       if(id==='traders'){market=browse();if(st.trader===TAILOR.id)st.trader='vessel';}
       go(id);
     }else{
@@ -881,7 +883,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             'aria-pressed': String(st.map===id),
             onclick: () => {
               ui('click'); if (sq) { squadDo('map', { map: id }); return; }
-              st.map=id; draw();
+              st.map=id; journal.deploy=id; draw();
               page.querySelector('.station-body').scrollTop=0;
               const strip=page.querySelector('.maps'), card=strip.querySelector('.on');
               if (card && strip.scrollWidth>strip.clientWidth) strip.scrollLeft=card.offsetLeft-strip.offsetLeft+(card.offsetWidth-strip.clientWidth)/2;
@@ -1044,20 +1046,50 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const nightGate=nextNight && STORY.find(k=>nextNight.after.includes(k.id) && mine[k.id]?.s!=='done');
       list.sort(([a],[b])=>a.chapter && b.chapter ? a.chapter-b.chapter :
         a.chapter ? -1 : b.chapter ? 1 : a.nightChapter&&b.nightChapter?a.nightChapter-b.nightChapter : a.nightChapter?-1:b.nightChapter?1:priority(a)-priority(b));
+      if(st.task&&journal.deploy!==undefined&&st.tab==='tasks'&&!st.finished)st.task=null;
       const index=journalIndex(journal,list,jobs,state,from,draw,st.finished,alerts.tasks);
       const cur = index.rows.find(([q]) => q.id === st.task) || index.rows[0];
       const soon = st.finished ? [] : jobs.filter((q) => !q.chapter && !q.nightChapter && state(q) === 'shut' && met(q) && q.after.every((a) => mine[a]?.s === 'done')).slice(0, 3);
       const [q, s] = cur || [], t = q && from(q), prog = q && mine[q.id];
       const status=(job,stage)=>alerts.tasks.get(job.id)==='Hand in'?'delivery':stage;
       const label={new:'New',active:'In progress',delivery:'Hand in',ready:'Report back',done:'✓ Finished',shut:'Locked'};
-      const card=([k,ks])=>h(`button.tk.${ks}${alerts.tasks.get(k.id)==='Hand in'?'.delivery':''}${k === q ? '.on' : ''}`,
-        {'data-job':status(k,ks),ariaPressed:String(k===q),onclick:()=>{st.task=k.id; ui('paper'); draw();const pane=page.querySelector('.letter');if(pane)pane.scrollTop=0;}},
-        h('b',{'data-track':questTone(k.side,storyQuest(k))},(journal.pins.has(k.id)?'⚑ ':'')+(storyQuest(k)?'★ ':'')+k.name),h('span',{},k.chapter
-          ? 'Ch. '+k.chapter+' · '+mapDef(k.goals.find(g=>g.map).map).name
-          : k.nightChapter ? 'Ch. '+k.nightChapter+' · '+mapDef(k.district).name
-          : k.arc ? arcLabel(k)
-          : from(k).name+(anywhereQuest(k)?' · Any map':k.district?' · '+mapDef(k.district).name:campaign?' · +'+k.reward.rep+' rep':'')),
-        h('em',{},label[status(k,ks)]));
+      const card=([k,ks])=>{
+        const person=from(k),log=mine[k.id],maps=jobMaps(k);
+        const total=k.goals.reduce((n,g)=>n+(g.n||1),0);
+        const have=ks==='done'?total:k.goals.reduce((n,g,i)=>n+Math.min(g.n||1,log?.g[i]||0),0);
+        return h('div.job-row',{},
+          h('button.job-face',{'aria-label':'Filter by '+person.name,title:person.name,'aria-pressed':String(journal.handler===person.id),
+            onclick:()=>index.filter(person.id)},portrait(person.id)),
+          h('button.tk.'+ks+(status(k,ks)==='delivery'?'.delivery':'')+(k===q?'.on':''),
+            {'data-job':status(k,ks),ariaPressed:String(k===q),onclick:()=>{
+              st.task=k.id;ui('paper');draw();const pane=page.querySelector('.letter');if(pane)pane.scrollTop=0;
+            }},
+            h('b',{'data-track':questTone(k.side,storyQuest(k))},(journal.pins.has(k.id)?'⚑ ':'')+k.name),
+            h('span',{},maps.length?maps.map(mapTitle).join(' · '):'Any map'),
+            h('em',{},have+' of '+total)));
+      };
+      const submit=async button=>{
+        const ids=index.turnable.map(k=>k.id),side=st.side,token=p.token;
+        const plan=taskBatch(p,side,ids);
+        const commit=async()=>{
+          if(token!==p.token)return;
+          button.disabled=true;
+          try{
+            const r=await want('turnInAll',{side,ids,preview:JSON.stringify(plan)},'good');
+            if(!r.err&&token===p.token)rewards=[...index.turnable.filter(k=>plan.finished.includes(k.id)),...rewards].slice(0,8);
+          }finally{button.disabled=false;}
+        };
+        if(!plan.items.length){
+          if(!plan.finished.length)return note('Only protected supplies are available. Check locks and insurance.');
+          return commit();
+        }
+        modal(h('div.task-review',{},h('h3',{},'Review hand-in'),
+          h('p',{},'Insured items, locked supplies, equipped gear and loaded ammunition stay with you.'),
+          h('div.scroll',{},plan.items.map(row=>h('div',{},h('b',{},row.n+' × '+itemDef(row.id).name),
+            ' · '+jobs.find(k=>k.id===row.job).name,
+            row.also.length>0&&h('p',{},'Also needed for '+row.also.map(id=>quest(id).name).join(', '))))),
+          h('button.go',{onclick:()=>{closeModal();commit();}},'Confirm hand-in')));
+      };
       const contact=q && campaign && p.traders[q.from], tier=contact && loyaltyOf(contact), target=tier && LOYALTY[tier+1];
       const context=!contact ? null : q.nightChapter
         ? h('div.job-context',{},'Night Line   /   Chapter '+q.nightChapter+' of '+NIGHT_LINE.length,
@@ -1092,10 +1124,11 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             if(!r.err&&token===p.token)rewards=[q,...rewards].slice(0,8);
             if (!r.err && reward) note('Postmaster Case unlocked · Find your next circuit in Contracts', 'good');
           } }, 'Report back'));
-      return h('div.two.tasks.journal', {}, h('div.col.scroll.list', {}, sidePick(),
+      return h('div.two.tasks.journal', {}, index.maps,h('div.col.scroll.list', {}, sidePick(),
         h('div.log-shortcuts',{},contractButton(),deskButton('Records','Milestones')),
         h('div.picks.sidepick', {}, [[false, `To do (${all.length - over})`], [true, `Finished (${over})`]].map(([on, name]) => h(`button.small${st.finished === on ? '.on' : ''}`, { ariaPressed: String(st.finished === on), onclick: () => { st.finished = on; st.task = null; journal.onlyPins=false;journal.status=''; ui('click'); draw(); } }, name))),
         index.bar,
+        !st.finished&&index.turnable.length>0&&h('button.batch-jobs',{onclick:e=>submit(e.currentTarget)},'Turn in all'),
         index.render(card),
         !index.rows.length && h('p.hint',{},list.length?'No matching jobs. Try Reset.':st.finished?'Nothing finished yet.':'No jobs available right now.'),
         campaign && h('details.story-track.log-campaign',{},h('summary',{},'Campaign progress'),
@@ -1219,7 +1252,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         if(id==='bivouac')st.campDesk=false;
         if(id==='tasks'&&alerts.tasks.size&&st.tab!=='tasks'){
           if(!alerts.sides[st.side])st.side=st.side==='scav'?'contractor':'scav';
-          resetFilters(journal);st.finished=false;st.task=null;
+          st.finished=false;st.task=null;
         }
         go(id);
       }
