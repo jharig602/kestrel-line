@@ -91,6 +91,6 @@ export const windSway=/* glsl */`
       driftWind=mix(driftWind,partBrush*travelWind,touchBrush);
     }
   #endif
-  transformed.xz+=driftWind;
+  transformed.xz += driftWind;
 }
 `;
