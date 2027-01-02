@@ -1,4 +1,4 @@
-import {liveSurvey,surveyWeather} from './liveSurvey.js';
+import {liveSurvey,surveyWeather,drawStorm} from './liveSurvey.js';
 import { squadPins,playerBadges } from './squadPins.js';
 import { cutaway } from './cutaway.js';
 import { questInk } from './questSignals.js';
@@ -90,11 +90,12 @@ function scenery(g,w,h,cam,chart,map,sector,overlay){
 }
 
 // Give player, exit, stair and objective symbols first choice of space.
-function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,areas,overview){
+function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,areas,overview,band){
   const {k,dx,dy,screen}=cam;
   const small=w<640||h<400, size=small?11:13;
   const sector=me?.sector||board?.sector;
   g.clearRect(0,0,w,h);
+  if(!z)drawStorm(g,cam,map,band);
   if(!z)for(const line of [map.land?.railway,map.land?.tramway])if(line){
     const a=screen(line.from),b=screen(line.to),p=screen(line.stop);
     g.save();
@@ -352,6 +353,12 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     names=!names;toggle.setAttribute('aria-pressed',String(names));dirty=true;redraw();
   });
   toggle.setAttribute('aria-pressed','true');
+  let showWeather=true;
+  const storms=button('Toggle rain and snow overlay','Storms',()=>{
+    showWeather=!showWeather;
+    storms.setAttribute('aria-pressed',String(showWeather));dirty=true;redraw();
+  });
+  storms.setAttribute('aria-pressed','true');
   const areas=bossAreas(map);
   let showBoss=true;
   const boss=button('Toggle possible boss spawns','Boss',()=>{
@@ -394,7 +401,7 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
       h('div.chart-controls',{},minus,ratio,plus,reset,!board&&home,toggle,areas.length>0&&boss)),
     board?.side || h('aside.legend',{},
       h('div.chart-title',{},h('b.line-stamp',{},'KL 217'),me?.sector?'WEASEL SECTOR':'LINE SURVEY'),h('h3',{},map.name),
-      view&&map.light!=='dark'&&map.id!=='practice'&&conditions,h('div.atlas-tools',{},scope,h('small.live-route')),team,
+      view&&map.light!=='dark'&&map.id!=='practice'&&h('div.atlas-weather',{},conditions,view.weather?.band&&storms),h('div.atlas-tools',{},scope,h('small.live-route')),team,
       panel?.root,
       h('div.chart-key',{},h('span',{},'➤ You'),h('span',{},'↕ Stairs'),h('span',{'data-track':'story'},'★ Story'),h('span',{'data-track':'contractor'},'◆ Viper'),h('span',{'data-track':'scav'},'◆ Weasel'),h('span',{},'● Activity')),
       areas.length>0&&hint,
@@ -450,7 +457,7 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     const next=surveyWeather(map,view);
-    if(weather?.key!==next?.key)dirty=true;
+    if(weather?.key!==next?.key||showWeather&&weather?.band?.slot!==next?.band?.slot)dirty=true;
     if(weather?.label!==next?.label)conditions.textContent=next?.label||'';
     weather=next;
     if(!dirty&&width===w&&height===h)return;
@@ -477,7 +484,7 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
     }
     const marks=board?.orders??(!scope.value?tasks:tasks.filter(t=>t.pin?.pinned||
       (scope.value==='pinned'?t.starred:scope.value==='quests'?t.kind==='quest':t.kind!=='quest')));
-    hits=draw(g,w,h,cam,chart,map,z,me,exits,paths.get(picked),marks,mates,zoom,names,board,showBoss?areas:[],!z&&loaded);
+    hits=draw(g,w,h,cam,chart,map,z,me,exits,paths.get(picked),marks,mates,zoom,names,board,showBoss?areas:[],!z&&loaded,showWeather?weather?.band:null);
     if(bodyArea&&bodyArea.z===z){
       const p=cam.screen({x:bodyArea.col*GRID_METRES,y:bodyArea.row*GRID_METRES}),k=GRID_METRES*cam.k;
       g.save();g.fillStyle='#edb97126';g.strokeStyle='#edb971';g.lineWidth=2;g.setLineDash([5,4]);

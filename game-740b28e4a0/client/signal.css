@@ -925,3 +925,7 @@ button.scale-switch:is(:hover,:focus-visible){color:#fff1d5;border-color:#eeb864
 @media(max-height:450px) and (orientation:landscape){
   .rail-desk.toll-desk {width:min(340px,55vw);padding:6px;gap:4px;bottom:12%}
 }
+
+.atlas-weather {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.atlas-weather button {padding:4px 9px;min-height:34px;font:600 14px var(--title)}
+.atlas-weather button[aria-pressed=true] {color:#bbe7fa;border-color:#71bad7;background:#1b3946}
