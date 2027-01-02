@@ -23,7 +23,7 @@ The owner supplied Claude’s handoff at `7d42edb`. The first recovery commit `8
 
 ### Verification
 
-All 556 test scripts passed under Node 24. The asset register accounts for 1,703 files. Existing HOLD entries still require commercial review. Collision measurements include the final mall lawn and west entrance at `6a165a6`. The live survey, border and approach checks now distinguish enclosed Tram Depot and Tunnels from the nine outdoor districts. The seasonal map shows local snow and moisture on exposed surfaces. Roads, buildings and vegetation extend beyond the playable area. Signed mine and sniper crossings remain lethal.
+**Jobs 1 through 10 are implemented and passed automated QA on this branch.** All 556 test scripts passed under Node 24 on the final four-metre setting at [502f486](https://github.com/jharig602/kestrel-line/commit/502f4867f5dda6099552ecf35bf4106eb0df0851). This includes a fresh rendering and collision comparison across all 11 maps, both indoor-map fixes and all three Ride On host cases. The asset register accounts for 1,703 files. Existing HOLD entries still require commercial review. Collision measurements include the final mall lawn and west entrance at `6a165a6`. The live survey, border and approach checks now distinguish enclosed Tram Depot and Tunnels from the nine outdoor districts. The seasonal map shows local snow and moisture on exposed surfaces. Roads, buildings and vegetation extend beyond the playable area. Signed mine and sniper crossings remain lethal.
 
 A fresh local game in WebKit offered Hawk and Viper, accepted Hawk after closing and reopening the chooser and displayed all 11 map buttons within their container at 1280 × 760, 844 × 390 and 390 × 844.
 
@@ -42,7 +42,7 @@ A fresh local game in WebKit offered Hawk and Viper, accepted Hawk after closing
 
 This is a development branch. The owner has not authorized a production release.
 
-## v2.69 - in work (branch `claude/v269`, not published)
+## Earlier v2.69 handoff notes from Claude
 
 - **Tram Depot** (`tram`, level 2, 12 minutes, the owner approved the plan): `shared/world/maps/tramDepot.js`, models in `client/render/tramDepot.js`, `test/tramDepot.mjs`. Two to four Vipers or Hawks, 3 to 7 Weasels, the Motorman (`motorman`) in about 45 % of raids. Six quests, four of them one story (Tram Seventeen). Good gear gets out in 65 % of 48 simulated raids, starting gear at level 2 in 83 % of 36. Overhead picture: `tools/recon.js` with the floor open.
 - `pace(map)` in tuning.js: the strongbox and a late Weasel's start are for a 25-minute raid and are scaled on a shorter map. `FINDS.ON` has fewer gun safes and big finds for it.
