@@ -244,7 +244,7 @@ for (const [model,name,speed,seconds,kg,price] of [
   });
 }
 
-put('g-bottle', {type:'grenade',tag:'military',name:'Fire bottle',price:FIRE_BOTTLE.PRICE,kg:.68,rarity:3,
+put('g-bottle', {modelled:true,type:'grenade',tag:'military',name:'Fire bottle',price:FIRE_BOTTLE.PRICE,kg:.68,rarity:3,
   desc:'Burns a three metre patch for twelve seconds. Lasts longer inside. Rain and snow put it out sooner.'});
 put('g-frag', { type:'grenade', tag:'military', atVessel:true, name:'Grouse · Frag', price:4400, kg:.42, rarity:1, desc:'Damages exposed targets within 5 m. Keep clear of the landing point.' });
 put('g-smoke', { type:'grenade', tag:'military', atVessel:true, name:'Drift · Smoke', price:2400, kg:.34, desc:'Screens movement for 12 seconds. Bullets can pass through the cloud.' });

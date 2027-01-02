@@ -18,6 +18,26 @@ export function supplyView(d){
  return [d.w>d.h?.20:.32,.24];
 }
 export function supplyModel(id){
+ if(id==='g-bottle') {
+   if(!cache.has(id)) {
+     const {box,tape,faces}=equipmentTools();
+     const body=0x354d3a;
+     box(0,-9,0,33,57,31,body,7);
+     box(0,18,0,25,13,23,body,5);
+     box(0,31,0,11,20,11,body,3);
+     box(0,41,0,15,6,15,iron,2);
+     box(0,-10,0,34,21,32,0xc1a070,7);
+     box(0,-15,0,35,5,33,0xbd4c27,6);
+     for(const side of [-1,1]){
+       tape(-6,-11,0,-2,18*side,2.5,2,red);
+       tape(0,-2,6,-11,18*side,2.5,2,red);
+       tape(-6,-11,6,-11,18*side,2.5,2,red);
+     }
+     tape(-3,41,11,47,0,6,5,ivory);tape(11,47,23,33,0,5,5,ivory);
+     cache.set(id,faces);
+   }
+   return cache.get(id);
+ }
  const d=lineById[id];if(!d)return bigFindModel(id);
  if(!cache.has(id)){
    const [c,a]=supplyPaint(id);

@@ -29,7 +29,8 @@ assert.equal(surveyWeather({id:'practice'},{climate:bare}),null);
 for(const id of mapIds()){
   const m=loadMap(id);
   const at=day=>surveyWeather(m,{climate:climate(id,day,780)});
-  if(id==='tunnels'){assert.equal(at(15),null);continue;}
+  // The enclosed Depot and Tunnels have no open ground beyond the building.
+  if(id==='tunnels'||id==='tram'){assert.equal(at(15),null);continue;}
   assert.equal(new Set([15,105,180,277].map(d=>at(d).key)).size,4,id);
   assert(at(15).snow>at(180).snow);
 }

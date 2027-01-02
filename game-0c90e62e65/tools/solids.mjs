@@ -90,8 +90,22 @@ export async function pack(map) {
 const b64 = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
 /** Every map, each in a process of its own. */
 export async function packAll(ids) {
-  const one = (id) => new Promise((done, fail) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), id, '--pack'], { stdio: ['ignore', 'pipe', 'inherit'] }); let t = ''; p.stdout.on('data', (d) => { t += d; }); p.on('close', (code) => (code ? fail(Error(id)) : done([id, JSON.parse(t.slice(t.indexOf('{"floors')))]))); });
-  return Object.fromEntries(await Promise.all(ids.map(one)));
+  // Each high-resolution cut holds several complete floors. Keep peak memory
+  // bounded even when new districts are added or a QA suite is running.
+  const one = (id) => new Promise((done, fail) => {
+    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), id, '--pack'], { stdio: ['ignore', 'pipe', 'inherit'] });
+    let t = '';
+    p.stdout.on('data', d => { t+=d; });
+    p.on('error',fail);
+    p.on('close',(code,signal)=>{
+      const start=t.indexOf('{"floors');
+      if(code!==0||start<0)return fail(Error('Cannot measure '+id+' ('+(signal||code)+')'));
+      try { done([id,JSON.parse(t.slice(start))]); } catch(e) { fail(e); }
+    });
+  });
+  const out=[];
+  for(let i=0;i<ids.length;i+=2)out.push(...await Promise.all(ids.slice(i,i+2).map(one)));
+  return Object.fromEntries(out);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

@@ -16,7 +16,8 @@ for(const id of mapIds()){
   for(let i=0;i<g.cells.length;i++)if(i<g.w||i>=g.cells.length-g.w||i%g.w===0||i%g.w===g.w-1)
     assert(!nav.walk[i],id+' exterior rim '+i);
   const notices=boundarySites(m).filter(q=>q.kind<2);
-  if(id!=='tunnels')assert(notices.length>=2,id+' signed land crossings');
+  // The enclosed Depot and Tunnels have no open ground beyond the building.
+  if(id!=='tunnels'&&id!=='tram')assert(notices.length>=2,id+' signed land crossings');
   else assert.equal(notices.length,0);
   let count=0;
   for(const q of notices){

@@ -791,7 +791,7 @@ export const RAID = {
   UNFORGIVING: { boss: 0.5, guard: 0.75 },
   /** A boss has the run of a building. Guards keep RING metres round them, up to OUT past the walls; every ROUND seconds they all move on, STAIRS of the time to another floor. FLOOR: how often it is the one their post is on. None of them within EXIT metres of a way out. */
   HAUNT: { RING: [3.5, 9], OUT: 4, ROUND: [25, 60], STAIRS: 0.35, FLOOR: 0.65, EXIT: 9 },
-  THREAT: { mall: [[10,13], .55, 2.9], checkpoint: [[6, 8], 0.45, 3.4], tram: [[2, 4], 0.45, 3.4], freight: [[8, 11], .46, 4.6], mill: [[8, 12], .46, 5], blackpine: [[9, 13], .5, 5], resort: [[9, 12], 0.55, 2.9], quarry: [[8, 10], .75, 2.6], garrison: [[8, 10], .8, 2.4], relay: [[10, 12], 0.9, 2.1], tunnels: [[7, 12], 0.9, 1.8], else: [[4, 4], 0.5, 1] },
+  THREAT: { mall: [[10,13], .90, 2.9], checkpoint: [[6, 8], 0.45, 3.4], tram: [[2, 4], 0.45, 3.4], freight: [[8, 11], .46, 4.6], mill: [[8, 12], .46, 5], blackpine: [[9, 13], .5, 5], resort: [[9, 12], 0.55, 2.9], quarry: [[8, 10], .75, 2.6], garrison: [[8, 10], .8, 2.4], relay: [[10, 12], 0.9, 2.1], tunnels: [[7, 12], 0.9, 1.8], else: [[4, 4], 0.5, 1] },
   /** How many of the contractor teams are Hawks, by map. All of them in their own town. */
   HAWKS: { mall: .45, checkpoint: 0.2, tram: 0.35, freight: 0.25, mill: 0.25, blackpine: 0.3, resort: 0.35, quarry: 0.4, garrison: 1, relay: 0.45, tunnels: 0.4, else: 0.3 },
   /** Seconds that a scavenger's first stray burst into another one counts as one accident. */

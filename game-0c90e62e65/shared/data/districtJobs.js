@@ -311,15 +311,15 @@ lantern('lights-low','halvard',8,'line05','A Light Left On',
   'Thirty little beds, turned down and empty. They left together, before the ice had set.',
   search('shelter'),restore('iceplant'));
 lantern('last-trace','vessel',8,'line05','All Aboard',
-  'Find the list in the Security Office above Goods Hall. Cross the Winter Garden and walk north to Arcade Halt.',
+  'Find the list in the Security Office above Goods Hall. Search the skate bags at the edge of the Winter Garden, then check the luggage at Arcade Halt to the north.',
   'Train 217. Thirty on, thirty off at the far end. The conductor knew them all by name.',
-  search('security'),visit('garden'),visit('halt'));
+  search('security'),search('garden'),search('halt'));
 lantern('last-orders','maren',8,'s8','Last Orders',
   'Search the Food Market in the north-east, then take the stairs by the cinema to the Food Court above the market.',
   'A bag of rolls, an apple and a flask for each of them. A long way to go.',
   search('market'),search('foodcourt'));
 lantern('cold-store','maren',8,'s8','Cold Store',
-  'Check the lorries in the Goods Yard, east of the shops. Search Goods Hall through the dock doors and go downstairs to the Goods Cellar.',
+  'Search the lorries in the Goods Yard, east of the shops. Search Goods Hall through the dock doors and go downstairs to the Goods Cellar.',
   'No more deliveries after midnight. Even the driver went with them.',
   search('yard'),search('goods'),search('cellar'));
 
