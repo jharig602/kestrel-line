@@ -15,10 +15,12 @@ export function drawGrid(g, map, { k, dx, dy }, w, h, fontSize = 11) {
   const x0=Math.max(0,Math.floor((left-dx)/step)), x1=Math.ceil((right-dx)/step);
   const y0=Math.max(0,Math.floor((top-dy)/step)), y1=Math.ceil((bottom-dy)/step);
   g.save();g.beginPath();g.rect(left,top,right-left,bottom-top);g.clip();
-  g.lineWidth=1;g.strokeStyle='#d8f5f657';g.beginPath();
+  g.beginPath();
   for(let i=x0;i<=x1;i++){const x=dx+i*step;g.moveTo(x,top);g.lineTo(x,bottom);}
   for(let i=y0;i<=y1;i++){const y=dy+i*step;g.moveTo(left,y);g.lineTo(right,y);}
-  g.stroke();
+  // Narrow dark keyline keeps the grid visible on snow, concrete and ice.
+  g.strokeStyle='#07171f58';g.lineWidth=2.3;g.stroke();
+  g.strokeStyle='#e1f5f56b';g.lineWidth=.9;g.stroke();
   g.font=`600 ${fontSize}px system-ui`;g.textAlign='center';g.textBaseline='middle';
   const label=(s,x,y)=>{
     const width=g.measureText(s).width+6;
@@ -32,7 +34,10 @@ export function drawGrid(g, map, { k, dx, dy }, w, h, fontSize = 11) {
   }
   for(let i=y0;i<y1;i++)if(i%skip===0){
     const a=Math.max(top,dy+i*step),b=Math.min(bottom,dy+(i+1)*step);
-    if(b-a>=fontSize+3)label(String(i+1),left+fontSize+3,(a+b)/2);
+    if(b-a>=fontSize+3){
+      const y=Math.max((a+b)/2,top+fontSize*1.5+8);
+      if(y+fontSize/2<=b)label(String(i+1),left+fontSize+3,y);
+    }
   }
   g.restore();
 }

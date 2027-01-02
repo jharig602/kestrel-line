@@ -483,7 +483,13 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
       g.save();g.fillStyle='#edb97126';g.strokeStyle='#edb971';g.lineWidth=2;g.setLineDash([5,4]);
       g.fillRect(p.x,p.y,k,k);g.strokeRect(p.x,p.y,k,k);g.setLineDash([]);
       g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='top';g.fillStyle='#fff1dc';
-      g.fillText('Body · '+bodyArea.name,p.x+k/2,p.y+3);g.restore();
+      const caption='Body · '+bodyArea.name,tw=g.measureText(caption).width+12;
+      if(p.x+k>0&&p.x<w&&p.y+k>0&&p.y<h){
+        const x=clamp(p.x+k/2,tw/2,w-tw/2),y=clamp(p.y+2,0,h-19);
+        g.fillStyle='#211b12ec';g.fillRect(x-tw/2,y,tw,18);
+        g.fillStyle='#ffdc96';g.fillText(caption,x,y+3);
+      }
+      g.restore();
     }
     for(const ping of pings)if((ping.z||0)===z){
       const p=cam.screen(ping);if(p.x<12||p.y<12||p.x>w-12||p.y>h-12)continue;
@@ -491,8 +497,9 @@ export function mapSheet(map,me,exits,tasks,mates=[],onPick=()=>{},floors=[],boa
       g.beginPath();g.moveTo(p.x,p.y-8);g.lineTo(p.x+8,p.y);g.lineTo(p.x,p.y+8);g.lineTo(p.x-8,p.y);g.closePath();g.stroke();
       if(gridEnabled()){
         g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='bottom';
-        g.strokeStyle='#101820';g.lineWidth=3;g.strokeText(gridName(ping.x,ping.y),p.x,p.y-10);
-        g.fillStyle='#fff';g.fillText(gridName(ping.x,ping.y),p.x,p.y-10);
+        g.strokeStyle='#101820';g.lineWidth=3;const labelY=p.y<28?p.y+24:p.y-10;
+        g.strokeText(gridName(ping.x,ping.y),p.x,labelY);
+        g.fillStyle='#fff';g.fillText(gridName(ping.x,ping.y),p.x,labelY);
       }
       g.restore();
     }

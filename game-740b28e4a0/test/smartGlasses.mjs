@@ -51,3 +51,19 @@ const text=[],ctx={save(){},restore(){},fillRect(){},strokeRect(){},beginPath(){
 drawSmartGlasses(ctx,state);assert(text.some(t=>t.includes('17 rd')));assert(text.some(t=>t.includes('Wind')));
 state.bagOpen=true;assert.equal(smartReadout(state),null);
 console.log('Smart glasses: three tiers, slot and trade, targeted stock, model, range and fog restrictions, independent HUD and no NV/flash bonus passed.');
+// Edge aiming on narrow screens should never chop off the magazine count.
+state.bagOpen=false;
+for(const [w,h] of [[568,320],[844,390],[360,740],[1440,900]]){
+  Object.assign(state.view,{w,h});
+  for(const [x,y] of [[0,0],[w,h],[w/2,95],[w/2,h/2]]){
+    state.cursor={x,y};state.tools={range:24};
+    const rects=[];
+    drawSmartGlasses({...ctx,strokeRect(...r){rects.push(r)}},state);
+    assert.equal(rects.length,2);
+    const [strip,range]=rects;
+    assert(strip[1]>89);
+    for(const [l,t,width,height] of rects)assert(l>=0&&t>=0&&l+width<=w&&t+height<=h);
+    assert(range[1]+range[3]<=strip[1]||range[1]>=strip[1]+strip[3]||
+      range[0]+range[2]<=strip[0]||range[0]>=strip[0]+strip[2]);
+  }
+}

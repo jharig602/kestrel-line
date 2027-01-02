@@ -1,3 +1,4 @@
+import {driftFrame} from './weatherFinish.js';
 import {fallPool} from './fallPool.js';
 import {tollPost} from './tollPost.js';
 import { faults } from '../faults.js';
@@ -507,6 +508,7 @@ export function makeView(canvas) {
   };
   function scenicCamera(now,dt){
     const map = view.level.map, t = now / 26000;
+    driftFrame(U.uSnowDrift.value,dt,U.uStorm.value.y,U.uFront.value.x,gentle);
     U.uTime.value = now / 1000; U.uBeam.value.set(0,0,0,0); U.uMe.value.z = 0; U.uShownCount.value = 0;
     if (view.standing !== 0) standOn(0);
     if (view.me) view.me.root.visible = false;
@@ -555,6 +557,7 @@ export function makeView(canvas) {
     if(toll){toll.visible=!me.z&&Math.hypot(toll.position.x-me.x,toll.position.z-me.y)<65;if(toll.visible)toll.userData.flicker(now);}
     const map = view.level.map;
     view.level.controls(dt);
+    driftFrame(U.uSnowDrift.value,dt,U.uStorm.value.y,U.uFront.value.x,gentle);
     U.uTime.value = now / 1000;
 
     if (view.standing !== me.z) {

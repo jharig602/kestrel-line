@@ -78,6 +78,7 @@ if(uClimate.w>.5 && (base==0.||base==1.||base==5.)){
   a.rgb=mix(mix(a.rgb,under,outside),ice,layer);
   kSlope=mix(kSlope,vec2(seed-.5,snow.a-.5)*.22,layer);
   kRough=mix(kRough,snowRough,layer);
+  kSnowMass=layer;
   ${freshPowder}
 }
 #endif
@@ -160,6 +161,7 @@ if(uClimate.w>.5) {
     #if defined(DECIDUOUS) && !defined(LINDEN)
       bark=mix(bark,vec3(.56,.62,.69),coating*smoothstep(.46,.96,kFace.y)*.66);
     #endif
+    kSnowMass=coating*(1.-stem);
     diffuseColor.rgb=mix(mix(green,rime,coating),bark,stem);
   #else
     float openAir=1.-texture2D(uLamp,vW.xz/uSize).a;

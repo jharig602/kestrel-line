@@ -1,3 +1,4 @@
+import {snowCrystals,weatherBounce} from './weatherFinish.js';
 import {approachFinish} from './approachFinish.js';
 import {exposedMaterials} from './exposedMaterials.js';
 import {fillBasins,puddleReflection,soakHollows} from './puddles.js';
@@ -73,6 +74,7 @@ export const U = {
   uFlash: { value: Array.from({ length: FLASHES }, () => new THREE.Vector4(0, 0, 0, 0)) },
   uTerrain: { value: 0 }, // 0 alpine, 1 foothills, 2 industrial yard
   uTime: { value: 0 },
+  uSnowDrift:{value:new THREE.Vector4(0,0,0,1)},
   /** 1 when you are under a roof yourself: the street is then as shut to you as a room is from the street. */
   uIn: { value: 0 },
   uDetail: { value: null },
@@ -110,6 +112,8 @@ varying vec3 vP; varying float vKind;                      // where on the body,
 #ifdef ROOF
 varying vec2 kColour;                                     // metres from the eaves, and which way it runs
 #endif
+uniform vec4 uSnowDrift;
+float kSnowMass=0.;
 float kRainRoad=0.;
 #ifdef GROUND
 ${roomProjection}
@@ -807,11 +811,13 @@ kFace = inverseTransformDirection(normalize(vNormal), viewMatrix);
 }
 #elif defined(GLINT) && defined(POWDER)
   ${powder}
+  kSnowMass=smoothstep(.22,.53,min(diffuseColor.r,diffuseColor.b));
 #elif defined(GLINT)
 {
   vec2 uv = vW.xz / 4. * .9 + .3, s0; vec4 a = stuff(uv, 0., dFdx(uv), dFdy(uv), s0);
   float top = smoothstep(.35, .8, kFace.y);
   diffuseColor.rgb *= mix(1., .80 + .34 * a.a, top); kSlope = s0 * top; kRough = .92;
+  kSnowMass=top*smoothstep(.22,.53,min(diffuseColor.r,diffuseColor.b));
 }
 #elif defined(BANK)
 {
@@ -1200,6 +1206,7 @@ const LIGHT = /* glsl */`
   float oldSky=(1.-wetRoad)*(1.-poolRay);
   outgoingLight += diffuseColor.rgb * extra + gleam + bounce * (.13 + grazing*grazing)*oldSky;
 
+  ${weatherBounce}
   // Directional environment response without rendering a second camera.
   // This projects the shared weather field only. It cannot reflect unseen actors.
   #if defined(GRIME) || defined(WALL) || defined(ROOF) || defined(GROUND) || COUNTRY == 2
@@ -1323,19 +1330,7 @@ const LIGHT = /* glsl */`
     // Ground models retain their surface finish in the same light as their surroundings.
     outgoingLight+=shiny*shiny*(.11+.48*grazing)*(open*(1.-uNight)*vec3(.14,.17,.19)+fire*.35);
   #endif
-  #ifdef GLINT
-  { // Loose snow, running along the ground in the wind.
-    vec2 w = vec2(dot(vW.xz, vec2(.96, .28)), dot(vW.xz, vec2(-.28, .96)));
-    float run = texture2D(uDetail, vec2(w.x * .035 - uTime * .11, w.y * .24)).r * texture2D(uDetail, vec2(w.x * .02 - uTime * .07, w.y * .09 + .3)).r;
-    outgoingLight += (.14*uYear.z+1.8*uSky.w)*open * smoothstep(.27, .42, run) * (1. - smoothstep(.0, .5, abs(vW.y-uGrade))) * (vec3(.05, .06, .08) + extra * .06);
-    // Snow glitters where light falls on it. Which grains depends on where you stand.
-    vec2 cell = floor(vW.xz * 26.0), at = fract(vW.xz * 26.0) - .5;
-    float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-    float white = smoothstep(.22, .5, min(diffuseColor.r, diffuseColor.b));
-    float turn = pow(max(0.0, sin(h * 60.0 + (cameraPosition.x + cameraPosition.z) * .55)), 10.0);
-    outgoingLight += step(.962, h) * white * turn * step(dot(at, at), .06) * (outgoingLight * 2.2 + extra);
-  }
-  #endif
+  ${snowCrystals}
 }
 `;
 /**

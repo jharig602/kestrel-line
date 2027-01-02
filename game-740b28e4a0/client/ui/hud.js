@@ -148,7 +148,7 @@ export function makeHud(root, fieldKit) {
     el.prompt, el.act, el.out, el.feed, el.quick, el.net, el.waybill, steps.el);
   root.append(dom);
   bindHud(dom);
-  let W = 0, H = 0, lastSlow = 0;
+  let W = 0, H = 0, pixelRatio = 0, lastSlow = 0;
 
   const hud = {
     el: dom, dirty: true,
@@ -160,7 +160,7 @@ export function makeHud(root, fieldKit) {
     /** s: { view, pred, me, map, cursor, now, buttons, near, action, inv, hand, kg, fx, exits, blocked, debug, bagOpen } */
     draw(s) {
       const dpr = Math.min(devicePixelRatio || 1, 2);
-      if (W !== s.view.w || H !== s.view.h) { W = s.view.w; H = s.view.h; canvas.width = W * dpr; canvas.height = H * dpr; }
+      if (W !== s.view.w || H !== s.view.h || pixelRatio !== dpr) { pixelRatio=dpr; W = s.view.w; H = s.view.h; canvas.width = W * dpr; canvas.height = H * dpr; }
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
       if (s.mates.length || s.marks?.length) squadRings(g, s);
       places(g, s); sounds(g, s, touchLayout); damage(g, s, W, H); if (!s.bagOpen && !s.dead && (!s.down || s.floor) && !s.watching && !s.throws.active()) crosshair(g, s);
@@ -698,7 +698,11 @@ export function mapPlan(map, me, exits, tasks, k, bare = false, mates = [], magn
     }
     g.restore();
   }
-  if (!f.basement) drawGrid(g,map,{k,dx:0,dy:0},c.width,c.height,Math.max(11,Math.round(c.width/110)));
+  g.save();
+  const origin=g.getTransform();
+  g.resetTransform();
+  drawGrid(g,map,{k,dx:origin.e,dy:origin.f},c.width,c.height,Math.max(11,Math.round(c.width/110)));
+  g.restore();
   if (bare) {
     g.fillStyle = '#ffd36a'; g.textAlign = 'center'; g.font = `${k * 7}px Georgia, serif`;
     for (const q of map.zones) if (tasks.some((t) => t.zone === q.id)) g.fillText('★', (q.x0 + q.x1 + 1) / 2 * k, ((q.y0 + q.y1 + 1) / 2 + 2.5) * k);

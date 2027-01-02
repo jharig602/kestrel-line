@@ -44,6 +44,7 @@ if(uSettled.y>0. && outside>0.){
   kSlope=mix(kSlope,relief+vec2(seed-.5,snow.a-.5)*.135*fineView,depth);
   kRough=mix(kRough,.94-.19*tyre-.07*snow.a,depth);
   kPool*=1.-depth;
+  kSnowMass=mix(kSnowMass,1.,depth);
 }
 #endif
 `;
