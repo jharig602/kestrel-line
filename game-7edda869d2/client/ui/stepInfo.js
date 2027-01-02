@@ -1,7 +1,5 @@
 import {h} from './dom.js';
-import {icon} from './icons.js';
 import {stepFacts} from './stepFacts.js';
-import {showSite} from './journal.js';
 import {MAREN} from '../../shared/data/quests.js';
 import {trader} from '../../shared/data/traders.js';
 
@@ -26,14 +24,18 @@ export function stepInfo(q,g,p,inv){
       if(content)panel.append(h('div',{},h('strong',{},title),content,...extra));
     }
     const chart=h('div.step-chart');
-    if(f.site?.spot)showSite(chart,f.site);
+    if(f.site?.spot)import('./journal.js').then(m=>{if(chart.parentNode)m.showSite(chart,f.site);});
     add('Where',f.place,f.site?.spot&&chart);
     if(f.kind){
       const canvas=h('canvas',{width:200,height:150});
       add('What to look for',canvas,f.how);
       import('./stepPicture.js').then(m=>m.paintExample(canvas,f.kind));
     }else if(!f.site?.spot&&f.how)add('What to look for',f.how);
-    if(f.need)add('What you need',f.item?h('img',{src:icon(f.item),alt:''}):f.need,f.item&&f.need);
+    if(f.need){
+      const img=f.item&&h('img',{alt:''});
+      if(img)import('./icons.js').then(m=>{img.src=m.icon(f.item);});
+      add('What you need',img||f.need,img&&f.need);
+    }
     if(f.sources.length)add('Where it turns up',f.sources.map(s=>h('div',{},s.text)));
     add('When it counts',f.when);
     if(f.tip)add('Good to know · '+(q.side==='scav'?MAREN:trader(q.from)).name,f.tip);

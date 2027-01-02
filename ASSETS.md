@@ -15,6 +15,7 @@ The file register covers the game used by the root index, including currently en
 
 | File or folder | Source and content | Creator or AI | License | Sale | Action |
 | --- | --- | --- | --- | --- | --- |
+| `root/review/v271-tasks/*.jpg` | Four in-game screenshots for issue 129, generated test profiles | OpenAI ChatGPT (Codex), captures of existing game | unknown | unknown | HOLD |
 | `client/ui/{stepInfo,stepFacts,stepPicture,orderPanel,raidAtlas}.js`, `client/render/controls.js`, `test/taskGuide.mjs` | Step guides and miniature views of existing game models | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
 | `client/ui/{journal,menu}.js`, `client/signal.css` | Task navigation, map counts, trader filters and reviewed batch hand-ins using existing portraits | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
 | `shared/data/taskBatch.js`, `server/{quests,session}.js`, `test/taskBatch.mjs` | Reviewed delivery allocation and atomic quest settlement | OpenAI ChatGPT (Codex), changes only | unknown | unknown | HOLD |
@@ -487,6 +488,10 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 
 | File or folder | Source and content | Creator or AI | License | Sale | Action | Fingerprint |
 | --- | --- | --- | --- | --- | --- | --- |
+| `root/review/v271-tasks/desktop-details.jpg` | Game review screenshot | Kestrel Line | unknown | unknown | HOLD | `6b35c0024276200c` |
+| `root/review/v271-tasks/desktop-item.jpg` | Game review screenshot | Kestrel Line | unknown | unknown | HOLD | `e784d9baa8008496` |
+| `root/review/v271-tasks/desktop-tasks.jpg` | Game review screenshot | Kestrel Line | unknown | unknown | HOLD | `8b3ee662e8829308` |
+| `root/review/v271-tasks/phone-tasks.jpg` | Game review screenshot | Kestrel Line | unknown | unknown | HOLD | `1ee83985894a7e84` |
 | `client/recon/long/mall-levels.webp` | Lantern Arcades floor cutaways rendered from the district with tools/recon.js | OpenAI ChatGPT (Codex), existing materials under review | unknown | unknown | HOLD | `3dbd1ce92b137d88` |
 | `client/recon/long/mall.webp` | Lantern Arcades aerial survey rendered from the district with tools/recon.js | OpenAI ChatGPT (Codex), existing materials under review | unknown | unknown | HOLD | `d7ee4344dada0c44` |
 | `client/recon/long/tram-levels.webp` | Tram Depot floor cutaways rendered from the district with tools/recon.js | OpenAI ChatGPT (Codex), existing materials under review | unknown | unknown | HOLD | `ecddd41f813feed9` |
@@ -630,7 +635,7 @@ Each code wildcard covers one directory only. The fingerprint covers relative na
 | `client/*.js` | Application, input, audio, score, settings and generated effects. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `0c6eafa918e067dd` |
 | `client/*.css` | Interface styles, gradients, scene and font references. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `4cd38262dff5e9f8` |
 | `client/render/*.js` | Geometry, characters, materials, scenes, shaders and procedural art. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `95d2376a14173deb` |
-| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `e8f27313f2003a6c` |
+| `client/ui/*.js` | Code-drawn models, visual components, icons, HUD and dialogue. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `bfc1fc17285e7304` |
 | `debug/*.js` | Game diagnostics and test scenes. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `02917a50748f9b88` |
 | `server/*.js` | Game server, raid, market, progression and task code. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `d29a4b9a7574d3ad` |
 | `server/ai/*.js` | Game AI library. Kestrel Line project, earlier source unknown | unknown | unknown | unknown | HOLD | `3a9aa64b8088b8dd` |
