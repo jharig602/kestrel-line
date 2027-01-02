@@ -8,10 +8,10 @@ const {clamp,damp,smoothstep}=THREE.MathUtils;
 const old=new THREE.Quaternion(),undo=new THREE.Quaternion();
 
 export function carryMotion(){
-  let ready=false,heading=0,x=0,y=0,forward=0,side=0,turn=0,load=0,pack;
+  let ready=false,heading=0,x=0,y=0,forward=0,side=0,turn=0,load=0,pack,settle=0;
   return (p,a,dt,active,vx,vy,chest,head,gun)=>{
     if(!active || dt<=0 || dt>.20){
-      ready=false;side=turn=forward=0;
+      ready=false;side=turn=forward=settle=0;
       return;
     }
     if(pack!==p.look?.[5]){
@@ -39,8 +39,13 @@ export function carryMotion(){
     const swing=free*(1-.57*load)*(1-still);
     const scan=(1-smoothstep(Math.abs(yaw),.04,.31))*still*free*Math.sin(.89*p.age)*smoothstep(Math.sin(.52*p.age),.25,.87);
     const glance=still*free*smoothstep(Math.cos(.32*p.age),.965,.999);
-    const bank=(side+.09*turn)*free;
-    const drive=(forward+load*(.016+.031*(1-still)))*free;
+    // Bank into a curving run. On braking the torso checks first and
+    // the load settles a fraction later, with less travel on a raised gun.
+    const corner=clamp(turn*speed*.042,-.085,.085);
+    const bank=clamp(side+.09*turn+corner,-.18,.18)*free;
+    const brake=Math.max(0,-forward);
+    settle=damp(settle,brake*(.24+.33*load),12-4*load,dt);
+    const drive=(forward+settle+load*(.016+.031*(1-still)))*free;
     const trail=turn*.28*free+.043*Math.sin(p.walk)*swing;
     old.copy(chest.quaternion);
     chest.rotation.z-=drive;
@@ -49,6 +54,7 @@ export function carryMotion(){
     head.rotation.y+=.173*scan-trail-.13*turn*free;
     head.rotation.z+=drive-.17*glance;
     head.rotation.x-=bank*.7;
+    head.rotation.z-=settle*.42*free;
     // Hold the solved gun matrix in body space. Both hands are solved
     // immediately afterwards against the corrected grip locations.
     undo.copy(chest.quaternion).invert().multiply(old);

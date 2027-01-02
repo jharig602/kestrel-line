@@ -423,7 +423,7 @@ export function makeView(canvas) {
   let toll=null;
   view.setToll=site=>{
     if(toll){scene.remove(toll);toll.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});toll=null;}
-    if(site&&view.level){toll=tollPost(view.level.map,site);scene.add(toll);}
+    if(site&&view.level){toll=tollPost(view.level.map,site,view.level.floors[0].lamp);scene.add(toll);}
   };
   view.unload = () => {
     view.setToll(null);

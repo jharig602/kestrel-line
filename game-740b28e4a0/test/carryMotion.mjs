@@ -37,3 +37,37 @@ function pose(pack){
 }
 assert(pose('bag-portage')<pose('bag-sling')*.7);
 console.log('Weight, braking, heading wrap, gesture exclusion and unchanged gun transform passed.');
+
+// Exercise the real interpolation-to-skeleton path, including a remote
+// actor whose last velocity and sprint flags outlive its last position.
+const {initPeople,makePerson}=await import('../client/render/people.js');
+const {STANCE}=await import('../shared/sim/actor.js');
+initPeople([0,0]);
+for(const hz of [30,60,120]){
+  for(const kind of ['player','contractor','scav']){
+    const who=makePerson(new THREE.Scene(),[1,kind,'carbine-line',null,null,'bag-portage',null,2,[],3],{me:kind==='player'});
+    const a={x:0,y:0,z:0,stance:STANCE.STAND,alive:true,perception:2,aim:0,vx:0,vy:0};
+    const chest=who.mesh.skeleton.bones[1],frame=()=>who.update(a,1/hz);
+    for(let i=0;i<hz;i++)frame();
+    a.vx=5;a.sprinting=true;
+    let push=0;
+    for(let i=0;i<hz;i++){
+      a.x+=a.vx/hz;frame();
+      push=Math.max(push,-chest.rotation.z-who.lean);
+    }
+    assert(push>.085&&push<.19,kind+' acceleration '+push+' at '+hz);
+    assert(who.carry>.99);
+    const phase=who.walk;
+    let brake=0;
+    for(let i=0;i<hz;i++){
+      frame();
+      brake=Math.max(brake,chest.rotation.z+who.lean);
+    }
+    assert(brake>.02&&brake<.11,kind+' braking '+brake+' at '+hz);
+    assert(who.carry<.001&&who.walk===phase,'held sprint settles without extra footsteps');
+    a.x+=40;frame();
+    assert(Math.abs(chest.rotation.z+who.lean)<1e-6,'no false inertia from teleport');
+    who.remove();
+  }
+}
+console.log('Player and remote start, stop, held sprint and warp at 30/60/120 Hz passed.');

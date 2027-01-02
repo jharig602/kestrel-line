@@ -1092,14 +1092,19 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
     const walking = !studio && !climb && !sensed && a.alive !== false && a.stance !== STANCE.PRONE;
     let vx = a.vx || 0, vy = a.vy || 0;
     let speed = Math.hypot(vx, vy), distance = walking ? 0 : speed * dt;
+    let continuous = false;
     if (walking && travel.ready && travel.floor === a.z && dt > 0 && dt < .25) {
       const dx = a.x - travel.x, dy = a.y - travel.y, d = Math.hypot(dx, dy);
       if (d <= Math.max(.08, dt * 7)) {
+        continuous = true;
         distance = d;
         speed = damp(travel.speed, d / dt, 22, dt);
-        // Preserve the heading while a held frame's free boot settles.
-        vx = d > 1e-6 ? dx : travel.vx;
-        vy = d > 1e-6 ? dy : travel.vy;
+        // Use rendered velocity in m/s, not per-frame displacement. The
+        // inertia rig needs the same speed on 30 Hz phones and 120 Hz PCs.
+        // Keep the last heading during braking, decaying both components.
+        const scale = speed / (d > 1e-6 ? d : travel.speed || 1);
+        vx = (d > 1e-6 ? dx : travel.vx) * scale;
+        vy = (d > 1e-6 ? dy : travel.vy) * scale;
       }
     }
     travel.ready = walking;
@@ -1263,7 +1268,10 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
 
     // Settle the shoulder before aiming. Ease the transition out of sprint
     // and roll the action toward the player for reloads.
-    p.carry = damp(p.carry || 0, a.sprinting ? 1 : 0, 13, dt);
+    // A snapshot held at a corner may still report sprint. Settle the
+    // rifle with the actual stop instead of freezing it across the chest.
+    const running = a.sprinting ? (walking ? ease(.2,2.1,speed) : 1) : 0;
+    p.carry = damp(p.carry || 0, running, 13, dt);
     p.shoulder = damp(p.shoulder || 0, extra.ads && !action && !extra.reload && !a.sprinting ? 1 : 0, 16, dt);
 
     const sprint=p.carry, sway=Math.sin(p.walk*2)*.018*go*(1-p.shoulder*.8);
@@ -1311,7 +1319,7 @@ export function makePerson(scene, look, { me = false, studio = null } = {}) {
       }
     }
 
-    carry(p,a,dt,supported && !extra.reload && !p.fall && Math.abs(peek)<.01,vx,vy,chest,head,gun);
+    carry(p,a,dt,continuous && supported && !extra.reload && !p.fall && Math.abs(peek)<.01,vx,vy,chest,head,gun);
     body.rotation.set(0, 0, -p.prone * 1.42); body.position.set(-p.prone * 0.75, p.prone * 0.2, 0);
     if (p.prone > 0.02) {
       gun.rotation.z += p.prone * 1.36; gun.position.y += p.prone * 0.12; head.rotation.z += p.prone * 0.9;
