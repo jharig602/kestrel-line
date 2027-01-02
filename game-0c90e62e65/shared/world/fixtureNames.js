@@ -2,11 +2,11 @@
 // and searching it says so (shared/world/furniture.js).
 export const roles={
   pew:{
-    'mall/cinema':'Lantern cinema seat',
+    'mall/cinema':'Cinema seating',
     'mall/west':'West gallery bench',
-    'mall/east':'East gallery bench',
-    'mall/north':'North entrance bench',
-    'mall/south':'South entrance bench',
+    'mall/east':'West gallery bench',
+    'mall/north':'Depot bench',
+    'mall/south':'Depot bench',
     'tram/tram-2':'Depot bench',
     'tram/tram-4':'Depot bench',
     'tram/tram-6':'Depot bench',
@@ -24,7 +24,7 @@ export const roles={
   },
   machine:{
     'mall/iceplant':'Chiller workbench',
-    'mall/plough':'Plough workbench',
+    'mall/plough':'Depot workbench',
     'tram/paint':'Depot workbench',
     'tram/workshop':'Depot workbench',
     'tram/boiler':'Depot boiler',
@@ -113,7 +113,7 @@ export const roles={
     'mall/toyworks':'Toy parts drawers',
     'mall/vault':'Deposit boxes',
     'mall/cellar':'Goods shelving',
-    'mall/service':'Service shelves',
+    'mall/service':'Petrol station supplies',
     'mall/fuel':'Petrol station supplies',
     'mall/carpark':'Car boot',
     'mall/yard':'Delivery lorry',
@@ -225,8 +225,8 @@ export const roles={
     'tunnels/pump-hall-level-2':'Pressure gauges',
   },
   meal:{
-    'mall/cafe':'Café table',
-    'mall/foodcourt':'Food court table',
+    'mall/cafe':'Canteen table',
+    'mall/foodcourt':'Canteen table',
     'tram/canteen':'Canteen table',
     'freight/union':'Union canteen table',
     'freight/waiting':'Waiting room table',
@@ -250,7 +250,7 @@ export const roles={
     'relay/parachute':'Parachute storage rack',
   },
   plant:{
-    'mall/flowers':'Flower stand',
+    'mall/flowers':'Glasshouse planters',
     'mall/glasshouse':'Glasshouse planters',
     'blackpine/seed':'Seed storage bench',
     'blackpine/seed-level-2':'Germination bench',

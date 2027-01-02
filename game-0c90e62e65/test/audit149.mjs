@@ -134,5 +134,5 @@ for(const id of mapIds()){
  }
  console.log(id,'OK');
 }
-assert.deepEqual([starts,players,links,exits,pairs,boxes],[60,300,278,61,309,851]);
+assert.deepEqual([starts,players,links,exits,pairs,boxes],[66,330,290,66,334,946]);
 console.log({starts,players,links,exits,pairs,boxes,models,bushes});

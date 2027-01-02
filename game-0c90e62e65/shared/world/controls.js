@@ -138,7 +138,6 @@ export function raidMap(baseMap) {
   const floors=baseMap.floors.map(f=>({...f,walls:{...f.walls}}));
   const live={...baseMap,baseMap,floors,grid:floors[0].walls,fixtures:fixtures(baseMap),
     changed:new Set(),powerCuts:0,outage:null,revision:0};
-  if(baseMap.id==='mall')for(const d of live.fixtures.doors)if(d.key)setControl(live,d,true);
   return live;
 }
 

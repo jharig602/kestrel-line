@@ -46,7 +46,7 @@ for(const id of mapIds()){
   assert.ok(gain&&melt&&partial&&fall);
   console.log(id,{gain,melt,partial,fall});
 }
-assert.equal(outdoor,8);
+assert.equal(outdoor,9);
 const r=createRaid('checkpoint',42,{startDay:364,startMinute:1439.95});
 const messages=[],conn=id=>({id,send(m){if(m.t===S2C.WELCOME)messages.push(m);}});
 joinRaid(r,conn(1),'First',{profileId:'calendar'});

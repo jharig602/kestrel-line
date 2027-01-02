@@ -1,3 +1,4 @@
+import {lanternRoof} from './lantern.js';
 import {trimFor} from './districtArt.js';
 /**
  * What a building looks like from outside.
@@ -179,6 +180,7 @@ export function roof(map, b, which) {
       return {threshold:p.threshold,end:bits.frozen.length};
     });
   }
+  if(map.id==='mall'&&mine(110,76))lanternRoof(bits,high(110,76)+.04);
   return { skin, bits, vents, steel };
 }
 

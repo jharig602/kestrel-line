@@ -1,6 +1,7 @@
 // One field silhouette per throwable, shared between the inventory and
 // flight. Draw at the destination resolution, with no dependence on atlases.
 const finishes={
+ bottle:['#455646','#dc6a37','B',21],
  frag:['#59603a','#efa65c','FRG',31],pebble:['#697453','#ecbd6d','PBL',27],scree:['#424747','#de7242','SCR',35],
  smoke:['#bcc2b4','#488984','WHT',25],ruby:['#90343c','#e25353','RED',25],
  sapphire:['#304967','#568ae0','BLU',24],ochre:['#805328','#f4b444','OCH',23],
@@ -34,6 +35,14 @@ function stamp(g,kind){
   }
   function ring(x,y,r,w,c){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.stroke();}
   function line(pts,w,c){g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(const xy of pts)g.lineTo(...xy);g.stroke();}
+  if(kind==='bottle'){
+    plated(-20,-22,40,74,body,9);plated(-15,-29,30,23,body,9);
+    plated(-8,-47,16,26,body,4);plated(-10,-49,20,7,dark,2);
+    plated(-20,4,40,29,'#c2ac81',2);plated(-20,22,40,7,band,1);
+    line([[-6,17],[0,8],[6,17],[-6,17]],2,dark);
+    line([[-3,-47],[1,-56],[18,-53],[22,-40]],7,'#bdb6a0');
+    line([[-12,-12],[-12,0]],2,'#efeec7');return;
+  }
   if(kind==='whistler'){
     plated(-29,-38,58,79,dark,9);
     for(const y of [-34,27]){

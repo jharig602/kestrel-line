@@ -9,7 +9,7 @@ import { reserveAt, unlockReserve } from './reserves.js';
 import { visibleWear, wearSlots, wearEffect } from '../shared/items/lineSupply.js';
 import { equipmentDrain, treatmentFactor } from '../shared/items/outfit.js';
 import { zonesAt } from '../shared/world/floors.js';
-import { raidMap, doorSeconds } from '../shared/world/controls.js';
+import { raidMap, setControl, doorSeconds } from '../shared/world/controls.js';
 import { botDoors, controlError, switchControl } from './controls.js';
 import {sectorFor,inSector,entriesFor} from '../shared/world/sector.js';
 import {sectorNav} from '../shared/world/nav.js';
@@ -129,6 +129,7 @@ const NAMES = {
  */
 export function createRaid(mapId, seed = randomSeed(), opts = {}) {
   const map = raidMap(loadMap(mapId));
+  if(mapId==='mall')for(const d of map.fixtures.doors)if(d.key)setControl(map,d,true);
   const world = makeWorld({ map, seed });
   // Weasels come in when it has been going for a while. The clock everybody sees is what is left of it.
   const late = opts.late ? Math.round(makeRng(seed ^ 0x3a81c5).range(...RAID.LATE) * pace(map) * SIM.HZ) : 0;

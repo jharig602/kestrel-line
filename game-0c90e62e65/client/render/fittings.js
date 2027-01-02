@@ -1,3 +1,4 @@
+import {lanternFit} from './lantern.js';
 import {crossingRoom} from './crossingRooms.js';
 import {tradeStation} from './tradeStations.js';
 import {roomModel} from './roomModels.js';
@@ -15,6 +16,7 @@ const pair=[-1,1], iron='#283138', ash='#8a9496', pine='#a67b53', ivory='#dfdac0
 const paint=['#a0442d','#337070','#9a6738','#42576d','#755046'];
 
 export function fitting(b,f,map,index=0) {
+  if(map==='mall'&&lanternFit(b,f,index))return;
   if(f.model)return map==='checkpoint'&&!f.z?crossingRoom(b,f):roomModel(b,f);
   if(tradeStation(b,f,map,index))return;
   populate(b,f,map,index);

@@ -32,7 +32,7 @@ export const TRADERS = [
         '357-jacket','revolver-bison','smg-kite','carbine-basin','rifle-rampart','300-core',
         'smg-swift','shotgun-weir','carbine-summit','rifle-cirque','rifle-sleet','338-match','556-tip','57-core',
         'pistol-gilt','50-ball','50-hp','10mm-core','762x25-steel','smg-tug','carbine-slate','carbine-larch','shotgun-patrol','rig-quay','545-patrol','762-soft','carbine-spruce','rifle-heron','case-trunk', 'rifle-signal', 'carbine-switch', 'rifle-kestrel', 'rifle-drift', '9mm-steel', '545-hp'],
-      [4, 'rifle-boulder','rifle-gannet','50bmg-ball','50bmg-ap','300wm-ap','shotgun-thresher','12g-ap','20g-ap','68-ap','762-fire','rifle-ash','rifle-hail',
+      [4, 'g-bottle', 'rifle-boulder','rifle-gannet','50bmg-ball','50bmg-ap','300wm-ap','shotgun-thresher','12g-ap','20g-ap','68-ap','762-fire','rifle-ash','rifle-hail',
         'rifle-spire','rifle-anvil','338-ap','68-trace',
         'rifle-pike','rifle-breakwater','545-ap', '762-ap'],
     ],

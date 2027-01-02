@@ -20,6 +20,7 @@ import {refit,furniture,monument,containerSkins} from './specimen.js';
 import {gateAssembly} from './dockNine.js';
 import {cargo,bridgeTop,seatFreightStock} from './railPort.js';
 import {horizon} from './valley.js';
+import {lanternDetail} from './lantern.js';
 import {vehicle,signage,dockSignage,streetFurniture,crossingCanopies} from './crossingKit.js';
 import {inGallery,galleryDeck,galleryRails} from './gallery.js';
 import {equipment,lanternRink,exitBoard} from './outdoors.js';
@@ -111,7 +112,7 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
   const root = new THREE.Group();
   const disposables = [], canopies = [];
   const bare = thawed(map);
-  U.uRegionID.value=['','checkpoint','freight','mill','blackpine','resort','quarry','relay','tunnels','garrison','tram'].indexOf(map.id);
+  U.uRegionID.value=['','checkpoint','freight','mill','blackpine','resort','quarry','relay','tunnels','garrison','tram','mall'].indexOf(map.id);
   U.uTerrain.value = bare ? (['quarry','freight'].includes(map.id) ? 2 : 1) : 0;
   const level = { bare, map, root, personal:new Map(), floors: [], lanterns: [], mood: MOOD[map.light] || MOOD.dusk };
 
@@ -215,6 +216,10 @@ export function* levelSteps(map, exits = map.extracts, mobile = false) {
       }
       if(!z)for(const q of map.land?.cover||[])coverModel(props,q);
       if(!z)level.rail=express(map,props,mesh,skin,group,disposables);
+      if(map.id==='mall'){
+        lanternDetail(props,z);
+        if(!z)signage(props,mesh,skin,disposables,[['LANTERN   ARCADES',110,.12,31.65,13,1.2,'#294c49'],['ARCADE  HALT',110,.09,15.8,8,.82,'#324444']],false);
+      }
       if(!z&&map.land?.trams){
         tramHall(props,map);
         signage(props,mesh,skin,disposables,map.land.trams.map(t=>['TRAM  '+t.n,t.x+t.w/2,.14,t.y+t.h+.16,2.3,.42,'#5e2a25']),false);
@@ -1101,6 +1106,7 @@ function* furnish(map, z, { props, glass, fence, wild, contacts }) {
         props.limb([cx, 1.95, cy], [cx + dx, 1.95, cy + dy], 0.05, '#77828d');
       }
     } else if (m === MAT.LOW) {
+      if(!z&&map.id==='mall'&&((x>=107&&x<113&&y>=73&&y<79)||(y===33&&x>=37&&x<73)))continue;
       const start=props.p.length;
       const s=surfaceAt(map,cx,cy,z);
       props.profile=s==='wood'?[26,31,6]:s==='tile'?[22,29,7]:s==='metal'?[17,41,6]:[5,37,9];

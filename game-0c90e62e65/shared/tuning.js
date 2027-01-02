@@ -1402,3 +1402,4 @@ export const TRAIN = {
 };
 // A stop is an extra raid played without returning to the Bivouac.
 export const RIDE = { XP: .20, PREMIUM: .15, MAX_BONUS_LEGS: 3, PLATFORM: 6, CLEAR: 27 };
+export const FIRE_BOTTLE = { RADIUS:3, FUSE:.85, DRY:12, INDOORS:15, RAIN:5, SNOW:6, PRICE:14800 };

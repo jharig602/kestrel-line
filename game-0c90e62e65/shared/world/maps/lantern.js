@@ -74,12 +74,18 @@ export function lantern(meta) {
   for(const row of grounds)zone(row,0,0,0,!row[6]);
   zone(['gallery','Lantern Gallery',0,0,152,88],1,34,32);
   for(const [z,rooms] of floors.entries())for(const row of rooms)zone(row,z,34,z===2?74:32);
+  // Bound the named gallery objective to its west arm instead of the
+  // void above the rink. The contiguous deck still goes all the way round.
+  const gallery=zones.find(q=>q.id==='gallery');
+  Object.assign(gallery,{x0:74,x1:87,y0:32,y1:93});
   rect(88,60,44,32,(x,y)=>grid[1][y][x]='~');
   const room=id=>zones.find(q=>q.id===id);
   // Display windows and glass sidelights along the two shopping streets.
   for(const y of [70,82])for(const x of [38,45,57,69,76,135,143,149,160,169,180])
     for(let i=0;i<3;i++)grid[0][y][x+i]='g';
-  for(let x=39;x<69;x++)grid[0][32][x]='g';
+  for(let x=39;x<69;x++)if(x<60)grid[0][32][x]='g';
+  for(let x=37;x<73;x++)grid[0][33][x]='o';
+  rect(107,73,6,6,(x,y)=>grid[0][y][x]='o');
   for(const y of [38,47,56,65,86,94,103,112])for(const x of [34,186])for(let j=0;j<3;j++)grid[0][y+j][x]='g';
   function cut(x,y,z,way='h',width=3){
     for(let d=-1;d<width-1;d++){
@@ -99,6 +105,16 @@ export function lantern(meta) {
     const [x,y,z=0]={coach:[4,30],ring:[8,124],forest:[213,121],loop:[146,137],service:[38,114,2]}[g.id];
     reserve(x,y,z,3);return {...g,x:x+.5,y:y+.5,z,approach:g.name};
   });
+  const beacons=[
+    ['shunter','arcadeClock','Arcade Halt Clock',72,14,1],
+    ['bus','coachBoard','Coach Timetable',25,28,3],
+    ['lorry','dockScales','Parcel Scales',199,43,2],
+    ['tram','fareBox','Tram Ticket Machine',82,126,1],
+  ];
+  for(const [id,kind,name,x,y,W] of beacons){
+    rect(x,y,W,1,(i,j)=>grid[0][j][i]='v');
+    marks.push({id,kind,name,x,y,w:W,h:1,z:0,mat:11});
+  }
   const spawns=[[81,3,'West Signal','shunter'],[4,15,'Coach Lay-by','bus'],[162,3,'East Signal','shunter'],[213,36,'Goods Approach','lorry'],[110,146,'Tram Stop','tram'],[41,146,'Petrol Road','bus']].map(([x,y,name,mark],i)=>{
     reserve(x,y,0,3);return {id:'mall-'+i,name,mark,x:x+.5,y:y+.5,z:0,radius:1.5,featured:i===0};
   });
@@ -109,7 +125,12 @@ export function lantern(meta) {
   function fit(venue,kind,x,y,W,H,z=0){
     if(!clear(x,y,W,H,z))return false;
     rect(x,y,W,H,(i,j)=>grid[z][j][i]='o');
-    fittings.push({venue,kind,x,y,w:W,h:H,z,...(venue==='furniture'?{model:['sofa','dining','books','bed'][(x+y)%4]}:{})});return true;
+    if(venue==='carpark'||venue==='yard'){
+      rect(x,y,W,H,(i,j)=>grid[z][j][i]='v');
+      fittings.push({kind:venue==='yard'?'semi':(x+y)%3?'sedan':'saloon',motor:true,x,y,w:W,h:H,z,rev:x%2===0});
+      return true;
+    }
+    fittings.push({venue,kind:kind==='home'?'interior':kind,x,y,w:W,h:H,z,...(venue==='furniture'?{model:['sofa','dining','books','bed'][(x+y)%4]}:{})});return true;
   }
   // Search positions are authored before the common furniture / room loot pass.
   for(const q of zones){
@@ -136,7 +157,7 @@ export function lantern(meta) {
   }
   // Thirty seats in five banks and thirty cots under the west shops.
   for(let r=0;r<5;r++)for(let c=0;c<6;c++){
-    fit('cinema','pew',109+c*5+(c>=3?2:0),39+3*r,2,1,1);
+    fit('cinema','pew',108+c*4+(c>=3?14:0),39+3*r,1,1,1);
     fit('shelter','bunk',37+c*6,77+r*4,2,1,2);
   }
   for(let x=40;x<185;x+=10)if(x<87||x>133)fit(x<87?'west':'east','pew',x,74+(x/10%2)*4,3,1);
@@ -150,7 +171,7 @@ export function lantern(meta) {
   }
   for(const y of [50,59,68]){fit('yard','rack',195,y,14,4);grid[0][y+1][194]='C'}
   // Luggage left at the halt, parcels on the gallery and a few skate bags.
-  for(const [x,y,z,ch] of [[80,15,0,'L'],[140,15,0,'C'],[91,63,0,'L'],[128,87,0,'L'],[80,35,1,'C'],[100,84,1,'L'],[140,89,1,'L'],[116,114,2,'T'],[89,43,1,'T']])
+  for(const [x,y,z,ch] of [[80,15,0,'L'],[140,15,0,'C'],[91,63,0,'L'],[128,87,0,'L'],[80,35,1,'C'],[100,84,1,'L'],[140,89,1,'L'],[116,114,2,'T'],[89,43,1,'T'],[40,114,2,'L'],[92,87,0,'C']])
     if(clear(x,y,1,1,z))grid[z][y][x]=ch;
   for(const x of [21,28,190,216])for(const y of [34,46,58,88,103,116])
     if(clear(x-1,y-1,3,3,0))grid[0][y][x]='t';

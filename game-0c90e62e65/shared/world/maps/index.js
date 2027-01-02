@@ -59,6 +59,12 @@ export function loadMap(id){
     const locker=map.containers.find(c=>!c.z&&Math.floor(c.x)===x&&Math.floor(c.y)===y);
     if(locker){locker.rations=true;locker.name='Provisions Locker'}
   }
+  // Clear two trunks at the end of the northern siding after scattering so
+  // no existing spawn, loot, terrain or tree sequence moves elsewhere.
+  if(id==='checkpoint')for(const [x,y] of [[229,7],[235,9]]){
+    const i=y*map.w+x;
+    if(f.walls.cells[i]===MAT.TREE)f.walls.cells[i]=MAT.OPEN;
+  }
   installBorder(map);
   plantBrush(map);
   installWalls(map);

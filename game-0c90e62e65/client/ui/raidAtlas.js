@@ -95,6 +95,16 @@ function draw(g,w,h,cam,chart,map,z,me,exits,route,tasks,mates,zoom,names,board,
   const small=w<640||h<400, size=small?11:13;
   const sector=me?.sector||board?.sector;
   g.clearRect(0,0,w,h);
+  if(!z)for(const line of [map.land?.railway,map.land?.tramway])if(line){
+    const a=screen(line.from),b=screen(line.to),p=screen(line.stop);
+    g.save();
+    g.strokeStyle='#19262ac4';g.lineWidth=Math.max(2,k*1.35);
+    g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+    g.lineWidth=Math.max(1,k*.62);g.strokeStyle='#cbd6d1ba';
+    g.setLineDash([Math.max(2,k*.25),Math.max(2,k*.6)]);g.stroke();
+    g.fillStyle='#eaba74';g.fillRect(p.x-4*k,p.y-1,8*k,2);
+    g.restore();
+  }
   const badges=highlights(g,areas,cam,z,overview,sector,w,h);
   if(route){
     g.save();g.translate(dx,dy);drawWalk(g,route,z,k,6/k);g.restore();

@@ -245,8 +245,8 @@ export function drawThrows(g,s,effects) {
   if(!effects) return;
   const {view}=s;
   for(const p of effects.items) {
-    if(p.z!==s.me.z || p.age>=GRENADES[p.kind].fuse+GRENADES[p.kind].life) continue;
-    const spec=GRENADES[p.kind], t=p.age-spec.fuse;
+    if(p.z!==s.me.z || p.age>=GRENADES[p.kind].fuse+(p.life??GRENADES[p.kind].life)) continue;
+    const spec=p.life?{...GRENADES[p.kind],life:p.life}:GRENADES[p.kind], t=p.age-spec.fuse;
     const [x,y]=view.project(p.x,p.y,p.z,p.up);
     const unit=Math.abs(view.project(p.x+1,p.y,p.z,p.up)[0]-x);
     g.save(); g.translate(x,y);

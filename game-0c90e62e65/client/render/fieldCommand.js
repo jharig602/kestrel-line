@@ -107,6 +107,19 @@ export function commandCoat(b,{leader,coat}){
     b.box(-.038,.857,.179,.054,.15,.036,leather);
     b.bar([-.038,.893,.212],[-.038,.916,.212],.033,black);
     b.bar([-.072,.91,.213],[0,.91,.213],.017,brass);
+  }else if(leader==='floorwalker'){
+    // A draped measuring tape, brass pea whistle, and the split tails.
+    for(const sign of pair){
+      const z=sign*.128;
+      b.bar([.042,1.41,z],[.184,1.23,z],.027,'#e0bb70');
+      b.box(.186,1.087,z,.013,.167,.027,'#e0bb70');
+      for(let i=0;i<7;i++)b.box(.194,1.13+.018*i,z,.005,.004,.013,black);
+      b.bar([.117,1.365,z],[.201,1.26,0],.006,brass);
+    }
+    b.box(.204,1.236,0,.041,.037,.059,brass);
+    b.bar([.219,1.25,0],[.24,1.265,0],.016,brass);
+    b.bone=0;
+    for(const s of pair)b.box(-.157,.54,s*.094,.062,.388,.157,coat,s*.093);
   }else if(leader==='switcher'){
     for(const sign of pair){
       const z=sign*.171;

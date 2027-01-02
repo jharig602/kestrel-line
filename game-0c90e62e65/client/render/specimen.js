@@ -25,6 +25,7 @@ export const furniture={
 };
 export const monument={
   bronzeHawk:[9,32,18],surveyCoach:[22,42,19],gateCistern:[5,45,18],
+  arcadeClock:[17,28,8],coachBoard:[17,29,8],dockScales:[16,39,14],fareBox:[22,34,7],
   'tram-board':[9,29,13],'paint-rig':[18,48,15],'turning-lathe':[18,48,15],'old-clock':[9,29,13],'sand-hopper':[18,48,15],'coal-heap':[9,29,13],
   fieldWard:[22,36,20],datumStone:[9,29,13],gateLorry:[18,48,15],
   lorry:[18,48,15],bus:[22,42,19],shrine:[9,29,13],watertower:[5,45,18],

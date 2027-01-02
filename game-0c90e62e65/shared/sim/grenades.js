@@ -1,9 +1,9 @@
 import { headsetOf } from '../items/headsets.js';
 import { wearEffect } from '../items/lineSupply.js';
-import { SIM } from '../tuning.js';
+import { FIRE_BOTTLE as FIRE, SIM } from '../tuning.js';
 import { GRENADES, throwKinds, effectOf, trajectory, along, cloudRadius, obscured } from './throws.js';
 import { consume, carriedGrids } from '../items/inventory.js';
-import { wallsOf } from '../world/floors.js';
+import { wallsOf, indoors } from '../world/floors.js';
 import { castRay, lineOfSight } from './grid.js';
 import { makeSound, NOISE, CONTACT, landingSound } from './sound.js';
 import { damagePart } from './health.js';
@@ -53,6 +53,10 @@ function burst(raid,g,practice,pulse=false) {
   }
 }
 
+export function fireLife(sheltered,{rain=0,snow=0}={}) {
+  if(sheltered)return FIRE.INDOORS;
+  return FIRE.DRY-Math.min(1,Math.max(rain,snow))*(FIRE.DRY-(rain>snow?FIRE.RAIN:FIRE.SNOW));
+}
 export function stepThrows(raid,practice) {
   const {world}=raid;
   if (!world.thrown?.length && !world.resolvingFlash) return;
@@ -76,7 +80,12 @@ export function stepThrows(raid,practice) {
     const since=g.age-GRENADES[g.kind].fuse;
     if (since<0) continue;
     const effect=effectOf(g.kind);
-    if(since>=GRENADES[g.kind].life)continue;
+    if(g.kind==='bottle' && g.life==null) {
+      const f=world.map.floors[g.z];
+      const inside=f.basement||indoors(f,g.x,g.y,f.w);
+      g.life=fireLife(inside,raid.murk?.look(world.tick*SIM.DT,raid.squallEnd));
+    }
+    if(since>=(g.life??GRENADES[g.kind].life))continue;
     if(!g.burst){
       g.burst=true;g.next=world.tick;
       burst(raid,g,practice);
@@ -96,7 +105,7 @@ export function stepThrows(raid,practice) {
     }
     if (effect==='smoke' && cloudRadius(since)>0) clouds.push({ x:g.x,y:g.y,z:g.z,radius:cloudRadius(since) });
   }
-  world.thrown=world.thrown.filter(g=>g.age<GRENADES[g.kind].fuse+GRENADES[g.kind].life);
+  world.thrown=world.thrown.filter(g=>g.age<GRENADES[g.kind].fuse+(g.life??GRENADES[g.kind].life));
   for (const a of world.actors.values()) {
     a.clouds=clouds;
     if (a.dazzled>0) {
@@ -116,7 +125,7 @@ export function throwView(world,me) {
     const p=along(g,g.age/g.flight);
     if (Math.hypot(p.x-me.x,p.y-me.y)>40 || !lineOfSight(grid,me.x,me.y,p.x,p.y)) continue;
     if (effectOf(g.kind)!=='smoke' && obscured(me,p,me.clouds)) continue;
-    items.push({ ...p,...(g.tool?{tool:g.tool}:{}),kind:g.kind,age:g.age });
+    items.push({ ...p,...(g.tool?{tool:g.tool}:{}),kind:g.kind,age:g.age,...(g.life?{life:g.life}:{}) });
   }
   return items.length || me.dazzled ? {items,flash:me.dazzled || 0} : null;
 }

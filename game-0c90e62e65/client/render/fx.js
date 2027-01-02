@@ -13,6 +13,7 @@ import { precipitation } from './precipitation.js';
 
 import { THREE, U, FLASHES, FLOOR_H } from './surface.js';
 import { blobTexture, splatTexture, printTexture } from './paint.js';
+import { GRENADES } from '../../shared/sim/throws.js';
 import { MAT } from '../../shared/sim/materials.js';
 import { EVENT } from '../../shared/net/protocol.js';
 
@@ -242,6 +243,7 @@ export function makeFx(scene,mobile=false) {
       }
       line.count = c; line.instanceMatrix.needsUpdate = true; if (line.instanceColor) line.instanceColor.needsUpdate = true;
 
+      for(const light of U.uFlash.value)if(light.w===1)light.z=0;
       flashes.forEach((f, i) => {
         // Even a frame longer than the flash must display the initial burst.
         if (!f.fresh) f.t = Math.max(0, f.t - dt);
@@ -251,6 +253,11 @@ export function makeFx(scene,mobile=false) {
         U.uFlash.value[i].set(f.s.position.x, f.s.position.z, Math.max(U.uFlash.value[i].z * Math.exp(-dt * 27), k * .95 * (f.power || 0)), 0);
         if (!k && U.uFlash.value[i].z < 0.01) U.uFlash.value[i].z = 0;
       });
+      for(const p of fx.burnSites||[]) {
+        if(p.z!==fx.storey||p.kind!=='bottle'||p.age<GRENADES.bottle.fuse)continue;
+        const light=U.uFlash.value.find(q=>q.z===0);
+        if(light)light.set(p.x,p.y,.54+.055*Math.sin(p.age*12)+.03*Math.sin(p.age*23),1);
+      }
     },
   };
   return fx;

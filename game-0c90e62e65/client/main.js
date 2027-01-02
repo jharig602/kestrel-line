@@ -1329,6 +1329,7 @@ function renderOnce(now) {
   }
   // What night vision strengthens is the light in the picture. Who is in it is still the server's to say.
   me.gear = eyes ? null : game.inv?.equip; if (eyes) me.nvg = false;
+  view.fx.burnSites=grenades?.items;
   me.clouds ??= visibleClouds(grenades);
   if (game.tracks?.length) ageTracks(game.tracks, now); view.tracks = game.tracks || [];
   if(!training)railwayUI.draw(view,Math.max(0,game.total-pred.ticksLeft)*SIM.DT,covered()||game.dead||game.down||game.result);

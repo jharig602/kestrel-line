@@ -3,6 +3,7 @@
 import { itemDef, makeItem } from '../shared/items/registry.js';
 
 export const itemWeights = {
+  'g-bottle':.28,
   'l-goldbar':.55, 'l-crypto':.68, 'l-circuit':1.4, 'l-whistle':1.25,
   'l-motor':1.4, 'med-surgery':1.3, 'med-defib':.8, 'med-stim':1.2,
   'rig-bulwark':.26, 'helm-warden':.38, 'bag-freight':.5, 'bag-portage':.35,

@@ -1,3 +1,4 @@
+import {FIRE_BOTTLE} from '../tuning.js';
 import { supply } from '../items/lineSupply.js';
 // Shared by the aiming guide, practice yard and authoritative raid.
 import { clamp } from '../core/mathx.js';
@@ -6,6 +7,7 @@ import { wallsOf } from '../world/floors.js';
 
 export const TYPES = ['frag', 'smoke', 'flash'];
 export const GRENADES = {
+  bottle: {name:'Fire bottle',effect:'fire',colour:'#ec7b33',fuse:FIRE_BOTTLE.FUSE,radius:FIRE_BOTTLE.RADIUS,life:FIRE_BOTTLE.DRY},
   frag:  { name:'Frag',  colour:'#ff9554', fuse:1.8, radius:5, life:.85 },
   smoke: { name:'Smoke', colour:'#86ddd1', fuse:1.1, radius:3.5, life:12 },
   flash: { name:'Flash', colour:'#ffdc70', fuse:1.35, radius:8, life:.55 },

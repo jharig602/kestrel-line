@@ -98,6 +98,18 @@ export function express(map,b,mesh,skin,group,dispose){
     const node=new THREE.Group();
     for(const [i,model] of builders.entries()){
       const mat=skin(i?{emissive:'#d79945',emissiveIntensity:.87}:{},{grime:!i});
+      // Only expose a moving coach between the mouths of the cutting. The
+      // distant stock must never pass through scenery beyond this platform.
+      if(!stationary){
+        const prepare=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+        mat.customProgramCacheKey=()=>key+'-express';
+        mat.onBeforeCompile=s=>{
+          prepare(s);
+          s.uniforms.railLimits={value:new THREE.Vector2(rail.from.x<=1?-80:rail.from.x,rail.to.x>=map.w?map.w+80:rail.to.x)};
+          s.fragmentShader='uniform vec2 railLimits;\n'+s.fragmentShader.replace('#include <alphatest_fragment>',
+            '#include <alphatest_fragment>\nif(vW.x<railLimits.x||vW.x>railLimits.y) discard;');
+        };
+      }
       const m=new THREE.Mesh(model.build(),mat);
       m.castShadow=!i;m.receiveShadow=true;
       node.add(m);dispose.push(m.geometry,mat);
@@ -105,11 +117,11 @@ export function express(map,b,mesh,skin,group,dispose){
     node.visible=stationary;
     group.add(node);
     if(stationary)node.position.set(tram.stop.x,heightAt(map,tram.stop.x,tram.stop.y),tram.stop.y);
-    else cars.push({node,dx});
+    else {node.position.x=-80;cars.push({node,dx:dx*rail.direction});}
   }
   function lay(q,local){
     const {x,y}=q.stop,s=q.side;
-    const onExisting=(!local&&['freight','tunnels','mall'].includes(map.id));
+    const onExisting=!local&&map.id==='mall';
     for(let i=q.from.x;i<q.to.x;i++){
       if(!onExisting){
         b.box(i+.5,.005,y,1,.025,2.91,'#534e48');
@@ -178,15 +190,19 @@ export function express(map,b,mesh,skin,group,dispose){
     const d=train?trainAt(t-train.start):null;
     spray.visible=d!==null;
     if(d===null){for(const c of cars)c.node.visible=false;return;}
-    const {x,y}=rail.stop,X=x+d*(d<=0?x-rail.from.x+29:rail.to.x-x+51);
+    const {x,y}=rail.stop,dir=rail.direction;
+    const X=x+d*dir*(d<=0?(dir===1?x-rail.from.x:rail.to.x-x)+29:(dir===1?rail.to.x-x:x-rail.from.x)+51);
     for(const {node,dx} of cars){
       const u=X+dx;
-      node.visible=true;
+      node.visible=u+9>rail.from.x&&u-9<rail.to.x;
+      for(const m of node.children)m.castShadow=node.visible&&u-9>=rail.from.x&&u+9<=rail.to.x;
       node.position.set(u,heightAt(map,u,y),y);
-      node.rotation.z=Math.atan((heightAt(map,u+8,y)-heightAt(map,u-8,y))/16);
+      node.rotation.set(0,dir<0?Math.PI:0,dir*Math.atan((heightAt(map,u+8,y)-heightAt(map,u-8,y))/16));
     }
     const engine=cars[0].node;
+    spray.visible=engine.position.x>rail.from.x&&engine.position.x<rail.to.x;
     spray.position.copy(engine.position);
+    spray.rotation.copy(engine.rotation);
     for(let j=0;j<48;j++){
       const i=j*3,k=j%2?1:-1,f=(j*.713+t*(j<15?.65:2.1))%1;
       if(j<15){

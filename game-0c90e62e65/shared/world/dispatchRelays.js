@@ -40,7 +40,7 @@ export function relayStations(world){
   for(const room of map.zones){
     // A mission's own name for a building is the same rooms again. Nor in a building a boss may be in.
     // And on a wall, not on a boulder or a parked digger, which are as solid as brick to the grid.
-    if(room.id.startsWith('outer-')||room.openAir||guarded(room))continue;
+    if((map.id==='mall'&&room.id==='gallery')||room.id.startsWith('outer-')||room.openAir||guarded(room))continue;
     if(!map.floors[room.z||0])continue;
     const z=room.z||0,f=map.floors[z],w=f.w,g=f.walls.cells;
     const free=(x,y)=>g[y*w+x]===MAT.OPEN&&f.deck[y*w+x]===DECK.SOLID&&nav.main[indexOf(nav,x,y,z)];
