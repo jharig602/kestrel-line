@@ -9,7 +9,7 @@ import { CELL, loadingIcons } from './icons.js';
 import { modelKey } from './armory.js';
 import { artPending } from './lootArt.js';
 
-export function menuWarm(shelter) {
+export function menuWarm(shelter,clock=Date.now) {
   let working, selected, profile, icons, timer, idle, districtTimer, shelterTimer, cell, owner;
   const queued = new Map(), prepared = new Set();
   const active = () => !!profile && !document.hidden;
@@ -91,7 +91,7 @@ export function menuWarm(shelter) {
         if (!active()) return;
         // Fetch the controller and rigs without mounting actors or controls.
         Promise.all([import('./campWalk.js'), import('../render/campWalkers.js')]).catch(()=>{});
-        shelter.warm(profile).catch(()=>{}); // On failure, opening the camp retries.
+        shelter.warm(profile,clock()).catch(()=>{}); // On failure, opening the camp retries.
       }, 350);
     }
     if (profile === p) return;

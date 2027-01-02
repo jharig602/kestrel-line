@@ -66,7 +66,7 @@ export function firingLine({onRange,wrap,map,me,p,sq,ask,project,place,roaming})
     handling('beep');
     timer.disabled=true;
   }},'Start drill');
-  const solo=h('button.line-drill',{onclick:()=>onRange()},'Solo drills ›');
+  const solo=h('button.line-solo',{onclick:()=>onRange()},'Solo drills ›');
   const panel=h('div.line-panel',{hidden:true},tally,mag,timer,onRange&&solo,toggle);
   wrap.append(panel);
   const face=(distance,offset)=>[...targetPoint(distance,offset),p.stations.range>=2?.94:.83];

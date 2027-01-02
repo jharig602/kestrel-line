@@ -78,3 +78,49 @@ export function approach(w,d,grounds=false,range=0){
   g.computeVertexNormals();
   return g;
 }
+
+// Ground wear is anchored in world metres, with both fine and broad patches
+// under the snow. Scuffs follow the two access paths and the target trolleys.
+export function groundWear(material,range,cover){
+  material.customProgramCacheKey=()=> 'camp-ground-1';
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.bank={value:cover};
+    shader.uniforms.farStop={value:range?53:28};
+    shader.vertexShader='varying vec2 site;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nsite=vec2(position.x,-position.y);');
+    shader.fragmentShader=`varying vec2 site;
+      uniform float bank,farStop;
+      float grit(vec2 p){
+        vec3 a=fract(p.xyx*.1031);
+        a+=dot(a,a.yzx+33.33);
+        return fract((a.x+a.y)*a.z);
+      }
+      float drift(vec2 p){
+        vec2 a=floor(p),f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(grit(a),grit(a+vec2(1.,0.)),f.x),
+                   mix(grit(a+vec2(0.,1.)),grit(a+vec2(1.)),f.x),f.y);
+      }
+      float track(float x,float w){return 1.-smoothstep(0.,w,abs(x));}
+    `+shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      float x=site.x,z=site.y;
+      float grain=drift(site*14.3),dirt=drift(site*2.17)*.55+grain*.45;
+      float wash=drift(site*.29+vec2(dirt*.48));
+      float route=track(x+2.88+.22*sin(z),1.21)*(1.-smoothstep(-8.,-5.8,z))*smoothstep(-29.,-26.,z);
+      route=max(route,track(x+14.6+.18*sin(z),1.32)*smoothstep(-18.,-16.,z)*(1.-smoothstep(10.,12.,z)));
+      route=max(route,track(z-10.46+.28*sin(x*.64),1.1)*smoothstep(-16.,-14.,x)*(1.-smoothstep(-.85,1.5,x)));
+      route=max(route,track(z+16.5,1.1)*smoothstep(-16.,-14.,x)*(1.-smoothstep(-4.,-2.,x)));
+      float range=smoothstep(-31.,-29.,z)*(1.-smoothstep(-14.,-12.,z))*smoothstep(.2,2.,x)*(1.-smoothstep(farStop-2.,farStop,x));
+      float rail=max(track(x-9.,1.1),max(track(x-24.,1.04),track(x-49.,1.23)));
+      float drag=track(abs(z+14.85+.16*sin(.21*x))-.61,.17);
+      float wear=max(route,range*(.28*rail+.56*drag));
+      float bare=clamp(1.-bank+(wash-.5)*.63+.37*wear,0.,1.);
+      vec3 soil=mix(vec3(.088,.073,.056),vec3(.192,.201,.12),wash);
+      soil*=.5+dirt;
+      diffuseColor.rgb=mix(diffuseColor.rgb*(.83+.37*wash),soil,smoothstep(.08,.86,bare));
+      diffuseColor.rgb*=1.-wear*(.38+.47*grain);
+      diffuseColor.rgb+=vec3(.09,.105,.12)*max(0.,grain-.66);
+    `);
+  };
+}

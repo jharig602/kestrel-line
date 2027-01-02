@@ -1,5 +1,5 @@
 import {targetRows} from '../../shared/world/practiceYard.js';
-import {rangeCover} from './shelterYard.js';
+import {rangeCover,firingDeck} from './shelterYard.js';
 import {lineX,lineY} from '../../shared/camp.js';
 import {offset} from './shelterPlan.js';
 const pair=[-1,1], tau=2*Math.PI, ink='#142028', iron='#33414a', zinc='#8c9c9f',
@@ -72,7 +72,8 @@ function lane({box,bar,round,tube,lit,shine},level,grounds){
  const steel=level>0,moving=level===2;
  const line=x0+.31;
  if(grounds){
-  rangeCover({box,bar,round,lit,shine},level);
+  firingDeck({box,tube,round},level);
+  rangeCover({box,bar,round,lit,shine,tube},level);
   // Range furniture stays beyond the walking boundary and firing lanes.
   for(const [x,z] of [[-9.68,-22],[-9.68,-24],[-9.68,-26.4],[3,-9.75],[6.6,-9.75]]){
    for(const s of pair)box(x+s*.61,-.46,z,.14,.23,.83,iron);

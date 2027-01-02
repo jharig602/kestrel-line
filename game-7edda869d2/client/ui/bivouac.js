@@ -378,7 +378,7 @@ export function bivouac(p, state, want, onRange, gunsmith, care, now, shelter, p
       cabin(canvas,levels,state.station,p);
       startWalk().catch(error=>console.warn('Walking is unavailable',error));
     };
-    shelter(canvas,p,basis=>{if(version===generation)projection=basis;}).then(async points=>{
+    shelter(canvas,p,basis=>{if(version===generation)projection=basis;},now()).then(async points=>{
       if(version!==generation || !root.isConnected)return;
       if(!points){fallback();return;}
       illustrated=false;

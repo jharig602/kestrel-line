@@ -16,11 +16,21 @@ export function yardPieces(level){
   });
 }
 
-export function rangeCover({box,bar,round,lit,shine},level){
+export function rangeCover({box,bar,round,lit,shine,tube},level){
   const rng=makeRng(771);
   for(const {x,z,w,d,kind} of yardPieces(level)){
     if(kind==='n'||kind==='t')continue; // terrain and Wild handle the tree line
     if(kind==='o'){
+      if(z>-20 && x<5){
+        for(let j=0;j<5;j++){
+          const u=x+(j%3-1)*.727,v=z+(j>2?.39:-.35);
+          tube(u,-.46,v,.334,.94,j%2?rust:'#597273');
+          for(const h of [-.4,-.15,.19,.434])tube(u,h,v,.349,.044,steel);
+          tube(u,.48,v,.328,.036,'#bcc7c6');
+          tube(u+.16,.516,v,.049,.025,steel);
+        }
+        continue;
+      }
       // Two skids of banded pine cases, stencilled ends and a patch of powder.
       for(const s of sides){
         const u=x+s*.733, top=s<0?.31:.18;
@@ -32,7 +42,10 @@ export function rangeCover({box,bar,round,lit,shine},level){
           box(u,top+.061,z+a*.72,1.42,.048,.115,'#bea073');
         }
         box(u,top-.26,z+.905,.32,.16,.019,'#ece0bd');
-        round(u+.15,top+.09,z-.42,.55,.083,.49,snow,.24);
+        for(let j=0;j<3;j++){
+          const spread=rng.range(.24,.51);
+          round(u+rng.range(-.19,.19),top+.071,z-.51+j*.34,spread,.048,.35,snow,rng.range(-.43,.43));
+        }
       }
     }else if(kind==='w'){
       const back=d>3, height=back?2.56:1.67;
@@ -98,5 +111,38 @@ export function rangeCover({box,bar,round,lit,shine},level){
         round(x,-.55,v,1.4,rng.range(.71,1.71),1.31,snow);
       }
     }
+  }
+}
+
+// Flush steel standing plates, boundary stakes and spent casings. No new
+// raised obstacles in the walking aisle or across the downrange corridors.
+export function firingDeck({box,tube,round},level){
+  const rng=makeRng(271),end=level?51:26;
+  box(-2.99,-.474,-21.5,1.1,.068,10.54,'#35424a');
+  for(let j=0;j<6;j++)box(-2.98,-.404,-25.875+j*1.75,.98,.012,1.719,'#58636a');
+  for(let j=0;j<12;j++)for(const x of [-4.99,-4]){
+    const z=-27.49+j;
+    box(x,-.474,z,.989,.074,.987,rng.pick(['#556369','#495962','#68777b']));
+    for(const a of sides)for(const b of sides)tube(x+a*.417,-.4,z+b*.417,.028,.01,'#afbdc1');
+    for(const s of sides)box(x,-.401,z+s*.431,.78,.008,.035,'#79878b');
+  }
+  for(const side of sides){
+    for(let x=.55;x<end;x+=2.6){
+      const z=-21.5+side*9.62;
+      box(x,-.44,z,1.61,.047,.105,'#a55932');
+      box(x-.73,-.445,z,.155,.063,.14,'#ffb353');
+    }
+    // Brush gathered on the cut edges of the range.
+    for(let j=0;j<Math.floor(end*1.7);j++){
+      const x=rng.range(.3,end),z=-21.5+side*rng.range(9.79,11.23);
+      for(let n=0;n<3;n++){
+        const s=rng.range(.07,.21);
+        round(x+rng.range(-.41,.41),-.456,z+rng.range(-.3,.3),s,s*.75,s*.83,rng.pick(['#8f938e','#a1b1b3','#606c6b']));
+      }
+    }
+  }
+  for(let i=0;i<95;i++){
+    const x=rng.range(-.25,.71),z=rng.range(-24.99,-18.14);
+    box(x,-.444,z,.079,.031,.031,rng.pick(['#d5aa58','#967345','#e2b868']),rng.range(-3,3));
   }
 }

@@ -1,9 +1,11 @@
+import {rangeSky} from '../rangeWeather.js';
+import {surfaceClimate} from '../accumulation.js';
 import {yardPieces} from './shelterYard.js';
 import { anchors } from './shelterTiers.js';
 import {rooms} from './shelterRooms.js';
-import {approach} from './shelterSnow.js';
+import {approach,groundWear} from './shelterSnow.js';
 import {oakBoards,develop} from './shelterLight.js';
-import {joinery} from './shelterJoinery.js';
+import {joinery,lodgeDetails} from './shelterJoinery.js';
 import {workFinish} from './shelterFinish.js';
 import { games, visiblePrize } from '../../shared/data/diversions.js';
 /** A single picture from the raid renderer. The shelter never owns a second
@@ -63,11 +65,14 @@ function* build(scene,levels,keep,halos) {
   const resolution=innerWidth<900?1024:2048;
   sun.shadow.mapSize.set(resolution,resolution);sun.shadow.normalBias=.027; if(!levels.grounds)sun.shadow.bias=-.00036;
   scene.add(ambient,sun);keep(sun.shadow);
+  const sky=levels.grounds?rangeSky(levels.worldTime):null;
+  const snow=sky?surfaceClimate(sky.climate,sky.deposits).snow:1;
   function floor(w,d,layer,c,y,repeat) {
     const wood=layer===LAYER.wood,map=keep(wood?oakBoards():tile(layer,repeat));
     const f=mesh(wood?new T.PlaneGeometry(w,d):approach(w,d,levels.grounds,levels.range),new T.MeshStandardMaterial({
       color:c,map,vertexColors:!wood,bumpMap:map,bumpScale:wood?.014:.036,roughness:wood?.56:.94
     }),false);
+    if(!wood&&levels.grounds)groundWear(f.material,levels.range,snow);
     f.rotation.x=-Math.PI/2; f.position.set(0,y,wood?1.6:0);
   }
   if(levels.grounds)floor(144,112,LAYER.snow,'#b5c9d6',-.46,[19,15]);
@@ -76,7 +81,7 @@ function* build(scene,levels,keep,halos) {
   box(0,-.51,1.6,24.14,.49,12.48,'#352822');
   yield;
   // Snowbound approach. Use the same fir geometry and needle cards as the maps.
-  const grove=new Wild();
+  const grove=new Wild(snow<.22);
   for(const sign of pair){
     for(let n=0;n<9;n++){
       const x=sign*rng.range(13.69,16.94),z=-14.11+n*3.15+rng.next(),s=rng.range(.74,1.33);
@@ -180,11 +185,11 @@ function* build(scene,levels,keep,halos) {
     }
   }
   light(-5.24,2.65,-3.26,0xffae65,5,5);
-  light(-1.65,1.18,-3.22,0xff7a30,5.2,4.6);
+  light(-1.65,1.18,-3.22,0xff7a30,8,5.2);
   light(1.25,2.35,-3.3,0xffcc86,3.6,4.6);
   light(7.68,2.3,-3.28,0xffd499,6.8,5);
   // Warm overhead reflector. Its own shadow frustum covers the main room.
-  const work=new T.SpotLight(0xffd5a5,28,10,1.05,.66,1.72);
+  const work=new T.SpotLight(0xffd5a5,36,10,1.05,.66,1.72);
   work.position.set(-.34,4.55,1.92);
   work.target.position.set(.26,0,-.38);
   work.castShadow=true;work.shadow.mapSize.set(resolution/2,resolution/2);
@@ -203,7 +208,7 @@ function* build(scene,levels,keep,halos) {
   light(-2.82,2.82,-12.06,0xffdfac,12,6.5);
   light(6.62,3.88,-12.16,0xffdaa6,15,8.59);
   light(-6.83,1.88,-4.941,0xffac67,2.85,3.03);
-  light(-4.21,1.64,5.61,0x52b1d7,1.34,2.55);
+  light(-4.21,1.64,5.61,0x52b1d7,3.8,3.52);
   if(levels.grounds){
     for(const z of [-25.45,-20.55])light(-7.22,1.62,z,0xffda98,12,6.7);
     light(-1.42,3.5,-21.5,0xffe9c7,18,8.6);
@@ -230,6 +235,7 @@ function* build(scene,levels,keep,halos) {
   }
   for(let j=0;j<7;j++)round(-4.49+j*.32,.475,8.32,.34,.086,.33,pale);
   joinery({box,bar,round,tube,lit,shine});
+  lodgeDetails({box,bar,round,tube,lit,shine,light});
   // Forward steps and fixed footlights.
   for(let n=0;n<3;n++)box(0,-.47,8.02+n*.38,2.25,.38-n*.12,.39,'#74513a');
   for(const x of [-1.14,1.14,5.72]){
@@ -359,7 +365,7 @@ async function picture(gl,levels,w,current) {
     for(const [p,a] of [[0,.87],[.19,.45],[.43,.2],[1,0]])halo.addColorStop(p,'rgba('+colour+','+a+')');
     g.fillStyle=halo;g.fillRect(cx-radius,cy-radius,2*radius,2*radius);
   }
-  // Steam, chimney smoke and snow stay in the cached frame.
+  // Steam stays in the cached frame. Walk weather is drawn separately.
   const weather=makeRng(905);
   function plume(x,y,z,size,n,colour){
     for(let i=0;i<n;i++){
@@ -401,16 +407,16 @@ export function shelterRenderer(gl, bake=picture) {
   // A click can adopt an in-flight background frame. Only a finished canvas
   // is retained, never a second renderer or a second copy of the grounds.
   let cache;
-  function frameFor(p,grounds,background) {
+  function frameFor(p,grounds,background,worldTime) {
     const display=games.filter(g=>visiblePrize(p,g.id)).map(g=>g.id);
     const w=grounds?(innerWidth<900?2160:3240):(innerWidth<900?1210:1870);
     const key=JSON.stringify([w,p.stations,display]);
-    if(cache?.key===key){
+    if(cache?.key===key && Math.abs(worldTime-cache.worldTime)<600000){
       if(!background)cache.background=false;
       return cache;
     }
-    const levels={...p.stations,display,grounds}, previous=cache?.ready;
-    const job=cache={key,background};
+    const levels={...p.stations,display,grounds,worldTime}, previous=cache?.ready;
+    const job=cache={key,background,worldTime};
     const current=()=>cache===job;
     job.ready=Promise.resolve(previous).catch(()=>{}).then(yieldMenu)
       .then(()=>current() ? bake(gl,levels,w,current) : null)
@@ -423,8 +429,8 @@ export function shelterRenderer(gl, bake=picture) {
       });
     return job;
   }
-  const render = async (canvas,p,onReady)=>{
-    const grounds=!!onReady, job=frameFor(p,grounds,false);
+  const render = async (canvas,p,onReady,worldTime=Date.now())=>{
+    const grounds=!!onReady, job=frameFor(p,grounds,false,worldTime);
     const photo=await job.ready;
     if(!photo || cache!==job || !canvas.isConnected) return null;
     const {result,points}=photo;
@@ -444,7 +450,7 @@ export function shelterRenderer(gl, bake=picture) {
     onReady?.(photo.projection);
     return points;
   };
-  render.warm=p=>frameFor(p,true,true).ready;
+  render.warm=(p,worldTime=Date.now())=>frameFor(p,true,true,worldTime).ready;
   render.cancelWarm=()=>{
     if(cache?.background && !cache.finished)cache=null;
   };

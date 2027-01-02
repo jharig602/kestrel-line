@@ -59,3 +59,13 @@ assert.equal(survey(loadMap('mall')),first);
 assert.equal(requests,1);
 assert.equal(decodes,1);
 console.log('Menu cache passed for early clicks, upgrades, resize, cancellation, retry and map reuse.');
+
+// A foreground click reuses the prepared terrain only while its surface
+// is still recent. The age is based on server time, including offline saves.
+const dated=shelterRenderer(null,bake);
+const firstFrame=dated.warm(p,0);
+await firstFrame;
+assert.equal(dated.warm(p,599999),firstFrame);
+const refreshed=dated.warm(p,600000);
+assert.notEqual(refreshed,firstFrame);
+await refreshed;

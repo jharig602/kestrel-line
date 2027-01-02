@@ -94,7 +94,8 @@ export const goalLine = (g) => goalText(g, (i) => itemDef(i).name, (m) => mapDef
 export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, onControls, onPad, onRange, solo, slot }) {
   const top = h('div.bar.command-bar'), page = h('div.page'), strip = h('header.station-strip'), dom = h('div.menuscreen.command', {}, top, strip, page);
   root.append(dom);
-  const warm = menuWarm(shelter);
+  const worldTime=()=>Date.now()+clockSkew;
+  const warm = menuWarm(shelter,worldTime);
   function prepareMenu() {
     if (document.hidden || dom.style.display === 'none') warm.stop();
     else warm.update(p,st.map);
@@ -466,7 +467,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
 
   let inbox = null, state = null;
   const seen = new Set();
-  const mailNow = () => Date.now()+clockSkew;
+  const mailNow = worldTime;
   const unread = () => Math.max(0,p.mail.length-(p.mailSeen||0));
   const mailButton = () => {
     const count = mailItems(p,mailNow()).length + unread();
@@ -1321,7 +1322,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       askSide(); checkMail();
     },
     get p() { return p; },
-    worldTime:mailNow,
+    worldTime,
     jobPinned(id){return journal.pins.has(id);},
     /** How the number is doing, when the game is running in this browser. */
     offerInvite(invite) {
