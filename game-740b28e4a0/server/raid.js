@@ -288,6 +288,12 @@ function nameFor(raid, kind) {
 const faceOf = (raid, id) => (Math.imul(id + 1, 2654435761) ^ Math.imul(raid.seed | 0, 1597334677)) >>> 0;
 
 function nearEntry(raid,p) {
+  // Keep the enclosed station clear at deployment; the two protected
+  // insertions still get the usual larger clearance.
+  if(raid.mapId==='tunnels'){
+    const stop=raid.map.land?.railway?.stop;
+    if(stop && p.z===stop.z && Math.hypot(p.x-stop.x,p.y-stop.y)<16)return true;
+  }
   return raid.map.spawns.some(s=>Math.hypot(s.x-p.x,s.y-p.y)<(raid.quiet.includes(s) ? RAID.SPAWN_CLEAR : 13));
 }
 

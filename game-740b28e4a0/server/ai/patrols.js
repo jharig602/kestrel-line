@@ -40,16 +40,20 @@ const RUNS = {
     ['dorm','refuge','fuel','motor'], ['motor','broadcast','cooling'],
   ],
   tunnels: [
-    ['barracks','generators','comms'], ['workshop','pumps','compressor'],
-    ['refit','reserves','turbines'], ['sump','turbines','pump-hall'],
-    ['gallery','turbines','sluice','refuge-b'],
+    ['workshop','stores','pumps'], ['gallery','vault','pumps'],
+    ['compressor','winding','reserves'], ['pump-hall','vault','gallery'],
+    ['refit','refuge-b','pump-hall'],
   ],
 };
 
 export function supplyRuns(map,rng) {
   const nav=navFor(map), runs=[];
-  const routes=rng.shuffle([...(RUNS[map.id] || [])]).slice(0,3);
-  if(map.land){
+  // Two separate approaches to Crosscut (pumps), with a rotating southern
+  // circuit. These are ordinary supply patrols, not routes to the player.
+  const routes=map.id==='tunnels'
+    ? rng.shuffle([...RUNS.tunnels.slice(0,2),rng.pick(RUNS.tunnels.slice(2))])
+    : rng.shuffle([...(RUNS[map.id] || [])]).slice(0,3);
+  if(map.land && map.id!=='tunnels'){
     const sites=map.zones.filter(q=>q.id?.startsWith('outer-') && q.name!==map.land.hub);
     const pool=rng.shuffle(sites.slice());
     for(let i=1;i<3&&pool.length>=3;i++){
