@@ -92,7 +92,8 @@ export function hello(conn, m) {
   const name = String(m.name || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18);
   if (!p) {
     p = newProfile(name || `Viper ${Math.floor(Math.random() * 900 + 100)}`,
-      conn.localOwner && !m.token ? conn.startingCases : []);
+      conn.localOwner && !m.token ? conn.startingCases : [],
+      conn.localOwner && !m.token ? conn.startingSide : undefined);
     if (hasSave(m.token)) { console.error(`[save] ${m.token} cannot be read; left where it is`); p.mail.push('Your old save could not be read. It has been kept, and this is a fresh start.'); }
   }
   // One body per person. A second window takes over from the first.

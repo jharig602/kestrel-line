@@ -20,7 +20,7 @@ import { containerStyles } from './render/containerStyles.js';
 import { workMenu } from './ui/fieldWork.js';
 import { aimFromShoulder } from '../shared/sim/actor.js';
 import { actionPose, reloadPose } from '../shared/sim/gestures.js';
-import { activeSlot } from './careers.js';
+import { activeSlot, clearStartingSide } from './careers.js';
 import { shareCount } from '../shared/items/aid.js';
 import { personalSites } from './render/personalSites.js';
 import { courierTask } from './ui/courier.js';
@@ -335,6 +335,7 @@ const net = connect({
     [S2C.PROFILE]: (m) => {
       if (m.objective) sound.objective();
       localStorage.setItem(SLOT, m.p.token);
+      if (fresh && isSolo() && !isAway()) clearStartingSide(localStorage, SLOT);
       if (recovery && fresh && !isAway() && !lobbyCode) {
         const {code,map,role}=recovery;
         net.ask('recoverLobby',{code,map,role}).then(r=>{if(r.err) toast(r.err,'bad');});

@@ -768,9 +768,9 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   function chooseGame() {
     if (sq || guestsHere() || isAway()) return note('Leave the squad before changing games.', 'bad');
     const {list,next} = careers(localStorage,location.search);
-    function open(n, fresh) {
+    function open(n, fresh, side) {
       if (sq || guestsHere() || isAway()) return note('Leave the squad before changing games.', 'bad');
-      const err = selectCareer(localStorage, location.search, n, fresh);
+      const err = selectCareer(localStorage, location.search, n, fresh, side);
       if (err) return note(err, 'bad');
       stopServer();
       location.reload();
@@ -781,7 +781,9 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         h('b', {}, n + '  /  ' + (player?.name || 'Unavailable')),
         h('span', {}, player && 'Level '+player.level+' · '+player.raids+' raids'),
         h('em', {}, current ? 'Playing' : player ? 'Load' : ''))),
-      h('button.go.new-career', {onclick:()=>open(next,true)}, 'Start new game')));
+      h('button.go.new-career', {onclick:()=>modal(h('div.new-game',{},
+        sideChoice(side=>open(next,true,side)),
+        h('button.small',{onclick:chooseGame},'Back to saved games')))}, 'Start new game')));
   }
   const gameButton = () => solo && h('button.game-slots', {onclick:chooseGame,disabled:!!sq}, 'New Game / Load');
   function saveCopy() {

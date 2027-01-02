@@ -68,6 +68,7 @@ self.onmessage = ({ data }) => {
     const conn = accept(pipe);
     conn.localOwner = true;
     conn.startingCases = data.cases;
+    conn.startingSide = data.side;
   }
   if (data.shut) { for (const v of [...visitors.values()]) v.pipe.close(1000, 'ended'); if (pipe) pipe.close(1000, 'moved'); else postMessage({ closed: 'moved' }); }
   if (data.guest) letIn(data);

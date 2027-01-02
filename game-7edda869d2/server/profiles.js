@@ -1,3 +1,4 @@
+import { chooseSide } from '../shared/data/hawks.js';
 import { RECIPES } from '../shared/data/workshop.js';
 import { GUNS, alreadyKnown } from './strange.js';
 import { storyOf } from '../shared/data/gunStory.js';
@@ -88,8 +89,9 @@ const jobOf = (j) => {
   return { job: { id: r.id, station: r.station, start: Number(j.start) || 0, used } };
 };
 
-export function newProfile(name, cases = []) {
+export function newProfile(name, cases = [], side) {
   const p = { id: randomHex(16), name, created: Date.now(), money: 45000, xp: 0, ...blank() };
+  if (side) chooseSide(p, side);
   p.wardrobe.owned = inheritableCases({ wardrobe: { owned: cases } });
   fitSecure(p);
   const ctx = { inv: p.inv };
