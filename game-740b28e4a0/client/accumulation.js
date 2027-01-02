@@ -7,7 +7,7 @@ const sat=x=>Math.min(1,Math.max(0,x));
 const step=2;
 export function settle({water,powder},sky,seconds){
   const heat=Math.max(0,sky.climate?.degrees??(sky.snow?0:12));
-  const melt=Math.min(powder,seconds*(heat*.00047+.011*sky.rain));
+  const melt=Math.min(powder,seconds*(heat*.00047+.011*(sky.rain-(sky.freezingRain||0))));
   const ice=powder-melt;
   const snowfall=sky.snow*(.006+.013*sky.snow);
   const spread=ice+(1.-ice)*(-Math.expm1(-seconds*snowfall));

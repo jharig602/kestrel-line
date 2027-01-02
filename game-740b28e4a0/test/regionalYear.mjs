@@ -29,7 +29,7 @@ for(const id of mapIds()){
     if(d.pack>c.pack+1e-6){
       gain++;
       const middle=run(t+step/2);
-      assert.ok(middle.snow>0&&!middle.rain,id+' pack grew in dry air at '+t);
+      assert.ok(middle.snow>0&&middle.rain+middle.snow<=1.000001,id+' pack grew in dry air at '+t);
       if(!a.snow||!b.snow){
         let prior=c.pack;
         for(let k=1;k<=20;k++){

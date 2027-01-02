@@ -59,6 +59,17 @@ export const gustAt=t=>.84+.13*Math.sin(wind1*t)+.08*Math.sin(wind2*t);
 export const precipitation=(a,b,age,t)=>clamp(mix(a,b,fallBlend(age,b>a))*
    (.94+.09*Math.sin(wave1*t)+.055*Math.sin(wave2*t)));
 
+// A shallow subzero layer sometimes lies under warmer air. Use the same
+// regional cycle when replaying snowpack history and sampling live weather.
+const aloft=harmonic(TAU/(interval*23.6)),front=harmonic(TAU/(interval*51.7));
+export function liquidShare(degrees,clock){
+ if(degrees<=-3)return 0;
+ if(degrees>=.8)return 1;
+ const inversion=ease((.7*Math.sin(clock*aloft)+.3*Math.cos(clock*front)-.38)/.37);
+ const melt=ease((degrees+.14)/.94);
+ return mix(melt,1,inversion*ease((degrees+3)/1.15));
+}
+
 // A repeating five-minute snow and meltwater budget. Build once per region.
 // Starting from the previous summer gives January its actual snowpack.
 // The table is independent of client frame rate, player count and join time.
@@ -132,10 +143,11 @@ function build(id){
    // toward its result as the precipitation actually falls.
    if(j>=0){cover[i]=depth;wet[i]=water;}
    const amount=precipitation(skies[a][2],skies[b][2],sec%PERIOD,sec);
-   const snow=t<=.8?amount*(.89+.18*amount)/steps:0;
-   const rain=t>.8?amount*(.57+.41*amount)/steps:0;
+   const fraction=liquidShare(t,sec);
+   const snow=(1-fraction)*amount*(.89+.18*amount)/steps;
+   const rain=fraction*amount*(.57+.41*amount)/steps;
    // Subzero dry air preserves the entire pack until the next thaw.
-   const melt=Math.min(depth,(Math.max(0,t)*.046+.009*clamp(t))/steps+rain*.23);
+   const melt=Math.min(depth,(Math.max(0,t)*.046+.009*clamp(t))/steps+rain*.23*clamp(t/.8));
    depth=Math.min(64,depth+snow-melt);
    water=clamp(water*drying+melt*.44+rain*.55);
  }
@@ -169,8 +181,21 @@ export function climate(id,day,minute,thermalOnly=false){
    if(age<44&&!skies[skyAt(id,slot-1)][2])start=(44-age)/stepSeconds;
    if(age<68&&!skies[skyAt(id,slot)][2])end=Math.min(1,(68-age)/stepSeconds);
    const t0=mix(temp[i],temp[j],(k%steps)/steps),dt=(temp[j]-temp[i])/steps;
-   if(t0>.8)start=Math.max(start,(.8-t0)/dt);
-   if(t0+dt>.8)end=Math.min(end,(.8-t0)/dt);
+   // The warm layer can turn all flakes to liquid below zero. Find its
+   // crossing on either side of the snowy midpoint used by the budget.
+   if(Math.max(t0,t0+dt)>-3){
+     const flakes=u=>liquidShare(t0+u*dt,(k+u)*stepSeconds)<1;
+     const edge=u=>{
+       if(flakes(u))return u;
+       let snowy=.5;
+       for(let n=0;n<13;n++){
+         const mid=(snowy+u)*.5;
+         if(flakes(mid))snowy=mid;else u=mid;
+       }
+       return snowy;
+     };
+     start=Math.max(start,edge(0));end=Math.min(end,edge(1));
+   }
    fraction=clamp((fraction-start)/(end-start));
  }
  const budget=a=>mix(a[k],a[next],a===cover?fraction:portion-k);

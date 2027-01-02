@@ -1,4 +1,4 @@
-import {skyAt,stirAt,climate as climateAt,climateAfter,skies,PERIOD,YEAR_S,fallBlend,gustAt,precipitation} from './year.js';
+import {liquidShare,skyAt,stirAt,climate as climateAt,climateAfter,skies,PERIOD,YEAR_S,fallBlend,gustAt,precipitation} from './year.js';
 import {DAY_RATE} from './day.js';
 // A forecast is a pure function of the welcome packet and raid clock.
 // No wall time, local RNG, or simulated history is required on reconnect.
@@ -88,12 +88,15 @@ export function forecast(map,seed,startMinute,startDay){
       amount=Math.max(amount,drops*band.amount*clamp(.76+.25*gust));
       if(band.charged)localStrike=ease((phase-41)/34)*(1-ease((phase-band.life+54)/46));
     }
-    const rain=cold?0:amount,snow=cold?amount:0;
+    const liquid=seasonal?liquidShare(climate.degrees,clock):cold?0:1;
+    const rain=amount*liquid,snow=amount-rain;
+    // freezingRain is a subset of rain, never a second source of water.
+    const freezingRain=seasonal&&climate.degrees<=0?rain:0;
     // Replay only the terms used by snow and drainage. Public squalls
     // still take the full path so they use precisely the same blend.
     if(historyOnly&&(!squallEnd||t<=squallEnd-120||t>=squallEnd+115))
-      return {rain,snow,wind,climate};
-    const wet=Math.max(climate?.moisture??0,cold?0:mix(a[2],b[2],building?ease((age-50)/94):ease(age/245)));
+      return {rain,snow,freezingRain,wind,climate};
+    const wet=Math.max(rain,climate?.moisture??0,liquid*mix(a[2],b[2],building?ease((age-50)/94):ease(age/245)));
     const storm=Math.max(localStrike,mix(+(from==='Thunderstorm'),+(to==='Thunderstorm'),fall));
     let flash=0,thunder=null;
     // One broad sheet flash at most per cell. Sound arrives at 343 m/s.
@@ -112,24 +115,28 @@ export function forecast(map,seed,startMinute,startDay){
       const lag=dt-range/343;
       if(lag>=0&&lag<1)thunder={id:cell,strength,range};
     }
-    const name=storm>.52?'Thunderstorm':snow>.7&&wind>5?'Blizzard':
-      amount>.18?(cold?'Snow':'Rain'):fog>.6?'Fog':cloud>.43?'Cloudy':'Clear';
+    const name=storm>.52?'Thunderstorm':
+      amount>.12&&liquid>=.55&&freezingRain>0?'Freezing rain':
+      amount>.12&&liquid>.04&&liquid<.96?'Rain and snow':
+      snow>.7&&wind>5?'Blizzard':
+      amount>.18?(snow>rain?'Snow':'Rain'):fog>.6?'Fog':cloud>.43?'Cloudy':'Clear';
     // The existing 90-second exposure event has a 30-second radio warning.
     // Blend from the ordinary forecast, retaining its clock while sheltered.
     if(squallEnd && t>squallEnd-120 && t<squallEnd+115){
       const end=t-squallEnd;
       const frozen=seasonal?climateAfter(map.id,startDay,startMinute,squallEnd-90).degrees<=.8:cold;
       const strength=ease((end+120)/30)*(1-ease(end/34));
-      const water=frozen?0:Math.max(wet,.95*ease((end+108)/44)*(1-ease(end/115)));
+      const water=frozen?wet*(1-strength):Math.max(wet,.95*ease((end+108)/44)*(1-ease(end/115)));
       if(strength>0){
         const weight=(base,peak)=>mix(base,Math.max(base,peak),strength);
         return {name:strength>.5?(frozen?'Blizzard':'Squall'):name,
           cloud:weight(cloud,.99),fog:weight(fog,.83),wind:weight(wind,12.6*gust),
-          rain:frozen?0:weight(rain,.98),snow:frozen?weight(snow,.99):0,
+          rain:frozen?rain*(1-strength):weight(rain,.98),snow:frozen?weight(snow,.99):snow*(1-strength),
+          freezingRain:freezingRain*(1-strength),
           wet:water,flash,thunder,seconds:t,...(seasonal?{climate}:{})};
       }
-      return {name,cloud,fog,wind,rain,snow,wet:water,flash,thunder,seconds:t,...(seasonal?{climate}:{})};
+      return {name,cloud,fog,wind,rain,snow,freezingRain,wet:water,flash,thunder,seconds:t,...(seasonal?{climate}:{})};
     }
-    return {name,cloud,fog,wind,rain,snow,wet,flash,thunder,seconds:t,...(seasonal?{climate}:{})};
+    return {name,cloud,fog,wind,rain,snow,freezingRain,wet,flash,thunder,seconds:t,...(seasonal?{climate}:{})};
   };
 }

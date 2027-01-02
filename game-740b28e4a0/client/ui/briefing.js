@@ -28,6 +28,8 @@ const signs={
   Cloudy:'M6 18a4 4 0 1 1 .5-8A6 6 0 0 1 18 12a3 3 0 1 1 0 6H6Z',
   Fog:cloud+'M3 18h13m-8 4h13',
   Rain:cloud+'M7 17l-2 4m8-4-2 4m8-4-2 4',
+  'Rain and snow':cloud+'M6 17l-2 4m8-5v6m-3-3h6m-5-2 4 4m0-4-4 4M20 17l-2 4',
+  'Freezing rain':cloud+'M7 16l-2 3m8-3-2 3m8-3-2 3M4 22h16',
   Thunderstorm:cloud+'M13 11l-4 6h6l-4 5',
   Snow:'M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.5L7 5m10 14-1-4.5 4-.5M4 14l4 .5L7 19M17 5l-1 4.5 4 .5',
   Blizzard:cloud+'M3 18h14a1.6 1.6 0 1 0-1.5-2M7 22h13',

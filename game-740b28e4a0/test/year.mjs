@@ -27,7 +27,9 @@ for (const id of ['checkpoint','freight','blackpine','mill','quarry','relay','re
  for(let d=0;d<365;d++){
    const w=run(7200*d+2400),c=w.climate;
    assert.ok(c.pack>=0&&c.pack<=64&&c.moisture>=0&&c.moisture<=1);
-   assert.ok(!w.snow||c.degrees<=.8);assert.ok(!w.rain||c.degrees>.8);
+   assert.ok(!w.snow||c.degrees<=.8);assert.ok(!w.rain||c.degrees>-3);
+   assert.equal(w.freezingRain,c.degrees<=0?w.rain:0);
+   assert.ok(w.rain+w.snow<=1.000001);
    rain+=w.rain;snow+=w.snow;
  }
  assert.ok(snow>0&&rain>0);
@@ -78,7 +80,7 @@ for(const bare of [false,true]){
     }
   }
 }
-const may=[129,130,131,132,133].map(day=>climate('relay',day,780));
+const may=[128,129,130,131,132,133].map(day=>climate('relay',day,780));
 assert.ok(may.every(c=>c.season==='Spring'));
 assert.equal(may[0].snow,1);
 assert.equal(may.at(-1).snow,0);
@@ -103,7 +105,7 @@ for(const id of ['checkpoint','freight','blackpine','mill','quarry','relay','res
  }
 }
 assert.deepEqual(phases,new Set(['Dawn','Day','Dusk','Night']));
-assert.deepEqual(conditions,new Set(['Clear','Rain','Snow','Thunderstorm','Blizzard','Fog','Cloudy']));
+assert.deepEqual(conditions,new Set(['Clear','Rain','Snow','Thunderstorm','Blizzard','Fog','Cloudy','Rain and snow','Freezing rain']));
 const underground=fieldReport({id:'tunnels'},EPOCH);
 assert.equal(underground.condition,'Underground');
 assert.equal(underground.sunrise,null);

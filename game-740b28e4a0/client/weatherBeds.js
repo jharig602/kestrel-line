@@ -31,7 +31,7 @@ export function weatherBeds(sky,inside,below,roofKind,leak=0){
   const cover=Math.min(1,sky.deposits?.powder||0);
   const canopy=roofKind==='canopy',buried=roofKind==='storey';
   const under=inside||canopy;
-  const impact=(.49*rain+.51*downpour)*(1-.64*cover);
+  const impact=(.49*rain+.51*downpour)*(1-.64*cover)*(1-.23*(sky.snow||0));
   const exposure=below?0:buried?.22:canopy?.72:1;
   const intensity=(.026+.044*wind+.061*gust+.022*whiteout)*(1-.28*rain);
   return {
@@ -108,10 +108,11 @@ export function weatherPlayer(ac,dest,mobile,load){
       else if(t-v.last>2.7){v.source.stop(t);playing.delete(name);continue;}
       ready[name]=true;
       const hz=name==='wind'?levels.windHz:inside&&name==='rain'?1460+2000*leak:
-        kind==='storey'?830:name==='roof'?3950:10500;
+        kind==='storey'?830:name==='roof'?3950+2250*(sky.freezingRain||0):10500;
       v.filter.frequency.setTargetAtTime(hz,t,.18);
       v.gain.gain.setTargetAtTime(trim*level,t,.26);
-      const drift=.019*Math.sin(t*.29+name.length)+.014*Math.sin(t*.77);
+      const contact=name==='roof'||name==='shelter'?.10*(sky.freezingRain||0)-.06*(sky.snow||0):0;
+      const drift=contact+.019*Math.sin(t*.29+name.length)+.014*Math.sin(t*.77);
       v.source.playbackRate.setTargetAtTime(.98+drift+.046*(name==='rain'?sky.rain||0:Math.min(1,(sky.wind||0)/14)),t,.74);
     }
     return ready;

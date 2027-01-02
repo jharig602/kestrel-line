@@ -7,6 +7,13 @@ if(uStorey==0. && rainFilm>.001 && wet>.001){
   float thawed=uClimate.w>.5?smoothstep(.8,2.4,uClimate.y):1.;
   float snowCover=max(max(uSky.w,uYear.z),uFront.y);
   float film=rainFilm*wet*(1.-marks.a)*thawed*(1.-snowCover);
+  // Clear glaze on exposed pavement. The wet reservoir persists as the
+  // shower passes, then fades with drainage or warming.
+  if(!rink && uClimate.w>.5 && uClimate.y<=0.){
+    float glaze=rainFilm*wet*(1.-marks.a)*(1.-snowCover)*(.48+.52*kPool);
+    kRough=mix(kRough,.085,glaze);
+    a.rgb+=vec3(.037,.054,.068)*glaze*(.6+.4*big);
+  }
   if(!rink && film>.001){
     // The open sky reflects in deeper pockets long after the drops stop.
     // Do not introduce a second lightning flash in reduced-flash mode.

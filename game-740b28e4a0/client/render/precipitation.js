@@ -42,7 +42,8 @@ export function precipitation(scene,mobile){
       varying vec4 vTint;
       varying float vIce;
       void main(){
-        bool ice=uSky.w>0.;
+        // Keep each particle's phase stable as rain replaces flakes.
+        bool ice=fract(drop.w*157.37)<uSky.w/max(.00001,uSky.z+uSky.w);
         float s=drop.w, t=uTime;
         float group=fract(s*41.756);
         float gust=uFront.x;
@@ -106,7 +107,7 @@ export function precipitation(scene,mobile){
           shaft=smoothstep(uBeam.z,1.,axis)*(1.-smoothstep(.35*uBeam.w,uBeam.w,range2))*
             (1.-smoothstep(1.8,3.4,height))*cut;
         }
-        float intensity=ice?uSky.w:uSky.z;
+        float intensity=uSky.w+uSky.z;
         float alpha=ice?.31+.49*s:.135+.17*s;
         alpha*=edge*fade*(1.-.67*uIn)*(.87+.25*squall)*min(1.,intensity*4.);
         alpha*=(1.-.55*nearBlur)*(.63+.37*smoothstep(.6,6.,range2));
@@ -149,12 +150,12 @@ export function precipitation(scene,mobile){
     },
     update(dt,target,below=false){
       const {z:rain,w:snow}=U.uSky.value;
-      const density=Math.max(rain,snow);
+      const density=Math.min(1,rain+snow);
       mesh.visible=!!current&&!below&&density>.005;
       if(!mesh.visible)return;
       if(!terrain.value)terrain.value=weatherGrades(current);
       offset.value+=Math.min(dt,.12)*U.uStorm.value.y*(.84+.37*U.uFront.value.x);
-      geometry.instanceCount=Math.min(limit,Math.ceil(limit*density*(snow>0?1:.76+.23*U.uFront.value.z)));
+      geometry.instanceCount=Math.min(limit,Math.ceil(limit*(snow+rain*(.76+.23*U.uFront.value.z))));
       focus.value.copy(target);
     }
   };
