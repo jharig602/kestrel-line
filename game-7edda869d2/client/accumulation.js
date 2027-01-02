@@ -73,7 +73,7 @@ export function rollingForecast(map,seed,startMinute,startDay,history=[]){
     ground(t+day,end==null?undefined:end+day).deposits);
   const local=forecast(map,seed,startMinute,startDay);
   return (seconds,end,me)=>{
-    const current=local(seconds,history?.findLast(v=>v>seconds-115&&v<seconds+120)??end);
+    const current=local(seconds,history?.findLast(v=>v>seconds-115&&v<seconds+120)??end,false,me);
     const band=strip(seconds,end);
     const at=sampleBand(band,me?.x??map.w/2,me?.y??map.h/2);
     // Keep the raid clock, solar cycle and lightning shared. The moving

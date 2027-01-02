@@ -1,6 +1,7 @@
 import { writing } from './writing.js';
 import { mayChoose } from '../../shared/data/hawks.js';
 import { sideChoice } from './sideChoice.js';
+import { menuWarm } from './menuWarm.js';
 import { ownSide, ownSides, setSide } from './mySide.js';
 import { pageCue, receiptCue } from '../menuAudio.js';
 import { kitUp as dress } from './kitUp.js';
@@ -93,6 +94,12 @@ export const goalLine = (g) => goalText(g, (i) => itemDef(i).name, (m) => mapDef
 export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, onControls, onPad, onRange, solo, slot }) {
   const top = h('div.bar.command-bar'), page = h('div.page'), strip = h('header.station-strip'), dom = h('div.menuscreen.command', {}, top, strip, page);
   root.append(dom);
+  const warm = menuWarm(shelter);
+  function prepareMenu() {
+    if (document.hidden || dom.style.display === 'none') warm.stop();
+    else warm.update(p,st.map);
+  }
+  document.addEventListener('visibilitychange',prepareMenu);
   let asked = null, p = null, clockSkew = 0, sq = null, live = 'live', link = null;
   let preview, route=null, lineup=null;
   function retireLineup(){
@@ -877,9 +884,11 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
               page.querySelector('.station-body').scrollTop=0;
               const strip=page.querySelector('.maps'), card=strip.querySelector('.on');
               if (card && strip.scrollWidth>strip.clientWidth) strip.scrollLeft=card.offsetLeft-strip.offsetLeft+(card.offsetWidth-strip.clientWidth)/2;
+              // Keep the selected route in reach when a short screen cannot fit the whole grid.
+              if (!st.cards) card?.scrollIntoView({block:"nearest",inline:"nearest"});
             }
           }, h('span.route-code',{'aria-hidden':'true'}, String(index+1).padStart(2,'0')), h('b',{},m.name),
-          h('span.map-info',{},shut?(Math.max(access.contractor.level,access.scav.level)>=m.level?'Task required':'Locked · Level '+m.level):!access.contractor.open?'Weasel only':m.minutes+' min',
+          h('span.map-info',{},shut?(Math.max(access.contractor.level,access.scav.level)>=m.level?'Task required':'Locked · Level '+m.level):!access.contractor.open?'Weasel access':m.minutes+' min',
             !shut && taskTally(local,true,localOffers.some(t=>storyQuest(t.q)))),
           h('span.foes', {}, threatText(m)[0]));
         }))),work());
@@ -924,7 +933,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         starts:mayChoose(p)?[
           h('button.start.choose-side',{onclick:()=>askSide(true)},h('b',{},'Choose your side'),h('span',{},'Viper or Hawk · Before your first raid'))
         ]:[
-          sq ? squadGo(sq, { act: squadDo, shut: scavSquad ? !access.scav.open : !access.contractor.open, now: mailNow }) : h('button.start', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Deploy as '+ownSide()), h('span', {}, access.contractor.open?'Your own kit · Lv '+lvl:'Locked · Check map tasks')),
+          sq ? squadGo(sq, { act: squadDo, shut: scavSquad ? !access.scav.open : !access.contractor.open, now: mailNow }) : h('button.start', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: false, role: 'pmc' }) }, h('b', {}, 'Deploy as '+ownSide()), h('span', {}, access.contractor.open?'Your own kit · Lv '+lvl:access.contractor.level<def.level?'Reach level '+def.level:'Task · '+access.contractor.step.name)),
           !solo && !sq && h('button.start.lan', { disabled: !access.contractor.open, onclick: () => onDeploy({ map: st.map, shared: true, role: 'pmc' }) }, h('b', {}, 'Open raid'), h('span', {}, 'Other people on this server can be in it')),
           !sq && h('button.start.scav', { disabled: !access.scav.open || wait > 0, onclick: () => onDeploy({ map: st.map, shared: false, role: 'scav' }) }, h('b', {}, 'Deploy as Weasel'), h('span', {}, coatLine())),
           !sq && access.scav.open && seeCoat()
@@ -1190,6 +1199,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
   let lodge=null;
   function draw() {
     if (!p || isDragging()) return;
+    prepareMenu();
     if(lineup && (!sq || st.tab!=='deploy' || st.panel || lineup.code!==sq.code || lineup.roleKey!==sq.role))retireLineup();
     wants = wanted(p); supplyNeeds=shortages(p); refreshBench(); refreshMenu();
     alerts=notices(p);
@@ -1282,7 +1292,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     refreshFlea() {
       if (st.tab === 'flea' && dom.style.display !== 'none') loadFlea();
     },
-    show(on) { if (!on) {lodge=null;if(trail.length){trail=[];stashFilter={};}st.panel=null;retireLineup();} closePreview();dom.style.display = on ? '' : 'none'; if (on) { draw(); askSide(); checkMail(); autoBackup(); } else { closeMenu(); closeBench(); closeModal(); closeMail(); hideTip(); } },
+    show(on) { if (!on) {warm.stop();lodge=null;if(trail.length){trail=[];stashFilter={};}st.panel=null;retireLineup();} closePreview();dom.style.display = on ? '' : 'none'; if (on) { draw(); askSide(); checkMail(); autoBackup(); } else { closeMenu(); closeBench(); closeModal(); closeMail(); hideTip(); } },
     profile(np, now) {
       const met = p && p.id === np.id && TRADERS.filter((t) => !knows(p, t.id) && knows(np, t.id))[0];
       const sewn = p && p.id === np.id && !knowsTailor(p) && knowsTailor(np);
@@ -1331,6 +1341,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
     get team(){return sq;},
     squad(now) { if(now?.map!==sq?.map || now?.code!==sq?.code || now?.role!==sq?.role) { closePreview();route=null; }sq = now; preview?.showRoster(sq?.members||[]); box?.querySelector('.dispatch')?.refreshTeam?.(); if (sq) st.map = sq.map; if (dom.style.display !== 'none') draw(); },
     loading: (o) => {
+      warm.stop();
       const lines=route?.map===o.map ? route.lines : [];
       const stops=route?.map===o.map?Object.assign([...route.stops],{best:route.stops.best,spots:route.stops.spots}):[];
       route=null;
