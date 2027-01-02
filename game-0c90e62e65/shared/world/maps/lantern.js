@@ -54,6 +54,14 @@ const doors=[
 export function lantern(meta) {
   const w=220,h=150,N=w*h, grid=['.','~','~'].map(c=>Array.from({length:h},()=>Array(w).fill(c)));
   const land={w,h,W:w,H:h,lines:[],blocks:[],props:[],rooms:[],trees:[],spans:[],coverCells:new Uint8Array(N),cover:[],towns:[],roads:[],rail:[],brush:[],hides:[],fields:[],sites:[],pantry:[],localRuns:[],returnRuns:{},hub:meta.name,surface:new Uint8Array(N),relief:new Int16Array(N),entries:[]};
+  // Two runoff hollows in the lawns between the parking bays and shops.
+  // The building, stairs, roads, station and cargo docks stay on one datum.
+  land.heights=new Float32Array((w+1)*(h+1));
+  for(const cy of [58,97])for(let j=cy-5;j<=cy+5;j++)for(let i=20;i<=30;i++){
+    const r=Math.min(1,Math.hypot(i-25.5,j-cy-.5)/4.5);
+    land.heights[j*(w+1)+i]=-.23*(1+Math.cos(Math.PI*r));
+    land.relief[j*w+i]=Math.round(10*land.heights[j*(w+1)+i]);
+  }
   const zones=[],fittings=[],keep=grid.map(()=>new Set()),marks=[],posts=[];
   function rect(x,y,W,H,fn){for(let j=y;j<y+H;j++)for(let i=x;i<x+W;i++)fn(i,j)}
   function reserve(x,y,z,r=2){rect(x-r,y-r,r*2+1,r*2+1,(i,j)=>keep[z].add(j*w+i))}
@@ -115,7 +123,7 @@ export function lantern(meta) {
     rect(x,y,W,1,(i,j)=>grid[0][j][i]='v');
     marks.push({id,kind,name,x,y,w:W,h:1,z:0,mat:11});
   }
-  const spawns=[[81,3,'West Signal','shunter'],[4,15,'Coach Lay-by','bus'],[162,3,'East Signal','shunter'],[213,36,'Goods Approach','lorry'],[110,146,'Tram Stop','tram'],[41,146,'Petrol Road','bus']].map(([x,y,name,mark],i)=>{
+  const spawns=[[88,3,'West Signal','shunter'],[4,15,'Coach Lay-by','bus'],[162,3,'East Signal','shunter'],[213,36,'Goods Approach','lorry'],[110,146,'Tram Stop','tram'],[41,146,'Petrol Road','bus']].map(([x,y,name,mark],i)=>{
     reserve(x,y,0,3);return {id:'mall-'+i,name,mark,x:x+.5,y:y+.5,z:0,radius:1.5,featured:i===0};
   });
   for(const [x,y] of [[53,51],[50,48],[56,48],[50,54],[56,54]]){posts.push({role:posts.length?'guard':'boss',...(!posts.length?{id:'floorwalker'}:{}),x:x+.5,y:y+.5,z:0});reserve(x,y,0,1)}

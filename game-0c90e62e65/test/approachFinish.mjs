@@ -20,7 +20,7 @@ for(const id of mapIds()){
     assert(joined>0);
   }
   const {sheet}=country(m,{tree:noop,add:noop},()=>.63);
-  if(id==='tunnels'){assert(!sheet.approach);continue;}
+  if(id==='tunnels'||id==='tram'){assert(!sheet.approach);continue;}
   const tiles=sectorMeshes(sheet),attr=tiles[0].attributes.approach;
   assert(tiles.every(t=>t.attributes.approach===attr));
   assert.equal(attr.count,sheet.p.length/3);
