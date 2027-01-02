@@ -87,7 +87,7 @@ export function weatherAudio(ac,dest,noise,mobile){
   // The raid clock has already applied distance / speed of sound. Start
   // only on the arrival event. The filter sweep removes the upper crack
   // first, leaving staggered swells reflected from distant terrain.
-  function thunder(t,roll){
+  function thunder(t,roll,basin){
     const far=Math.max(0,Math.min(1,(roll.range-630)/2390));
     const rng=makeRng(roll.id+1979);
     const group=ac.createGain();
@@ -122,11 +122,11 @@ export function weatherAudio(ac,dest,noise,mobile){
       [.18,.94],[.54,.42],[.93*scatter,.77],[1.47,.35],
       [2.16*scatter,.45],[3.43,.13],[5.45,0]
     ]);
-    if(!mobile)front(.37+.32*far,249,59,.68,[
-      [.37,.34],[.88,.13],[1.58*scatter,.36],[2.7,.15],[4,.09],[5.9,0]
+    if(!mobile)front(.37+.32*far+.21*basin,249-48*basin,59,.68,[
+      [.37,.34],[.88,.13],[1.58*scatter,.36],[2.7,.15+.06*basin],[4+.38*basin,.09],[5.9+.68*basin,0]
     ]);
   }
-  function update(sky,inside,below){
+  function update(sky,inside,below,district){
     const t=ac.currentTime;
     const shelter=below ? 2 : inside ? 1 : 0;
     const arrival=sky.thunder && sky.thunder.id!==lastRoll;
@@ -146,7 +146,8 @@ export function weatherAudio(ac,dest,noise,mobile){
     const roll=sky.thunder;
     if(!roll||roll.id===lastRoll)return;
     lastRoll=roll.id;
-    if(!below&&!active)thunder(t,roll);
+    // Scatter the late reflection across the quarry and summit walls.
+    if(!below&&!active)thunder(t,roll,Number(district==='quarry'||district==='relay'));
   }
   return {ambience,update};
 }

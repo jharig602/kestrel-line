@@ -1,3 +1,4 @@
+import {coachX} from '../railMotion.js';
 // The open car is always the reference point. Its floor has the same datum
 // as the surrounding platform so a player can board from either side.
 import { THREE, Builder, matrixAt } from './surface.js';
@@ -190,8 +191,8 @@ export function express(map,b,mesh,skin,group,dispose){
     const d=train?trainAt(t-train.start):null;
     spray.visible=d!==null;
     if(d===null){for(const c of cars)c.node.visible=false;return;}
-    const {x,y}=rail.stop,dir=rail.direction;
-    const X=x+d*dir*(d<=0?(dir===1?x-rail.from.x:rail.to.x-x)+29:(dir===1?rail.to.x-x:x-rail.from.x)+51);
+    const {y}=rail.stop,dir=rail.direction;
+    const X=coachX(rail,d);
     for(const {node,dx} of cars){
       const u=X+dx;
       node.visible=u+9>rail.from.x&&u-9<rail.to.x;

@@ -26,12 +26,12 @@ export function bootContact(surface,k,t,to,wet,running,hiss,play) {
   hiss(roll,d*.84,{type,f:band*1.13*sole,g:level*toe,a:.005},to);
   if (damp > .1) {
     // A fine spray on release, softened on dirt and grass.
-    hiss(roll+.012,.058,{type:'bandpass',f:surface==='grass'?1630:2850,q:.86,g:.19*g*k*damp,a:.007},to);
+    hiss(roll+.012,.058,{type:'bandpass',f:surface==='grass'?1630:2850,f2:1130+560*(1-damp),q:.86,g:.19*g*k*damp,a:.007},to);
   }
   if (surface === 'gravel') hiss(roll-.009,.046,{type:'bandpass',f:3010*sole,q:.8,g:.13*k},to);
   if (surface === 'snow') hiss(roll-.013,.09,{type:'bandpass',f:2420*sole,q:.6,g:.18*k},to);
   if (surface === 'wood') play('thud',to,{g:.3*k});
   if (surface === 'metal') play('mag',to,{g:.12*k});
   // Only one's own sprint carries cloth. Never infer another player's gait from strength.
-  if (running) hiss(roll+.026,.107,{type:'bandpass',f:1130,q:.72,g:.041*k,a:.018},to);
+  if (running) hiss(roll+.026,.104*pace,{type:'bandpass',f:1190*sole,f2:740-230*damp,q:.72,g:.041*k,a:.018},to);
 }

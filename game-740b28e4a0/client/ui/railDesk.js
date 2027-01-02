@@ -1,3 +1,4 @@
+import {railEar} from '../railMotion.js';
 import { railway, casesAt, setTrainCover } from '../../shared/world/rail.js';
 import { mapDef } from '../../shared/world/maps/index.js';
 
@@ -29,9 +30,9 @@ export function railDesk(ui,game,send,cue,say){
     if(!q)return;
     const old=game.services[s.kind],changed=s.phase!==old?.phase;
     const name=s.kind==='train'?'Train 217':'Tram 17',on=s.phase==='standing';
-    const distance=Math.hypot(me.x-q.stop.x,me.y-q.stop.y);
+    const {dist,pan,speed}=railEar(q,s,me);
     if(changed||s.phase==='approach'||s.phase==='leaving')
-      cue(s.kind,changed?s.phase:'moving',distance);
+      cue(s.kind,changed?s.phase:'moving',dist,pan,speed);
     if(changed){
       if(s.phase==='approach')say(name+' · '+q.name+' · Due in '+Math.ceil(s.at-s.now)+'s');
       if(on)say(name+' · '+q.name+' · Stand in the open coach for a free trip home');

@@ -249,7 +249,7 @@ export function ambience(level) {
 
 export function startledFlock(site,me){district?.scatter(site,me);}
 export function weatherSound(sky,inside,below,map,me){
-  weather?.update(sky,inside,below);
+  weather?.update(sky,inside,below,map?.id);
   snowCover = map?.light==='dark' ? 0 : sky.deposits?.powder || 0;
   wetGround = map?.light === 'dark' ? 0 : Math.min(1, Math.max(
     sky.wet || 0, sky.rain || 0, sky.deposits?.water || 0, sky.climate?.moisture || 0));
@@ -673,11 +673,11 @@ export function detonation(tag, pan, strength) {
 
 // The distant whistle carries to the entire district. Brake shoes and the
 // compressor are local to the platform. Use the effects bus and its limiter.
-export function railSound(kind,phase,distance){
+export function railSound(kind,phase,distance,pan=0,speed=0){
   if(!ac||ac.state!=='running')return;
   const t=ac.currentTime,near=Math.max(0,1-distance/55);
   if(phase==='approach'||phase==='leaving'){
-    const p=place(0,.18+.23*near,2100+near*2500,.4,soft);
+    const p=place(pan*.68,.18+.23*near,2100+near*2500,.4,soft);
     if(kind==='train'){
       for(const f of [243,316,413]){
         hiss(t,2.6,{type:'bandpass',f:f*.96,f2:f,q:31,g:.77,a:.23},p);
@@ -687,10 +687,14 @@ export function railSound(kind,phase,distance){
     }else for(const delay of [0,.24])for(const f of [1116,1682,2391])tone(t+delay,.95,f,f*.999,.073,p);
   }
   if(!near)return;
-  const p=place(0,.55*near,3370,.15,soft);
+  const p=place(pan,.55*near,3370,.15,soft);
   if(phase==='standing')hiss(t,1.7,{type:'bandpass',f:2040,f2:590,q:.93,g:.26,a:.08},p);
   if(phase==='moving'||phase==='leaving'||phase==='approach'){
-    hiss(t,1.35,{f:158,g:.7,a:.08},p);
-    for(const d of [0,.141,.59,.731])hiss(t+d,.17,{type:'bandpass',f:580,f2:151,g:.34},p);
+    // One second between service notes. Widen bogie spacing as the train brakes.
+    const pace=kind==='train'?.72+.66*speed:1;
+    hiss(t,1.35,{f:158*pace,g:.61+.09*speed,a:.08},p);
+    if(kind==='train'&&speed<.32&&phase==='moving'&&!mobile)
+      hiss(t,.86,{type:'bandpass',f:1060+speed*900,f2:830,q:18,g:.062,a:.18},p);
+    for(const d of [0,.141,.59,.731])hiss(t+d/pace,.17,{type:'bandpass',f:580,f2:151,g:.34},p);
   }
 }
