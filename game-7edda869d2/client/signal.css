@@ -1098,3 +1098,17 @@ html body .menuscreen .page .two.tasks.journal {display:grid;grid-template-rows:
 .modal .delete-actions {grid-template-columns:1fr 1fr;margin:18px 0 0}
 .modal .delete-actions button,.modal .save-picker>.small,.modal .new-game>.small {min-height:38px}
 .modal .new-game>.small {margin-top:10px}
+
+/* Keep the save name, choice and both confirmation targets together on short screens. */
+@media (max-height:500px) {
+  body .modal .card:has(.save-picker,.delete-review,.new-game) {padding:12px 16px;max-height:94dvh;overflow:auto}
+  body .modal .card :is(.save-picker,.delete-review,.new-game) p {font-size:13px;line-height:1.3;margin:6px 0}
+  body .modal .card :is(.save-picker,.delete-review,.new-game) h3 {margin-bottom:6px}
+  body .modal .card:has(.save-picker,.new-game)>.x {margin-top:6px}
+  body .modal .card:has(.delete-review)>.x {display:none}
+  .modal .delete-who {padding:6px 10px}
+  .modal .delete-actions {margin:10px 0 0}
+  .modal .save-picker .career-row {margin-bottom:6px}
+  .modal .save-picker .career {padding-block:6px}
+  .modal .new-game .side-choice {gap:4px}
+}

@@ -60,6 +60,8 @@ assert(!active());
 assert.equal(slots().list.length,0);
 assert(startingCases(store,'').includes(POSTMASTER.id));
 assert.equal(careers(store,'?p=shared').list.length,1);
+store.setItem('kestrel.unlockedCases.kestrel.token','invalid');
+assert.deepEqual(startingCases(store,''),[]);
 for(const [i,p] of [first,second].entries())await archiveReport(p.id,100+i,{stats:{},detail:{}},[]);
 await forgetReports(second.id);
 assert.equal((await reportDates(second.id)).size,0);

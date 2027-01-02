@@ -66,7 +66,10 @@ export function careers(store, search) {
 // scan all their careers, so loading an earlier character never loses a purchase.
 export function startingCases(store, search) {
   if (store.getItem(activeSlot(store, search))) return [];
-  return [...new Set([...keptCases(store,search),...careers(store, search).list.flatMap(row => row.player?.cases || [])])];
+  const cases=careers(store,search).list.flatMap(row=>row.player?.cases || []);
+  try { cases.push(...keptCases(store,search)); }
+  catch { /* An unreadable unlock list must not stop a new game from opening. */ }
+  return [...new Set(cases)];
 }
 export function selectCareer(store, search, n, fresh, side) {
   const {list,next} = careers(store,search);
