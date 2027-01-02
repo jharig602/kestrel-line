@@ -70,6 +70,9 @@ export function approach(w,d,grounds=false,range=0){
     const c=1-(trail?.22:course?.13:0)+drift*.39-pack-strip*(.24+.088*Math.cos(z*4+x*.34)+ripples*2.6);
     const cut=grounds?Math.max(0,pack*.64):0;
     colours.set([c+cut*.19,c-cut*.08,c-cut*.35],3*n);
+    // The drills map supplies its own deck and drifts. Keep the continuous
+    // snow apron underneath the range instead of clipping through its floor.
+    if(grounds && z<=-15.5 && x>=-12.5 && x<=(range?54:29))h=Math.min(h,-.12);
     position.setXYZ(n,x,-z,h);
     uv.setXY(n,.5+x/w,.5-z/d);
     n++;
@@ -102,7 +105,7 @@ export function groundWear(material,range,cover){
                    mix(grit(a+vec2(0.,1.)),grit(a+vec2(1.)),f.x),f.y);
       }
       float track(float x,float w){return 1.-smoothstep(0.,w,abs(x));}
-    `+shader.fragmentShader.replace('#include <map_fragment>',`
+    `+shader.fragmentShader.replace('#include <map_fragment>',/* glsl */`
       #include <map_fragment>
       float x=site.x,z=site.y;
       float grain=drift(site*14.3),dirt=drift(site*2.17)*.55+grain*.45;

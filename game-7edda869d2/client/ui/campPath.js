@@ -1,8 +1,8 @@
 import {walkable,moveCamp} from '../../shared/camp.js';
 
 // Only point-and-walk needs a grid. Build it once, on the first tap.
-const size=353, scale=8, origin=160+232*size;
-const x=i=>(i%size-160)/scale, y=i=>(Math.floor(i/size)-232)/scale;
+const size=433, scale=8, origin=160+312*size;
+const x=i=>(i%size-160)/scale, y=i=>(Math.floor(i/size)-312)/scale;
 let grid;
 export function routeTo(p,tx,ty){
   grid??=Uint8Array.from({length:size*size},(_,i)=>+walkable(x(i),y(i)));

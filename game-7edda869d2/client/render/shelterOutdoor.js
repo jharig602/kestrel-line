@@ -6,11 +6,11 @@ const pair=[-1,1], tau=2*Math.PI, ink='#142028', iron='#33414a', zinc='#8c9c9f',
   chrome='#c1cccb', cedar='#99603b', pine='#cf955a', brass='#dba24b',
   paper='#f1e7cc', orange='#ee652b', mint='#79ffe0', frost='#cadae6';
 
-export function outdoorKit(tools,{range=0,gym=0,tub=0,coach=0,grounds=false}) {
+export function outdoorKit(tools,{range=0,gym=0,tub=0,coach=0,grounds=false,nativeYard=false}) {
   // Unshaded albedo. Real shadows come from the same sun as the cabin.
   const kit={...tools,box:(x,y,z,w,h,d,c,a=0)=>tools.box(x,y,z,w,h,d,c,a,0)};
   drums(offset(kit,-2.84,0,3.92));
-  lane(kit,range,grounds);
+  if(!nativeYard)lane(kit,range,grounds);
   training(offset(kit,-6.254,.49,-8.36),gym);
   bath(offset(kit,-3.341,.35,-17.32),tub);
   coaching(offset(kit,-5.952,0,-16.52),coach);

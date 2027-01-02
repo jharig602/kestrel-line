@@ -13,9 +13,9 @@ const A=Math.cos(az),B=Math.sin(az),C=Math.cos(el),D=Math.sin(el);
 export function cabin(canvas,stations,preview,profile={},guest=null){
   const wide=!!stations.grounds;
   const scale=guest?64:wide?24:1100/29.5;
-  const width=guest?224:wide?2160:1100,height=guest?224:wide?1104:760;
+  const width=guest?224:wide?2160:1100,height=guest?224:wide?1344:760;
   const project=(x,y,z)=>{
-    if(!guest){x-=wide?17:0;z+=wide?10.5:2.85;}
+    if(!guest){x-=wide?17:0;z+=wide?15:2.85;}
     return [width/2+scale*(x*A-z*B),height/2+scale*((x*B+z*A)*D-(y-.1)*C)];
   };
   const g=canvas.getContext('2d'),rng=makeRng(308);
@@ -82,10 +82,10 @@ export function cabin(canvas,stations,preview,profile={},guest=null){
     for(const [x,z,w,d] of [[-14.6,-3,3.3,30],[-7.3,10.6,16,3],[-7.4,-16.4,16,3],[-2.9,-16,5,21]]){
       path(quad(x,-.46,z,w,d),'#a4b1b9',.54);
     }
-    path(quad(26,-.46,-21.5,54,20),'#778d9e');
+    path(quad(23.75,-.46,-30.5,54,20),'#778d9e');
     for(let i=0;i<145;i++){
       const x=rng.range(-29,62),z=rng.range(-42,22);
-      if(x> -18&&x<55&&z> -33&&z<14&&(x<14||z< -10))continue;
+      if(x> -18&&x<55&&z> -47&&z<14&&(x<14||z< -10))continue;
       const [u,v]=project(x,0,z);
       for(let k=0;k<6;k++){
         const r=40-5*k;

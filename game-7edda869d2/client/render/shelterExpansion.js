@@ -36,6 +36,7 @@ const bays={
 };
 export function expansion(tools,levels){
  for(const [id,[x,y,z,buildUpgrade]] of Object.entries(bays)){
+  if(id==='range'&&levels.nativeYard)continue;
   const n=levels[id];
   if(n>(legacyThree.has(id)?3:2))buildUpgrade(offset(tools,x,y,z),n,tools,levels.grounds);
  }

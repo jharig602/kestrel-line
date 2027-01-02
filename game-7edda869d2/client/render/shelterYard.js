@@ -4,14 +4,10 @@ import {makeRng} from '../../shared/core/rng.js';
 
 const snow='#dbe8ec', steel='#3d4950', rust='#9c5333', gold='#ffae36', sides=[-1,1];
 
-// Register directly to the simulation. The back of the range opens into the
-// camp, so recess its windbreak and put the south supply stack off the path.
+// Register directly to the simulation. The gate clears the supply stack.
 export function yardPieces(level){
   return practiceYard(level).cover.map(({x,y,width:w,height:d,kind})=>{
-    let [u,z]=targetPoint(x+w/2-firingPoint.x,y+d/2-firingPoint.y);
-    if(kind==='w' && x<firingPoint.x)return {x:-8.21,z:z-1.5,w,d:d-3,kind};
-    if(kind==='o' && x<firingPoint.x && y>firingPoint.y)u=2.92;
-    if(kind==='o' && x<firingPoint.x && y<firingPoint.y)z-=.42;
+    const [u,z]=targetPoint(x+w/2-firingPoint.x,y+d/2-firingPoint.y);
     return {x:u,z,w,d,kind};
   });
 }

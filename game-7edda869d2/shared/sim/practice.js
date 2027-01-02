@@ -28,6 +28,8 @@ export function yard(level) {
   for(const {x,y,width,height,kind} of cover){
     for(let i=y;i<y+height;i++) rows[i].fill(kind,x,x+width);
   }
+  // The same pedestrian entrance from the lodge for drills and the shared yard.
+  for(const y of [25,26,h-1])rows[y].fill('.',4,6);
   return compileMap({id:'practice', name:'Bivouac Range', light:'dusk',
     zones:[{id:'line',name:'Firing line',x0:4,y0:8,x1:6,y1:20,surface:'metal',z:0}],
     floors:[rows.map(row=>row.join(''))]});

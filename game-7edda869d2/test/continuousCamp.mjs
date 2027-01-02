@@ -25,7 +25,7 @@ for(let i=0;i<6;i++){
   for(const point of Object.values(stops))travel(p,point);
 }
 const outside=spawn(1);
-for(const point of [[0,11],[-15,11],[-15,-16],[-3,-16],rangeSpot(0)])travel(outside,point);
+for(const point of [[0,11],[-15,11],[-15,-16],[-6.8,-16],rangeSpot(0)])travel(outside,point);
 assert.equal(new Set(Array.from({length:6},(_,i)=>rangeSpot(i).join('/'))).size,6);
 for(const level of [0,1,2,3,4,5]){
   const p=newProfile('Camp');p.stations.range=level;

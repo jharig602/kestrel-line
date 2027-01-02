@@ -6,7 +6,8 @@ import {firingPoint} from '../shared/world/practiceYard.js';
 // weapon swaps, walking back to camp and starting another drill.
 const district={id:'bivouac',w:65,h:29,light:'dusk'};
 export function rangeWeather(){
-  let started,previous,forecast;
+  let started,previous;
+  let forecast=null;
   return (ms,listener=firingPoint)=>{
     // Avoid replaying an arbitrarily long gap if the tab was suspended.
     if(!forecast||ms<started||ms-previous>600000){

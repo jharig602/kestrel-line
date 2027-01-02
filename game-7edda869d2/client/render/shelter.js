@@ -1,6 +1,6 @@
 import {rangeSky} from '../rangeWeather.js';
 import {surfaceClimate} from '../accumulation.js';
-import {yardPieces} from './shelterYard.js';
+import {renderYard} from './campCourse.js';
 import { anchors } from './shelterTiers.js';
 import {rooms} from './shelterRooms.js';
 import {approach,groundWear} from './shelterSnow.js';
@@ -103,17 +103,12 @@ function* build(scene,levels,keep,halos) {
       }
     }
     belt(-23,-35,0,4,14);belt(-20,-34,0,3.15,18);belt(-17,16,3.23,0,23);
-    for(const {kind,x,z} of yardPieces(levels.range)){
-      if(kind!=='t'||(z> -20&&x<5))continue; // open lodge approach
-      const size=trees.range(.88,1.24)*(z>-20?.66:1.23);
-      grove.add('fir',x,z,-.46,{size,tall:size});
-    }
-    belt(-18,-37,3.09,0,26);belt(-13,-30,0,3.1,4);
+    belt(-18,-48,3.09,0,26);belt(-15,-43,0,3.1,8);
     belt(16,-6.7,3.5,0,13);belt(levels.range?57:32,-30,0,2.92,7);
     belt(21,-5,1.8,1.74,12);belt(33,12,2.95,0,9);
     for(let i=0;i<47;i++){
       const x=trees.range(-18,53);
-      grove.add('juniper',x,trees.range(-34.8,-32.5),-.46);
+      grove.add('juniper',x,trees.range(-47.8,-46.5),-.46);
       if(x>14)grove.add('juniper',x,trees.range(-10.8,-8.5),-.46);
     }
     for(let n=0;n<11;n++)rng.next();
@@ -307,12 +302,12 @@ async function picture(gl,levels,w,current) {
     if(!current())return null;
     since=performance.now();
   }
-  const wide=levels.grounds, span=wide?90:frame, height=wide?46:high;
+  const wide=levels.grounds, span=wide?90:frame, height=wide?56:high;
   const h=Math.round(w*height/span);
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-span/2,span/2,height/2,-height/2,.5,70);
   cam.position.set(1.94,22.1,18.15);cam.lookAt(0,.1,-2.85);
   if(wide){
-    cam.position.add(new T.Vector3(17,0,-7.65));
+    cam.position.add(new T.Vector3(17,0,-12.15));
     cam.translateZ(20);cam.far=105;cam.updateProjectionMatrix();
   }
   cam.updateMatrixWorld();
@@ -324,7 +319,7 @@ async function picture(gl,levels,w,current) {
   const result=document.createElement('canvas');result.width=w;result.height=h;
   const g=result.getContext('2d');
   try {
-    for(const _ of build(scene,levels,keep,halos)){
+    for(const _ of build(scene,{...levels,nativeYard:wide},keep,halos)){
       await yieldMenu();
       if(!current())return null;
     }
@@ -344,6 +339,7 @@ async function picture(gl,levels,w,current) {
     let ready;
     try {
       gl.setRenderTarget(rt); gl.render(scene,cam);
+      if(wide)renderYard(gl,cam,levels,keep);
       const resolved=develop(gl,rt,w,h,keep,span,cam.far-cam.near);
       ready=gl.readRenderTargetPixelsAsync(resolved,0,0,w,h,new Uint8Array(data.data.buffer));
     } finally {
