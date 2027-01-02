@@ -332,6 +332,11 @@ function miniature(d,c,a){
       poly([[-35,12],[0,i===4?6:22],[35,12],[25,-12],[0,-30],[-25,-12]],c,14,16,4);
       for(const s of sides)line(s*29,8,0,-9-i*2,5,a,24);
       if(i===2||i===3)for(const x of i===2?[0]:[-17,17]){rim(x,-5,14,iron,27);vent(x,1,4,15,silver,33);}break;
+    case 'smart':
+      boxy(0,7,82,7,iron);for(const s of sides){const x=s*19;
+        boxy(x,0,35,22+i*2,black,4,15,5);boxy(x,0,31,17+i*2,[0x6c9c9f,0x3d858d,0x58b7b8][i],12,5,5);
+        line(x-10,-5,x+2,6,2,silver,16);boxy(38*s,3,6,13,a,12);boxy(38*s,-3,4,4,0x8ce1d4,17);
+      }break;
     case 'eyes':
       boxy(0,6,84,7+i*2,c);for(const s of sides){const x=s*19;
         boxy(x,0,37,25+i*5,iron,4,17,9);boxy(x,0,32,19+i*5,[glass,0x233341,0x956438,0x4b7e86][i],13,5,7);

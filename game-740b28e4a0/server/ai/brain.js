@@ -6,6 +6,7 @@ import { unpowered, recognition, overlaps } from '../../shared/world/controls.js
 import { recognitionRate } from './camouflage.js';
 import { itemDef } from '../../shared/items/registry.js';
 import { tollRelation } from '../toll.js';
+import { smartTier } from '../../shared/items/smartGlasses.js';
 /**
  * What a bot does.
  *
@@ -958,7 +959,8 @@ function sense(raid, bot) {
     // How forgiving the map is ends where the shooting starts: whoever is firing at them is looked for in earnest.
     const firedOn = you && t - bot.alarmAt < BOT.STUNG && Math.abs(angleDelta(bearing, bot.incoming)) < BOT.STUNG_CONE;
     // A lit floor can draw attention without outlining the person holding the lamp.
-    const lit = v === SEEN.SEEN && (o.weapon?.mods?.laser || o.weapon?.mods?.light) && illuminated(raid,bot,o,eyes) ? 1 + GLINT.PLAIN * gloom(raid, a.z) : 1;
+    const lens=v===SEEN.SEEN&&smartTier(o.inv?.equip)?1+.20*gloom(raid,o.z):1;
+    const lit = Math.max(lens,v === SEEN.SEEN && (o.weapon?.mods?.laser || o.weapon?.mods?.light) && illuminated(raid,bot,o,eyes) ? 1 + GLINT.PLAIN * gloom(raid, a.z) : 1);
     const cue = Math.max(lit, incoming ? 1.65 : firing && v === SEEN.SEEN ? 1.38 : 1);
     const f = bot.foe, ready = you && f && f.id === o.id && t - f.at < BOT.READY && Math.hypot(f.x - o.x, f.y - o.y) < BOT.READY_ROOM ? 0.6 : 0;
     // Cloth delays initial recognition only. Never erase a known position.

@@ -48,6 +48,7 @@ import { BTN } from '../../shared/sim/commands.js';
 import { handleOf, searchable } from '../../shared/world/furniture.js';
 import { gridName } from '../../shared/world/mapGrid.js';
 import { drawGrid, gridEnabled } from './mapGrid.js';
+import { glassesTier,drawSmartGlasses } from './smartHud.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** Drawn for the left; the right is the same shapes seen in a mirror. */
@@ -163,6 +164,7 @@ export function makeHud(root, fieldKit) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
       if (s.mates.length || s.marks?.length) squadRings(g, s);
       places(g, s); sounds(g, s, touchLayout); damage(g, s, W, H); if (!s.bagOpen && !s.dead && (!s.down || s.floor) && !s.watching && !s.throws.active()) crosshair(g, s);
+      if(!s.throws.active())drawSmartGlasses(g,s);
       if (s.devices) drawDevices(g,s.view,s.devices,s.now,s.me.z);
       drawThrows(g,s,s.grenades);
       if(s.tools){
@@ -491,6 +493,9 @@ function places(g, s) {
     g.fill(); g.stroke();
     if (searched) {
       g.beginPath(); g.moveTo(-2.6,0); g.lineTo(-.8,1.9); g.lineTo(2.6,-1.9); g.stroke();
+      if(glassesTier(s)>=3&&!s.bagOpen&&!s.dead&&!s.watching&&!me.dazzled){
+        g.fillStyle='#0b191ceb';g.fillRect(9,-7,57,14);g.fillStyle='#a4e5d8';g.font='600 10px system-ui';g.textAlign='left';g.fillText('SEARCHED',12,3);
+      }
     } else { g.fillStyle='#ffda8d'; g.fillRect(-1.5,-1.5,3,3); }
     g.restore();
   }

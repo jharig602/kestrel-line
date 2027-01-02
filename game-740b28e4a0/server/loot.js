@@ -6,6 +6,7 @@ import { inZone } from '../shared/world/floors.js';
 import { approach, evidenceSites } from '../shared/world/evidenceSites.js';
 import { navFor } from '../shared/world/nav.js';
 import { makeRng } from '../shared/core/rng.js';
+import { SMART_GLASSES } from '../shared/items/smartGlasses.js';
 /**
  * What is in things.
  *
@@ -245,7 +246,17 @@ export function fillContainer(c, rng, danger = 1, _ = null, region = null) {
     const extra = localStream(region.seed ^ 0x217d, c.id);
     if (extra.chance(rideOdds(region.stops))) addToGrid(box,premium(extra,'military',RIDE.PREMIUM));
   }
+  const smart=smartFind(c,region);
+  if(smart)addToGrid(box,makeItem(smart,{fir:true}));
   return box;
+}
+export function smartFind(c,region) {
+  if(!region?.map||c.evidence||c.drop||c.rations||!['cabinet','locker','crate','safe'].includes(c.kind))return null;
+  const areas={relay:/monitoring|weather lab|command bunker|tape library/i,mall:/security office/i,garrison:/kit loft|command hall|mast room|muster vault/i};
+  const match=areas[region.mapId];
+  if(!match||!region.map.zones.some(z=>match.test(z.name)&&inZone(z,c)))return null;
+  const rng=localStream(region.seed^0x5a4782,c.id);
+  return rng.chance(.035)?rng.weighted(SMART_GLASSES.map((d,i)=>[d.id,[72,23,5][i]])):null;
 }
 export const rideOdds = stops => 1 - (1 - RIDE.PREMIUM) ** Math.min(stops, RIDE.MAX_BONUS_LEGS);
 function fillBox(c, rng, danger, region) {

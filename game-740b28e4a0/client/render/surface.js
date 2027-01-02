@@ -1315,6 +1315,8 @@ const LIGHT = /* glsl */`
     outgoingLight+=edge*reflected*(.025+diffuseColor.rgb*.38+shiny*.23);
     ${garmentWeather}
     outgoingLight*=1.-.76*darkReach*(1.-smoothstep(.015,.25,bright+beamLight));
+    // Smart lenses are a small self-lit patch, not an outline or lamp.
+    outgoingLight+=step(3.8,vKind)*vec3(.014,.075,.067)*uNight;
   }
   #endif
   #ifdef PICKUP

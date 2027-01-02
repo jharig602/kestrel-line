@@ -1,5 +1,6 @@
 import { headsetText } from './headsets.js';
 import { foundWear } from './foundWear.js';
+import { SMART_GLASSES } from './smartGlasses.js';
 // Permanent catalog IDs derive from the fixed English slugs below. Display
 // labels may be localized independently. Keep slugs stable across saves.
 export const supply=[];
@@ -74,6 +75,10 @@ for(const [kind,[names,values]] of Object.entries(wardrobe))names.split('|').for
    ['Night vision for one eye, and a grainy one.','Night vision for both eyes. Clearer, and a little wider.','Four tubes, and white instead of green. Nearly as wide as you can see.'][i]+' It strengthens what light there is: a room without any stays dark. Long scopes cannot be used through it. Requires an open helmet.':
    kind==='ears'?headsetText('wear-'+slug(name)):effect+'% '+label+'.'});
 });
+for(const d of SMART_GLASSES) add('wear',d.name,'wearable',d.price,d.kg,d.rarity,{
+  slot:'eyes',kind:'smart',smart:d.tier,effect:0,tag:'military',w:1,modeled:true,
+  desc:['Compass strip and visible terrain range.','Compass, visible range, magazine rounds and squad/objective bearings.','Adds wind and visible searched-container marks.'][d.tier-1]+' No flash protection or night vision. Faint lens glow in low light.'
+},d.id.slice(5));
 const cases=[
  ['Magazine File',2,2,6,5,'magazine'],['Ordnance Drawer',2,2,5,4,'grenade'],['Optician Latchbox',2,2,6,6,'mod'],
  ['Archive Folio',2,1,5,4,'doc'],['Key Cabinet',2,2,8,6,'key keyring'],['Pantry Chest',3,2,7,6,'food'],

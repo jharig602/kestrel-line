@@ -22,7 +22,7 @@ for(const entry of supply){
    assert.equal(hash(supplyModel(d.id)),key,d.id+' mutated by mounting');
  }
 }
-assert.equal(seen.size,332);
+assert.equal(seen.size,335);
 console.log(seen.size+' distinct supply models, floor meshes and fitted parts passed');
 import {shape} from '../client/render/people.js';
 import {visibleWear,wearSlots} from '../shared/items/lineSupply.js';

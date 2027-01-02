@@ -35,7 +35,7 @@ function draw(rng,list){
 }
 const stock=new Map();
 for(const d of supply){
-  if(d.type==='key'||d.type==='case'||d.origin)continue;
+  if(d.type==='key'||d.type==='case'||d.origin||d.kind==='smart')continue;
   const kind=d.stock||({med:'medical',mod:'military',grenade:'military',wearable:'house',utility:'electronics',drone:'electronics'})[d.type];
   if(!stock.has(kind))stock.set(kind,[]);
   stock.get(kind).push(d);

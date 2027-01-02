@@ -16,9 +16,9 @@ import {S2C} from '../shared/net/protocol.js';
 import {footstepLoudness} from '../shared/sim/sound.js';
 useStore({read(){},write(){}});
 const by=t=>supply.filter(d=>d.type===t);
-assert.equal(supply.length,332);
-assert.equal(new Set(supply.map(d=>d.id)).size,332);
-for(const [t,n] of Object.entries({key:55,wearable:25,med:20,case:12,mod:52,utility:8,grenade:10,drone:2,loot:148}))assert.equal(by(t).length,n);
+assert.equal(supply.length,335);
+assert.equal(new Set(supply.map(d=>d.id)).size,335);
+for(const [t,n] of Object.entries({key:55,wearable:28,med:20,case:12,mod:52,utility:8,grenade:10,drone:2,loot:148}))assert.equal(by(t).length,n);
 const test=newProfile('Trial');
 test.stash=makeInvGrid(20,90);
 for(const d of supply){

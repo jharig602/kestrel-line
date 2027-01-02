@@ -12,7 +12,7 @@ export function wearFinish(id){
  id=foundWear[id]?.[4]||id;
  if(lineById[id]?.type!=='wearable')return null;
  const [c,a]=supplyPaint(id).map(hex);
- return {id,c,a,i:paintIndex[id][1],night:lineById[id].kind==='night'};
+ return {id,c,a,i:paintIndex[id][1],night:lineById[id].kind==='night',smart:lineById[id].smart};
 }
 // A bent profile for the head bone, in metres. The flat inventory
 // silhouettes would intersect the temples and protrude through the helmet.
@@ -45,7 +45,7 @@ export function headwear(b,y,ear,eye,mask,helm){
      if(!eye.night){
        const h=.041+.011*eye.i;
        b.box(.126,y+.009-h*.5,s*.043,.038,h+.013,.091,rubber,.21*s);
-       b.kind=3;b.box(.146,y+.015-h*.5,s*.043,.014,h,.079,eye.i===1?'#263339':eye.c,.21*s);b.kind=saved;
+       b.kind=eye.smart?4:3;b.box(.146,y+.015-h*.5,s*.043,.014,h,.079,eye.smart?'#478e90':eye.i===1?'#263339':eye.c,.21*s);b.kind=saved;
        b.box(.154,y+.008+h*.5,s*.043,.008,.006,.062,eye.a,.21*s);
      }
    }
