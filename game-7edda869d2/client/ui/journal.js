@@ -42,6 +42,7 @@ export function journalIndex(j,list,jobs,state,from,draw,finished,alerts){
   if(j.deploy!==undefined){
     j.map=counts.has(j.deploy)?j.deploy:'';
     delete j.deploy;
+    if(!finished)rememberJournal(j);
   }
   if(!counts.has(j.map))j.map='';
   const sites=j.map?list.filter(([q])=>{
@@ -60,6 +61,8 @@ export function journalIndex(j,list,jobs,state,from,draw,finished,alerts){
     h('button.small',{'aria-pressed':String(j.onlyPins),onclick:()=>change({onlyPins:!j.onlyPins})},'Pinned '+pinned.length),
     j.handler&&h('button.small',{onclick:()=>filter(j.handler)},from(matches[0][0]).name+' ×'));
   const stage=([q,s])=>alerts.get(q.id)==='Hand in'||s==='ready'?'ready':s;
+  const order=['ready','active','new','done'];
+  rows.sort((a,b)=>order.indexOf(stage(a))-order.indexOf(stage(b)));
   const turnable=rows.filter(row=>stage(row)==='ready').map(([q])=>q);
   function render(card){
     if(j.mode==='map'){

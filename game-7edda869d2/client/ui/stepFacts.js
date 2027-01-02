@@ -1,6 +1,7 @@
 import {EVIDENCE} from '../../shared/data/evidence.js';
 import {DROPS,KEYS} from '../../shared/data/fieldwork.js';
 import {WHERE_FOUND} from '../../shared/data/whereFound.js';
+import {GUIDE_SOURCES} from '../../shared/data/guideSources.js';
 import {SIGHTINGS} from '../../shared/data/sightings.js';
 import {TRADERS} from '../../shared/data/traders.js';
 import {SQUAD,FIELD} from '../../shared/tuning.js';
@@ -43,6 +44,7 @@ export function stepFacts(q,g,p,inv){
     if(key){
       const where=stopFor(q,{...key,map:key.map||site.map});
       need+=' · Find the key in '+where.label+' at '+where.name;
+      need+=' · '+itemDef(g.item).name+' · '+foundInGrids(bag,g.item)+' of '+(g.n||1)+' found';
     }else if(!hand){
       for(const t of TRADERS){
         const sale=t.stock.find(row=>row.includes(item));
@@ -50,12 +52,14 @@ export function stepFacts(q,g,p,inv){
       }
     }else need+=' · Raid finds only';
     if(!evidence){
-      const entries=[WHERE_FOUND[item+'@'+g.map],WHERE_FOUND[item],SIGHTINGS[item]].filter(Boolean);
+      const alternatives=GUIDE_SOURCES[item]||[];
+      const entries=[WHERE_FOUND[item+'@'+g.map],WHERE_FOUND[item],SIGHTINGS[item],...alternatives].filter(Boolean);
       const seen=new Set();
       for(const [id,r,kinds] of entries){
+        if(seen.size===3)break;
         if(seen.has(id))continue;
         seen.add(id);
-        const types=kinds||WHERE_FOUND[item+'@'+id]?.[2];
+        const types=kinds||WHERE_FOUND[item+'@'+id]?.[2]||alternatives.find(row=>row[0]===id)?.[2];
         sources.push({id,text:mapDef(id).name+' · '+(r>=60?'often':r>=20?'sometimes':'rarely')+(types?.length?' · '+types.map(k=>boxes[k]||k).join(', '):'')});
         kind??=types?.find(k=>!['ground','furniture'].includes(k));
       }
@@ -67,9 +71,17 @@ export function stepFacts(q,g,p,inv){
       return sum+((g.tag==='gun'?d.type==='weapon':d.eat?.[g.tag==='food'?'food':'water']>0)?it.n:0);
     },0);
     need=type+' · '+have+' of '+(g.n||1)+(inv?' carried':' available');
+    const nutrient=g.tag==='drink'?'water':'food';
+    for(const t of TRADERS){
+      const offer=t.stock.find(([,id])=>itemDef(id)?.eat?.[nutrient]>0);
+      if(offer){need+=' · '+itemDef(offer[1]).name+' from '+t.name+' at loyalty '+offer[0];break;}
+    }
   }
   const share=g.do==='kill'&&!g.part&&!g.weapon&&!g.far;
   const when=(hand?'Extract with the find and hand it in at base.':needsExit(g)?'Extract alive to keep credit.':'Counts immediately.')+
     (share?' Squad kills count within '+SQUAD.SHARE+' m.':' Personal credit.');
-  return {place,site,kind,item,need,sources,when,tip:tip(q,g),how:directions(g)};
+  const how=hand&&sources.length&&kind
+    ? 'Check '+(boxes[kind]||kind)+' for '+itemDef(item).name+'. Purchases do not count.'
+    : directions(g);
+  return {place,site,kind,item,need,sources,when,tip:tip(q,g),how};
 }

@@ -1033,3 +1033,24 @@ html body .menuscreen .page .two.tasks.journal {display:grid;grid-template-rows:
 .step-chart .log-chart canvas{width:100%;display:block}
 .step-chart small{display:none}
 .order-step:has(.step-help){flex-wrap:wrap}
+
+/* Keep an open guide readable inside its own column, including collectible shelves. */
+.journal .shelf>div:has(.step-info){grid-column:1/-1}
+.journal .shelf .step-help,.journal .shelf .step-help div{display:block;padding:0;border:0;color:inherit;background:none;min-width:0;text-align:left}
+.journal .shelf .step-help{width:100%;text-align:center}
+.journal .shelf .step-help .step-info{padding:9px 12px;background:#101c21}
+.journal .shelf .step-info>div{display:flow-root}
+.journal .shelf .step-info img{filter:none}
+.step-info .step-chart .log-chart i{pointer-events:none}
+.step-info .step-chart .log-chart canvas{float:none;max-width:100%;margin:0}
+.journal .goal:has(.step-info){align-items:flex-start;flex-wrap:wrap}
+.journal .goal:has(.step-info)>span{flex:1 1 75%;min-width:0}
+.step-help .step-toggle:focus-visible,.task-maps button:focus-visible,.job-row button:focus-visible{outline:2px solid #f7b45a;outline-offset:-2px}
+.step-help .step-toggle:hover,.step-help .step-toggle[aria-expanded=true]{color:#d5fff5}
+.step-help .step-info{font-size:calc(14px * var(--read-size,1))}
+.step-help .step-info strong{font-size:calc(12px * var(--read-size,1))}
+.step-help button.step-toggle{font-size:calc(13px * var(--menu-size,1))}
+.touch .step-help button.step-toggle{min-height:36px;padding:4px 8px}
+.order-step .step-info{padding:7px 8px}
+.order-step .step-info canvas[width="200"]{width:72px}
+.order-step .step-chart{width:100%}

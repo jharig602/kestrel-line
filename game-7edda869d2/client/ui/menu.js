@@ -884,7 +884,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
             'aria-pressed': String(st.map===id),
             onclick: () => {
               ui('click'); if (sq) { squadDo('map', { map: id }); return; }
-              st.map=id; journal.deploy=id; draw();
+              st.map=id; journal.deploy=journal.lastDeploy=id; draw();
               page.querySelector('.station-body').scrollTop=0;
               const strip=page.querySelector('.maps'), card=strip.querySelector('.on');
               if (card && strip.scrollWidth>strip.clientWidth) strip.scrollLeft=card.offsetLeft-strip.offsetLeft+(card.offsetWidth-strip.clientWidth)/2;
@@ -1110,7 +1110,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const pickMap=!sq && (route?!routeAccess(p,route)[st.side].open:remainingStops.length>0);
       const nextAction=(s==='active' || s==='new' || s==='ready') && h('div.job-action',{},
           prepare && h('button.go.review-route',{onclick:()=>{
-            if(route&&!sq&&!pickMap)st.map=route.id;
+            if(route&&!sq&&!pickMap)st.map=journal.lastDeploy=route.id;
             go('deploy',pickMap?'region':null);
           }},sq?'Review squad plan':pickMap?'Review maps':'Prepare '+(st.side==='scav'?'Weasel':ownSide())+' · '+(route?.name||'Any map')),
           delivery && h('button.go',{onclick:()=>{
@@ -1131,7 +1131,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
         index.bar,
         !st.finished&&index.turnable.length>0&&h('button.batch-jobs',{onclick:e=>submit(e.currentTarget)},'Turn in all'),
         index.render(card),
-        !index.rows.length && h('p.hint',{},list.length?'No matching jobs. Try Reset.':st.finished?'Nothing finished yet.':'No jobs available right now.'),
+        !index.rows.length && h('p.hint',{},list.length?'No matching jobs. Clear the trader or pinned filter.':st.finished?'Nothing finished yet.':'No jobs available right now.'),
         campaign && h('details.story-track.log-campaign',{},h('summary',{},'Campaign progress'),
           h('b',{},'Train 217 · '+chapters+' / '+STORY.length),
           h('small',{},upcoming?'Chapter '+upcoming.chapter+' · Level '+upcoming.level:'All chapters reported'),
@@ -1251,6 +1251,10 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       settings:openSettings,wallet:()=>{ui('unfold');moneyBox();},
       select:id=>{
         if(id==='bivouac')st.campDesk=false;
+        if(id==='tasks'&&st.tab!=='tasks'&&(sq?.map||journal.lastDeploy)){
+          journal.deploy=sq?.map||journal.lastDeploy;
+          journal.onlyPins=false;st.finished=false;
+        }
         if(id==='tasks'&&alerts.tasks.size&&st.tab!=='tasks'){
           if(!alerts.sides[st.side])st.side=st.side==='scav'?'contractor':'scav';
           st.finished=false;st.task=null;
@@ -1339,7 +1343,7 @@ export function makeMenu(root, { shelter, ask, note, onDeploy, onMake, onVisit, 
       const met = p && p.id === np.id && TRADERS.filter((t) => !knows(p, t.id) && knows(np, t.id))[0];
       const sewn = p && p.id === np.id && !knowsTailor(p) && knowsTailor(np);
       if(p && p.token!==np.token){crafts=[];rewards=[];archived.clear();st.stats=null;statsRequest++;closeModal();}
-      if(p && p.id!==np.id) {trail=[];Object.assign(journal,newJournal());retireLineup();st.showCheck=false;stashFilter={};closePreview();route=null;market=browse();exchange=browse();boardRequest++;statsRequest++;st.stats=null;st.statsError=st.boardError=null;st.flea=null;st.selling=null;st.quote=null;}
+      if(p && p.id!==np.id) {trail=[];delete journal.deploy;delete journal.lastDeploy;Object.assign(journal,newJournal());retireLineup();st.showCheck=false;stashFilter={};closePreview();route=null;market=browse();exchange=browse();boardRequest++;statsRequest++;st.stats=null;st.statsError=st.boardError=null;st.flea=null;st.selling=null;st.quote=null;}
       if(market.history && st.tab==='traders') receipts();
       if(p && p.token===np.token) {
         const fresh=HONORS.filter(a=>np.wardrobe.medals?.includes(a.id) && !p.wardrobe.medals?.includes(a.id));
