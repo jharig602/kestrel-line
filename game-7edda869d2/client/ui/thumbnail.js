@@ -1,3 +1,4 @@
+import {recoveredModel} from './recoveredArt.js';
 import {districtProfiles} from '../render/districtArms.js';
 import {frontierGun,magazineHost} from '../render/frontierKit.js';
 import {cartridgeCase} from '../render/cartridgeCases.js';
@@ -7,6 +8,8 @@ import { drawModel } from './armory.js';
 import { fieldModel, partModel, magazineModel } from './fieldModels.js';
 
 export function drawThumbnail(canvas,id,item,d){
+  const recovered=recoveredModel(id);
+  if(recovered){drawModel(canvas,recovered,.22,.27,true);return true;}
   const host=d.type==='magazine'&&(d.gunId||magazineHost(id));
   if(host&&(frontierGun(host)||districtProfiles[host])){
     drawModel(canvas,magazineModel({...d,id,gunId:host}),.46,.23,true);
