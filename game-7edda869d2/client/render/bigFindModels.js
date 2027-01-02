@@ -1,3 +1,4 @@
+import {stag} from './trophyFinds.js';
 // Shared face sets for inventory portraits and physical big finds.
 import {equipmentTools} from './equipment.js';
 
@@ -286,26 +287,7 @@ const models={
       for(const x of [-10,10])box(x,40*s,5,14,steel,0,10,1);
     }
   },
-  'l-staghead':({poly,disc,line,sides,box})=>{
-    const plaque=(w,c,z)=>poly([[-w,0],[-w*.87,-36],[0,-52],[w*.87,-36],[w,0],[0,8]],c,z,8,2);
-    plaque(26,dark,-10);plaque(23,wood,-6);
-    poly([[-15,-35],[0,-43],[15,-35],[18,-12],[11,4],[-11,4],[-18,-12]],0x795232,5,18,5);
-    poly([[-8,11],[8,11],[12,-1],[6,-23],[-6,-23],[-12,-1]],0x98653b,16,19,3);
-    poly([[-5,-9],[5,-9],[7,-23],[0,-29],[-7,-23]],0xc29868,25,11,2);
-    box(0,-22,12,7,black,31,7,3);
-    for(const s of sides){
-      disc(s*7,-1,2.9,dark,26,4,9);disc(s*7,-1,1.7,black,29,3,8);
-      poly([[s*7,4],[s*25,11],[s*21,1],[s*12,-3]],oak,13,9,2);
-      line(s*12,3,s*21,7,2,warm,18,2);
-      // Main beam plus six tines per side make fourteen points.
-      const beam=[[5,8],[12,16],[23,25],[30,39],[35,52]];
-      for(let i=1;i<beam.length;i++)line(s*beam[i-1][0],beam[i-1][1],s*beam[i][0],beam[i][1],7-i,i<3?warm:ivory,16,6-i*.6);
-      for(const [x,y,u,v] of [[10,14,6,30],[16,20,14,39],[22,25,21,45],[28,36,27,50],[29,37,43,44],[23,26,39,30]]){
-        line(s*x,y,s*u,v,3.2,ivory,16,3.7);
-      }
-    }
-    box(0,-42,17,5,brass,-1,3,1);
-  },
+  'l-staghead':stag,
   'l-bullion':({box,poly,sides,times,line})=>{
     box(0,0,99,59,dark,-6,14,4,'wood');box(0,0,92,52,0x1b2d23,1,5);
     for(const s of sides){

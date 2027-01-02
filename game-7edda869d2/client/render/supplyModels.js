@@ -12,6 +12,7 @@ const palette=[[0xbf784b,0x257271],[0x566e83,0xe5ad45],[0x294f74,ivory],[0x6b795
 export function supplyPaint(id){return palette[paintIndex[id]?.[0]??0];}
 const cache=new Map();
 export function supplyView(d){
+ if(d.id==='l-staghead')return [.13,.14];
  if(d.type==='mod')return [.54,.30];
  if(d.type==='drone')return [.45,.6];
  if(d.type==='key')return [-.23,.20];
