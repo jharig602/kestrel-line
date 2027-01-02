@@ -55,7 +55,21 @@ export function forecast(map,seed,startMinute,startDay){
     }
     return local;
   }
-  return (seconds,squallEnd,historyOnly=false)=>{
+  // The electrical core follows one continuous track through the district.
+  // Adjacent thunder slots are one passage, including over New Year.
+  function core(slot,age,band,phase){
+    let progress;
+    if(band?.charged&&phase>41&&phase<band.life){
+      progress=(phase-51)/(band.life-72);
+    }else{
+      let first=sky(slot)==='Thunderstorm'?slot:slot-1,last=first;
+      while(first>slot-24&&sky(first-1)==='Thunderstorm')first--;
+      while(last<slot+24&&sky(last+1)==='Thunderstorm')last++;
+      progress=((slot-first)*period+age-62)/((last-first+1)*period-32);
+    }
+    return (2*clamp(progress)-1)*2970;
+  }
+  return (seconds,squallEnd,historyOnly=false,listener)=>{
     const t=Math.max(0,seconds),slot=Math.floor((t+offset)/period);
     const clock=seasonal?(t+offset)%YEAR_S:t;
     const age=t+offset-slot*period;
@@ -73,14 +87,19 @@ export function forecast(map,seed,startMinute,startDay){
     let wind=mix(a[3],b[3],ease(age/100));
     // It blows before and behind a front even when nothing falls.
     if(seasonal)wind+=4.6*clamp(stirAt(map.id,clock))*clamp(1-wind/12.4);
-    wind*=gust;
+    // The pressure surge arrives ahead of precipitation, then settles
+    // towards the background wind as the trailing edge passes.
+    const rise=Math.max(0,b[2]-a[2]),drop=Math.max(0,a[2]-b[2]);
+    wind+=rise*4.2*ease(age/36)*(1-ease((age-55)/78));
+    wind+=drop*1.6*ease(age/26)*(1-ease((age-26)/84));
+    wind=Math.min(15.85,wind*gust);
     let amount=seasonal?precipitation(a[2],b[2],age,clock):clamp(mix(a[2],b[2],fall)*(.94+.09*Math.sin(.064*t+offset)+.055*Math.sin(.19*t)));
     const band=seasonal&&to==='Cloudy'?passage(clock):null;
     const phase=band?clock-band.start:0;
     let localStrike=0;
     if(band && phase>0 && phase<band.life+90){
       const front=ease(phase/44)*(1-ease((phase-band.life)/79));
-      const outflow=ease((phase-8)/29)*(1-ease((phase-band.life+34)/69));
+      const outflow=ease(phase/29)*(1-ease((phase-band.life+31)/112));
       const drops=ease((phase-32)/42)*(1-ease((phase-band.life+43)/53));
       cloud=mix(cloud,.995,front);
       wind=mix(wind,band.wind*gust,outflow);
@@ -102,7 +121,7 @@ export function forecast(map,seed,startMinute,startDay){
     // One broad sheet flash at most per cell. Sound arrives at 343 m/s.
     const cell=Math.floor(clock/33), n=key+Math.imul(cell,1543);
     const strike=cell*33+3+sample(n+71)*16;
-    const dt=clock-strike, range=630+sample(n+103)*2390;
+    const dt=clock-strike;
     // Freeze the storm weight at the strike, including when the wave
     // reaches the listener after a slot boundary. The previous slot is
     // already at full strength throughout its last 14 seconds.
@@ -110,10 +129,15 @@ export function forecast(map,seed,startMinute,startDay){
       fallBlend(age-dt,building)),band?.charged?
       ease((phase-dt-41)/34)*(1-ease((phase-dt-band.life+54)/46)):0);
     if(dt>=0&&dt<11&&atStrike>.28&&sample(n+53)>.13){
-      const strength=atStrike*(1.1-range/4800);
+      const along=core(slot,age-dt,band,phase-dt);
+      // Negative on approach. A listener east of centre hears it later
+      // on approach and earlier after the core passes overhead.
+      const ear=listener&&map.w ? .963*(listener.x-map.w/2)+.27*(listener.y-map.h/2):0;
+      const range=Math.hypot(along-ear,215);
+      const strength=atStrike*(1.04-range/4800);
       flash=strength*ease(dt/.095)*Math.exp(-dt*4.3);
       const lag=dt-range/343;
-      if(lag>=0&&lag<1)thunder={id:cell,strength,range};
+      if(lag>=0&&lag<1)thunder={id:cell,strength,range,pan:.62*Math.tanh((along-ear)/840)};
     }
     const name=storm>.52?'Thunderstorm':
       amount>.12&&liquid>=.55&&freezingRain>0?'Freezing rain':

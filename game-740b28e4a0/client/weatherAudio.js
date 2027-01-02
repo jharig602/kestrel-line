@@ -84,19 +84,21 @@ export function weatherAudio(ac,dest,noise,mobile,load){
   // only on the arrival event. The filter sweep removes the upper crack
   // first, leaving staggered swells reflected from distant terrain.
   function thunder(t,roll,basin){
-    const far=Math.max(0,Math.min(1,(roll.range-630)/2390));
+    const far=Math.max(0,Math.min(1,(roll.range-215)/2760));
     const rng=makeRng(roll.id+1979);
     const group=ac.createGain();
     group.gain.value=roll.strength;group.connect(rumble);
     active=group;
     const clip=beds?.thunder();
     if(clip){
-      const strike=ac.createBufferSource(),wave=band(strike,'lowpass',-.6,5100-4300*far);
+      const strike=ac.createBufferSource(),wave=band(strike,'lowpass',-.6,365+6600*(1-far)**2);
       strike.buffer=clip;strike.playbackRate.value=rng.range(.94,1.045)-.13*far-.034*basin;
-      wave.gain.value=.67-.21*far;
-      wave.output.connect(group);
+      wave.gain.value=.73-.21*far;
+      const side=!mobile&&ac.createStereoPanner?.();
+      if(side){side.pan.value=roll.pan||0;wave.output.connect(side);side.connect(group);}
+      else wave.output.connect(group);
       strike.onended=()=>{
-        strike.disconnect();wave.output.disconnect();group.disconnect();
+        strike.disconnect();wave.output.disconnect();if(side)side.disconnect();group.disconnect();
         if(active===group)active=null;
       };
       strike.start(t);
