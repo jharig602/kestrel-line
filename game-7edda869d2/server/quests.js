@@ -1,3 +1,4 @@
+import {taskBatch} from '../shared/data/taskBatch.js';
 /**
  * Quest state. quests[id] = { s: 'active' | 'done', g: [progress per goal] }, on the profile for a contractor's jobs
  * and in its `scav` for a scavenger's. A job is only ever moved along by the side it belongs to.
@@ -136,4 +137,18 @@ export function settleHeld(p, held, onGoal) {
       onGoal?.();
     }
   }
+}
+
+// Validate and settle against one private copy. A retry after a lost reply
+// sees different progress, so it cannot collect rewards or spend items twice.
+export function turnInAll(p,{side,ids,preview},onGoal){
+  const stale='Tasks or supplies changed. Review the list again.';
+  if(!['contractor','scav'].includes(side)||!Array.isArray(ids)||!ids.length||
+    ids.length>questsFor(side).length||ids.some(id=>typeof id!=='string'))return stale;
+  const draft=structuredClone(p),plan=taskBatch(draft,side,ids,true);
+  if(!plan.items.length&&!plan.finished.length||JSON.stringify(plan)!==preview)return stale;
+  for(const id of plan.finished)if(turnIn(draft,id))return stale;
+  Object.assign(p,draft);
+  if(plan.items.length)onGoal?.();
+  return null;
 }

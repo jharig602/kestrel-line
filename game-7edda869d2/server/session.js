@@ -192,6 +192,7 @@ const OPS = {
   patch: (p) => care.patch(p),
   accept: (p, m) => quests.accept(p, m.id),
   give: (p, m, onGoal) => quests.handOver(p, m.id, m.goal, onGoal),
+  turnInAll: quests.turnInAll,
   finish: (p, m) => quests.turnIn(p, m.id),
   fleaBuy: (p, m) => { const e = eco.fleaBuy(p, m.id, profileOf, updateSeller); eco.saveMarket(); return e; },
   fleaList: (p, m) => { const e = eco.fleaList(p, m.uid, m.price); eco.saveMarket(); return e; },
@@ -358,7 +359,7 @@ export function ask(conn, m) {
   if (!err) {
     rememberItems(p,everyItem(p));
     saveProfile(p);
-    if (Object.hasOwn(actions,m.op)||['saveKit','applyKit','workout','soak','gameRecord','sort','dump','haul'].includes(m.op)) conn.flushSave?.();
+    if (Object.hasOwn(actions,m.op)||['turnInAll','saveKit','applyKit','workout','soak','gameRecord','sort','dump','haul'].includes(m.op)) conn.flushSave?.();
     if (m.op === 'fleaBuy' || m.op === 'fleaList') { conn.flushSave?.(); boardChanged(conn); }
     push(conn, objective);
     squads.changed(p.id);
