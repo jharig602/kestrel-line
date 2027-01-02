@@ -327,9 +327,9 @@ export function plantReturnBody(raid,p,record) {
     const eligible=raid.bots.filter(b=>!b.employer&&!b.section&&!b.home&&!b.camping&&b.actor.alive);
     const named=eligible.find(b=>b.actor.name===record.killer),known=Array.isArray(record.killerTeam)?record.killerTeam.filter(q=>typeof q?.name==='string'&&['scav','contractor'].includes(q.kind)).slice(0,5):[];
     const groups=[...Map.groupBy(eligible.filter(b=>b.squad),b=>b.squad).values()];
-    const available=known.length&&groups.filter(g=>g.length>=known.length&&g[0].kind===known[0].kind).sort((a,b)=>Math.hypot(a[0].actor.x-at.x,a[0].actor.y-at.y)-Math.hypot(b[0].actor.x-at.x,b[0].actor.y-at.y))[0];
+    const returningTeam=known.length&&groups.filter(g=>g.length>=known.length&&g[0].kind===known[0].kind).sort((a,b)=>Math.hypot(a[0].actor.x-at.x,a[0].actor.y-at.y)-Math.hypot(b[0].actor.x-at.x,b[0].actor.y-at.y))[0];
     const locals=eligible.filter(b=>b.kind==='scav').sort((a,b)=>Math.hypot(a.actor.x-at.x,a.actor.y-at.y)-Math.hypot(b.actor.x-at.x,b.actor.y-at.y));
-    const team=(named&&named.squad?eligible.filter(b=>b.squad===named.squad):available||locals.slice(0,3)).slice(0,5);
+    const team=(named&&named.squad?eligible.filter(b=>b.squad===named.squad):returningTeam||locals.slice(0,3)).slice(0,5);
     const spots=[];
     for(const b of team){
       let q;
@@ -346,7 +346,7 @@ export function plantReturnBody(raid,p,record) {
       team.forEach((b,i)=>{
         Object.assign(b.actor,spots[i]);b.home={...at,area:{x0:at.x-15,y0:at.y-15,x1:at.x+15,y1:at.y+15,floors:[at.z]}};b.path=null;b.goal=null;b.orders=null;b.camping=true;
         b.squad=seat;b.leader=i?team[0]:null;raid.squads.set(b.actor.id,seat);
-        if(!named&&available&&team[i]===available[i]&&known[i]){
+        if(!named&&returningTeam&&team[i]===returningTeam[i]&&known[i]){
           const old=known[i];b.actor.name=old.name.slice(0,18);b.actor.face=Number.isFinite(old.face)?old.face:b.actor.face;b.actor.hawk=b.kind==='contractor'&&!!old.hawk;b.actor.wear=b.actor.hawk?hawkLook(b.actor.face):null;b.actor.looks=null;
         }
       });
